@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+.turbo/
+.vite/
+apps/desktop/src-tauri/target/
+apps/mobile/android/.gradle/
+apps/mobile/android/app/build/
+supabase/.branches/
+supabase/.temp/

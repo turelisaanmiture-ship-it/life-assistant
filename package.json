@@ -1,0 +1,16 @@
+{
+  "name": "life-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.19.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter @life-assistant/contracts build && pnpm --filter @life-assistant/agent-runtime build && pnpm --filter @life-assistant/life-tools build && pnpm --filter @life-assistant/api build && pnpm --filter @life-assistant/client build",
+    "dev": "pnpm --filter @life-assistant/contracts build && pnpm --parallel --filter @life-assistant/api --filter @life-assistant/client dev",
+    "test": "pnpm --filter @life-assistant/contracts build && pnpm -r test",
+    "typecheck": "pnpm --filter @life-assistant/contracts build && pnpm -r typecheck",
+    "check": "pnpm typecheck && pnpm test && pnpm build"
+  }
+}
