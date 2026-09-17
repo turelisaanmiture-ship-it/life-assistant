@@ -42,21 +42,19 @@ MVP 聚焦以下闭环：
 
 ```mermaid
 flowchart TD
-    U["用户"] --> W["Web / PWA 面板"]
-    W --> A["NestJS API"]
-    A --> D["Supabase / PostgreSQL"]
-    A --> G["AgentRuntime 适配层"]
-    G --> H["受限版 DeepSeek Harness"]
-    H --> L["DeepSeek API"]
-    H --> T["生活工具"]
-    T --> A
+    WIN["Windows 11 / PWA / Tauri"] --> API["NestJS API"]
+    MOBILE["手机 PWA / Capacitor"] --> API
+    WEB["浏览器"] --> API
+    API --> DB["PostgreSQL / Supabase"]
+    API --> AGENT["受限 AgentRuntime"]
+    AGENT --> LLM["DeepSeek API"]
 ```
 
 ### 3.1 技术选型
 
 | 位置 | 选型 | 说明 |
 | --- | --- | --- |
-| 前端 | React + Refine Core + shadcn/ui | 快速构建 CRUD 和移动端友好界面 |
+| 共享客户端 | React + Refine Core + shadcn/ui + PWA | 一套界面同时服务 Windows、手机和浏览器 |
 | 后端 | NestJS | 模块化 API、参数校验、权限和业务服务 |
 | 登录与数据库 | Supabase Auth + PostgreSQL | 用户认证、关系数据、RLS、文件存储 |
 | Agent Runtime | DeepSeek Harness（DSH） | 固定版本，放在可替换适配层后面 |
@@ -65,6 +63,32 @@ flowchart TD
 | 项目组织 | pnpm workspace | 前端、后端和共享包统一管理 |
 
 第一版暂不引入 LiteLLM、Mem0、Langfuse 和 BullMQ，但为这些能力预留接口。
+
+## 3.2 跨平台与部署约束
+
+本项目必须同时支持 Windows 11 和手机使用，并允许未来将后端迁移到服务器。
+
+### MVP 运行模式
+
+- Windows 11 运行本地 NestJS 后端和 PostgreSQL/Supabase 开发环境。
+- Windows 客户端访问本机 API。
+- 手机与 Windows 位于同一局域网时，通过 Windows 的局域网地址访问 API。
+- Windows 电脑关闭后，手机无法继续访问本地后端。
+- DeepSeek API Key 始终由后端保存，不能打包进 Windows 或手机客户端。
+
+### 后续正式模式
+
+- NestJS 和 PostgreSQL 部署到支持 HTTPS 的服务器。
+- Windows、手机和浏览器连接同一个服务器 API。
+- 客户端通过 `API_BASE_URL` 切换本地与服务器环境。
+- 本地数据库通过受控备份与迁移流程迁往服务器。
+- Windows 使用 Tauri 打包为安装程序，手机使用 Capacitor 打包为 App。
+
+### MVP 不实现的跨端能力
+
+- 不实现多设备各自保存数据库后的自动冲突合并。
+- 不承诺完全离线使用；只允许后续增加少量离线草稿。
+- 正式数据始终以同一个后端数据库为唯一事实来源。
 
 ## 4. 系统模块
 
@@ -362,10 +386,14 @@ Agent 只读取当天相关数据并输出：
 ```text
 life-assistant/
 ├── apps/
-│   ├── web/                 # React 前端
+│   ├── client/              # React 共享客户端和 PWA
+│   ├── desktop/             # Tauri Windows 封装
+│   ├── mobile/              # Capacitor 手机封装
 │   └── api/                 # NestJS 后端
 ├── packages/
 │   ├── contracts/           # 前后端共享类型
+│   ├── ui/                  # 共享界面组件
+│   ├── api-client/          # 统一 API 客户端
 │   ├── agent-runtime/       # DSH 隔离适配层
 │   └── life-tools/          # Agent 白名单工具
 ├── supabase/
@@ -374,17 +402,17 @@ life-assistant/
 ├── docs/
 │   ├── MVP.md
 │   ├── ARCHITECTURE.md
-│   └── SECURITY.md
+│   ├── SECURITY.md
+│   └── MAINTENANCE.md
 ├── pnpm-workspace.yaml
 └── README.md
 ```
-
 ## 13. MVP 开发顺序
 
 ### 阶段一：项目基础
 
 - 初始化 pnpm workspace。
-- 创建 React 前端和 NestJS 后端。
+- 创建 React 共享客户端、PWA 和 NestJS 后端。
 - 建立共享类型包。
 - 配置 Supabase 本地开发环境。
 
@@ -413,6 +441,14 @@ life-assistant/
 - 手机端适配。
 - 端到端测试。
 
+### 阶段五：跨平台封装与服务器迁移
+
+- 验证 Windows 11 和手机浏览器中的 PWA。
+- 使用 Tauri 生成 Windows 安装包。
+- 使用 Capacitor 生成手机 App。
+- 部署 NestJS 和 PostgreSQL 到服务器。
+- 执行备份恢复演练并迁移本地数据。
+- 客户端只通过环境配置切换 `API_BASE_URL`。
 ## 14. MVP 暂不实现
 
 - 银行账单自动导入。
@@ -433,7 +469,10 @@ life-assistant/
 
 MVP 完成必须满足：
 
-- [ ] 用户可以登录并在手机浏览器使用。
+- [ ] 用户可以在 Windows 11 和手机浏览器中登录使用。
+- [ ] PWA 可以安装到 Windows 11 和手机桌面。
+- [ ] 本地后端与未来服务器后端使用同一套 API 合约。
+- [ ] 客户端可以通过 `API_BASE_URL` 切换后端地址。
 - [ ] 四类数据均可手动新增、查询、修改和软删除。
 - [ ] 首页能够展示今日支出、待办、最近记录和最近体重。
 - [ ] Agent 能根据自然语言新增和查询四类数据。
