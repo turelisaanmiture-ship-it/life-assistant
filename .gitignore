@@ -10,7 +10,7 @@ Thumbs.db
 .turbo/
 .vite/
 apps/desktop/src-tauri/target/
-apps/mobile/android/.gradle/
-apps/mobile/android/app/build/
+# MVP 的 Android 工程由 CI 根据锁定的 Capacitor 版本生成。
+apps/client/android/
 supabase/.branches/
 supabase/.temp/

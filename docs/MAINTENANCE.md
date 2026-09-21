@@ -11,6 +11,7 @@
 - `docs/ARCHITECTURE.md`：系统边界和依赖方向。
 - `docs/SECURITY.md`：强制安全基线。
 - `docs/MAINTENANCE.md`：维护、升级、备份和发布流程。
+- `docs/MOBILE.md`：Android 构建、签名、分发和真机验收。
 
 代码行为与文档冲突时，在合并代码前更新文档。重大架构决定使用 ADR，不依赖聊天记录作为唯一依据。
 
@@ -86,7 +87,7 @@
 | 集成测试 | API、数据库、RLS、审计日志和确认流程 |
 | Agent 回归测试 | 自然语言到正确工具和参数，禁止越权工具 |
 | 端到端测试 | 登录、手动记录、Agent 记录、面板更新和撤销 |
-| 平台测试 | Windows、手机浏览器、PWA、Tauri、Capacitor |
+| 平台测试 | Android APK、浏览器/PWA；Windows Tauri 延后 |
 
 每个修复重要问题的提交应增加能复现该问题的测试。
 
@@ -174,7 +175,7 @@ production
 - [ ] 输入经过校验。
 - [ ] 有必要的审计与错误处理。
 - [ ] 测试覆盖主要路径和失败路径。
-- [ ] Windows 与手机界面可用。
+- [ ] Android 真机与浏览器界面可用。
 - [ ] 数据库迁移可重复执行。
 - [ ] 文档已同步更新。
 - [ ] 不引入客户端密钥或新的 Agent 越权能力。
@@ -194,7 +195,7 @@ production
 - 数据库备份。
 - Changelog。
 - 安全检查。
-- Windows 与手机回归。
+- Android APK 与浏览器回归。
 
 ### 每季度（服务器阶段）
 

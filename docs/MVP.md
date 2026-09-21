@@ -1,6 +1,6 @@
 # 生活小助手（Life Assistant）MVP 设计方案
 
-> 状态：Draft v0.1  
+> 状态：Draft v0.2（Android APK 优先）  
 > 目标：先完成一个安全、可用、可扩展的生活记录与 Agent 管理闭环。
 
 ## 1. 产品定位
@@ -42,9 +42,8 @@ MVP 聚焦以下闭环：
 
 ```mermaid
 flowchart TD
-    WIN["Windows 11 / PWA / Tauri"] --> API["NestJS API"]
-    MOBILE["手机 PWA / Capacitor"] --> API
-    WEB["浏览器"] --> API
+    MOBILE["Android APK / Capacitor"] --> API["NestJS HTTPS API"]
+    WEB["浏览器 / PWA 辅助入口"] --> API
     API --> DB["PostgreSQL / Supabase"]
     API --> AGENT["受限 AgentRuntime"]
     AGENT --> LLM["DeepSeek API"]
@@ -54,7 +53,8 @@ flowchart TD
 
 | 位置 | 选型 | 说明 |
 | --- | --- | --- |
-| 共享客户端 | React + Refine Core + shadcn/ui + PWA | 一套界面同时服务 Windows、手机和浏览器 |
+| 共享客户端 | React + Refine Core + Vite | Android APK 和浏览器共用业务页面 |
+| Android 外壳 | Capacitor 8 | 当前 MVP 主要交付方式 |
 | 后端 | NestJS | 模块化 API、参数校验、权限和业务服务 |
 | 登录与数据库 | Supabase Auth + PostgreSQL | 用户认证、关系数据、RLS、文件存储 |
 | Agent Runtime | DeepSeek Harness（DSH） | 固定版本，放在可替换适配层后面 |
@@ -66,23 +66,24 @@ flowchart TD
 
 ## 3.2 跨平台与部署约束
 
-本项目必须同时支持 Windows 11 和手机使用，并允许未来将后端迁移到服务器。
+本项目以 Android APK 为第一交付物，浏览器/PWA 保持可用，Windows 安装包延后。
 
-### MVP 运行模式
+### 开发模式
 
-- Windows 11 运行本地 NestJS 后端和 PostgreSQL/Supabase 开发环境。
-- Windows 客户端访问本机 API。
-- 手机与 Windows 位于同一局域网时，通过 Windows 的局域网地址访问 API。
-- Windows 电脑关闭后，手机无法继续访问本地后端。
-- DeepSeek API Key 始终由后端保存，不能打包进 Windows 或手机客户端。
+- Codex、Windows 或 CI 可以运行 NestJS 后端和测试数据库。
+- 浏览器开发使用本机 API 和 Vite 代理。
+- 调试 APK 由 GitHub Actions 云端构建。
+- DeepSeek API Key 始终由后端保存，不能打包进 APK。
 
-### 后续正式模式
+### APK 可用模式
 
 - NestJS 和 PostgreSQL 部署到支持 HTTPS 的服务器。
-- Windows、手机和浏览器连接同一个服务器 API。
-- 客户端通过 `API_BASE_URL` 切换本地与服务器环境。
+- Android APK 和浏览器连接同一个服务器 API。
+- Android 版本拒绝相对地址和非 HTTPS API。
 - 本地数据库通过受控备份与迁移流程迁往服务器。
-- Windows 使用 Tauri 打包为安装程序，手机使用 Capacitor 打包为 App。
+- 正式签名由用户持有的 Android Keystore 完成。
+
+详细构建、签名和真机验收流程见 [MOBILE.md](MOBILE.md)。
 
 ### MVP 不实现的跨端能力
 
@@ -386,9 +387,8 @@ Agent 只读取当天相关数据并输出：
 ```text
 life-assistant/
 ├── apps/
-│   ├── client/              # React 共享客户端和 PWA
-│   ├── desktop/             # Tauri Windows 封装
-│   ├── mobile/              # Capacitor 手机封装
+│   ├── client/              # React、PWA 与 Capacitor 共享客户端
+│   │   └── capacitor.config.ts
 │   └── api/                 # NestJS 后端
 ├── packages/
 │   ├── contracts/           # 前后端共享类型
@@ -412,7 +412,8 @@ life-assistant/
 ### 阶段一：项目基础
 
 - 初始化 pnpm workspace。
-- 创建 React 共享客户端、PWA 和 NestJS 后端。
+- 创建 React 共享客户端、Capacitor 配置和 NestJS 后端。
+- 建立 GitHub Actions APK 构建。
 - 建立共享类型包。
 - 配置 Supabase 本地开发环境。
 
@@ -441,12 +442,12 @@ life-assistant/
 - 手机端适配。
 - 端到端测试。
 
-### 阶段五：跨平台封装与服务器迁移
+### 阶段五：Android 交付与服务器部署
 
-- 验证 Windows 11 和手机浏览器中的 PWA。
-- 使用 Tauri 生成 Windows 安装包。
-- 使用 Capacitor 生成手机 App。
+- 由 GitHub Actions 生成 Android 调试 APK。
 - 部署 NestJS 和 PostgreSQL 到服务器。
+- 在 Android 真机完成登录、记录、删除和撤销测试。
+- 配置正式签名和受控分发。
 - 执行备份恢复演练并迁移本地数据。
 - 客户端只通过环境配置切换 `API_BASE_URL`。
 ## 14. MVP 暂不实现
@@ -459,7 +460,6 @@ life-assistant/
 - 自动联网搜索。
 - MCP 市场。
 - 语音输入。
-- 手机原生 App。
 - 主动推送通知。
 - 多模型路由。
 - 完整向量知识库。
@@ -469,8 +469,9 @@ life-assistant/
 
 MVP 完成必须满足：
 
-- [ ] 用户可以在 Windows 11 和手机浏览器中登录使用。
-- [ ] PWA 可以安装到 Windows 11 和手机桌面。
+- [ ] 用户可以在 Android App 中登录使用。
+- [ ] GitHub Actions 可以从干净检出生成可安装调试 APK。
+- [ ] 浏览器/PWA 保持可用，作为辅助入口。
 - [ ] 本地后端与未来服务器后端使用同一套 API 合约。
 - [ ] 客户端可以通过 `API_BASE_URL` 切换后端地址。
 - [ ] 四类数据均可手动新增、查询、修改和软删除。

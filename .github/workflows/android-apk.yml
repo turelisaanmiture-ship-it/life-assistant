@@ -1,0 +1,65 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "HTTPS API 地址（包含 /api/v1）"
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "apps/client/**"
+      - "packages/contracts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VITE_API_BASE_URL: ${{ inputs.api_base_url || vars.MOBILE_API_BASE_URL || 'https://api.example.invalid/api/v1' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Generate Android project
+        run: pnpm mobile:init
+      - name: Build debug APK
+        working-directory: apps/client/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Prepare artifact
+        run: |
+          cp apps/client/android/app/build/outputs/apk/debug/app-debug.apk life-assistant-debug.apk
+          sha256sum life-assistant-debug.apk > life-assistant-debug.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: life-assistant-debug-apk
+          path: |
+            life-assistant-debug.apk
+            life-assistant-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14

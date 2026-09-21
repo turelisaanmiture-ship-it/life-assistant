@@ -1,10 +1,16 @@
 # 生活小助手完整开发方案
 
-> 文档版本：v0.1  
+> 文档版本：v0.2（Android APK 优先）  
 > 更新日期：2026-09-21  
 > 项目仓库：`shidifu/life-assistant`  
-> 目标平台：Windows 11、Android/iOS 手机、现代浏览器  
+> 目标平台：Android APK；浏览器/PWA 为辅助入口；Windows 安装包延后  
 > 协作方式：用户通过手机 ChatGPT App 指挥，代码、测试、构建和发布记录保存在 GitHub。
+
+### 方向变更
+
+2026-09-21 起，MVP 从“Windows 本地运行、PWA 优先、后期封装手机”调整为“Android APK 优先、GitHub 云端构建”。现有 React、NestJS、Supabase、Agent 权限和数据安全设计继续保留。
+
+移动端方向的权威说明见 [MOBILE.md](MOBILE.md)。
 
 ## 1. 方案目标
 
@@ -12,12 +18,12 @@
 
 完整开发目标：
 
-- 在 Windows 11、手机和浏览器中使用同一套核心客户端。
+- 先交付可安装的 Android APK，并保持浏览器/PWA 兼容。
 - 支持随手记、日记、工作记录、待办、目标、收支、体重、运动和饮食等生活数据。
 - 使用 OpenAI 兼容接口接入 DeepSeek 等模型供应商。
 - Agent 只能调用经过审核的生活工具，不具备开发、Shell、GitHub或原始 SQL 权限。
 - 所有重要操作可审计、可确认、可撤销、可备份。
-- 后端能够先在 Windows 本地运行，未来平滑迁移到服务器。
+- 开发期后端可以本地运行；可用 APK 必须连接可公开访问的 HTTPS 后端。
 - 用户可以只使用手机 ChatGPT App 指挥开发、查看 CI 结果并测试预览版本。
 
 ## 2. 核心产品闭环
@@ -33,6 +39,8 @@ MVP 是否成立不以页面数量判断，而以这条闭环是否安全、稳�
 - [x] 私人 GitHub 仓库和维护文档。
 - [x] pnpm Monorepo 与共享 TypeScript 配置。
 - [x] React、Refine Core、Vite 响应式 PWA 客户端。
+- [x] Capacitor 8 Android 配置与移动端 HTTPS API 校验。
+- [x] GitHub Actions 调试 APK 构建工作流。
 - [x] NestJS 模块化 API。
 - [x] 第一条记账纵向切片。
 - [x] 新增、查询、日期汇总、修改、软删除和恢复接口。
@@ -49,14 +57,16 @@ MVP 是否成立不以页面数量判断，而以这条闭环是否安全、稳�
 - [ ] 开发身份使用 `x-user-id`，不能公开部署。
 - [ ] 尚未接入 Supabase 真实登录和持久化仓库。
 - [ ] 尚未接入 DeepSeek 与 DSH。
-- [ ] 尚未部署手机可访问的预览环境。
-- [ ] 尚未生成 Android APK 和 Windows 安装包。
+- [ ] 尚未部署手机可访问的 HTTPS 测试后端。
+- [ ] APK 工作流已建立，首个云端构建产物和真机验收尚待完成。
+- [ ] 尚未配置 Android 正式签名；Windows 安装包不属于当前 MVP。
 
 ## 4. 总体架构
 
 ```mermaid
 flowchart TD
-    USER["用户：手机或 Windows"] --> CLIENT["React 共享客户端"]
+    USER["Android 用户"] --> APP["Capacitor APK"]
+    APP --> CLIENT["React 共享客户端"]
     CLIENT --> API["NestJS /api/v1"]
     API --> AUTH["Supabase Auth"]
     API --> DB["PostgreSQL + RLS"]
@@ -73,7 +83,8 @@ flowchart TD
 - PostgreSQL 是结构化生活数据的唯一事实来源。
 - Agent 不直接连接数据库，只能调用生活工具。
 - DSH 隔离在 `AgentRuntime` 后面，可以固定版本或替换。
-- PWA、Tauri 和 Capacitor 共用 React 客户端，不复制业务页面。
+- Android APK 和 Web/PWA 共用 React 客户端，不复制业务页面。
+- Windows Tauri 和 iOS 封装延后，不阻塞 Android MVP。
 - 后端采用模块化单体，MVP 不拆微服务。
 
 ## 5. 成熟框架与自研模块
@@ -88,8 +99,9 @@ flowchart TD
 | 参数校验 | Zod | 前后端共享 Schema |
 | Agent | DeepSeek Harness | 通过自有 AgentRuntime 适配，不直接暴露默认工具 |
 | 模型 | DeepSeek OpenAI 兼容 API | 通过 ModelProvider 接口调用 |
-| Windows | Tauri | 功能稳定后封装 |
-| 手机 | Capacitor | PWA 稳定后封装 |
+| Android | Capacitor 8 | 当前 MVP 的主要交付方式 |
+| Web/PWA | Vite | 开发、管理和应急入口 |
+| Windows | Tauri | 移动端 MVP 稳定后再评估 |
 | 测试 | Vitest | 单元、集成和 Agent 回归 |
 | CI | GitHub Actions | 自动安装、检查、测试和构建 |
 
@@ -107,10 +119,9 @@ flowchart TD
 ```text
 life-assistant/
 ├── apps/
-│   ├── client/              # React、Refine、PWA共享客户端
-│   ├── api/                 # NestJS模块化后端
-│   ├── desktop/             # 后续Tauri Windows封装
-│   └── mobile/              # 后续Capacitor手机封装
+│   ├── client/              # React、PWA与Capacitor共享客户端
+│   │   └── capacitor.config.ts
+│   └── api/                 # NestJS模块化后端
 ├── packages/
 │   ├── contracts/           # 前后端共享Zod合约
 │   ├── api-client/          # 后续统一API客户端
@@ -133,8 +144,8 @@ life-assistant/
 4. 实现代码并运行类型检查、测试和生产构建。
 5. 推送分支并创建 Pull Request。
 6. GitHub Actions 再次验证。
-7. 自动生成 PWA 预览、APK 或 Windows 构建产物。
-8. 用户用手机打开预览并反馈。
+7. 自动生成 Android APK 和校验文件。
+8. 用户用手机下载、安装并反馈。
 9. 修复后重新测试，用户确认再合并。
 
 推荐需求格式：
@@ -182,7 +193,7 @@ docs: update mobile development plan
 - Windows本地、Codex开发环境或CI。
 - 可以使用内存仓库与 `AUTH_MODE=dev`。
 - 不允许连接生产数据库。
-- 手机可在同一局域网访问Windows开发服务。
+- Android 真机测试使用独立 HTTPS Preview API，不连接明文局域网服务。
 
 ### Preview
 
@@ -355,32 +366,33 @@ MVP早期不引入复杂向量系统。顺序：
 
 ## 15. 阶段六：跨平台交付
 
-### PWA优先
+### Android APK 优先
+
+- 使用 Capacitor 封装共享 React 客户端。
+- GitHub Actions 在 Linux Runner 生成内部测试 APK。
+- APK 的 API 地址必须是完整 HTTPS 地址。
+- 稳定后配置用户持有的正式签名密钥。
+- iOS需要macOS构建与Apple签名，不属于当前MVP。
+
+### Web/PWA 辅助
 
 - Windows和手机浏览器共用。
 - 支持添加到桌面。
 - 更新无需重新安装。
 - 不缓存敏感API响应。
 
-### Windows
+### Windows（延后）
 
 - 使用Tauri封装共享客户端。
 - GitHub Actions Windows Runner构建安装包。
 - 本地安全存储会话信息。
 - 后端地址通过配置切换。
 
-### 手机
-
-- 使用Capacitor封装共享客户端。
-- Android先生成内部测试APK。
-- 稳定后处理正式签名。
-- iOS发布需要macOS构建与Apple签名，单独规划。
-
 第一版不做多设备离线数据库合并；正式数据始终写入同一个后端。
 
 ## 16. 阶段七：部署
 
-### 本地MVP
+### 本地开发
 
 ```text
 Windows 11
@@ -389,7 +401,7 @@ Windows 11
 └── PostgreSQL/Supabase本地环境
 ```
 
-手机只能在同一局域网使用，Windows关闭后不可访问。
+本地模式只用于开发和浏览器验证。正式安装到手机的 APK 不依赖 Windows 常开，必须连接 HTTPS 测试或正式后端。
 
 ### 预览环境
 
@@ -493,7 +505,7 @@ Supabase Auth + PostgreSQL
 | API集成测试 | JWT、RLS、错误响应和审计 |
 | Agent回归 | 自然语言到正确工具，禁止越权 |
 | E2E | 登录→记录→首页→删除→恢复 |
-| 平台测试 | Windows、手机浏览器、PWA、Tauri、Capacitor |
+| 平台测试 | Android APK、浏览器/PWA；Windows Tauri 延后 |
 
 每次合并至少运行：
 
@@ -513,6 +525,7 @@ pnpm build
 - 类型检查。
 - 单元和端到端测试。
 - 生产构建。
+- 生成 Android 调试 APK、SHA-256，并上传私人构建产物。
 
 ### 后续增加
 
@@ -521,7 +534,6 @@ pnpm build
 - Secret扫描。
 - 前端预览部署。
 - 测试后端部署。
-- Android APK构建。
 - Windows Tauri构建。
 - 发布版本和Changelog。
 
@@ -557,7 +569,7 @@ CI只使用测试密钥，不能连接生产数据库。
 - 每月恢复演练。
 - 备份存储与生产服务器分离。
 
-从Windows迁移服务器时：
+从本地开发数据库迁移服务器时：
 
 1. 停止写入。
 2. 创建并校验备份。
@@ -586,7 +598,7 @@ CI只使用测试密钥，不能连接生产数据库。
 | DSH仍在快速变化 | Agent层破坏性升级 | 固定版本、适配层、回归测试 |
 | Agent重复写入 | 重复账目和任务 | 幂等键、审计和重试策略 |
 | Agent误删数据 | 私人数据损失 | 软删除、确认、恢复 |
-| 手机与Windows数据冲突 | 数据不一致 | 单一后端，不做多主离线数据库 |
+| 多客户端数据冲突 | 数据不一致 | 单一后端，不做多主离线数据库 |
 | 密钥进入客户端 | 账户或费用风险 | 后端代理、Secrets扫描 |
 | 第三方模型接触隐私 | 隐私风险 | 最小化上下文、明确提示、可选模型 |
 | 依赖项目停止维护 | 长期维护困难 | 接口隔离、数据自有、可替换组件 |
@@ -603,7 +615,7 @@ CI只使用测试密钥，不能连接生产数据库。
 - [ ] 写操作有审计。
 - [ ] 删除可恢复。
 - [ ] 自动测试覆盖主要与失败路径。
-- [ ] Windows和手机界面可用。
+- [ ] Android 真机和浏览器界面可用。
 - [ ] 数据库迁移可重复执行。
 - [ ] CI通过。
 - [ ] 相关文档已更新。
@@ -613,7 +625,7 @@ CI只使用测试密钥，不能连接生产数据库。
 
 MVP完成时必须能够：
 
-1. 用户在手机或Windows登录。
+1. 用户在 Android App 登录。
 2. 手动记录随手记、待办、账目和体重。
 3. 首页正确展示汇总。
 4. Agent通过自然语言新增和查询四类数据。
@@ -622,11 +634,11 @@ MVP完成时必须能够：
 7. 所有工具调用可审计。
 8. 错误操作可以撤销或恢复。
 9. 数据持久化并且用户隔离。
-10. 手机可通过受登录保护的PWA网址使用。
+10. 用户可以安装受控分发的 APK，并通过 HTTPS 使用。
 
 ## 28. 当前下一迭代
 
-建议分支：`feat/supabase-auth-persistence`。
+建议下一分支：`feat/supabase-auth-persistence`。
 
 按以下顺序实施：
 
@@ -636,8 +648,8 @@ MVP完成时必须能够：
 4. PostgreSQL持久化记账Repository。
 5. 数据库审计日志。
 6. RLS与HTTP集成测试。
-7. PWA登录与记账端到端测试。
-8. 创建Pull Request并由GitHub Actions验证。
+7. Android登录与记账端到端测试。
+8. 由GitHub Actions生成APK，并在真机验收。
 
 完成这一迭代后，项目将从“可运行原型”进入“数据不会因重启丢失、具备真实身份边界的可用基础”。
 

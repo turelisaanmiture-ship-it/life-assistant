@@ -11,6 +11,8 @@
     "dev": "pnpm --filter @life-assistant/contracts build && pnpm --parallel --filter @life-assistant/api --filter @life-assistant/client dev",
     "test": "pnpm --filter @life-assistant/contracts build && pnpm -r test",
     "typecheck": "pnpm --filter @life-assistant/contracts build && pnpm -r typecheck",
-    "check": "pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "mobile:init": "pnpm --filter @life-assistant/client mobile:init",
+    "mobile:sync": "pnpm --filter @life-assistant/client mobile:sync"
   }
 }

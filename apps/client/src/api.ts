@@ -4,12 +4,37 @@ import type {
   TransactionListQuery,
   TransactionSummary
 } from "@life-assistant/contracts";
+import { Capacitor } from "@capacitor/core";
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 const devUserId = import.meta.env.VITE_DEV_USER_ID ?? "00000000-0000-4000-8000-000000000001";
 
+function apiBaseUrl(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/$/, "");
+
+  if (!Capacitor.isNativePlatform()) {
+    return configured || "/api/v1";
+  }
+
+  if (!configured) {
+    throw new Error("Android 版本尚未配置服务器地址");
+  }
+
+  let url: URL;
+  try {
+    url = new URL(configured);
+  } catch {
+    throw new Error("Android 版本需要完整的 HTTPS API 地址");
+  }
+
+  if (url.protocol !== "https:") {
+    throw new Error("Android 版本只允许连接 HTTPS API");
+  }
+
+  return configured;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetch(`${apiBaseUrl()}${path}`, {
     ...init,
     headers: {
       "content-type": "application/json",

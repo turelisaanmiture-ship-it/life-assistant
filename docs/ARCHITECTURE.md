@@ -4,8 +4,8 @@
 
 ## 1. 架构目标
 
-- 同一套核心代码支持 Windows 11、手机和浏览器。
-- 后端可以先在 Windows 本地运行，未来平滑迁移到服务器。
+- 同一套核心代码优先支持 Android APK，并保持浏览器/PWA 兼容。
+- 开发后端可以本地运行；可用 APK 只连接 HTTPS 服务器。
 - Agent 框架、模型供应商和客户端封装均可替换。
 - 生活业务数据不依赖模型或向量数据库才能正常使用。
 - 安全边界由后端强制执行，不能只依赖提示词。
@@ -15,8 +15,8 @@
 ```mermaid
 flowchart TD
     CLIENT["共享 React 客户端"] --> API["NestJS API"]
-    DESKTOP["Tauri Windows 外壳"] --> CLIENT
-    MOBILE["Capacitor 手机外壳"] --> CLIENT
+    MOBILE["Capacitor Android APK"] --> CLIENT
+    WEB["浏览器 / PWA"] --> CLIENT
     API --> DATA["PostgreSQL / Supabase"]
     API --> RUNTIME["AgentRuntime 接口"]
     RUNTIME --> DSH["受限 DSH 实现"]
@@ -44,7 +44,7 @@ AgentRuntime -> 生活工具接口 -> 应用服务
 
 ## 4. 客户端边界
 
-`apps/client` 保存共享 React 应用。PWA、Tauri 和 Capacitor 只负责平台封装，不复制业务页面。
+`apps/client` 保存共享 React 应用和 Capacitor 配置。Android APK 与 Web/PWA 不复制业务页面；Windows Tauri 延后。
 
 客户端职责：
 
@@ -108,15 +108,15 @@ DSH 必须固定版本或 Commit，不跟随浮动的 `latest`。
 
 ### 本地模式
 
-- Windows 11 运行 API 和数据库。
-- Windows 客户端访问本机地址。
-- 手机在同一局域网访问 Windows API。
-- 适用于开发和 MVP 验证。
+- Codex 或 Windows 运行 API 和测试数据库。
+- 浏览器使用本机地址和开发代理。
+- 适用于开发、自动测试和界面验证。
+- 不作为 Android APK 的正式运行方式。
 
 ### 服务器模式
 
 - API 和数据库部署在服务器。
-- 所有客户端通过 HTTPS 访问。
+- Android APK 和浏览器通过 HTTPS 访问。
 - 客户端仅更换 `API_BASE_URL`。
 - 数据通过 PostgreSQL 标准备份与恢复流程迁移。
 
@@ -137,8 +137,9 @@ DSH 必须固定版本或 Commit，不跟随浮动的 `latest`。
 | Agent Runtime | DSH | `AgentRuntime` |
 | 模型 | DeepSeek | `ModelProvider` |
 | 数据访问 | PostgreSQL/Supabase | Repository 接口 |
-| 桌面封装 | Tauri | 共享 Web 构建产物 |
-| 手机封装 | Capacitor | 共享 Web 构建产物 |
+| Android 封装 | Capacitor 8 | 共享 Web 构建产物 |
+| 浏览器入口 | Vite/PWA | 共享 React 客户端 |
+| 桌面封装 | 延后评估 Tauri | 不属于当前 MVP |
 | 定时任务 | 暂不实现 | `JobScheduler` |
 | 长期记忆 | 暂不实现 | `MemoryStore` |
 

@@ -66,11 +66,21 @@ Agent 只能调用白名单生活工具。
 
 ## 7. 客户端安全
 
-- Windows 和手机应用不内置模型密钥。
+- Android APK 和 Web 客户端不内置模型密钥。
 - 客户端不保存数据库高权限凭证。
 - 会话令牌使用平台安全存储；Web 端避免可被脚本读取的长期敏感数据。
 - 正式服务器模式只允许 HTTPS。
 - 本地局域网开发模式不得暴露到公共互联网。
+
+### 7.1 Android 构建与分发
+
+- APK 只连接完整的 HTTPS API 地址，不允许在真机上传输明文业务数据。
+- DeepSeek Key、Supabase Service Role Key、正式签名密码不得使用 `VITE_*` 变量。
+- 调试 APK 只用于内部测试，不作为正式发布版本。
+- 正式 Android Keystore 由用户持有，使用 GitHub Actions Secrets 注入，禁止提交仓库。
+- GitHub Actions 日志不得输出令牌、签名密码或 Keystore 内容。
+- 私人 Actions 构建产物只授予仓库读取权限持有者，并设置有限保留期。
+- APK 中的 API 地址不是秘密；服务端仍必须执行认证、授权、限流和审计。
 
 ## 8. 日志与审计
 
