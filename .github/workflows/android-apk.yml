@@ -39,15 +39,15 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Generate Android project
+        run: pnpm mobile:init
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - name: Generate Android project
-        run: pnpm mobile:init
       - name: Build debug APK
         working-directory: apps/client/android
         run: ./gradlew --no-daemon assembleDebug
