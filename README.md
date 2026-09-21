@@ -72,6 +72,7 @@ docs/                     设计、安全和维护文档
 
 ## 文档
 
+- [完整开发方案](docs/DEVELOPMENT_PLAN.md)：阶段目标、手机协作流程、测试、部署与发布总计划。
 - [MVP 设计方案](docs/MVP.md)
 - [架构说明](docs/ARCHITECTURE.md)
 - [安全规范](docs/SECURITY.md)
