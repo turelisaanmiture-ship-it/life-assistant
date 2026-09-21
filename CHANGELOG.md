@@ -13,6 +13,7 @@
 ### Added
 
 - GitHub Actions 调试 APK 云端构建和 SHA-256 产物。
+- 首个 Android 调试 APK 已通过云端原生编译。
 - Android 构建、签名、分发与真机验收文档。
 - Android 系统安全区适配。
 

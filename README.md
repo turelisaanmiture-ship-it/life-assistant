@@ -90,7 +90,7 @@ MVP 阶段的 Android 原生工程由 CI 根据锁定的 Capacitor 版本生成�
 
 ## 下一开发切片
 
-1. 运行云端工作流并验证首个调试 APK。
+1. 在 Android 真机安装首个调试 APK，验证启动和布局。
 2. 接入 Supabase JWT 登录。
 3. 用真实 PostgreSQL 仓库替换内存仓库。
 4. 部署 HTTPS 测试后端并完成真机登录与记账测试。
@@ -113,4 +113,3 @@ MVP 阶段的 Android 原生工程由 CI 根据锁定的 Capacitor 版本生成�
 - 删除默认是软删除。
 - 正式数据以 PostgreSQL 为唯一事实来源。
 - 调试 APK 只用于内部测试；正式发布使用用户持有的独立签名密钥。
-

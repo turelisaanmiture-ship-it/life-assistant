@@ -41,6 +41,7 @@ MVP 是否成立不以页面数量判断，而以这条闭环是否安全、稳�
 - [x] React、Refine Core、Vite 响应式 PWA 客户端。
 - [x] Capacitor 8 Android 配置与移动端 HTTPS API 校验。
 - [x] GitHub Actions 调试 APK 构建工作流。
+- [x] 首个调试 APK 已由 GitHub Actions 成功编译并上传。
 - [x] NestJS 模块化 API。
 - [x] 第一条记账纵向切片。
 - [x] 新增、查询、日期汇总、修改、软删除和恢复接口。
@@ -58,7 +59,7 @@ MVP 是否成立不以页面数量判断，而以这条闭环是否安全、稳�
 - [ ] 尚未接入 Supabase 真实登录和持久化仓库。
 - [ ] 尚未接入 DeepSeek 与 DSH。
 - [ ] 尚未部署手机可访问的 HTTPS 测试后端。
-- [ ] APK 工作流已建立，首个云端构建产物和真机验收尚待完成。
+- [ ] 云端 APK 已生成，Android 真机安装与体验验收尚待完成。
 - [ ] 尚未配置 Android 正式签名；Windows 安装包不属于当前 MVP。
 
 ## 4. 总体架构

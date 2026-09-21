@@ -1,6 +1,6 @@
 # Android 开发与 APK 交付
 
-> 状态：MVP 移动端基线  
+> 状态：MVP 移动端基线；首个云端调试 APK 已构建成功  
 > 更新日期：2026-09-21  
 > 当前目标：通过 GitHub Actions 持续生成可安装的 Android 调试 APK。
 
