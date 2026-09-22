@@ -89,10 +89,8 @@ jobs:
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
       - name: Prepare release files
         id: files
-        env:
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
-          apk="life-assistant-${RELEASE_TAG}.apk"
+          apk="life-assistant.apk"
           checksum="${apk}.sha256"
           cp apps/client/android/app/build/outputs/apk/debug/app-debug.apk "$apk"
           sha256sum "$apk" > "$checksum"
@@ -122,6 +120,10 @@ jobs:
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$APK_FILE" "$CHECKSUM_FILE" \
               --repo "$GITHUB_REPOSITORY" --clobber
+            gh release delete-asset "$RELEASE_TAG" "life-assistant-${RELEASE_TAG}.apk" \
+              --repo "$GITHUB_REPOSITORY" --yes || true
+            gh release delete-asset "$RELEASE_TAG" "life-assistant-${RELEASE_TAG}.apk.sha256" \
+              --repo "$GITHUB_REPOSITORY" --yes || true
           else
             gh release create "$RELEASE_TAG" "$APK_FILE" "$CHECKSUM_FILE" \
               --repo "$GITHUB_REPOSITORY" \
