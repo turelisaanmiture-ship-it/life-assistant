@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const visiblePage = (page: Page) => page.locator(".ion-page:not(.ion-page-hidden)");
+// IonTabs itself is an ion-page; scope to routed pages so hidden tab contents are excluded.
+const visiblePage = (page: Page) => page.locator("ion-router-outlet > .ion-page:not(.ion-page-hidden)");
 async function tab(page: Page, name: string) {
   await page.locator("ion-tab-button").filter({ hasText: name }).click();
 }
