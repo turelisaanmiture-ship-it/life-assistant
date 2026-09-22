@@ -54,6 +54,122 @@ export const TransactionSummarySchema = z.object({
 });
 export type TransactionSummary = z.infer<typeof TransactionSummarySchema>;
 
+export const BackupAuditLogSchema = z.strictObject({
+  id: z.uuid(),
+  action: z.enum(["create", "soft_delete", "restore"]),
+  targetType: z.literal("transaction"),
+  targetId: z.uuid(),
+  before: TransactionSchema.nullable(),
+  after: TransactionSchema.nullable(),
+  createdAt: z.iso.datetime({ offset: true })
+}).superRefine((value, context) => {
+  if (value.before === null && value.after === null) {
+    context.addIssue({
+      code: "custom",
+      message: "审计记录必须包含操作前或操作后的快照"
+    });
+  }
+  if (value.before !== null && value.before.id !== value.targetId) {
+    context.addIssue({ code: "custom", message: "操作前快照与审计目标不一致" });
+  }
+  if (value.after !== null && value.after.id !== value.targetId) {
+    context.addIssue({ code: "custom", message: "操作后快照与审计目标不一致" });
+  }
+  if (value.action === "create" && (value.before !== null || value.after === null)) {
+    context.addIssue({ code: "custom", message: "创建审计的快照状态无效" });
+  }
+  if (value.action !== "create" && (value.before === null || value.after === null)) {
+    context.addIssue({ code: "custom", message: "变更审计必须包含操作前后快照" });
+  }
+});
+export type BackupAuditLog = z.infer<typeof BackupAuditLogSchema>;
+
+export const TrashRetentionDaysSchema = z.union([
+  z.literal(7),
+  z.literal(30),
+  z.literal(90),
+  z.null()
+]);
+export type TrashRetentionDays = z.infer<typeof TrashRetentionDaysSchema>;
+
+export const BackupSnapshotV1Schema = z.strictObject({
+  schemaVersion: z.literal(1),
+  createdAt: z.iso.datetime({ offset: true }),
+  app: z.strictObject({
+    id: z.literal("life-assistant"),
+    version: z.string().trim().min(1).max(50)
+  }),
+  databaseVersion: z.literal(1),
+  data: z.strictObject({
+    transactions: z.array(TransactionSchema),
+    auditLogs: z.array(BackupAuditLogSchema),
+    settings: z.strictObject({
+      trashRetentionDays: TrashRetentionDaysSchema
+    })
+  })
+}).superRefine((value, context) => {
+  const transactionIds = new Set<string>();
+  value.data.transactions.forEach((transaction, index) => {
+    if (transactionIds.has(transaction.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "transactions", index, "id"],
+        message: "备份中存在重复账目"
+      });
+    }
+    transactionIds.add(transaction.id);
+  });
+
+  const auditIds = new Set<string>();
+  value.data.auditLogs.forEach((audit, index) => {
+    if (auditIds.has(audit.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "auditLogs", index, "id"],
+        message: "备份中存在重复审计记录"
+      });
+    }
+    auditIds.add(audit.id);
+    if (!transactionIds.has(audit.targetId)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "auditLogs", index, "targetId"],
+        message: "审计记录指向不存在的账目"
+      });
+    }
+  });
+});
+export type BackupSnapshotV1 = z.infer<typeof BackupSnapshotV1Schema>;
+
+export const BackupEnvelopeHeaderV1Schema = z.strictObject({
+  format: z.literal("life-assistant-encrypted-backup"),
+  version: z.literal(1),
+  createdAt: z.iso.datetime({ offset: true }),
+  crypto: z.strictObject({
+    kdf: z.strictObject({
+      algorithm: z.literal("PBKDF2"),
+      hash: z.literal("SHA-256"),
+      iterations: z.literal(600_000),
+      salt: z.string().min(1)
+    }),
+    cipher: z.strictObject({
+      algorithm: z.literal("AES-GCM"),
+      keyLength: z.literal(256),
+      iv: z.string().min(1),
+      tagLength: z.literal(128)
+    })
+  })
+});
+export type BackupEnvelopeHeaderV1 = z.infer<typeof BackupEnvelopeHeaderV1Schema>;
+
+export const BackupEnvelopeV1Schema = BackupEnvelopeHeaderV1Schema.extend({
+  payload: z.strictObject({
+    encoding: z.literal("base64"),
+    ciphertext: z.string().min(1)
+  })
+});
+export type BackupEnvelopeV1 = z.infer<typeof BackupEnvelopeV1Schema>;
+
 export interface ApiErrorBody {
   code: string;
   message: string;
