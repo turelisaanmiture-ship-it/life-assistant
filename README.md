@@ -4,31 +4,34 @@ Android APK 优先、完全本地运行的个人生活信息管理与 Agent 管�
 
 ## 当前能力
 
-- React 19 响应式客户端，通过 Capacitor 8 封装为 Android App。
+- React 19 + Ionic 8.8 客户端，通过 Capacitor 8 封装为 Android App。
+- “今天 / 记录 / 管家 / 我的”四个导航页；管家明确标为尚未接入。
 - Android 使用加密 SQLite 保存数据，浏览器开发入口使用 IndexedDB。
 - 新增、查询、日期汇总、软删除和恢复收支记录。
+- 回收站支持恢复、单条彻底删除、清空，以及可选 7/30/90 天自动清理；默认不自动清理。
+- 可按分类/备注关键词查找收支；今日统计跨午夜更新。
 - 本地写操作审计、金额整数化和创建幂等键。
 - Android 系统云备份和设备迁移备份默认关闭，避免私人数据库被系统自动上传。
 - GitHub Actions 自动检查代码、生成调试 APK 和 SHA-256 文件。
 - AgentRuntime 与生活工具接口已建立；LLM、Agent 对话和其他生活模块尚未启用。
 
-> 已安装的旧 APK 仍是不可保存数据的界面验证版。本分支构建的新 APK 才包含本地 SQLite；安装后需要在真机完成写入、重启和恢复验证。
+> 当前是阶段 1.1 开发版；不改变原有数据库名称或版本。阶段 1 独立测试包已通过真机功能验收，但固定签名与覆盖升级仍未完成。备份尚未实现，请不要把测试包用于保存不可替代数据。
 
 ## 隐私模型
 
 - 不注册、不登录，不连接 Supabase 或日常业务后端。
 - 收支、日记、待办、体重和未来聊天记录均以当前设备为事实来源。
-- 没有网络时，除 AI 功能外全部可用。
+- 已实现的记账功能无需网络。计划、日记、备份和 AI 尚未实现。
 - 只有用户主动发送消息给模型时，才把完成任务所需的最少上下文发送给所选 LLM 服务商。
 - 模型 API Key 不提交 Git、不硬编码 APK；后续由用户输入并保存到 Android Keystore。
 - 卸载或清除 App 数据会删除本地数据库。备份/恢复功能完成前，不应保存不可替代的数据。
 
 ## 技术栈
 
-- React 19、Refine Core、Vite 8。
+- React 19、Ionic React 8.8.0、React Router 5.3.4、Vite 8（Refine 已移除）。
 - Capacitor 8、`@capacitor-community/sqlite` 8.1.1、SQLCipher。
 - 浏览器 IndexedDB 回退。
-- TypeScript 7、Zod 4、Vitest 5。
+- TypeScript 7、Zod 4、Vitest 5、Playwright 浏览器回归。
 - pnpm workspace、GitHub Actions。
 - NestJS 原型保留为开发参考，但 Android App 运行时不依赖它。
 
@@ -42,6 +45,15 @@ pnpm dev
 ```
 
 浏览器地址为 `http://localhost:5173`，数据保存在浏览器 IndexedDB。浏览器数据与 Android SQLite 数据互不共享。
+
+生产构建才启用离线资源缓存；首次在线打开并完成缓存后可离线重启。开发服务器不注册 Service Worker。
+
+浏览器回归（手机视口和桌面视口，不替代 Android 真机测试）：
+
+```bash
+pnpm --filter @life-assistant/client exec playwright install --with-deps chromium
+pnpm --filter @life-assistant/client test:e2e
+```
 
 ## Android 构建
 
@@ -73,14 +85,17 @@ docs/                                设计、安全和维护文档
 
 ## 下一开发切片
 
-1. 构建并安装新的本地 SQLite APK。
-2. 真机验证新增、重启保留、软删除和撤销。
-3. 增加加密备份、恢复与导出。
-4. 增加随手记和待办模块。
-5. 增加用户填写模型地址、Key 和模型名的安全设置。
-6. 接入只拥有本地生活工具权限的 Agent。
+1. 完成阶段 1.1 真机验收：恢复、彻底删除、清空回收站和自动清理设置。
+2. 阶段 2：加密备份、恢复和数据完整性验证。
+3. 阶段 3：计划、完成勾选、重复规则和本地提醒。
+4. 阶段 4：生活记录、时间线、只读审计浏览和统一搜索。
+5. 阶段 5：安全模型设置、最小上下文、只读问答和经确认的写入提案。
 
 ## 文档
+
+- [阶段 1 实施与验收状态](docs/PHASE_1.md)
+- [阶段 1.1 回收站生命周期](docs/PHASE_1_1.md)
+- [第三方依赖声明](THIRD_PARTY_NOTICES.md)
 
 - [完整开发方案](docs/DEVELOPMENT_PLAN.md)
 - [Android 开发与交付](docs/MOBILE.md)

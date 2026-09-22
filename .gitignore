@@ -14,3 +14,5 @@ apps/desktop/src-tauri/target/
 apps/client/android/
 supabase/.branches/
 supabase/.temp/
+test-results/
+playwright-report/

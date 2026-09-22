@@ -23,4 +23,16 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-
+      - name: Check local dates across DST
+        run: TZ=America/New_York pnpm --filter @life-assistant/client test
+      - name: Install test browser
+        run: pnpm --filter @life-assistant/client exec playwright install --with-deps chromium
+      - name: Test production mobile and desktop flows
+        run: pnpm --filter @life-assistant/client test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: apps/client/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

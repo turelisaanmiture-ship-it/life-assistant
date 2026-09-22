@@ -43,11 +43,22 @@ ModelProvider -> 用户主动配置的 OpenAI 兼容 API
 
 `apps/client` 是当前可运行产品：
 
-- `App.tsx`：可视化面板和交互。
-- `storage/transactions-store.ts`：稳定的数据访问接口。
+- `App.tsx`：Ionic 四标签路由与依赖装配，使用 Hash 路由兼容离线入口。
+- `pages/`：今天、记录、管家、我的。
+- `features/transactions/`：记账表单和记录列表。
+- `app/TransactionsProvider.tsx`：共享加载状态、写操作互斥、确认弹窗和 Toast。
+- `application/transactions-service.ts`：手动记账用例、输入校验、串行写入。
+- `domain/transactions-repository.ts`：与存储技术无关的 Repository 接口。
+- `domain/ledger.ts`：金额精确解析、本地日界线、过滤和汇总。
+- `storage/transactions-store.ts`：选择平台适配器；初始化失败可重试。
 - `storage/native-sqlite-transactions-store.ts`：Android 加密 SQLite。
 - `storage/indexeddb-transactions-store.ts`：浏览器开发回退。
 - `scripts/configure-android.mjs`：关闭 Android 自动备份和设备迁移复制。
+- `scripts/build-service-worker.mjs`：按资源内容生成版本化离线缓存，不缓存业务请求。
+
+阶段 1 保持两个存储实现的数据库版本均为 1，不迁移、不重建数据表。应用层写入队列避免同一 SQLite 连接上的事务重叠；它不是跨进程/多 WebView 的数据库锁。未来多写入来源须另行实现数据库级并发控制。
+
+Ionic 与 Capacitor 的主版本号不要求相同。此阶段固定 Ionic 8.8.0 是为了控制引入范围；路由按其 peerDependencies 固定 React Router 5.3.4，不套用 Ionic 9 的路由示例。
 
 Android SQLite 使用 SQLCipher。首次启动时生成随机数据库口令，并由插件安全存储；业务代码不保存固定口令。
 
@@ -55,7 +66,7 @@ Android SQLite 使用 SQLCipher。首次启动时生成随机数据库口令，�
 
 - 当前设备是正式数据的唯一事实来源。
 - 业务删除默认软删除。
-- 每次写操作产生本地审计记录。
+- 非破坏性写操作产生本地审计记录；用户明确执行永久删除时，业务记录与对应审计快照在同一事务中清除。
 - 向量、摘要和长期记忆都是可重建派生数据。
 - 卸载或清除 App 数据会删除数据库，因此加密备份/恢复是正式使用前的必做能力。
 
