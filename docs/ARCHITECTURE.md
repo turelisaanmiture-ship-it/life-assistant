@@ -17,6 +17,7 @@ flowchart TD
     USER["用户"] --> APP["React + Capacitor APK"]
     APP --> STORE["本地 Repository"]
     STORE --> DB["加密 SQLite"]
+    APP --> BACKUP["版本化加密备份"]
     APP --> AGENT["受限 AgentRuntime"]
     AGENT --> MODEL["OpenAI 兼容 LLM API"]
 ```
@@ -53,6 +54,7 @@ ModelProvider -> 用户主动配置的 OpenAI 兼容 API
 - `storage/transactions-store.ts`：选择平台适配器；初始化失败可重试。
 - `storage/native-sqlite-transactions-store.ts`：Android 加密 SQLite。
 - `storage/indexeddb-transactions-store.ts`：浏览器开发回退。
+- `backup/`：独立于存储适配器的版本化备份合约、认证加密和预检；阶段 2.2 再连接一致性快照与系统文件选择器。
 - `scripts/configure-android.mjs`：关闭 Android 自动备份和设备迁移复制。
 - `scripts/build-service-worker.mjs`：按资源内容生成版本化离线缓存，不缓存业务请求。
 
@@ -61,6 +63,8 @@ ModelProvider -> 用户主动配置的 OpenAI 兼容 API
 Ionic 与 Capacitor 的主版本号不要求相同。此阶段固定 Ionic 8.8.0 是为了控制引入范围；路由按其 peerDependencies 固定 React Router 5.3.4，不套用 Ionic 9 的路由示例。
 
 Android SQLite 使用 SQLCipher。首次启动时生成随机数据库口令，并由插件安全存储；业务代码不保存固定口令。
+
+备份文件不是数据库口令或原始数据库文件的复制。v1 将经 Zod 校验的领域快照放入加密载荷，用 PBKDF2-HMAC-SHA-256 派生 AES-256-GCM 密钥；随机 salt、IV、算法参数和可见元数据组成认证边界。明文快照另含 SHA-256 校验值，用于恢复前的协议级完整性检查。格式版本与数据库版本分别演进，未知版本拒绝导入。
 
 ## 5. 数据所有权
 

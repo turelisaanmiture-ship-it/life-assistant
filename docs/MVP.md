@@ -46,7 +46,7 @@ flowchart TD
 
 | 位置 | 选型 | 说明 |
 | --- | --- | --- |
-| 共享客户端 | React + Refine Core + Vite | Android 与浏览器共用页面 |
+| 共享客户端 | React + Ionic + Vite | Android 与浏览器共用页面 |
 | Android 外壳 | Capacitor 8 | 当前主要交付方式 |
 | Android 数据库 | `@capacitor-community/sqlite` + SQLCipher | 本地加密、事务和导入导出 |
 | 浏览器数据 | IndexedDB | 开发与应急入口，不与手机同步 |
