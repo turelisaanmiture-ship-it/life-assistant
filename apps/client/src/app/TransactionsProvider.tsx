@@ -94,9 +94,11 @@ export function TransactionsProvider({ service, children }: { service: Transacti
 
   return (
     <Context.Provider value={{
-      rows, now, ready, loading, busy, error, reload,
+      rows, now, ready, loading, busy: busy || pendingDelete !== null, error, reload,
       create: (draft, key) => mutate(() => service.create(draft, key), "已保存到本机"),
-      requestDelete: (row) => { if (!locked.current) setPendingDelete(row); },
+      requestDelete: (row) => {
+        if (!locked.current && pendingDelete === null) setPendingDelete(row);
+      },
       restore
     }}>
       {children}
@@ -107,7 +109,8 @@ export function TransactionsProvider({ service, children }: { service: Transacti
           { text: "取消", role: "cancel" },
           { text: "移入回收站", role: "destructive", handler: () => {
             const row = pendingDelete;
-            setPendingDelete(null);
+            // Keep the target and controls locked until the overlay fully dismisses.
+            // A late didDismiss must not clear a newly opened confirmation.
             if (row) void mutate(() => service.remove(row.id), "已移入回收站", row);
           } }
         ]} />
