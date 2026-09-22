@@ -74,8 +74,12 @@ jobs:
             '9030effa894d099cc3880c4c239b63de3f1e0bb78ca5061c732247891a3631ed' \
             'previous-release/life-assistant.apk' | sha256sum --check
           build_tools="$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
-          "$build_tools/apksigner" verify --verbose --print-certs life-assistant.apk > apk-signature.txt
-          "$build_tools/apksigner" verify --print-certs previous-release/life-assistant.apk > previous-signature.txt
+          "$build_tools/apksigner" verify --verbose --print-certs --print-certs-pem life-assistant.apk > apk-signature.txt
+          "$build_tools/apksigner" verify --print-certs --print-certs-pem previous-release/life-assistant.apk > previous-signature.txt
+          sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' apk-signature.txt \
+            | openssl x509 -outform DER | sha256sum | cut -d' ' -f1 > apk-certificate.sha256
+          sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' previous-signature.txt \
+            | openssl x509 -outform DER | sha256sum | cut -d' ' -f1 > previous-certificate.sha256
           "$build_tools/zipalign" -c -P 16 -v 4 life-assistant.apk > apk-alignment.txt
           "$build_tools/aapt" dump badging life-assistant.apk > apk-badging.txt
           python3 scripts/verify-test-apk.py
@@ -116,6 +120,8 @@ jobs:
             life-assistant.apk.metadata.json
             apk-signature.txt
             previous-signature.txt
+            apk-certificate.sha256
+            previous-certificate.sha256
             apk-badging.txt
             apk-alignment.txt
           if-no-files-found: ignore

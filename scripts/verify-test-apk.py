@@ -12,7 +12,8 @@ expected = json.loads((root / "apps/client/android-preview.json").read_text())
 apk = root / "life-assistant.apk"
 badging = (root / "apk-badging.txt").read_text()
 signature = (root / "apk-signature.txt").read_text()
-old_signature = (root / "previous-signature.txt").read_text()
+cert = (root / "apk-certificate.sha256").read_text().strip()
+old_cert = (root / "previous-certificate.sha256").read_text().strip()
 
 package = re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging)
 assert package, "APK package metadata missing"
@@ -22,10 +23,8 @@ assert int(package.group(2)) == expected["versionCode"], package.group(2)
 assert package.group(3) == expected["versionName"], package.group(3)
 assert expected["appName"] in badging, "Preview application label missing"
 assert "Verified using v2 scheme (APK Signature Scheme v2): true" in signature
-cert_pattern = r"Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]+)"
-cert = re.search(cert_pattern, signature)
-old_cert = re.search(cert_pattern, old_signature)
-assert cert and old_cert, "Certificate fingerprint missing"
+assert re.fullmatch(r"[0-9a-f]{64}", cert), "Certificate fingerprint missing"
+assert re.fullmatch(r"[0-9a-f]{64}", old_cert), "Previous certificate fingerprint missing"
 
 libraries = []
 with zipfile.ZipFile(apk) as archive:
@@ -62,9 +61,9 @@ report = {
     "sizeBytes": apk.stat().st_size,
     "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
     "signatureVerified": True,
-    "certificateSha256": cert.group(1),
-    "previousReleaseCertificateSha256": old_cert.group(1),
-    "sameCertificateAsPreviousRelease": cert.group(1) == old_cert.group(1),
+    "certificateSha256": cert,
+    "previousReleaseCertificateSha256": old_cert,
+    "sameCertificateAsPreviousRelease": cert == old_cert,
     "installMode": "side-by-side; separate data; not an in-place upgrade",
     "zipAlignment16KiB": True,
     "nativeLibraries": libraries,
