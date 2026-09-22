@@ -10,7 +10,10 @@ function repository() {
     summary: vi.fn(),
     create: vi.fn(async (input) => input as Transaction),
     softDelete: vi.fn(),
-    restore: vi.fn()
+    restore: vi.fn(),
+    hardDelete: vi.fn(async () => undefined),
+    emptyTrash: vi.fn(async () => 0),
+    purgeDeletedBefore: vi.fn(async () => 0)
   } satisfies TransactionsRepository;
 }
 
@@ -54,5 +57,19 @@ describe("TransactionsService", () => {
     await read;
     expect(store.list).toHaveBeenCalledWith({ includeDeleted: true });
     expect(store.summary).not.toHaveBeenCalled();
+  });
+
+  it("uses one serialized boundary for irreversible deletion and timed cleanup", async () => {
+    const store = repository();
+    store.emptyTrash.mockResolvedValue(3);
+    store.purgeDeletedBefore.mockResolvedValue(2);
+    const service = new TransactionsService(store, () => new Date("2026-09-22T12:00:00.000Z"));
+    await service.hardDelete("deleted-row");
+    expect(store.hardDelete).toHaveBeenCalledWith("deleted-row");
+    await expect(service.emptyTrash()).resolves.toBe(3);
+    await expect(service.purgeExpired(30)).resolves.toBe(2);
+    expect(store.purgeDeletedBefore).toHaveBeenCalledWith("2026-08-23T12:00:00.000Z");
+    await expect(service.purgeExpired(null)).resolves.toBe(0);
+    expect(store.purgeDeletedBefore).toHaveBeenCalledTimes(1);
   });
 });

@@ -54,6 +54,7 @@ ion-button[size="small"] { min-height: 44px; }
 .content-grid { display: grid; grid-template-columns: minmax(280px, .85fr) minmax(360px, 1.3fr); gap: 18px; align-items: start; }
 .panel { padding: 24px; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.panel-actions, .record-buttons { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 fieldset { display: grid; gap: 15px; margin: 0; padding: 0; border: 0; min-width: 0; }
 label { display: grid; gap: 7px; font-weight: 650; font-size: .82rem; }
 input, select { width: 100%; min-height: 48px; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 12px; border-radius: 10px; font-size: 16px; }
@@ -72,6 +73,7 @@ input:focus, select:focus { outline: 2px solid #7b9d8e; outline-offset: 1px; }
 .record-copy { min-width: 0; display: grid; gap: 5px; font-size: .9rem; }
 .record-copy span { color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
 .record-copy time { color: var(--muted); font-size: .7rem; }
+.record-copy .trash-expiry { color: #9a3e28; font-size: .7rem; }
 .record-actions { display: grid; justify-items: end; max-width: 160px; }
 .record-actions b { font-family: Georgia, serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; max-width: 100%; font-size: 1rem; }
 .record-actions ion-button { font-size: .75rem; }
@@ -87,6 +89,8 @@ input:focus, select:focus { outline: 2px solid #7b9d8e; outline-offset: 1px; }
 .settings-list { margin: 14px 0 22px; }
 .settings-list > div { display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); padding: 18px 0; font-size: .88rem; }
 .settings-list dd { margin: 0; color: var(--muted); text-align: right; }
+.settings-control { margin: 0 0 22px; }
+.settings-control span { color: var(--muted); font-size: .72rem; line-height: 1.7; font-weight: 400; }
 .warning { border-radius: 12px; background: #faecda; color: #805429; padding: 18px; margin-bottom: 22px; font-size: .85rem; line-height: 1.8; }
 .warning p { margin-top: 5px; }
 .build-note { color: var(--muted); font-size: .75rem; text-align: center; line-height: 1.9; padding-top: 24px; }

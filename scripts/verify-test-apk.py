@@ -72,7 +72,7 @@ report = {
     "deviceTested": False,
 }
 (root / "life-assistant.apk.metadata.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-notes = f"""阶段 1 独立测试版，直接下载附件 **life-assistant.apk** 安装。
+notes = f"""回收站完善测试版，直接下载附件 **life-assistant.apk** 安装。
 
 - 应用名称：{expected["appName"]}
 - 版本：{expected["versionName"]}（versionCode {expected["versionCode"]}）
@@ -83,7 +83,7 @@ notes = f"""阶段 1 独立测试版，直接下载附件 **life-assistant.apk**
 - 源码提交：{report["sourceCommit"]}
 - 尚未做本机安装验收，请你实测。
 
-请测试：飞行模式记账 → 划掉应用后重开 → 删除 → 重启后进入回收站恢复 → 四标签与系统返回键。
+请测试：飞行模式记账 → 移入回收站 → 恢复 → 单条彻底删除 → 清空回收站 → 切换 7/30/90 天自动清理。
 
 当前不含计划、日记、备份和 AI。请只放测试数据，卸载或清除数据会丢失记录。
 私有仓库附件需在有权限且已登录 GitHub 的浏览器中下载。

@@ -88,6 +88,33 @@ export class IndexedDbTransactionsStore implements TransactionsStore {
     return this.changeDeletedAt(id, "restore", null);
   }
 
+  async hardDelete(id: string): Promise<void> {
+    const database = this.getDatabase();
+    const transaction = database.transaction([TRANSACTIONS_STORE, AUDIT_STORE], "readwrite");
+    const records = transaction.objectStore(TRANSACTIONS_STORE);
+    const currentValue = await requestResult(records.get(id));
+    if (!currentValue) {
+      transaction.abort();
+      throw new Error("记录不存在");
+    }
+    const current = TransactionSchema.parse(currentValue);
+    if (!current.deletedAt) {
+      transaction.abort();
+      throw new Error("只能彻底删除回收站中的记录");
+    }
+    await requestResult(records.delete(id));
+    await this.deleteAudits(transaction.objectStore(AUDIT_STORE), new Set([id]));
+    await transactionDone(transaction);
+  }
+
+  async emptyTrash(): Promise<number> {
+    return this.purge((row) => row.deletedAt !== null);
+  }
+
+  async purgeDeletedBefore(cutoff: string): Promise<number> {
+    return this.purge((row) => row.deletedAt !== null && row.deletedAt <= cutoff);
+  }
+
   private async changeDeletedAt(
     id: string,
     action: Exclude<AuditAction, "create">,
@@ -129,6 +156,26 @@ export class IndexedDbTransactionsStore implements TransactionsStore {
       after,
       createdAt: new Date().toISOString()
     };
+  }
+
+  private async purge(matches: (row: Transaction) => boolean): Promise<number> {
+    const database = this.getDatabase();
+    const transaction = database.transaction([TRANSACTIONS_STORE, AUDIT_STORE], "readwrite");
+    const records = transaction.objectStore(TRANSACTIONS_STORE);
+    const rows = (await requestResult(records.getAll())).map((row) => TransactionSchema.parse(row));
+    const ids = new Set(rows.filter(matches).map((row) => row.id));
+    for (const id of ids) await requestResult(records.delete(id));
+    await this.deleteAudits(transaction.objectStore(AUDIT_STORE), ids);
+    await transactionDone(transaction);
+    return ids.size;
+  }
+
+  private async deleteAudits(audits: IDBObjectStore, targetIds: Set<string>): Promise<void> {
+    if (!targetIds.size) return;
+    const rows = await requestResult(audits.getAll());
+    for (const row of rows as Array<{ id: string; targetId?: string }>) {
+      if (row.targetId && targetIds.has(row.targetId)) await requestResult(audits.delete(row.id));
+    }
   }
 
   private getDatabase(): IDBDatabase {
