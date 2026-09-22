@@ -64,6 +64,93 @@ test("create, validate, search, cancel delete, delete and restore survive reload
   await expect(visiblePage(page).getByTestId("today-balance")).toContainText("9.72");
 });
 
+test("trash supports permanent delete, emptying and retention settings", async ({ page }) => {
+  await page.goto("/");
+  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await create(page, "3", "永久删除测试");
+  await create(page, "4", "清空回收站测试");
+  await tab(page, "记录");
+  for (const note of ["永久删除测试", "清空回收站测试"]) {
+    await visiblePage(page).getByRole("button", { name: `删除记录：餐饮 ${note}` }).click();
+    await page.getByRole("button", { name: "移入回收站", exact: true }).click();
+  }
+  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(2);
+  await visiblePage(page).getByRole("button", { name: "彻底删除记录：餐饮 永久删除测试" }).click();
+  await page.getByRole("button", { name: "彻底删除", exact: true }).click();
+  await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(1);
+
+  await tab(page, "我的");
+  await visiblePage(page).getByLabel("回收站自动清理").selectOption("7");
+  await expect(visiblePage(page).getByLabel("回收站自动清理")).toHaveValue("7");
+  await tab(page, "记录");
+  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await expect(visiblePage(page).getByText(/天.*自动删除/)).toBeVisible();
+  await visiblePage(page).getByRole("button", { name: "清空回收站", exact: true }).click();
+  await page.getByRole("button", { name: "清空回收站", exact: true }).click();
+  await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(0);
+  await page.reload();
+  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await expect(visiblePage(page).getByText("回收站是空的。", { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(async () => new Promise<number>((resolve, reject) => {
+    const request = indexedDB.open("life-assistant");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const database = request.result;
+      const count = database.transaction("audit_logs").objectStore("audit_logs").count();
+      count.onerror = () => reject(count.error);
+      count.onsuccess = () => { resolve(count.result); database.close(); };
+    };
+  }))).toBe(0);
+});
+
+test("expired trash is permanently removed with its audit history on reload", async ({ page }) => {
+  await page.goto("/");
+  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await create(page, "5", "到期自动清理");
+  await tab(page, "记录");
+  await visiblePage(page).getByRole("button", { name: "删除记录：餐饮 到期自动清理" }).click();
+  await page.getByRole("button", { name: "移入回收站", exact: true }).click();
+  const targetId = await page.evaluate(async () => new Promise<string>((resolve, reject) => {
+    const request = indexedDB.open("life-assistant");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const database = request.result;
+      const transaction = database.transaction("transactions", "readwrite");
+      const store = transaction.objectStore("transactions");
+      const all = store.getAll();
+      all.onerror = () => reject(all.error);
+      all.onsuccess = () => {
+        const row = all.result.find((item) => item.note === "到期自动清理");
+        row.deletedAt = "2026-01-01T00:00:00.000Z";
+        store.put(row);
+        transaction.oncomplete = () => { resolve(row.id); database.close(); };
+      };
+    };
+  }));
+  await page.evaluate(() => localStorage.setItem("life-assistant.trash-retention-days", "7"));
+  await page.reload();
+  await tab(page, "记录");
+  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await expect(visiblePage(page).getByText("回收站是空的。", { exact: true })).toBeVisible();
+  const remaining = await page.evaluate(async (id) => new Promise<{ record: number; audit: number }>((resolve, reject) => {
+    const request = indexedDB.open("life-assistant");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const database = request.result;
+      const transaction = database.transaction(["transactions", "audit_logs"]);
+      const record = transaction.objectStore("transactions").get(id);
+      const audits = transaction.objectStore("audit_logs").getAll();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.oncomplete = () => {
+        resolve({ record: record.result ? 1 : 0, audit: audits.result.filter((row) => row.targetId === id).length });
+        database.close();
+      };
+    };
+  }), targetId);
+  expect(remaining).toEqual({ record: 0, audit: 0 });
+});
+
 test("no external requests; cached production app works after offline reload", async ({ page, context }) => {
   const external: string[] = [];
   context.on("request", (request) => {
