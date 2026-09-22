@@ -1,0 +1,189 @@
+name: Release APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/trash-alpha2]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-test-apk-v0.3.0-alpha.2
+  cancel-in-progress: false
+
+env:
+  LIFE_BUILD_VARIANT: trash-preview
+
+jobs:
+  release-test-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Resolve immutable preview metadata
+        id: metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(node -p "'v' + require('./apps/client/android-preview.json').versionName")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > existing-releases.json
+          RELEASE_TAG="$tag" python3 - <<'PY'
+          import json, os, pathlib
+          releases = json.loads(pathlib.Path("existing-releases.json").read_text())
+          matches = [release for release in releases if release["tag_name"] == os.environ["RELEASE_TAG"]]
+          assert len(matches) <= 1, "Multiple releases use the immutable preview tag"
+          if matches:
+              assert matches[0]["draft"], "Published release already exists; refusing to replace its signed APK"
+              print(f"Resuming verified draft release {matches[0]['id']}.")
+          PY
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Generate isolated Android preview
+        run: pnpm mobile:init
+      - name: Verify local-data privacy settings
+        run: |
+          grep -q 'android:allowBackup="false"' apps/client/android/app/src/main/AndroidManifest.xml
+          grep -q 'android:dataExtractionRules="@xml/data_extraction_rules"' apps/client/android/app/src/main/AndroidManifest.xml
+          grep -q '"androidIsEncryption": true' apps/client/android/app/src/main/assets/capacitor.config.json
+          test -f apps/client/android/app/src/main/res/xml/data_extraction_rules.xml
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Build test APK
+        working-directory: apps/client/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Verify APK contents, signature and Android compatibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp apps/client/android/app/build/outputs/apk/debug/app-debug.apk life-assistant.apk
+          gh release download v0.3.0-alpha.1 --repo "$GITHUB_REPOSITORY" \
+            --pattern life-assistant.apk --dir previous-release
+          printf '%s  %s\n' \
+            'c5924016959ec6f737eceae661855e20476531fab602dd4a3dc596026ea14efa' \
+            'previous-release/life-assistant.apk' | sha256sum --check
+          build_tools="$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$build_tools/apksigner" verify --verbose --print-certs --print-certs-pem life-assistant.apk > apk-signature.txt
+          "$build_tools/apksigner" verify --print-certs --print-certs-pem previous-release/life-assistant.apk > previous-signature.txt
+          sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' apk-signature.txt \
+            | openssl x509 -outform DER | sha256sum | cut -d' ' -f1 > apk-certificate.sha256
+          sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' previous-signature.txt \
+            | openssl x509 -outform DER | sha256sum | cut -d' ' -f1 > previous-certificate.sha256
+          "$build_tools/zipalign" -c -P 16 -v 4 life-assistant.apk > apk-alignment.txt
+          "$build_tools/aapt" dump badging life-assistant.apk > apk-badging.txt
+          python3 scripts/verify-test-apk.py
+          sha256sum life-assistant.apk > life-assistant.apk.sha256
+          cat life-assistant.apk.metadata.json
+      - name: Publish verified private prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.metadata.outputs.tag }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > all-releases.json
+          if ! RELEASE_TAG="$RELEASE_TAG" python3 - <<'PY'
+          import json, os, pathlib, sys
+          releases = json.loads(pathlib.Path("all-releases.json").read_text())
+          draft = next((release for release in releases
+                        if release["tag_name"] == os.environ["RELEASE_TAG"] and release["draft"]), None)
+          sys.exit(0 if draft else 1)
+          PY
+          then
+            gh release create "$RELEASE_TAG" \
+              life-assistant.apk life-assistant.apk.sha256 life-assistant.apk.metadata.json \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
+              --title "生活小助手 $RELEASE_TAG · 回收站完善测试版" \
+              --notes-file release-notes.md
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > all-releases.json
+          fi
+          RELEASE_TAG="$RELEASE_TAG" python3 - <<'PY'
+          import json, os, pathlib
+          releases = json.loads(pathlib.Path("all-releases.json").read_text())
+          release = next(item for item in releases
+                         if item["tag_name"] == os.environ["RELEASE_TAG"] and item["draft"])
+          assets = {asset["name"]: asset for asset in release["assets"]}
+          expected = {"life-assistant.apk", "life-assistant.apk.sha256", "life-assistant.apk.metadata.json"}
+          assert expected <= assets.keys(), f"Draft assets missing: {expected - assets.keys()}"
+          pathlib.Path("draft-release.json").write_text(json.dumps(release))
+          pathlib.Path("release-id.txt").write_text(str(release["id"]))
+          for name in expected:
+              pathlib.Path(name + ".asset-id").write_text(str(assets[name]["id"]))
+          PY
+          mkdir -p verify-download
+          for name in life-assistant.apk life-assistant.apk.sha256 life-assistant.apk.metadata.json; do
+            asset_id="$(cat "$name.asset-id")"
+            gh api -H "Accept: application/octet-stream" \
+              "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "verify-download/$name"
+          done
+          (
+            cd verify-download
+            sha256sum --check life-assistant.apk.sha256
+          )
+          source_commit="$(python3 -c 'import json; print(json.load(open("verify-download/life-assistant.apk.metadata.json"))["sourceCommit"])')"
+          target_commit="$(python3 -c 'import json; print(json.load(open("draft-release.json"))["target_commitish"])')"
+          test "$source_commit" = "$target_commit"
+          if test "$source_commit" != "$GITHUB_SHA"; then
+            git merge-base --is-ancestor "$source_commit" "$GITHUB_SHA"
+            test "$(git diff --name-only "$source_commit" "$GITHUB_SHA")" = ".github/workflows/release-apk.yml"
+          fi
+          cp verify-download/life-assistant.apk life-assistant.apk
+          build_tools="$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$build_tools/apksigner" verify --verbose --print-certs --print-certs-pem life-assistant.apk > apk-signature.txt
+          "$build_tools/apksigner" verify --print-certs --print-certs-pem previous-release/life-assistant.apk > previous-signature.txt
+          sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' apk-signature.txt \
+            | openssl x509 -outform DER | sha256sum | cut -d' ' -f1 > apk-certificate.sha256
+          sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' previous-signature.txt \
+            | openssl x509 -outform DER | sha256sum | cut -d' ' -f1 > previous-certificate.sha256
+          "$build_tools/zipalign" -c -P 16 -v 4 life-assistant.apk > apk-alignment.txt
+          "$build_tools/aapt" dump badging life-assistant.apk > apk-badging.txt
+          GITHUB_SHA="$source_commit" python3 scripts/verify-test-apk.py
+          cmp life-assistant.apk.metadata.json verify-download/life-assistant.apk.metadata.json
+          sha256sum life-assistant.apk > life-assistant.apk.sha256
+          cmp life-assistant.apk.sha256 verify-download/life-assistant.apk.sha256
+          python3 - <<'PY'
+          import json, pathlib
+          release = json.loads(pathlib.Path("draft-release.json").read_text())
+          assert release["draft"] and release["prerelease"]
+          apk = next(asset for asset in release["assets"] if asset["name"] == "life-assistant.apk")
+          report = json.loads(pathlib.Path("life-assistant.apk.metadata.json").read_text())
+          assert apk["size"] == report["sizeBytes"]
+          assert apk["content_type"] == "application/vnd.android.package-archive", apk["content_type"]
+          assert apk["digest"] == "sha256:" + report["sha256"]
+          print("Draft APK bytes, signature, size, MIME type and SHA-256 verified.")
+          PY
+          release_id="$(cat release-id.txt)"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
+            -F draft=false > published-release.json
+          python3 - <<'PY'
+          import json, pathlib
+          release = json.loads(pathlib.Path("published-release.json").read_text())
+          assert not release["draft"] and release["prerelease"]
+          print(release["html_url"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trash-lifecycle-apk-verification
+          path: |
+            life-assistant.apk.sha256
+            life-assistant.apk.metadata.json
+            apk-signature.txt
+            previous-signature.txt
+            apk-certificate.sha256
+            previous-certificate.sha256
+            apk-badging.txt
+            apk-alignment.txt
+          if-no-files-found: ignore
+          retention-days: 14

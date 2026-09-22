@@ -1,102 +1,101 @@
 # 生活小助手（Life Assistant）
 
-Android APK 优先的个人生活信息管理与 Agent 管家应用。用户既可以在可视化面板中手动记录，也可以通过 Agent 安全地整理、查询和修改生活数据。
-
-当前 MVP 已完成第一条“记一笔支出”纵向切片，并建立 Android 云端构建基础。
+Android APK 优先、完全本地运行的个人生活信息管理与 Agent 管家应用。日常记录不需要账号、登录或业务服务器；只有用户主动调用 LLM 时才联网。
 
 ## 当前能力
 
-- React 19 响应式客户端，通过 Capacitor 8 封装为 Android App。
-- GitHub Actions 自动检查代码、生成调试 APK 并保存构建产物。
-- NestJS 模块化 API。
-- 新增、查询、汇总、软删除和恢复收支记录。
-- 金额以整数“分”保存，创建接口支持幂等键。
-- 用户数据隔离和写操作审计基础。
-- Supabase/PostgreSQL 表结构与 RLS 策略。
-- AgentRuntime 与生活工具接口；DSH 尚未启用。
+- React 19 + Ionic 8.8 客户端，通过 Capacitor 8 封装为 Android App。
+- “今天 / 记录 / 管家 / 我的”四个导航页；管家明确标为尚未接入。
+- Android 使用加密 SQLite 保存数据，浏览器开发入口使用 IndexedDB。
+- 新增、查询、日期汇总、软删除和恢复收支记录。
+- 回收站支持恢复、单条彻底删除、清空，以及可选 7/30/90 天自动清理；默认不自动清理。
+- 可按分类/备注关键词查找收支；今日统计跨午夜更新。
+- 本地写操作审计、金额整数化和创建幂等键。
+- Android 系统云备份和设备迁移备份默认关闭，避免私人数据库被系统自动上传。
+- GitHub Actions 自动检查代码、生成调试 APK 和 SHA-256 文件。
+- AgentRuntime 与生活工具接口已建立；LLM、Agent 对话和其他生活模块尚未启用。
 
-> 当前 API 仍使用内存仓库和开发身份，只适合开发验证。APK 可以构建，但要在手机上安全保存真实数据，必须先接入 Supabase JWT、持久化仓库和可通过 HTTPS 访问的后端。
+> 当前是阶段 1.1 开发版；不改变原有数据库名称或版本。阶段 1 独立测试包已通过真机功能验收，但固定签名与覆盖升级仍未完成。备份尚未实现，请不要把测试包用于保存不可替代数据。
 
-## 平台优先级
+## 隐私模型
 
-1. Android APK：当前主要交付目标。
-2. 浏览器/PWA：保留作为开发、管理和应急入口。
-3. Windows 安装包：延后到移动端 MVP 稳定后评估 Tauri。
-4. iOS：不属于当前 MVP。
-
-客户端业务页面保持一套代码，不复制 Android 和 Web 界面。
+- 不注册、不登录，不连接 Supabase 或日常业务后端。
+- 收支、日记、待办、体重和未来聊天记录均以当前设备为事实来源。
+- 已实现的记账功能无需网络。计划、日记、备份和 AI 尚未实现。
+- 只有用户主动发送消息给模型时，才把完成任务所需的最少上下文发送给所选 LLM 服务商。
+- 模型 API Key 不提交 Git、不硬编码 APK；后续由用户输入并保存到 Android Keystore。
+- 卸载或清除 App 数据会删除本地数据库。备份/恢复功能完成前，不应保存不可替代的数据。
 
 ## 技术栈
 
-- React 19、Refine Core、Vite 8。
-- Capacitor 8、Android API 24+。
-- NestJS 12。
-- TypeScript 7、Zod 4、Vitest 5。
-- Supabase Auth、PostgreSQL、RLS（迁移已准备）。
+- React 19、Ionic React 8.8.0、React Router 5.3.4、Vite 8（Refine 已移除）。
+- Capacitor 8、`@capacitor-community/sqlite` 8.1.1、SQLCipher。
+- 浏览器 IndexedDB 回退。
+- TypeScript 7、Zod 4、Vitest 5、Playwright 浏览器回归。
 - pnpm workspace、GitHub Actions。
+- NestJS 原型保留为开发参考，但 Android App 运行时不依赖它。
 
 ## 本地 Web 开发
 
 要求：Node.js 24+、pnpm 11+。
 
 ```bash
-cp .env.example .env
 pnpm install
 pnpm dev
 ```
 
-默认地址：
+浏览器地址为 `http://localhost:5173`，数据保存在浏览器 IndexedDB。浏览器数据与 Android SQLite 数据互不共享。
 
-- 客户端：`http://localhost:5173`
-- API：`http://localhost:3000/api/v1`
-- 健康检查：`http://localhost:3000/api/v1/health`
+生产构建才启用离线资源缓存；首次在线打开并完成缓存后可离线重启。开发服务器不注册 Service Worker。
 
-开发模式不得暴露到公共互联网。
+浏览器回归（手机视口和桌面视口，不替代 Android 真机测试）：
+
+```bash
+pnpm --filter @life-assistant/client exec playwright install --with-deps chromium
+pnpm --filter @life-assistant/client test:e2e
+```
 
 ## Android 构建
 
-Android App 使用 `apps/client` 的同一套 React 页面。APK 内的 API 地址必须是完整 HTTPS 地址，例如：
-
-```text
-https://api.example.com/api/v1
-```
-
-常用命令：
-
 ```bash
 pnpm check
-VITE_API_BASE_URL=https://api.example.com/api/v1 pnpm mobile:init
+pnpm mobile:init
 ```
 
-云端构建由 `.github/workflows/android-apk.yml` 完成。仓库变量 `MOBILE_API_BASE_URL` 用于指定后端地址；未配置时仍能生成测试 APK，但该 APK 只会显示服务器尚未配置，不能保存真实数据。
+不需要 API 地址、Supabase 参数或账号配置。日常云端构建由 `.github/workflows/android-apk.yml` 完成；构建产物为包含 APK 和 SHA-256 文件的 ZIP。
 
-构建成功后，从 GitHub Actions 下载 `life-assistant-debug-apk`。详细流程见 [Android 开发与交付](docs/MOBILE.md)。
+确认版本后，在 GitHub Actions 手动运行 `.github/workflows/release-apk.yml`，填写版本标签和发布名称。工作流会创建私人 GitHub Release，并把 APK 与校验文件作为独立附件上传；授权用户可以直接下载 `.apk`。
+
+Android 原生工程由 CI 根据锁定版本生成。`apps/client/scripts/configure-android.mjs` 会在每次生成后关闭系统云备份，并添加数据提取限制。
 
 ## 仓库结构
 
 ```text
-apps/client/                         React、PWA 与 Capacitor 共享客户端
-apps/client/capacitor.config.ts      Android 应用配置
-apps/api/                            NestJS API
-packages/contracts/                  前后端共享 Zod 合约
+apps/client/                         Android 与 Web 共享客户端
+apps/client/src/storage/             本地 SQLite / IndexedDB Repository
+apps/client/scripts/                 Android 隐私配置脚本
+apps/api/                            不参与 APK 运行的早期 API 原型
+packages/contracts/                  共享 Zod 数据合约
 packages/agent-runtime/              可替换 Agent Runtime 接口
 packages/life-tools/                 Agent 白名单生活工具
-supabase/migrations/                 版本化数据库迁移
 .github/workflows/android-apk.yml    APK 云端构建
+.github/workflows/release-apk.yml    版本发布与直接 APK 附件
 docs/                                设计、安全和维护文档
 ```
 
-MVP 阶段的 Android 原生工程由 CI 根据锁定的 Capacitor 版本生成，不提交 `apps/client/android/`。需要自定义原生 Kotlin/Java 代码时，再将该目录纳入版本控制。
-
 ## 下一开发切片
 
-1. 在 Android 真机安装首个调试 APK，验证启动和布局。
-2. 接入 Supabase JWT 登录。
-3. 用真实 PostgreSQL 仓库替换内存仓库。
-4. 部署 HTTPS 测试后端并完成真机登录与记账测试。
-5. 在安全工具层稳定后接入受限 DSH。
+1. 完成阶段 1.1 真机验收：恢复、彻底删除、清空回收站和自动清理设置。
+2. 阶段 2：加密备份、恢复和数据完整性验证。
+3. 阶段 3：计划、完成勾选、重复规则和本地提醒。
+4. 阶段 4：生活记录、时间线、只读审计浏览和统一搜索。
+5. 阶段 5：安全模型设置、最小上下文、只读问答和经确认的写入提案。
 
 ## 文档
+
+- [阶段 1 实施与验收状态](docs/PHASE_1.md)
+- [阶段 1.1 回收站生命周期](docs/PHASE_1_1.md)
+- [第三方依赖声明](THIRD_PARTY_NOTICES.md)
 
 - [完整开发方案](docs/DEVELOPMENT_PLAN.md)
 - [Android 开发与交付](docs/MOBILE.md)
@@ -104,12 +103,4 @@ MVP 阶段的 Android 原生工程由 CI 根据锁定的 Capacitor 版本生成�
 - [架构说明](docs/ARCHITECTURE.md)
 - [安全规范](docs/SECURITY.md)
 - [维护手册](docs/MAINTENANCE.md)
-
-## 安全原则
-
-- APK 不保存 DeepSeek、数据库高权限密钥或正式签名密码。
-- Android 版本只连接 HTTPS API。
-- Agent 不接触 Shell、文件系统、GitHub 或原始 SQL。
-- 删除默认是软删除。
-- 正式数据以 PostgreSQL 为唯一事实来源。
-- 调试 APK 只用于内部测试；正式发布使用用户持有的独立签名密钥。
+- [本地优先架构决策](docs/decisions/0001-local-first.md)

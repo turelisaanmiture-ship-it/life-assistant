@@ -1,0 +1,279 @@
+import {
+  TransactionSchema,
+  type CreateTransactionInput,
+  type Transaction,
+  type TransactionListQuery,
+  type TransactionSummary
+} from "@life-assistant/contracts";
+import {
+  CapacitorSQLite,
+  SQLiteConnection,
+  type SQLiteDBConnection
+} from "@capacitor-community/sqlite";
+import {
+  createTransactionRecord,
+  LOCAL_USER_ID,
+  summarizeTransactions
+} from "./transaction-record.js";
+import type { TransactionsStore } from "./transactions-store.js";
+
+const DATABASE_NAME = "life_assistant";
+const DATABASE_VERSION = 1;
+
+type TransactionRow = {
+  id: string;
+  kind: "expense" | "income";
+  amount_cents: number | string;
+  category: string;
+  note: string | null;
+  occurred_at: string;
+  created_by: "user" | "agent";
+  idempotency_key: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('expense', 'income')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    category TEXT NOT NULL CHECK (length(category) BETWEEN 1 AND 40),
+    note TEXT CHECK (note IS NULL OR length(note) <= 500),
+    occurred_at TEXT NOT NULL,
+    created_by TEXT NOT NULL CHECK (created_by IN ('user', 'agent')),
+    idempotency_key TEXT UNIQUE,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS transactions_occurred_at_idx
+    ON transactions(occurred_at DESC) WHERE deleted_at IS NULL;
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('create', 'soft_delete', 'restore')),
+    target_type TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    before_json TEXT,
+    after_json TEXT,
+    created_at TEXT NOT NULL
+  );
+  PRAGMA user_version = 1;
+`;
+
+export class NativeSqliteTransactionsStore implements TransactionsStore {
+  private connection?: SQLiteDBConnection;
+
+  async initialize(): Promise<void> {
+    if (this.connection) return;
+    const sqlite = new SQLiteConnection(CapacitorSQLite);
+    const secret = await sqlite.isSecretStored();
+    if (!secret.result) await sqlite.setEncryptionSecret(crypto.randomUUID());
+
+    const existing = await sqlite.isConnection(DATABASE_NAME, false);
+    const database = existing.result
+      ? await sqlite.retrieveConnection(DATABASE_NAME, false)
+      : await sqlite.createConnection(DATABASE_NAME, true, "secret", DATABASE_VERSION, false);
+    const open = await database.isDBOpen();
+    if (!open.result) await database.open();
+    await database.execute(SCHEMA, true);
+    this.connection = database;
+  }
+
+  async list(query: TransactionListQuery = { includeDeleted: false }): Promise<Transaction[]> {
+    const clauses: string[] = [];
+    const values: string[] = [];
+    if (!query.includeDeleted) clauses.push("deleted_at IS NULL");
+    if (query.from) {
+      clauses.push("occurred_at >= ?");
+      values.push(query.from);
+    }
+    if (query.to) {
+      clauses.push("occurred_at < ?");
+      values.push(query.to);
+    }
+    const where = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
+    const result = await this.getDatabase().query(
+      `SELECT * FROM transactions${where} ORDER BY occurred_at DESC`,
+      values
+    );
+    return ((result.values ?? []) as TransactionRow[]).map((row) => this.toTransaction(row));
+  }
+
+  async summary(query: TransactionListQuery): Promise<TransactionSummary> {
+    return summarizeTransactions(await this.list(query));
+  }
+
+  async create(input: CreateTransactionInput): Promise<Transaction> {
+    const record = createTransactionRecord(input);
+    if (record.idempotencyKey) {
+      const existing = await this.findByIdempotencyKey(record.idempotencyKey);
+      if (existing) return existing;
+    }
+
+    await this.inTransaction(async (database) => {
+      await database.run(
+        `INSERT INTO transactions (
+          id, kind, amount_cents, category, note, occurred_at, created_by,
+          idempotency_key, created_at, updated_at, deleted_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          record.id,
+          record.kind,
+          record.amountCents,
+          record.category,
+          record.note,
+          record.occurredAt,
+          record.createdBy,
+          record.idempotencyKey,
+          record.createdAt,
+          record.updatedAt,
+          record.deletedAt
+        ],
+        false
+      );
+      await this.writeAudit(database, "create", record, null);
+    });
+    return record;
+  }
+
+  async softDelete(id: string): Promise<Transaction> {
+    return this.changeDeletedAt(id, "soft_delete", new Date().toISOString());
+  }
+
+  async restore(id: string): Promise<Transaction> {
+    return this.changeDeletedAt(id, "restore", null);
+  }
+
+  async hardDelete(id: string): Promise<void> {
+    const existing = await this.findById(id);
+    if (!existing) throw new Error("记录不存在");
+    if (!existing.deletedAt) throw new Error("只能彻底删除回收站中的记录");
+    await this.purge("id = ? AND deleted_at IS NOT NULL", [id]);
+  }
+
+  async emptyTrash(): Promise<number> {
+    return this.purge("deleted_at IS NOT NULL", []);
+  }
+
+  async purgeDeletedBefore(cutoff: string): Promise<number> {
+    return this.purge("deleted_at IS NOT NULL AND deleted_at <= ?", [cutoff]);
+  }
+
+  private async changeDeletedAt(
+    id: string,
+    action: "soft_delete" | "restore",
+    deletedAt: string | null
+  ): Promise<Transaction> {
+    const before = await this.findById(id);
+    if (!before) throw new Error("记录不存在");
+    if ((action === "soft_delete" && before.deletedAt) || (action === "restore" && !before.deletedAt)) {
+      throw new Error(action === "soft_delete" ? "记录已经删除" : "记录不在回收站");
+    }
+
+    const after = TransactionSchema.parse({
+      ...before,
+      deletedAt,
+      updatedAt: new Date().toISOString()
+    });
+    await this.inTransaction(async (database) => {
+      await database.run(
+        "UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE id = ?",
+        [after.deletedAt, after.updatedAt, id],
+        false
+      );
+      await this.writeAudit(database, action, after, before);
+    });
+    return after;
+  }
+
+  private async findById(id: string): Promise<Transaction | null> {
+    const result = await this.getDatabase().query("SELECT * FROM transactions WHERE id = ?", [id]);
+    const row = (result.values?.[0] as TransactionRow | undefined);
+    return row ? this.toTransaction(row) : null;
+  }
+
+  private async findByIdempotencyKey(key: string): Promise<Transaction | null> {
+    const result = await this.getDatabase().query(
+      "SELECT * FROM transactions WHERE idempotency_key = ?",
+      [key]
+    );
+    const row = (result.values?.[0] as TransactionRow | undefined);
+    return row ? this.toTransaction(row) : null;
+  }
+
+  private async purge(where: string, values: string[]): Promise<number> {
+    const database = this.getDatabase();
+    const result = await database.query(`SELECT COUNT(*) AS count FROM transactions WHERE ${where}`, values);
+    const count = Number(result.values?.[0]?.count ?? 0);
+    if (!count) return 0;
+    await this.inTransaction(async (connection) => {
+      await connection.run(
+        `DELETE FROM audit_logs
+         WHERE target_type = 'transaction'
+           AND target_id IN (SELECT id FROM transactions WHERE ${where})`,
+        values,
+        false
+      );
+      await connection.run(`DELETE FROM transactions WHERE ${where}`, values, false);
+    });
+    return count;
+  }
+
+  private async writeAudit(
+    database: SQLiteDBConnection,
+    action: "create" | "soft_delete" | "restore",
+    after: Transaction,
+    before: Transaction | null
+  ): Promise<void> {
+    await database.run(
+      `INSERT INTO audit_logs (
+        id, action, target_type, target_id, before_json, after_json, created_at
+      ) VALUES (?, ?, 'transaction', ?, ?, ?, ?)`,
+      [
+        crypto.randomUUID(),
+        action,
+        after.id,
+        before ? JSON.stringify(before) : null,
+        JSON.stringify(after),
+        new Date().toISOString()
+      ],
+      false
+    );
+  }
+
+  private async inTransaction(work: (database: SQLiteDBConnection) => Promise<void>): Promise<void> {
+    const database = this.getDatabase();
+    await database.beginTransaction();
+    try {
+      await work(database);
+      await database.commitTransaction();
+    } catch (error) {
+      await database.rollbackTransaction();
+      throw error;
+    }
+  }
+
+  private toTransaction(row: TransactionRow): Transaction {
+    return TransactionSchema.parse({
+      id: row.id,
+      userId: LOCAL_USER_ID,
+      kind: row.kind,
+      amountCents: Number(row.amount_cents),
+      category: row.category,
+      note: row.note,
+      occurredAt: row.occurred_at,
+      createdBy: row.created_by,
+      idempotencyKey: row.idempotency_key,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      deletedAt: row.deleted_at
+    });
+  }
+
+  private getDatabase(): SQLiteDBConnection {
+    if (!this.connection) throw new Error("本地加密数据库尚未初始化");
+    return this.connection;
+  }
+}

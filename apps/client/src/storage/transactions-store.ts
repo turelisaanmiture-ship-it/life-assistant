@@ -1,0 +1,55 @@
+import { Capacitor } from "@capacitor/core";
+import type { TransactionsRepository } from "../domain/transactions-repository.js";
+
+export type TransactionsStore = TransactionsRepository;
+
+let storePromise: Promise<TransactionsStore> | undefined;
+
+async function loadStore(): Promise<TransactionsStore> {
+  if (Capacitor.isNativePlatform()) {
+    const { NativeSqliteTransactionsStore } = await import("./native-sqlite-transactions-store.js");
+    const store = new NativeSqliteTransactionsStore();
+    await store.initialize();
+    return store;
+  }
+
+  const { IndexedDbTransactionsStore } = await import("./indexeddb-transactions-store.js");
+  const store = new IndexedDbTransactionsStore();
+  await store.initialize();
+  return store;
+}
+
+async function getStore(): Promise<TransactionsStore> {
+  storePromise ??= loadStore().catch((error: unknown) => {
+    storePromise = undefined;
+    throw error;
+  });
+  return storePromise;
+}
+
+export const transactionsStore: TransactionsStore = {
+  async list(query = { includeDeleted: false }) {
+    return (await getStore()).list(query);
+  },
+  async summary(query) {
+    return (await getStore()).summary(query);
+  },
+  async create(input) {
+    return (await getStore()).create(input);
+  },
+  async softDelete(id) {
+    return (await getStore()).softDelete(id);
+  },
+  async restore(id) {
+    return (await getStore()).restore(id);
+  },
+  async hardDelete(id) {
+    return (await getStore()).hardDelete(id);
+  },
+  async emptyTrash() {
+    return (await getStore()).emptyTrash();
+  },
+  async purgeDeletedBefore(cutoff) {
+    return (await getStore()).purgeDeletedBefore(cutoff);
+  }
+};

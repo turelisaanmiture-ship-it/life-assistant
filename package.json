@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "pnpm --filter @life-assistant/contracts build && pnpm --filter @life-assistant/agent-runtime build && pnpm --filter @life-assistant/life-tools build && pnpm --filter @life-assistant/api build && pnpm --filter @life-assistant/client build",
-    "dev": "pnpm --filter @life-assistant/contracts build && pnpm --parallel --filter @life-assistant/api --filter @life-assistant/client dev",
+    "dev": "pnpm --filter @life-assistant/contracts build && pnpm --filter @life-assistant/client dev",
+    "dev:api": "pnpm --filter @life-assistant/contracts build && pnpm --filter @life-assistant/api dev",
     "test": "pnpm --filter @life-assistant/contracts build && pnpm -r test",
     "typecheck": "pnpm --filter @life-assistant/contracts build && pnpm -r typecheck",
     "check": "pnpm typecheck && pnpm test && pnpm build",

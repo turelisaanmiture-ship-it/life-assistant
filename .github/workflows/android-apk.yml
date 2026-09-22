@@ -2,13 +2,16 @@ name: Android APK
 
 on:
   workflow_dispatch:
-    inputs:
-      api_base_url:
-        description: "HTTPS API 地址（包含 /api/v1）"
-        required: false
-        type: string
   push:
     branches: [main]
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "apps/client/**"
+      - "packages/contracts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+  pull_request:
     paths:
       - ".github/workflows/android-apk.yml"
       - "apps/client/**"
@@ -28,8 +31,6 @@ jobs:
   build-debug-apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      VITE_API_BASE_URL: ${{ inputs.api_base_url || vars.MOBILE_API_BASE_URL || 'https://api.example.invalid/api/v1' }}
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -43,6 +44,12 @@ jobs:
       - run: pnpm check
       - name: Generate Android project
         run: pnpm mobile:init
+      - name: Verify local-data privacy settings
+        run: |
+          grep -q 'android:allowBackup="false"' apps/client/android/app/src/main/AndroidManifest.xml
+          grep -q 'android:dataExtractionRules="@xml/data_extraction_rules"' apps/client/android/app/src/main/AndroidManifest.xml
+          grep -q '"androidIsEncryption": true' apps/client/android/app/src/main/assets/capacitor.config.json
+          test -f apps/client/android/app/src/main/res/xml/data_extraction_rules.xml
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

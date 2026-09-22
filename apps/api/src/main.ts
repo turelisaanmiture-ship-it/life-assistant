@@ -3,11 +3,6 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 
 async function bootstrap(): Promise<void> {
-  const authMode = process.env.AUTH_MODE ?? "dev";
-  if (process.env.NODE_ENV === "production" && authMode === "dev") {
-    throw new Error("AUTH_MODE=dev is forbidden in production");
-  }
-
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix("api/v1");
   app.enableCors({

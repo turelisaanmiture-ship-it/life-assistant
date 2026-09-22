@@ -9,7 +9,7 @@ export class DevUserGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const authMode = process.env.AUTH_MODE ?? "dev";
     if (authMode !== "dev") {
-      throw new UnauthorizedException("Supabase JWT authentication is not wired yet");
+      throw new UnauthorizedException("The optional API only supports local development mode");
     }
 
     const request = context.switchToHttp().getRequest<{
@@ -18,8 +18,7 @@ export class DevUserGuard implements CanActivate {
     }>();
     const headerValue = request.headers["x-user-id"];
     const candidate = Array.isArray(headerValue) ? headerValue[0] : headerValue;
-    const userId = candidate ?? process.env.DEV_USER_ID;
-    const parsed = UserIdSchema.safeParse(userId);
+    const parsed = UserIdSchema.safeParse(candidate ?? process.env.DEV_USER_ID);
 
     if (!parsed.success) {
       throw new UnauthorizedException("开发模式需要有效的 x-user-id");
