@@ -55,6 +55,17 @@ Capacitor 原生工程由 CI 生成。`apps/client/scripts/configure-android.mjs
 
 不需要配置任何仓库变量或云端服务地址。
 
+### 发布可直接下载的 APK
+
+确认一个测试或正式版本后，在 GitHub Actions 中运行 `Release APK`：
+
+1. 填写语义化版本标签，例如 `v0.2.0-alpha.2`。
+2. 填写发布名称，并选择是否标记为预发布。
+3. 工作流重新执行测试、隐私配置检查和 Android 原生编译。
+4. 编译通过后创建私人 GitHub Release，将 `.apk` 与 `.apk.sha256` 作为独立附件上传。
+
+Release 页面和附件继承私人仓库权限，只有获得仓库访问权限并登录 GitHub 的账号可以下载。正式发布前应改用用户持有且稳定保存的独立签名密钥；当前工作流生成的是调试签名 APK。
+
 ## 5. 本地命令
 
 ```bash

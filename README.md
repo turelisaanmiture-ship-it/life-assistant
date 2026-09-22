@@ -50,7 +50,9 @@ pnpm check
 pnpm mobile:init
 ```
 
-不需要 API 地址、Supabase 参数或账号配置。云端构建由 `.github/workflows/android-apk.yml` 完成；成功后下载 `life-assistant-debug-apk`。
+不需要 API 地址、Supabase 参数或账号配置。日常云端构建由 `.github/workflows/android-apk.yml` 完成；构建产物为包含 APK 和 SHA-256 文件的 ZIP。
+
+确认版本后，在 GitHub Actions 手动运行 `.github/workflows/release-apk.yml`，填写版本标签和发布名称。工作流会创建私人 GitHub Release，并把 APK 与校验文件作为独立附件上传；授权用户可以直接下载 `.apk`。
 
 Android 原生工程由 CI 根据锁定版本生成。`apps/client/scripts/configure-android.mjs` 会在每次生成后关闭系统云备份，并添加数据提取限制。
 
@@ -65,6 +67,7 @@ packages/contracts/                  共享 Zod 数据合约
 packages/agent-runtime/              可替换 Agent Runtime 接口
 packages/life-tools/                 Agent 白名单生活工具
 .github/workflows/android-apk.yml    APK 云端构建
+.github/workflows/release-apk.yml    版本发布与直接 APK 附件
 docs/                                设计、安全和维护文档
 ```
 
