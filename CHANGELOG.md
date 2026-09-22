@@ -8,7 +8,8 @@
 
 - 将 MVP 交付方向调整为 Android APK 优先，Web/PWA 作为辅助入口。
 - 使用 Capacitor 8 复用现有 React 客户端。
-- Android 版本强制使用完整 HTTPS API 地址。
+- 将运行架构调整为完全本地优先：无账号、无业务服务器，只有模型调用联网。
+- 账目从远程 API 改为 Android 加密 SQLite；浏览器使用 IndexedDB。
 
 ### Added
 
@@ -16,6 +17,10 @@
 - 首个 Android 调试 APK 已通过云端原生编译。
 - Android 构建、签名、分发与真机验收文档。
 - Android 系统安全区适配。
+- 本地账目 Repository、写操作审计和离线汇总测试。
+- SQLCipher 配置和随机数据库口令安全存储。
+- Android 自动云备份与设备迁移复制禁用脚本。
+- 本地优先架构决策记录。
 
 ## 0.1.0 - 2026-09-17
 

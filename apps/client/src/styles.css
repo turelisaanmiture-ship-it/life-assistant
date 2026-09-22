@@ -67,7 +67,7 @@ input:focus, select:focus { border-color: #6e9184; box-shadow: 0 0 0 3px #e1ebe6
 @media (max-width: 760px) {
   .app-shell { padding: max(18px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   .topbar { margin-bottom: 22px; }
-  .status { font-size: 0; padding: 9px; }
+  .status { font-size: .72rem; padding: 8px 10px; }
   .hero-grid { grid-template-columns: 1fr 1fr; overflow: visible; }
   .summary-card.primary { grid-column: 1 / -1; }
   .summary-card { min-height: 125px; padding: 19px; }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Transaction, TransactionKind, TransactionSummary } from "@life-assistant/contracts";
-import { transactionsApi } from "./api.js";
+import { transactionsStore } from "./storage/transactions-store.js";
 
 const emptySummary: TransactionSummary = { incomeCents: 0, expenseCents: 0, balanceCents: 0 };
 
@@ -38,8 +38,8 @@ export function App() {
     setError(null);
     try {
       const [nextRows, nextSummary] = await Promise.all([
-        transactionsApi.list({ includeDeleted: false }),
-        transactionsApi.summary({ ...range, includeDeleted: false })
+        transactionsStore.list({ includeDeleted: false }),
+        transactionsStore.summary({ ...range, includeDeleted: false })
       ]);
       setRows(nextRows);
       setSummary(nextSummary);
@@ -65,7 +65,7 @@ export function App() {
     setSaving(true);
     setError(null);
     try {
-      await transactionsApi.create({
+      await transactionsStore.create({
         kind,
         amountCents: Math.round(numericAmount * 100),
         category,
@@ -87,7 +87,7 @@ export function App() {
   async function remove(row: Transaction): Promise<void> {
     if (!window.confirm(`把“${row.category} ${money(row.amountCents)}”移入回收站？`)) return;
     try {
-      await transactionsApi.softDelete(row.id);
+      await transactionsStore.softDelete(row.id);
       setDeleted(row);
       await refresh();
     } catch (reason) {
@@ -98,7 +98,7 @@ export function App() {
   async function undo(): Promise<void> {
     if (!deleted) return;
     try {
-      await transactionsApi.restore(deleted.id);
+      await transactionsStore.restore(deleted.id);
       setDeleted(null);
       await refresh();
     } catch (reason) {
@@ -113,7 +113,7 @@ export function App() {
           <p className="eyebrow">LIFE ASSISTANT · MVP</p>
           <h1>生活小助手</h1>
         </div>
-        <span className="status"><i /> 本地开发模式</span>
+        <span className="status"><i /> 本地离线</span>
       </header>
 
       <main>
@@ -155,7 +155,7 @@ export function App() {
               <label>备注（可选）<input maxLength={500} placeholder="例如：午饭，海南粉" value={note} onChange={(event) => setNote(event.target.value)} /></label>
               <button className="submit" disabled={saving}>{saving ? "保存中…" : "保存记录"}</button>
             </form>
-            <p className="privacy-note">记录先经过后端校验；客户端不保存模型密钥。</p>
+            <p className="privacy-note">记录只保存在当前设备，不会上传云端。卸载或清除应用数据前请先备份。</p>
           </article>
 
           <article className="panel records-panel">

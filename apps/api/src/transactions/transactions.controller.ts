@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import type { Transaction, TransactionSummary } from "@life-assistant/contracts";
-import { CurrentUser, type RequestUser } from "../common/current-user.decorator.js";
 import { DevUserGuard } from "../common/dev-user.guard.js";
+import { CurrentUser, type RequestUser } from "../common/current-user.decorator.js";
 import { TransactionsService } from "./transactions.service.js";
 
 @Controller("transactions")

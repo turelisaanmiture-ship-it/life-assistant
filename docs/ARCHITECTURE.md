@@ -1,85 +1,63 @@
 # 架构说明
 
-> 本文描述长期稳定的系统边界。具体功能范围以 [MVP.md](MVP.md) 为准。
+> 本文描述长期稳定的系统边界。具体范围以 [MVP.md](MVP.md) 为准。
 
 ## 1. 架构目标
 
-- 同一套核心代码优先支持 Android APK，并保持浏览器/PWA 兼容。
-- 开发后端可以本地运行；可用 APK 只连接 HTTPS 服务器。
-- Agent 框架、模型供应商和客户端封装均可替换。
-- 生活业务数据不依赖模型或向量数据库才能正常使用。
-- 安全边界由后端强制执行，不能只依赖提示词。
+- Android APK 无账号、无服务器也能完整管理生活记录。
+- 默认不联网；只有用户主动调用 LLM 时访问所配置的模型服务商。
+- Android 使用加密 SQLite 作为唯一事实来源。
+- Agent 只能通过本地白名单工具访问生活数据，不能直接执行 SQL。
+- 模型、Agent Runtime 和存储实现保持可替换。
 
 ## 2. 组件关系
 
 ```mermaid
 flowchart TD
-    CLIENT["共享 React 客户端"] --> API["NestJS API"]
-    MOBILE["Capacitor Android APK"] --> CLIENT
-    WEB["浏览器 / PWA"] --> CLIENT
-    API --> DATA["PostgreSQL / Supabase"]
-    API --> RUNTIME["AgentRuntime 接口"]
-    RUNTIME --> DSH["受限 DSH 实现"]
-    DSH --> MODEL["OpenAI 兼容模型"]
+    USER["用户"] --> APP["React + Capacitor APK"]
+    APP --> STORE["本地 Repository"]
+    STORE --> DB["加密 SQLite"]
+    APP --> AGENT["受限 AgentRuntime"]
+    AGENT --> MODEL["OpenAI 兼容 LLM API"]
 ```
+
+浏览器开发入口复用 React 页面，但以 IndexedDB 代替 SQLite。两者不自动同步。
 
 ## 3. 依赖方向
 
-允许的依赖方向：
-
 ```text
-客户端 -> API 合约
-API 控制器 -> 应用服务 -> 领域服务 -> 数据访问层
-AgentRuntime -> 生活工具接口 -> 应用服务
-应用服务 -> 审计与确认服务
+界面 -> 应用服务 -> Repository 接口 -> SQLite / IndexedDB
+AgentRuntime -> 白名单生活工具 -> 应用服务
+ModelProvider -> 用户主动配置的 OpenAI 兼容 API
 ```
 
 禁止的依赖：
 
-- 客户端直接连接高权限数据库。
-- Agent 直接执行 SQL。
-- 生活业务模块依赖 DSH 内部类型。
-- 领域服务依赖具体模型供应商。
-- UI 组件包含数据库或模型调用逻辑。
+- UI 直接拼接 SQL。
+- Agent 获得原始 SQL、Shell、文件系统或 GitHub 权限。
+- 日常数据读写依赖网络或模型可用性。
+- 模型调用默认携带完整数据库或完整聊天历史。
+- API Key 硬编码到源码、构建变量或 APK。
 
-## 4. 客户端边界
+## 4. 客户端与存储边界
 
-`apps/client` 保存共享 React 应用和 Capacitor 配置。Android APK 与 Web/PWA 不复制业务页面；Windows Tauri 延后。
+`apps/client` 是当前可运行产品：
 
-客户端职责：
+- `App.tsx`：可视化面板和交互。
+- `storage/transactions-store.ts`：稳定的数据访问接口。
+- `storage/native-sqlite-transactions-store.ts`：Android 加密 SQLite。
+- `storage/indexeddb-transactions-store.ts`：浏览器开发回退。
+- `scripts/configure-android.mjs`：关闭 Android 自动备份和设备迁移复制。
 
-- 展示和输入。
-- 保存短期会话状态。
-- 调用统一 API Client。
-- 展示确认、错误、撤销和同步状态。
+Android SQLite 使用 SQLCipher。首次启动时生成随机数据库口令，并由插件安全存储；业务代码不保存固定口令。
 
-客户端不负责：
+## 5. 数据所有权
 
-- 保存 DeepSeek API Key。
-- 决定 Agent 是否有权执行工具。
-- 直接写入数据库。
-- 执行不可恢复的删除。
-
-## 5. 后端边界
-
-NestJS 使用模块化单体。MVP 不拆微服务，避免增加部署和排错成本。
-
-主要模块：
-
-```text
-Auth
-Notes
-Tasks
-Transactions
-Measurements
-Dashboard
-Agent
-Tools
-Audit
-Confirmation
-```
-
-模块之间通过公开服务接口调用，不直接访问其他模块的数据库实现。
+- 当前设备是正式数据的唯一事实来源。
+- 业务删除默认软删除。
+- 每次写操作产生本地审计记录。
+- 向量、摘要和长期记忆都是可重建派生数据。
+- 卸载或清除 App 数据会删除数据库，因此加密备份/恢复是正式使用前的必做能力。
 
 ## 6. AgentRuntime 边界
 
@@ -92,68 +70,32 @@ interface AgentRuntime {
 }
 ```
 
-DSH 只是该接口的一种实现。升级或替换 DSH 时，不改变生活业务服务、数据库表和前端 API。
+Agent 运行在 App 内部。它可以根据模型返回的结构化工具调用，调用本地生活工具；不能让模型直接操作数据库。
 
-DSH 必须固定版本或 Commit，不跟随浮动的 `latest`。
+模型调用过程：
 
-## 7. 数据所有权
+1. 用户主动发起对话。
+2. App 选择完成任务所需的最少本地上下文。
+3. 用户确认涉及敏感范围或高风险操作。
+4. App 通过 HTTPS 调用用户配置的模型 API。
+5. 返回的工具调用经过 Zod 校验和权限检查。
+6. 本地工具执行并写入审计记录。
 
-- PostgreSQL 是结构化记录的唯一事实来源。
-- 向量索引、摘要和长期记忆均为可重建的派生数据。
-- 聊天消息、Agent 运行、工具调用和业务审计分别存储。
-- 所有用户数据必须包含 `user_id`。
-- 业务删除默认为软删除。
+## 7. 可替换接口
 
-## 8. 运行模式
-
-### 本地模式
-
-- Codex 或 Windows 运行 API 和测试数据库。
-- 浏览器使用本机地址和开发代理。
-- 适用于开发、自动测试和界面验证。
-- 不作为 Android APK 的正式运行方式。
-
-### 服务器模式
-
-- API 和数据库部署在服务器。
-- Android APK 和浏览器通过 HTTPS 访问。
-- 客户端仅更换 `API_BASE_URL`。
-- 数据通过 PostgreSQL 标准备份与恢复流程迁移。
-
-## 9. API 合约
-
-- 所有外部 API 使用版本前缀，例如 `/api/v1`。
-- 请求和响应类型放入 `packages/contracts`。
-- 客户端只能通过 `packages/api-client` 调用后端。
-- 破坏性字段变更必须增加新版本或提供迁移期。
-- 错误响应统一包含错误码、用户可读信息和追踪 ID。
-
-## 10. 可替换接口
-
-需要保持可替换：
-
-| 能力 | 当前实现 | 可替换接口 |
+| 能力 | 当前实现 | 可替换边界 |
 | --- | --- | --- |
-| Agent Runtime | DSH | `AgentRuntime` |
-| 模型 | DeepSeek | `ModelProvider` |
-| 数据访问 | PostgreSQL/Supabase | Repository 接口 |
-| Android 封装 | Capacitor 8 | 共享 Web 构建产物 |
-| 浏览器入口 | Vite/PWA | 共享 React 客户端 |
-| 桌面封装 | 延后评估 Tauri | 不属于当前 MVP |
-| 定时任务 | 暂不实现 | `JobScheduler` |
-| 长期记忆 | 暂不实现 | `MemoryStore` |
+| Android 数据 | SQLCipher SQLite | `TransactionsStore` / 后续领域 Repository |
+| 浏览器数据 | IndexedDB | 同一 Repository 接口 |
+| Agent Runtime | 尚未启用 | `AgentRuntime` |
+| 模型 | DeepSeek 等 OpenAI 兼容服务 | `ModelProvider` |
+| Android 封装 | Capacitor 8 | 共享 React 构建产物 |
+| Windows | 后续评估 Tauri + SQLite | 领域 Repository 不变 |
 
-## 11. 架构决策记录
+## 8. 保留的 API 原型
 
-影响长期维护的重大决定应新增到 `docs/decisions/`，采用简短 ADR：
+`apps/api` 是早期 NestJS 原型，不参与 Android App 的日常运行、存储或认证。保留它只用于复用测试过的领域规则，并为未来用户主动选择的同步功能预留参考；不得重新成为 MVP 的隐式依赖。
 
-```text
-背景
-决定
-选择理由
-替代方案
-影响
-日期
-```
+## 9. 架构决策记录
 
-以下变化必须记录 ADR：数据库更换、Agent 框架更换、认证方案变化、离线同步、微服务拆分以及客户端技术更换。
+重大决定保存在 `docs/decisions/`。数据库更换、引入同步、改变模型密钥存储、启用远程服务或更换客户端技术时必须新增 ADR。
