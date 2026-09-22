@@ -1,18 +1,7 @@
-import type {
-  CreateTransactionInput,
-  Transaction,
-  TransactionListQuery,
-  TransactionSummary
-} from "@life-assistant/contracts";
 import { Capacitor } from "@capacitor/core";
+import type { TransactionsRepository } from "../domain/transactions-repository.js";
 
-export interface TransactionsStore {
-  list(query?: TransactionListQuery): Promise<Transaction[]>;
-  summary(query: TransactionListQuery): Promise<TransactionSummary>;
-  create(input: CreateTransactionInput): Promise<Transaction>;
-  softDelete(id: string): Promise<Transaction>;
-  restore(id: string): Promise<Transaction>;
-}
+export type TransactionsStore = TransactionsRepository;
 
 let storePromise: Promise<TransactionsStore> | undefined;
 
@@ -31,7 +20,10 @@ async function loadStore(): Promise<TransactionsStore> {
 }
 
 async function getStore(): Promise<TransactionsStore> {
-  storePromise ??= loadStore();
+  storePromise ??= loadStore().catch((error: unknown) => {
+    storePromise = undefined;
+    throw error;
+  });
   return storePromise;
 }
 
