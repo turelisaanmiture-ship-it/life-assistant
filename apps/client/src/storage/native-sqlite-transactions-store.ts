@@ -146,6 +146,21 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     return this.changeDeletedAt(id, "restore", null);
   }
 
+  async hardDelete(id: string): Promise<void> {
+    const existing = await this.findById(id);
+    if (!existing) throw new Error("记录不存在");
+    if (!existing.deletedAt) throw new Error("只能彻底删除回收站中的记录");
+    await this.purge("id = ? AND deleted_at IS NOT NULL", [id]);
+  }
+
+  async emptyTrash(): Promise<number> {
+    return this.purge("deleted_at IS NOT NULL", []);
+  }
+
+  async purgeDeletedBefore(cutoff: string): Promise<number> {
+    return this.purge("deleted_at IS NOT NULL AND deleted_at <= ?", [cutoff]);
+  }
+
   private async changeDeletedAt(
     id: string,
     action: "soft_delete" | "restore",
@@ -186,6 +201,24 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     );
     const row = (result.values?.[0] as TransactionRow | undefined);
     return row ? this.toTransaction(row) : null;
+  }
+
+  private async purge(where: string, values: string[]): Promise<number> {
+    const database = this.getDatabase();
+    const result = await database.query(`SELECT COUNT(*) AS count FROM transactions WHERE ${where}`, values);
+    const count = Number(result.values?.[0]?.count ?? 0);
+    if (!count) return 0;
+    await this.inTransaction(async (connection) => {
+      await connection.run(
+        `DELETE FROM audit_logs
+         WHERE target_type = 'transaction'
+           AND target_id IN (SELECT id FROM transactions WHERE ${where})`,
+        values,
+        false
+      );
+      await connection.run(`DELETE FROM transactions WHERE ${where}`, values, false);
+    });
+    return count;
   }
 
   private async writeAudit(

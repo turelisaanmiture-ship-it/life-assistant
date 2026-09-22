@@ -3,23 +3,17 @@ name: Release APK
 on:
   workflow_dispatch:
   push:
-    branches: [release/phase1-alpha1]
-    paths:
-      - ".github/workflows/release-apk.yml"
-      - "apps/client/android-preview.json"
-      - "apps/client/capacitor.config.ts"
-      - "apps/client/scripts/configure-android.mjs"
-      - "scripts/verify-test-apk.py"
+    branches: [release/trash-alpha2]
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-test-apk-v0.3.0-alpha.1
+  group: release-test-apk-v0.3.0-alpha.2
   cancel-in-progress: false
 
 env:
-  LIFE_BUILD_VARIANT: phase1-preview
+  LIFE_BUILD_VARIANT: trash-preview
 
 jobs:
   release-test-apk:
@@ -76,10 +70,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp apps/client/android/app/build/outputs/apk/debug/app-debug.apk life-assistant.apk
-          gh release download v0.2.0-alpha.1 --repo "$GITHUB_REPOSITORY" \
+          gh release download v0.3.0-alpha.1 --repo "$GITHUB_REPOSITORY" \
             --pattern life-assistant.apk --dir previous-release
           printf '%s  %s\n' \
-            '9030effa894d099cc3880c4c239b63de3f1e0bb78ca5061c732247891a3631ed' \
+            'c5924016959ec6f737eceae661855e20476531fab602dd4a3dc596026ea14efa' \
             'previous-release/life-assistant.apk' | sha256sum --check
           build_tools="$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           "$build_tools/apksigner" verify --verbose --print-certs --print-certs-pem life-assistant.apk > apk-signature.txt
@@ -110,7 +104,7 @@ jobs:
             gh release create "$RELEASE_TAG" \
               life-assistant.apk life-assistant.apk.sha256 life-assistant.apk.metadata.json \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
-              --title "生活小助手 $RELEASE_TAG · 阶段 1 独立测试版" \
+              --title "生活小助手 $RELEASE_TAG · 回收站完善测试版" \
               --notes-file release-notes.md
             gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > all-releases.json
           fi
@@ -181,7 +175,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: phase1-apk-verification
+          name: trash-lifecycle-apk-verification
           path: |
             life-assistant.apk.sha256
             life-assistant.apk.metadata.json

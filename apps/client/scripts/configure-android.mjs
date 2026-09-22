@@ -11,7 +11,7 @@ if (variant) {
   const gradlePath = resolve("android/app/build.gradle");
   let gradle = await readFile(gradlePath, "utf8");
   if (!gradle.includes('applicationId "' + preview.appId + '"')) {
-    throw new Error("测试包名不匹配，请在独立工作目录用 LIFE_BUILD_VARIANT=phase1-preview 重新 mobile:init");
+    throw new Error(`测试包名不匹配，请在独立工作目录用 LIFE_BUILD_VARIANT=${preview.variant} 重新 mobile:init`);
   }
   if (!Number.isSafeInteger(preview.versionCode) || preview.versionCode < 1 ||
       !/^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/.test(preview.versionName)) {

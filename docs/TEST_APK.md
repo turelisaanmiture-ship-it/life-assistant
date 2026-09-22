@@ -1,10 +1,10 @@
-# 阶段 1 真机测试包
+# 阶段 1.1 回收站真机测试包
 
-本次按用户要求交付可直接下载的 APK，基于已通过 34 项单元/接口测试、12 项浏览器测试及 Android 编译的阶段 1 提交。
+本次交付可直接下载的 APK，用于验收回收站完整生命周期。
 
-- 测试版本：0.3.0-alpha.1，Android versionCode 301。
-- 显示名称：生活小助手·阶段1测试。
-- 独立包名：com.shidifu.lifeassistant.preview.phase1。
+- 测试版本：0.3.0-alpha.2，Android versionCode 302。
+- 显示名称：生活小助手·回收站测试。
+- 独立包名：com.shidifu.lifeassistant.preview.trash。
 - 原包名 com.shidifu.lifeassistant 保持默认，不更改正式构建身份。
 - 测试版与旧版并存，使用独立的数据库和 Android Keystore 空间；不会读取、迁移或覆盖旧数据。
 - 此版仍用临时调试签名，仅作内部功能验证。之前工作流没有保存旧调试私钥，不能假定新旧包可覆盖升级。
@@ -25,17 +25,19 @@ Release APK 工作流在发布前检查 ZIP 完整性、Android 签名、16 KB Z
 ```bash
 pnpm install --frozen-lockfile
 pnpm --filter @life-assistant/contracts build
-LIFE_BUILD_VARIANT=phase1-preview pnpm mobile:init
+LIFE_BUILD_VARIANT=trash-preview pnpm mobile:init
 ```
 
 后续同步也必须使用同一 LIFE_BUILD_VARIANT；脚本遇到包名不匹配会停止，避免把正式与测试工程混用。
 
 ## 手机实测
 
-1. 保留旧应用，安装后打开“生活小助手·阶段1测试”。
+1. 保留旧应用，安装后打开“生活小助手·回收站测试”。
 2. 开飞行模式，新增一笔支出和一笔收入，核对今日汇总。
 3. 从最近任务中划掉应用，再打开，检查数据仍在。
-4. 取消删除后立即再次删除，重启后从回收站恢复。
-5. 检查四个标签、返回键、软键盘与底部导航。
+4. 删除后从回收站恢复；再次删除并选择“彻底删除”。
+5. 创建多条测试记录，移入回收站后执行“清空回收站”。
+6. 在“我的”中依次切换关闭、7 天、30 天和 90 天，重启后检查设置仍在。
+7. 检查四个标签、返回键、软键盘与底部导航。
 
 计划、日记、备份和 AI 尚未接入。此包不用于覆盖升级验证；升级和跨版本数据迁移须等固定签名后另测。

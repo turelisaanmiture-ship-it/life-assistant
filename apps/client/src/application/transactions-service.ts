@@ -1,5 +1,6 @@
 import { CreateTransactionInputSchema } from "@life-assistant/contracts";
 import { parseAmountCents, type TransactionDraft } from "../domain/ledger.js";
+import { trashCutoff, type TrashRetentionDays } from "../domain/trash-retention.js";
 import type { TransactionsRepository } from "../domain/transactions-repository.js";
 
 export class TransactionsService {
@@ -36,6 +37,19 @@ export class TransactionsService {
 
   restore(id: string) {
     return this.enqueue(() => this.repository.restore(id));
+  }
+
+  hardDelete(id: string) {
+    return this.enqueue(() => this.repository.hardDelete(id));
+  }
+
+  emptyTrash() {
+    return this.enqueue(() => this.repository.emptyTrash());
+  }
+
+  purgeExpired(days: TrashRetentionDays) {
+    const cutoff = trashCutoff(this.now(), days);
+    return cutoff ? this.enqueue(() => this.repository.purgeDeletedBefore(cutoff)) : Promise.resolve(0);
   }
 
   private enqueue<T>(operation: () => Promise<T>): Promise<T> {

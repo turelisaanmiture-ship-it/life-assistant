@@ -42,5 +42,14 @@ export const transactionsStore: TransactionsStore = {
   },
   async restore(id) {
     return (await getStore()).restore(id);
+  },
+  async hardDelete(id) {
+    return (await getStore()).hardDelete(id);
+  },
+  async emptyTrash() {
+    return (await getStore()).emptyTrash();
+  },
+  async purgeDeletedBefore(cutoff) {
+    return (await getStore()).purgeDeletedBefore(cutoff);
   }
 };
