@@ -2,40 +2,42 @@ name: Release APK
 
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "版本标签，例如 v0.2.0-alpha.2"
-        required: true
-        default: "v0.2.0-alpha.2"
-        type: string
-      release_name:
-        description: "发布名称"
-        required: true
-        default: "生活小助手 Android 测试版"
-        type: string
-      prerelease:
-        description: "标记为预发布版本"
-        required: true
-        default: true
-        type: boolean
   push:
-    branches: [feat/offline-local-storage]
+    branches: [release/phase1-alpha1]
     paths:
       - ".github/workflows/release-apk.yml"
+      - "apps/client/android-preview.json"
+      - "apps/client/capacitor.config.ts"
+      - "apps/client/scripts/configure-android.mjs"
+      - "scripts/verify-test-apk.py"
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-apk-${{ github.ref }}
+  group: release-test-apk-v0.3.0-alpha.1
   cancel-in-progress: false
 
+env:
+  LIFE_BUILD_VARIANT: phase1-preview
+
 jobs:
-  release-debug-apk:
+  release-test-apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      - name: Resolve immutable preview metadata
+        id: metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(node -p "'v' + require('./apps/client/android-preview.json').versionName")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace its signed APK." >&2
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
         with:
           version: 11.19.0
@@ -45,7 +47,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - name: Generate Android project
+      - name: Generate isolated Android preview
         run: pnpm mobile:init
       - name: Verify local-data privacy settings
         run: |
@@ -58,77 +60,63 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - name: Build debug APK
+      - name: Build test APK
         working-directory: apps/client/android
         run: ./gradlew --no-daemon assembleDebug
-      - name: Resolve release metadata
-        id: release
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          INPUT_TAG: ${{ inputs.tag }}
-          INPUT_RELEASE_NAME: ${{ inputs.release_name }}
-          INPUT_PRERELEASE: ${{ inputs.prerelease }}
-        run: |
-          if [[ "$EVENT_NAME" == "push" ]]; then
-            tag="v0.2.0-alpha.1"
-            release_name="生活小助手 v0.2.0-alpha.1（本地优先测试版）"
-            prerelease="true"
-          else
-            tag="$INPUT_TAG"
-            release_name="$INPUT_RELEASE_NAME"
-            prerelease="$INPUT_PRERELEASE"
-          fi
-
-          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "版本标签格式不正确：$tag" >&2
-            exit 1
-          fi
-
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "release_name=$release_name" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
-      - name: Prepare release files
-        id: files
-        run: |
-          apk="life-assistant.apk"
-          checksum="${apk}.sha256"
-          cp apps/client/android/app/build/outputs/apk/debug/app-debug.apk "$apk"
-          sha256sum "$apk" > "$checksum"
-          echo "apk=$apk" >> "$GITHUB_OUTPUT"
-          echo "checksum=$checksum" >> "$GITHUB_OUTPUT"
-      - name: Publish private repository release
+      - name: Verify APK contents, signature and Android compatibility
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-          RELEASE_NAME: ${{ steps.release.outputs.release_name }}
-          PRERELEASE: ${{ steps.release.outputs.prerelease }}
-          APK_FILE: ${{ steps.files.outputs.apk }}
-          CHECKSUM_FILE: ${{ steps.files.outputs.checksum }}
         run: |
-          cat > release-notes.md <<'EOF'
-          Android 本地优先测试版：不需要注册、登录或日常业务后端。
-
-          安装后请验证新增记录、关闭重启后保留、飞行模式使用、删除和撤销。
-          当前尚未实现备份/恢复；卸载或清除 App 数据会删除本地记录。
-          EOF
-
-          prerelease_args=()
-          if [[ "$PRERELEASE" == "true" ]]; then
-            prerelease_args+=(--prerelease)
-          fi
-
-          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$APK_FILE" "$CHECKSUM_FILE" \
-              --repo "$GITHUB_REPOSITORY" --clobber
-            gh release delete-asset "$RELEASE_TAG" "life-assistant-${RELEASE_TAG}.apk" \
-              --repo "$GITHUB_REPOSITORY" --yes || true
-            gh release delete-asset "$RELEASE_TAG" "life-assistant-${RELEASE_TAG}.apk.sha256" \
-              --repo "$GITHUB_REPOSITORY" --yes || true
-          else
-            gh release create "$RELEASE_TAG" "$APK_FILE" "$CHECKSUM_FILE" \
-              --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
-              --title "$RELEASE_NAME" \
-              --notes-file release-notes.md \
-              "${prerelease_args[@]}"
-          fi
+          cp apps/client/android/app/build/outputs/apk/debug/app-debug.apk life-assistant.apk
+          gh release download v0.2.0-alpha.1 --repo "$GITHUB_REPOSITORY" \
+            --pattern life-assistant.apk --dir previous-release
+          printf '%s  %s\n' \
+            '9030effa894d099cc3880c4c239b63de3f1e0bb78ca5061c732247891a3631ed' \
+            'previous-release/life-assistant.apk' | sha256sum --check
+          build_tools="$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$build_tools/apksigner" verify --verbose --print-certs life-assistant.apk > apk-signature.txt
+          "$build_tools/apksigner" verify --print-certs previous-release/life-assistant.apk > previous-signature.txt
+          "$build_tools/zipalign" -c -P 16 -v 4 life-assistant.apk > apk-alignment.txt
+          "$build_tools/aapt" dump badging life-assistant.apk > apk-badging.txt
+          python3 scripts/verify-test-apk.py
+          sha256sum life-assistant.apk > life-assistant.apk.sha256
+          cat life-assistant.apk.metadata.json
+      - name: Publish verified private prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.metadata.outputs.tag }}
+        run: |
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --draft --prerelease \
+            --title "生活小助手 $RELEASE_TAG · 阶段 1 独立测试版" \
+            --notes-file release-notes.md
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            life-assistant.apk life-assistant.apk.sha256 life-assistant.apk.metadata.json
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern life-assistant.apk --dir verify-download
+          cmp life-assistant.apk verify-download/life-assistant.apk
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > published-release.json
+          python3 - <<'PY'
+          import json, pathlib
+          release = json.loads(pathlib.Path("published-release.json").read_text())
+          apk = next(asset for asset in release["assets"] if asset["name"] == "life-assistant.apk")
+          report = json.loads(pathlib.Path("life-assistant.apk.metadata.json").read_text())
+          assert apk["size"] == report["sizeBytes"]
+          assert apk["content_type"] == "application/vnd.android.package-archive", apk["content_type"]
+          assert apk["digest"] == "sha256:" + report["sha256"]
+          print("Published APK bytes, size, MIME type and SHA-256 verified.")
+          PY
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase1-apk-verification
+          path: |
+            life-assistant.apk.sha256
+            life-assistant.apk.metadata.json
+            apk-signature.txt
+            previous-signature.txt
+            apk-badging.txt
+            apk-alignment.txt
+          if-no-files-found: ignore
+          retention-days: 14

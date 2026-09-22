@@ -1,8 +1,13 @@
 import type { CapacitorConfig } from "@capacitor/cli";
+import preview from "./android-preview.json" with { type: "json" };
+
+const variant = process.env.LIFE_BUILD_VARIANT;
+if (variant && variant !== preview.variant) throw new Error("Unknown LIFE_BUILD_VARIANT");
+const isPreview = variant === preview.variant;
 
 const config: CapacitorConfig = {
-  appId: "com.shidifu.lifeassistant",
-  appName: "生活小助手",
+  appId: isPreview ? preview.appId : "com.shidifu.lifeassistant",
+  appName: isPreview ? preview.appName : "生活小助手",
   webDir: "dist",
   server: {
     androidScheme: "https",
