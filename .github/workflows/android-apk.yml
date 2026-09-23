@@ -50,6 +50,13 @@ jobs:
           grep -q 'android:dataExtractionRules="@xml/data_extraction_rules"' apps/client/android/app/src/main/AndroidManifest.xml
           grep -q '"androidIsEncryption": true' apps/client/android/app/src/main/assets/capacitor.config.json
           test -f apps/client/android/app/src/main/res/xml/data_extraction_rules.xml
+          grep -R -q 'registerPlugin(BackupFilePlugin.class)' apps/client/android/app/src/main/java
+          grep -R -q 'Intent.ACTION_CREATE_DOCUMENT' apps/client/android/app/src/main/java
+          python3 - <<'PY'
+          from pathlib import Path
+          source = next(Path("apps/client/android/app/src/main/java").rglob("MainActivity.java")).read_text()
+          assert source.index("registerPlugin(BackupFilePlugin.class)") < source.index("super.onCreate(savedInstanceState)")
+          PY
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

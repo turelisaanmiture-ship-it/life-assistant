@@ -17,6 +17,12 @@ export class TransactionsService {
     return this.repository.list({ includeDeleted: true });
   }
 
+  readBackupSnapshot() {
+    // A snapshot opens a database transaction, so keep it on the same queue as writes.
+    // This waits for earlier mutations and prevents later mutations from overlapping it.
+    return this.enqueue(() => this.repository.readBackupSnapshot());
+  }
+
   create(draft: TransactionDraft, idempotencyKey: string) {
     const input = CreateTransactionInputSchema.safeParse({
       kind: draft.kind,

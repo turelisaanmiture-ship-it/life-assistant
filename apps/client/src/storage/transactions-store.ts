@@ -51,5 +51,8 @@ export const transactionsStore: TransactionsStore = {
   },
   async purgeDeletedBefore(cutoff) {
     return (await getStore()).purgeDeletedBefore(cutoff);
+  },
+  async readBackupSnapshot() {
+    return (await getStore()).readBackupSnapshot();
   }
 };

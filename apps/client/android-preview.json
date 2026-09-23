@@ -1,7 +1,7 @@
 {
-  "variant": "trash-preview",
-  "appId": "com.shidifu.lifeassistant.preview.trash",
-  "appName": "生活小助手·回收站测试",
-  "versionCode": 302,
-  "versionName": "0.3.0-alpha.2"
+  "variant": "backup-preview",
+  "appId": "com.shidifu.lifeassistant.preview.backup",
+  "appName": "生活小助手·备份测试",
+  "versionCode": 401,
+  "versionName": "0.4.0-alpha.1"
 }

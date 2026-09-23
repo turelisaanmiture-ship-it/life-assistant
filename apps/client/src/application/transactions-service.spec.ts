@@ -13,7 +13,12 @@ function repository() {
     restore: vi.fn(),
     hardDelete: vi.fn(async () => undefined),
     emptyTrash: vi.fn(async () => 0),
-    purgeDeletedBefore: vi.fn(async () => 0)
+    purgeDeletedBefore: vi.fn(async () => 0),
+    readBackupSnapshot: vi.fn(async () => ({
+      databaseVersion: 1 as const,
+      transactions: [],
+      auditLogs: []
+    }))
   } satisfies TransactionsRepository;
 }
 
@@ -57,6 +62,41 @@ describe("TransactionsService", () => {
     await read;
     expect(store.list).toHaveBeenCalledWith({ includeDeleted: true });
     expect(store.summary).not.toHaveBeenCalled();
+  });
+
+  it("serializes a backup snapshot between earlier and later writes", async () => {
+    const store = repository();
+    let releaseWrite!: () => void;
+    const writePending = new Promise<void>((resolve) => { releaseWrite = resolve; });
+    store.create.mockImplementation(async (input) => {
+      await writePending;
+      return input as Transaction;
+    });
+    let snapshotStarted!: () => void;
+    const started = new Promise<void>((resolve) => { snapshotStarted = resolve; });
+    let releaseSnapshot!: () => void;
+    const snapshotPending = new Promise<void>((resolve) => { releaseSnapshot = resolve; });
+    store.readBackupSnapshot.mockImplementation(async () => {
+      snapshotStarted();
+      await snapshotPending;
+      return { databaseVersion: 1, transactions: [], auditLogs: [] };
+    });
+    const service = new TransactionsService(store);
+    const write = service.create(draft, "backup-queue-key");
+    const snapshot = service.readBackupSnapshot();
+    await Promise.resolve();
+    expect(store.readBackupSnapshot).not.toHaveBeenCalled();
+    releaseWrite();
+    await write;
+    await started;
+    const laterWrite = service.restore("after-backup");
+    await Promise.resolve();
+    expect(store.restore).not.toHaveBeenCalled();
+    releaseSnapshot();
+    await snapshot;
+    await laterWrite;
+    expect(store.readBackupSnapshot).toHaveBeenCalledOnce();
+    expect(store.restore).toHaveBeenCalledWith("after-backup");
   });
 
   it("uses one serialized boundary for irreversible deletion and timed cleanup", async () => {

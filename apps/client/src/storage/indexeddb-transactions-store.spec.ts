@@ -88,4 +88,30 @@ describe("IndexedDbTransactionsStore", () => {
     expect(await store.emptyTrash()).toBe(1);
     expect((await store.list({ includeDeleted: true })).some((row) => row.id === remaining.id)).toBe(false);
   });
+
+  it("reads records and audit history from one readonly backup transaction", async () => {
+    const store = new IndexedDbTransactionsStore();
+    await store.initialize();
+    const created = await store.create({
+      kind: "expense",
+      amountCents: 880,
+      category: "备份",
+      note: "一致性快照",
+      occurredAt: "2026-09-22T12:00:00.000Z",
+      createdBy: "user",
+      idempotencyKey: "indexeddb-backup-snapshot"
+    });
+
+    const snapshot = await store.readBackupSnapshot();
+
+    expect(snapshot.databaseVersion).toBe(1);
+    expect(snapshot.transactions).toContainEqual(created);
+    expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({
+      action: "create",
+      targetType: "transaction",
+      targetId: created.id,
+      before: null,
+      after: created
+    }));
+  });
 });

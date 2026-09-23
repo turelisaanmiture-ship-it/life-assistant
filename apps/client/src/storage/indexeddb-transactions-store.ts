@@ -1,10 +1,18 @@
-import { TransactionSchema, type CreateTransactionInput, type Transaction, type TransactionListQuery, type TransactionSummary } from "@life-assistant/contracts";
+import {
+  BackupAuditLogSchema,
+  TransactionSchema,
+  type CreateTransactionInput,
+  type Transaction,
+  type TransactionListQuery,
+  type TransactionSummary
+} from "@life-assistant/contracts";
 import {
   createTransactionRecord,
   selectTransactions,
   summarizeTransactions
 } from "./transaction-record.js";
 import type { TransactionsStore } from "./transactions-store.js";
+import type { BackupRepositorySnapshot } from "../domain/transactions-repository.js";
 
 const DATABASE_NAME = "life-assistant";
 const DATABASE_VERSION = 1;
@@ -113,6 +121,23 @@ export class IndexedDbTransactionsStore implements TransactionsStore {
 
   async purgeDeletedBefore(cutoff: string): Promise<number> {
     return this.purge((row) => row.deletedAt !== null && row.deletedAt <= cutoff);
+  }
+
+  async readBackupSnapshot(): Promise<BackupRepositorySnapshot> {
+    const database = this.getDatabase();
+    const transaction = database.transaction([TRANSACTIONS_STORE, AUDIT_STORE], "readonly");
+    const transactionRequest = transaction.objectStore(TRANSACTIONS_STORE).getAll();
+    const auditRequest = transaction.objectStore(AUDIT_STORE).getAll();
+    const [transactionRows, auditRows] = await Promise.all([
+      requestResult(transactionRequest),
+      requestResult(auditRequest)
+    ]);
+    await transactionDone(transaction);
+    return {
+      databaseVersion: 1,
+      transactions: transactionRows.map((row) => TransactionSchema.parse(row)),
+      auditLogs: auditRows.map((row) => BackupAuditLogSchema.parse(row))
+    };
   }
 
   private async changeDeletedAt(

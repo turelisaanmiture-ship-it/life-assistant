@@ -1,5 +1,7 @@
 import {
+  BackupAuditLogSchema,
   TransactionSchema,
+  type BackupAuditLog,
   type CreateTransactionInput,
   type Transaction,
   type TransactionListQuery,
@@ -16,6 +18,7 @@ import {
   summarizeTransactions
 } from "./transaction-record.js";
 import type { TransactionsStore } from "./transactions-store.js";
+import type { BackupRepositorySnapshot } from "../domain/transactions-repository.js";
 
 const DATABASE_NAME = "life_assistant";
 const DATABASE_VERSION = 1;
@@ -32,6 +35,16 @@ type TransactionRow = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+};
+
+type AuditRow = {
+  id: string;
+  action: "create" | "soft_delete" | "restore";
+  target_type: "transaction";
+  target_id: string;
+  before_json: string | null;
+  after_json: string | null;
+  created_at: string;
 };
 
 const SCHEMA = `
@@ -161,6 +174,33 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     return this.purge("deleted_at IS NOT NULL AND deleted_at <= ?", [cutoff]);
   }
 
+  async readBackupSnapshot(): Promise<BackupRepositorySnapshot> {
+    const database = this.getDatabase();
+    await database.beginTransaction();
+    try {
+      const transactionResult = await database.query(
+        "SELECT * FROM transactions ORDER BY id",
+        []
+      );
+      const auditResult = await database.query(
+        "SELECT * FROM audit_logs ORDER BY id",
+        []
+      );
+      const snapshot = {
+        databaseVersion: 1 as const,
+        transactions: ((transactionResult.values ?? []) as TransactionRow[])
+          .map((row) => this.toTransaction(row)),
+        auditLogs: ((auditResult.values ?? []) as AuditRow[])
+          .map((row) => this.toBackupAudit(row))
+      };
+      await database.commitTransaction();
+      return snapshot;
+    } catch (error) {
+      await database.rollbackTransaction();
+      throw error;
+    }
+  }
+
   private async changeDeletedAt(
     id: string,
     action: "soft_delete" | "restore",
@@ -269,6 +309,18 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       deletedAt: row.deleted_at
+    });
+  }
+
+  private toBackupAudit(row: AuditRow): BackupAuditLog {
+    return BackupAuditLogSchema.parse({
+      id: row.id,
+      action: row.action,
+      targetType: row.target_type,
+      targetId: row.target_id,
+      before: row.before_json ? JSON.parse(row.before_json) : null,
+      after: row.after_json ? JSON.parse(row.after_json) : null,
+      createdAt: row.created_at
     });
   }
 

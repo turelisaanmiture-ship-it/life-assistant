@@ -91,6 +91,16 @@ input:focus, select:focus { outline: 2px solid #7b9d8e; outline-offset: 1px; }
 .settings-list dd { margin: 0; color: var(--muted); text-align: right; }
 .settings-control { margin: 0 0 22px; }
 .settings-control span { color: var(--muted); font-size: .72rem; line-height: 1.7; font-weight: 400; }
+.backup-section { border-top: 1px solid var(--line); padding-top: 22px; margin-bottom: 22px; }
+.backup-section .panel-heading { align-items: flex-start; }
+.backup-section .section-note { margin-top: 5px; }
+.backup-form { display: grid; gap: 15px; padding: 18px; border-radius: 14px; background: #f2efe7; margin-bottom: 16px; }
+.backup-form label span { color: var(--muted); font-size: .72rem; font-weight: 400; line-height: 1.7; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.backup-result { color: var(--muted); font-size: .8rem; line-height: 1.7; overflow-wrap: anywhere; }
+.backup-result strong { color: #26754e; }
+.backup-result p { margin-top: 4px; }
+.backup-hash code { color: var(--ink); font-size: .72rem; user-select: all; }
 .warning { border-radius: 12px; background: #faecda; color: #805429; padding: 18px; margin-bottom: 22px; font-size: .85rem; line-height: 1.8; }
 .warning p { margin-top: 5px; }
 .build-note { color: var(--muted); font-size: .75rem; text-align: center; line-height: 1.9; padding-top: 24px; }

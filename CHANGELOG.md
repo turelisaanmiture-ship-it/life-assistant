@@ -20,6 +20,10 @@
 
 ### Added
 
+- 阶段 2.2：SQLite / IndexedDB 同事务一致性快照、备份应用服务和创建备份界面。
+- Android `ACTION_CREATE_DOCUMENT` 系统文件保存插件、浏览器下载回退，以及最终密文文件 SHA-256。
+- 备份导出单元测试与浏览器端到端加密内容验证。
+
 - 阶段 2.1：版本化备份快照与加密容器合约。
 - 基于 Web Crypto 的 PBKDF2-HMAC-SHA-256 / AES-256-GCM 加密、认证头、明文内校验和及篡改检测测试。
 

@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { decryptBackup } from "../src/backup/encrypted-backup.js";
 
 // IonTabs itself is an ion-page; scope to routed pages so hidden tab contents are excluded.
 const visiblePage = (page: Page) => page.locator("ion-router-outlet > .ion-page:not(.ion-page-hidden)");
@@ -149,6 +151,35 @@ test("expired trash is permanently removed with its audit history on reload", as
     };
   }), targetId);
   expect(remaining).toEqual({ record: 0, audit: 0 });
+});
+
+test("creates a password-encrypted backup with records, audit and settings", async ({ page }) => {
+  await page.goto("/");
+  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await create(page, "18", "备份端到端测试");
+  await tab(page, "我的");
+  const view = visiblePage(page);
+  await view.getByLabel("回收站自动清理").selectOption("30");
+  await view.getByRole("button", { name: "创建备份", exact: true }).click();
+  await view.getByLabel("备份密码", { exact: true }).fill("正确马电池订书钉-2026");
+  await view.getByLabel("再次输入备份密码").fill("正确马电池订书钉-2026");
+  const downloadPromise = page.waitForEvent("download");
+  await view.getByRole("button", { name: "下载备份文件", exact: true }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^life-assistant-backup-\d{8}-\d{6}Z\.labackup$/);
+  const path = await download.path();
+  expect(path).not.toBeNull();
+  const encrypted = await readFile(path!, "utf8");
+  expect(encrypted).not.toContain("备份端到端测试");
+  const snapshot = await decryptBackup(encrypted, "正确马电池订书钉-2026");
+  expect(snapshot.app.version).toBe("0.4.0-alpha.1");
+  expect(snapshot.data.settings.trashRetentionDays).toBe(30);
+  expect(snapshot.data.transactions).toHaveLength(1);
+  expect(snapshot.data.transactions[0]?.note).toBe("备份端到端测试");
+  expect(snapshot.data.auditLogs).toHaveLength(1);
+  expect(snapshot.data.auditLogs[0]?.targetId).toBe(snapshot.data.transactions[0]?.id);
+  await expect(view.getByText("备份已保存", { exact: true })).toBeVisible();
+  await expect(view.getByText(/文件 SHA-256：/)).toBeVisible();
 });
 
 test("no external requests; cached production app works after offline reload", async ({ page, context }) => {

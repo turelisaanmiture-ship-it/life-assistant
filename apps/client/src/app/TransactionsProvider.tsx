@@ -9,6 +9,7 @@ import {
   type TrashRetentionDays
 } from "../domain/trash-retention.js";
 import { friendlyError } from "../shared/format.js";
+import type { BackupCreationResult, BackupService } from "../backup/backup-service.js";
 
 type PendingAction =
   | { kind: "soft-delete"; row: Transaction }
@@ -30,10 +31,19 @@ interface LedgerContext {
   restore: (row: Transaction) => Promise<boolean>;
   trashRetentionDays: TrashRetentionDays;
   setTrashRetentionDays: (days: TrashRetentionDays) => Promise<boolean>;
+  createBackup: (password: string) => Promise<BackupCreationResult | null>;
 }
 const Context = createContext<LedgerContext | null>(null);
 
-export function TransactionsProvider({ service, children }: { service: TransactionsService; children: ReactNode }) {
+export function TransactionsProvider({
+  service,
+  backupService,
+  children
+}: {
+  service: TransactionsService;
+  backupService: BackupService;
+  children: ReactNode;
+}) {
   const [rows, setRows] = useState<Transaction[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [ready, setReady] = useState(false);
@@ -129,6 +139,22 @@ export function TransactionsProvider({ service, children }: { service: Transacti
     );
   }
 
+  async function createBackup(password: string): Promise<BackupCreationResult | null> {
+    if (locked.current) return null;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      return await backupService.createEncryptedBackup(password, trashRetentionDays);
+    } catch (reason) {
+      setError("备份失败：" + friendlyError(reason));
+      return null;
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
   const confirmation = pendingAction?.kind === "soft-delete"
     ? {
         header: "移入回收站？",
@@ -174,7 +200,8 @@ export function TransactionsProvider({ service, children }: { service: Transacti
       },
       restore,
       trashRetentionDays,
-      setTrashRetentionDays: updateTrashRetentionDays
+      setTrashRetentionDays: updateTrashRetentionDays,
+      createBackup
     }}>
       {children}
       <IonAlert isOpen={pendingAction !== null} header={confirmation.header}
