@@ -3,13 +3,13 @@ name: Release APK
 on:
   workflow_dispatch:
   push:
-    branches: [release/restore-alpha1]
+    branches: [release/restore-alpha2]
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-test-apk-v0.5.0-alpha.1
+  group: release-test-apk-v0.5.0-alpha.2
   cancel-in-progress: false
 
 env:

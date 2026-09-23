@@ -174,7 +174,7 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   const encrypted = await readFile(path!, "utf8");
   expect(encrypted).not.toContain("备份端到端测试");
   const snapshot = await decryptBackup(encrypted, "正确马电池订书钉-2026");
-  expect(snapshot.app.version).toBe("0.5.0-alpha.1");
+  expect(snapshot.app.version).toBe("0.5.0-alpha.2");
   expect(snapshot.data.settings.trashRetentionDays).toBe(30);
   expect(snapshot.data.transactions).toHaveLength(1);
   expect(snapshot.data.transactions[0]?.note).toBe("备份端到端测试");
@@ -268,6 +268,12 @@ test("previews and restores a backup only after downloading a safety copy", asyn
     buffer: Buffer.from(encrypted, "utf8")
   });
   await expect(view.getByText("life-assistant-backup-e2e.labackup", { exact: true })).toBeVisible();
+  await expect.poll(() => view.locator(".restore-file").evaluate((element) =>
+    element.scrollWidth <= element.clientWidth
+  )).toBe(true);
+  await expect.poll(() => page.evaluate(() =>
+    document.documentElement.scrollWidth <= document.documentElement.clientWidth
+  )).toBe(true);
   await view.getByLabel("恢复密码").fill(password);
   await view.getByRole("button", { name: "验证并预览", exact: true }).click();
   const preview = view.locator(".restore-preview");
