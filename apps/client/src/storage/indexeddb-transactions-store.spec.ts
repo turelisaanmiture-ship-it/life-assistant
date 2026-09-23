@@ -89,6 +89,44 @@ describe("IndexedDbTransactionsStore", () => {
     expect((await store.list({ includeDeleted: true })).some((row) => row.id === remaining.id)).toBe(false);
   });
 
+  it("creates, updates, deduplicates, deletes and restores notes with audit history", async () => {
+    const store = new IndexedDbTransactionsStore();
+    await store.initialize();
+    const input = {
+      kind: "diary" as const,
+      content: "阶段三的第一条随手记",
+      tags: ["开发", "测试"],
+      occurredAt: "2026-09-23T12:00:00.000Z",
+      createdBy: "user" as const,
+      idempotencyKey: "indexeddb-note-key"
+    };
+    const created = await store.createNote(input);
+    expect((await store.createNote(input)).id).toBe(created.id);
+    const updated = await store.updateNote(created.id, {
+      kind: "work",
+      content: "随手记已经支持编辑",
+      tags: ["开发"],
+      occurredAt: input.occurredAt
+    });
+    expect(updated).toMatchObject({ kind: "work", content: "随手记已经支持编辑", tags: ["开发"] });
+    await store.softDeleteNote(created.id);
+    expect(await store.listNotes()).toHaveLength(0);
+    expect(await store.listNotes({ includeDeleted: true })).toEqual([
+      expect.objectContaining({ id: created.id, deletedAt: expect.any(String) })
+    ]);
+    await store.restoreNote(created.id);
+    expect(await store.listNotes()).toEqual([expect.objectContaining({ id: created.id })]);
+    const snapshot = await store.readBackupSnapshot();
+    expect(snapshot.databaseVersion).toBe(2);
+    if (snapshot.databaseVersion !== 2) throw new Error("expected database version 2");
+    expect(snapshot.notes).toContainEqual(expect.objectContaining({ id: created.id }));
+    expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({
+      action: "update",
+      targetType: "note",
+      targetId: created.id
+    }));
+  });
+
   it("reads records and audit history from one readonly backup transaction", async () => {
     const store = new IndexedDbTransactionsStore();
     await store.initialize();
@@ -104,7 +142,7 @@ describe("IndexedDbTransactionsStore", () => {
 
     const snapshot = await store.readBackupSnapshot();
 
-    expect(snapshot.databaseVersion).toBe(1);
+    expect(snapshot.databaseVersion).toBe(2);
     expect(snapshot.transactions).toContainEqual(created);
     expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({
       action: "create",
@@ -150,8 +188,49 @@ describe("IndexedDbTransactionsStore", () => {
     await store.restoreBackupSnapshot({ databaseVersion: 1, transactions: [restored], auditLogs: [audit] });
 
     expect(await store.readBackupSnapshot()).toEqual({
-      databaseVersion: 1,
+      databaseVersion: 2,
       transactions: [restored],
+      notes: [],
+      auditLogs: [audit]
+    });
+  });
+
+  it("restores version-2 notes and their audit records", async () => {
+    const store = new IndexedDbTransactionsStore();
+    await store.initialize();
+    const restoredNote = {
+      id: "29522c3f-84b8-4334-8c02-5a455d64a68c",
+      userId: "1afaa1d0-9b9c-45a0-a431-b2b001422fca",
+      kind: "memo" as const,
+      content: "来自 v2 备份的随手记",
+      tags: ["恢复"],
+      occurredAt: "2026-09-23T08:30:00.000Z",
+      createdBy: "user" as const,
+      idempotencyKey: "restored-note-record",
+      createdAt: "2026-09-23T08:30:00.000Z",
+      updatedAt: "2026-09-23T08:30:00.000Z",
+      deletedAt: null
+    };
+    const audit = {
+      id: "1c78c76e-8ca2-4fcf-badc-67ba776a6605",
+      action: "create" as const,
+      targetType: "note" as const,
+      targetId: restoredNote.id,
+      before: null,
+      after: restoredNote,
+      createdAt: restoredNote.createdAt
+    };
+    await store.restoreBackupSnapshot({
+      databaseVersion: 2,
+      transactions: [],
+      notes: [restoredNote],
+      auditLogs: [audit]
+    });
+    expect(await store.listNotes()).toEqual([restoredNote]);
+    expect(await store.readBackupSnapshot()).toEqual({
+      databaseVersion: 2,
+      transactions: [],
+      notes: [restoredNote],
       auditLogs: [audit]
     });
   });

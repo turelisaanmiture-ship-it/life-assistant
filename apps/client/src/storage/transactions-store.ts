@@ -52,6 +52,24 @@ export const transactionsStore: TransactionsStore = {
   async purgeDeletedBefore(cutoff) {
     return (await getStore()).purgeDeletedBefore(cutoff);
   },
+  async listNotes(query = { includeDeleted: false }) {
+    return (await getStore()).listNotes(query);
+  },
+  async createNote(input) {
+    return (await getStore()).createNote(input);
+  },
+  async updateNote(id, input) {
+    return (await getStore()).updateNote(id, input);
+  },
+  async softDeleteNote(id) {
+    return (await getStore()).softDeleteNote(id);
+  },
+  async restoreNote(id) {
+    return (await getStore()).restoreNote(id);
+  },
+  async hardDeleteNote(id) {
+    return (await getStore()).hardDeleteNote(id);
+  },
   async readBackupSnapshot() {
     return (await getStore()).readBackupSnapshot();
   },

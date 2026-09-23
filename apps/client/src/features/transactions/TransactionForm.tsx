@@ -50,6 +50,6 @@ export function TransactionForm() {
         <IonButton type="submit" expand="block" disabled={busy || !ready}>{busy ? "保存中…" : "保存记录"}</IonButton>
       </fieldset>
     </form>
-    <p className="privacy-note">数据只存本机。当前尚无备份功能，请勿卸载或清除应用数据。</p>
+    <p className="privacy-note">数据只存本机。可在“我的”中创建密码加密备份。</p>
   </section>;
 }

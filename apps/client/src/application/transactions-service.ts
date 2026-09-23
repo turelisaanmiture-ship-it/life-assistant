@@ -1,5 +1,10 @@
-import { CreateTransactionInputSchema } from "@life-assistant/contracts";
+import {
+  CreateLifeNoteInputSchema,
+  CreateTransactionInputSchema,
+  UpdateLifeNoteInputSchema
+} from "@life-assistant/contracts";
 import { parseAmountCents, type TransactionDraft } from "../domain/ledger.js";
+import type { NoteDraft } from "../domain/notes.js";
 import { trashCutoff, type TrashRetentionDays } from "../domain/trash-retention.js";
 import type {
   BackupRepositorySnapshot,
@@ -18,6 +23,11 @@ export class TransactionsService {
     // Wait for pending writes before taking one coherent snapshot.
     await this.writes;
     return this.repository.list({ includeDeleted: true });
+  }
+
+  async listNotes() {
+    await this.writes;
+    return this.repository.listNotes({ includeDeleted: true });
   }
 
   readBackupSnapshot() {
@@ -42,6 +52,34 @@ export class TransactionsService {
     });
     if (!input.success) throw new Error("请检查分类（1–40 字）和备注（最多 500 字）");
     return this.enqueue(() => this.repository.create(input.data));
+  }
+
+  createNote(draft: NoteDraft, idempotencyKey: string) {
+    const input = CreateLifeNoteInputSchema.safeParse({
+      ...draft,
+      createdBy: "user",
+      idempotencyKey
+    });
+    if (!input.success) throw new Error("请检查内容（1–5000 字）、标签（最多 10 个）和记录时间");
+    return this.enqueue(() => this.repository.createNote(input.data));
+  }
+
+  updateNote(id: string, draft: NoteDraft) {
+    const input = UpdateLifeNoteInputSchema.safeParse(draft);
+    if (!input.success) throw new Error("请检查内容（1–5000 字）、标签（最多 10 个）和记录时间");
+    return this.enqueue(() => this.repository.updateNote(id, input.data));
+  }
+
+  removeNote(id: string) {
+    return this.enqueue(() => this.repository.softDeleteNote(id));
+  }
+
+  restoreNote(id: string) {
+    return this.enqueue(() => this.repository.restoreNote(id));
+  }
+
+  hardDeleteNote(id: string) {
+    return this.enqueue(() => this.repository.hardDeleteNote(id));
   }
 
   remove(id: string) {

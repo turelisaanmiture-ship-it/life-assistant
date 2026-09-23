@@ -1,4 +1,4 @@
-import type { BackupSnapshotV1, TrashRetentionDays } from "@life-assistant/contracts";
+import type { BackupSnapshot, TrashRetentionDays } from "@life-assistant/contracts";
 import type { BackupRepositorySnapshot } from "../domain/transactions-repository.js";
 import { writeTrashRetentionDays } from "../domain/trash-retention.js";
 import type { BackupFileReader } from "./backup-file-reader.js";
@@ -20,12 +20,13 @@ export type BackupPreparationResult = PreparedBackup | { status: "cancelled" };
 
 export type UnlockedBackup = {
   prepared: PreparedBackup;
-  snapshot: BackupSnapshotV1;
+  snapshot: BackupSnapshot;
   preview: {
     appVersion: string;
     createdAt: string;
     activeCount: number;
     trashCount: number;
+    noteCount: number;
     auditCount: number;
     trashRetentionDays: TrashRetentionDays;
   };
@@ -36,6 +37,7 @@ export type BackupRestoreResult =
   | {
       status: "restored";
       transactionCount: number;
+      noteCount: number;
       auditCount: number;
       safetyBackup: Extract<BackupCreationResult, { status: "saved" }>;
     };
@@ -90,6 +92,7 @@ export class BackupRestoreService {
         createdAt: snapshot.createdAt,
         activeCount,
         trashCount: snapshot.data.transactions.length - activeCount,
+        noteCount: snapshot.schemaVersion === 2 ? snapshot.data.notes.length : 0,
         auditCount: snapshot.data.auditLogs.length,
         trashRetentionDays: snapshot.data.settings.trashRetentionDays
       }
@@ -112,11 +115,19 @@ export class BackupRestoreService {
       throw new Error("无法保存备份中的自动清理设置，尚未修改现有数据库");
     }
     try {
-      await this.target.restoreBackupSnapshot({
-        databaseVersion: unlocked.snapshot.databaseVersion,
-        transactions: unlocked.snapshot.data.transactions,
-        auditLogs: unlocked.snapshot.data.auditLogs
-      });
+      const repositorySnapshot: BackupRepositorySnapshot = unlocked.snapshot.schemaVersion === 2
+        ? {
+            databaseVersion: 2,
+            transactions: unlocked.snapshot.data.transactions,
+            notes: unlocked.snapshot.data.notes,
+            auditLogs: unlocked.snapshot.data.auditLogs
+          }
+        : {
+            databaseVersion: 1,
+            transactions: unlocked.snapshot.data.transactions,
+            auditLogs: unlocked.snapshot.data.auditLogs
+          };
+      await this.target.restoreBackupSnapshot(repositorySnapshot);
     } catch (error) {
       if (!this.writeSetting(currentTrashRetentionDays)) {
         throw new Error("恢复事务已回滚，但无法恢复原自动清理设置", { cause: error });
@@ -126,6 +137,7 @@ export class BackupRestoreService {
     return {
       status: "restored",
       transactionCount: unlocked.snapshot.data.transactions.length,
+      noteCount: unlocked.snapshot.schemaVersion === 2 ? unlocked.snapshot.data.notes.length : 0,
       auditCount: unlocked.snapshot.data.auditLogs.length,
       safetyBackup
     };

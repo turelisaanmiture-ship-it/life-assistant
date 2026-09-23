@@ -17,6 +17,7 @@ import { Page } from "../shared/Page.js";
 export function ProfilePage() {
   const {
     rows,
+    notes,
     now,
     ready,
     busy,
@@ -31,6 +32,8 @@ export function ProfilePage() {
     restoreBackup
   } = useTransactions();
   const { active, deleted } = ledgerView(rows, now);
+  const activeNotes = notes.filter((row) => row.deletedAt === null);
+  const deletedNotes = notes.filter((row) => row.deletedAt !== null);
   const native = Capacitor.isNativePlatform();
   const [showBackupForm, setShowBackupForm] = useState(false);
   const [password, setPassword] = useState("");
@@ -114,7 +117,8 @@ export function ProfilePage() {
       <dl className="settings-list">
         <div><dt>存储位置</dt><dd>{native ? "本机 SQLCipher 加密数据库" : "当前浏览器 IndexedDB（未加密）"}</dd></div>
         <div><dt>账本记录</dt><dd>{ready ? active.length + " 笔" : "尚未读取"}</dd></div>
-        <div><dt>回收站</dt><dd>{ready ? deleted.length + " 笔，可恢复或彻底删除" : "尚未读取"}</dd></div>
+        <div><dt>随手记</dt><dd>{ready ? activeNotes.length + " 条" : "尚未读取"}</dd></div>
+        <div><dt>回收站</dt><dd>{ready ? `${deleted.length + deletedNotes.length} 条，可恢复或彻底删除` : "尚未读取"}</dd></div>
         <div><dt>云端同步</dt><dd>未启用</dd></div>
         <div><dt>AI 联网</dt><dd>未接入</dd></div>
         <div><dt>数据备份</dt><dd>支持密码加密导出、预览和失败安全恢复</dd></div>
@@ -124,7 +128,7 @@ export function ProfilePage() {
           onChange={(event) => void setTrashRetentionDays(parseTrashRetentionDays(event.target.value))}>
           {TRASH_RETENTION_OPTIONS.map((option) => <option key={option.value ?? "off"} value={option.value ?? "off"}>{option.label}</option>)}
         </select>
-        <span>到期后会删除账目及相关操作记录，无法恢复。当前默认关闭。</span>
+        <span>到期后会删除账目、随手记及相关操作记录，无法恢复。当前默认关闭。</span>
       </label>
       {native && <section className="backup-directory-card" aria-labelledby="backup-directory-title">
         <div className="backup-directory-copy">
@@ -144,7 +148,7 @@ export function ProfilePage() {
       </section>}
       <section className="backup-section" aria-labelledby="backup-title">
         <div className="panel-heading">
-          <div><h2 id="backup-title">加密备份</h2><p className="section-note">包含正常账目、回收站、操作记录和自动清理设置。</p></div>
+          <div><h2 id="backup-title">加密备份</h2><p className="section-note">包含账目、随手记、回收站、操作记录和自动清理设置。</p></div>
           {!showBackupForm && <IonButton fill="outline"
             disabled={busy || !ready || (native && !backupDirectory.configured)}
             onClick={() => { setBackupError(""); setBackupResult(null); setShowBackupForm(true); }}>
@@ -176,7 +180,7 @@ export function ProfilePage() {
           {backupResult?.status === "saved" && <>
             <strong>备份已保存</strong>
             <p>{backupResult.fileName}</p>
-            <p>{backupResult.transactionCount} 笔账目 · {backupResult.auditCount} 条操作记录 · {formatBytes(backupResult.sizeBytes)}</p>
+            <p>{backupResult.transactionCount} 笔账目 · {backupResult.noteCount} 条随手记 · {backupResult.auditCount} 条操作记录 · {formatBytes(backupResult.sizeBytes)}</p>
             <p className="backup-hash">文件 SHA-256：<code>{backupResult.sha256}</code></p>
           </>}
         </div>
@@ -232,13 +236,14 @@ export function ProfilePage() {
             <div><dt>创建时间</dt><dd>{formatDate(unlocked.preview.createdAt)}</dd></div>
             <div><dt>正常账目</dt><dd>{unlocked.preview.activeCount} 笔</dd></div>
             <div><dt>回收站</dt><dd>{unlocked.preview.trashCount} 笔</dd></div>
+            <div><dt>随手记（含回收站）</dt><dd>{unlocked.preview.noteCount} 条</dd></div>
             <div><dt>操作记录</dt><dd>{unlocked.preview.auditCount} 条</dd></div>
             <div><dt>自动清理</dt><dd>{formatRetention(unlocked.preview.trashRetentionDays)}</dd></div>
           </dl>
           <div className="danger-zone">
             <p>{native
-              ? "下一步会自动在专属文件夹创建“恢复前快照”。只有创建成功，才会用以上内容替换当前账目和操作记录。"
-              : "下一步会先让你下载“恢复前快照”。只有保存成功，才会用以上内容替换当前账目和操作记录。"}</p>
+              ? "下一步会自动在专属文件夹创建“恢复前快照”。只有创建成功，才会用以上内容替换当前账目、随手记和操作记录。"
+              : "下一步会先让你下载“恢复前快照”。只有保存成功，才会用以上内容替换当前账目、随手记和操作记录。"}</p>
             <IonButton color="danger" disabled={busy} onClick={() => setConfirmRestore(true)}>
               {native ? "创建恢复点并恢复" : "下载恢复点并恢复"}
             </IonButton>
@@ -251,7 +256,7 @@ export function ProfilePage() {
           {restoreResult?.status === "cancelled" && <p>已取消，现有数据库没有被恢复操作修改。</p>}
           {restoreResult?.status === "restored" && <>
             <strong>恢复完成</strong>
-            <p>{restoreResult.transactionCount} 笔账目 · {restoreResult.auditCount} 条操作记录</p>
+            <p>{restoreResult.transactionCount} 笔账目 · {restoreResult.noteCount} 条随手记 · {restoreResult.auditCount} 条操作记录</p>
             <p>恢复前快照：{restoreResult.safetyBackup.fileName}</p>
             <p className="backup-hash">恢复点 SHA-256：<code>{restoreResult.safetyBackup.sha256}</code></p>
           </>}
@@ -259,8 +264,8 @@ export function ProfilePage() {
       </section>
       <IonAlert isOpen={confirmRestore} header="确认替换当前数据？"
         message={native
-          ? "系统将先自动保存恢复前快照到专属文件夹。保存成功后，当前账目、回收站、操作记录和自动清理设置会被备份内容替换。"
-          : "系统将先要求下载恢复前快照。保存成功后，当前账目、回收站、操作记录和自动清理设置会被备份内容替换。"}
+          ? "系统将先自动保存恢复前快照到专属文件夹。保存成功后，当前账目、随手记、回收站、操作记录和自动清理设置会被备份内容替换。"
+          : "系统将先要求下载恢复前快照。保存成功后，当前账目、随手记、回收站、操作记录和自动清理设置会被备份内容替换。"}
         onDidDismiss={() => setConfirmRestore(false)}
         buttons={[
           { text: "取消", role: "cancel" },
@@ -269,7 +274,7 @@ export function ProfilePage() {
       <div className="warning" role="note"><strong>备份文件和密码都要保留</strong><p>恢复前会强制保存当前数据库的加密恢复点。若文件损坏、密码错误或数据库写入失败，现有数据库不会被替换；{native ? "卸载应用或清除应用数据后，需要重新授权备份文件夹" : "清除网站数据、使用无痕模式或浏览器回收存储"}。</p></div>
       <IonButton fill="outline" routerLink="/records">管理收支记录</IonButton>
     </section>
-    <p className="build-note">阶段 2.4 · 专属备份文件夹与快捷恢复<br />计划 / 日记 / 审计浏览 / AI：后续迭代</p>
+    <p className="build-note">阶段 3.1 · 随手记与统一回收站<br />计划 / 审计浏览 / AI：后续迭代</p>
   </Page>;
 }
 

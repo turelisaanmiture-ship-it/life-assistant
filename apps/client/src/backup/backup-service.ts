@@ -1,6 +1,6 @@
 import {
-  BackupSnapshotV1Schema,
-  type BackupSnapshotV1,
+  BackupSnapshotSchema,
+  type BackupSnapshot,
   type TrashRetentionDays
 } from "@life-assistant/contracts";
 import type { BackupRepositorySnapshot } from "../domain/transactions-repository.js";
@@ -24,6 +24,7 @@ export type BackupCreationResult =
       sizeBytes: number;
       sha256: string;
       transactionCount: number;
+      noteCount: number;
       auditCount: number;
       uri: string | null;
     };
@@ -58,13 +59,14 @@ export class BackupService {
     const source = await this.source.readBackupSnapshot();
     const now = this.now();
     const createdAt = now.toISOString();
-    const snapshot: BackupSnapshotV1 = BackupSnapshotV1Schema.parse({
-      schemaVersion: 1,
+    const snapshot: BackupSnapshot = BackupSnapshotSchema.parse({
+      schemaVersion: source.databaseVersion,
       createdAt,
       app: { id: "life-assistant", version: this.appVersion },
       databaseVersion: source.databaseVersion,
       data: {
         transactions: source.transactions,
+        ...(source.databaseVersion === 2 ? { notes: source.notes } : {}),
         auditLogs: source.auditLogs,
         settings: { trashRetentionDays }
       }
@@ -86,6 +88,7 @@ export class BackupService {
       sizeBytes: contentsBytes.byteLength,
       sha256: bytesToHex(new Uint8Array(digest)),
       transactionCount: snapshot.data.transactions.length,
+      noteCount: snapshot.schemaVersion === 2 ? snapshot.data.notes.length : 0,
       auditCount: snapshot.data.auditLogs.length,
       uri: saved.uri
     };

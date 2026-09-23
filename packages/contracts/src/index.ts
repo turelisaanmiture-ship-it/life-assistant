@@ -19,6 +19,59 @@ export const TransactionSchema = z.object({
 });
 export type Transaction = z.infer<typeof TransactionSchema>;
 
+export const NoteKindSchema = z.enum(["life", "diary", "work", "memo"]);
+export type NoteKind = z.infer<typeof NoteKindSchema>;
+
+export const NoteTagSchema = z.string().trim().min(1).max(20);
+export const NoteTagsSchema = z.array(NoteTagSchema).max(10).superRefine((tags, context) => {
+  const normalized = new Set<string>();
+  tags.forEach((tag, index) => {
+    const key = tag.toLocaleLowerCase();
+    if (normalized.has(key)) {
+      context.addIssue({ code: "custom", path: [index], message: "标签不能重复" });
+    }
+    normalized.add(key);
+  });
+});
+
+export const LifeNoteSchema = z.strictObject({
+  id: z.uuid(),
+  userId: z.uuid(),
+  kind: NoteKindSchema,
+  content: z.string().trim().min(1).max(5_000),
+  tags: NoteTagsSchema,
+  occurredAt: z.iso.datetime({ offset: true }),
+  createdBy: z.enum(["user", "agent"]),
+  idempotencyKey: z.string().trim().min(8).max(100).nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+  deletedAt: z.iso.datetime({ offset: true }).nullable()
+});
+export type LifeNote = z.infer<typeof LifeNoteSchema>;
+
+export const CreateLifeNoteInputSchema = z.strictObject({
+  kind: NoteKindSchema,
+  content: z.string().trim().min(1).max(5_000),
+  tags: NoteTagsSchema.default([]),
+  occurredAt: z.iso.datetime({ offset: true }),
+  createdBy: z.enum(["user", "agent"]).default("user"),
+  idempotencyKey: z.string().trim().min(8).max(100).nullish().transform((value) => value ?? null)
+});
+export type CreateLifeNoteInput = z.input<typeof CreateLifeNoteInputSchema>;
+
+export const UpdateLifeNoteInputSchema = z.strictObject({
+  kind: NoteKindSchema.optional(),
+  content: z.string().trim().min(1).max(5_000).optional(),
+  tags: NoteTagsSchema.optional(),
+  occurredAt: z.iso.datetime({ offset: true }).optional()
+}).refine((value) => Object.keys(value).length > 0, "至少需要修改一个字段");
+export type UpdateLifeNoteInput = z.infer<typeof UpdateLifeNoteInputSchema>;
+
+export const LifeNoteListQuerySchema = z.strictObject({
+  includeDeleted: z.coerce.boolean().default(false)
+});
+export type LifeNoteListQuery = z.output<typeof LifeNoteListQuerySchema>;
+
 export const CreateTransactionInputSchema = z.object({
   kind: TransactionKindSchema,
   amountCents: z.number().int().positive().max(999_999_999_99),
@@ -56,11 +109,11 @@ export type TransactionSummary = z.infer<typeof TransactionSummarySchema>;
 
 export const BackupAuditLogSchema = z.strictObject({
   id: z.uuid(),
-  action: z.enum(["create", "soft_delete", "restore"]),
-  targetType: z.literal("transaction"),
+  action: z.enum(["create", "update", "soft_delete", "restore"]),
+  targetType: z.enum(["transaction", "note"]),
   targetId: z.uuid(),
-  before: TransactionSchema.nullable(),
-  after: TransactionSchema.nullable(),
+  before: z.union([TransactionSchema, LifeNoteSchema]).nullable(),
+  after: z.union([TransactionSchema, LifeNoteSchema]).nullable(),
   createdAt: z.iso.datetime({ offset: true })
 }).superRefine((value, context) => {
   if (value.before === null && value.after === null) {
@@ -74,6 +127,13 @@ export const BackupAuditLogSchema = z.strictObject({
   }
   if (value.after !== null && value.after.id !== value.targetId) {
     context.addIssue({ code: "custom", message: "操作后快照与审计目标不一致" });
+  }
+  for (const snapshot of [value.before, value.after]) {
+    if (snapshot === null) continue;
+    const actualType = "amountCents" in snapshot ? "transaction" : "note";
+    if (actualType !== value.targetType) {
+      context.addIssue({ code: "custom", message: "审计快照类型与目标类型不一致" });
+    }
   }
   if (value.action === "create" && (value.before !== null || value.after === null)) {
     context.addIssue({ code: "custom", message: "创建审计的快照状态无效" });
@@ -130,7 +190,7 @@ export const BackupSnapshotV1Schema = z.strictObject({
       });
     }
     auditIds.add(audit.id);
-    if (!transactionIds.has(audit.targetId)) {
+    if (audit.targetType !== "transaction" || !transactionIds.has(audit.targetId)) {
       context.addIssue({
         code: "custom",
         path: ["data", "auditLogs", index, "targetId"],
@@ -140,6 +200,69 @@ export const BackupSnapshotV1Schema = z.strictObject({
   });
 });
 export type BackupSnapshotV1 = z.infer<typeof BackupSnapshotV1Schema>;
+
+export const BackupSnapshotV2Schema = z.strictObject({
+  schemaVersion: z.literal(2),
+  createdAt: z.iso.datetime({ offset: true }),
+  app: z.strictObject({
+    id: z.literal("life-assistant"),
+    version: z.string().trim().min(1).max(50)
+  }),
+  databaseVersion: z.literal(2),
+  data: z.strictObject({
+    transactions: z.array(TransactionSchema),
+    notes: z.array(LifeNoteSchema),
+    auditLogs: z.array(BackupAuditLogSchema),
+    settings: z.strictObject({
+      trashRetentionDays: TrashRetentionDaysSchema
+    })
+  })
+}).superRefine((value, context) => {
+  const targets = new Map<string, "transaction" | "note">();
+  value.data.transactions.forEach((transaction, index) => {
+    if (targets.has(transaction.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "transactions", index, "id"],
+        message: "备份中存在重复记录标识"
+      });
+    }
+    targets.set(transaction.id, "transaction");
+  });
+  value.data.notes.forEach((note, index) => {
+    if (targets.has(note.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "notes", index, "id"],
+        message: "备份中存在重复记录标识"
+      });
+    }
+    targets.set(note.id, "note");
+  });
+
+  const auditIds = new Set<string>();
+  value.data.auditLogs.forEach((audit, index) => {
+    if (auditIds.has(audit.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "auditLogs", index, "id"],
+        message: "备份中存在重复审计记录"
+      });
+    }
+    auditIds.add(audit.id);
+    if (targets.get(audit.targetId) !== audit.targetType) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "auditLogs", index, "targetId"],
+        message: "审计记录指向不存在或类型不符的记录"
+      });
+    }
+  });
+});
+export type BackupSnapshotV2 = z.infer<typeof BackupSnapshotV2Schema>;
+
+export const BackupSnapshotSchema = z.union([BackupSnapshotV1Schema, BackupSnapshotV2Schema]);
+export type BackupSnapshot = z.infer<typeof BackupSnapshotSchema>;
 
 export const BackupEnvelopeHeaderV1Schema = z.strictObject({
   format: z.literal("life-assistant-encrypted-backup"),

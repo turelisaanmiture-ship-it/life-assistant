@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsService } from "./transactions-service.js";
 import type { TransactionsRepository } from "../domain/transactions-repository.js";
-import type { Transaction } from "@life-assistant/contracts";
+import type { LifeNote, Transaction } from "@life-assistant/contracts";
 
 const draft = { kind: "expense" as const, amount: "0.29", category: " 餐饮 ", note: " 午饭 " };
 function repository() {
@@ -14,6 +14,12 @@ function repository() {
     hardDelete: vi.fn(async () => undefined),
     emptyTrash: vi.fn(async () => 0),
     purgeDeletedBefore: vi.fn(async () => 0),
+    listNotes: vi.fn(async () => []),
+    createNote: vi.fn(async (input) => input as LifeNote),
+    updateNote: vi.fn(async (_id, input) => input as LifeNote),
+    softDeleteNote: vi.fn(),
+    restoreNote: vi.fn(),
+    hardDeleteNote: vi.fn(async () => undefined),
     readBackupSnapshot: vi.fn(async () => ({
       databaseVersion: 1 as const,
       transactions: [],
@@ -112,5 +118,26 @@ describe("TransactionsService", () => {
     expect(store.purgeDeletedBefore).toHaveBeenCalledWith("2026-08-23T12:00:00.000Z");
     await expect(service.purgeExpired(null)).resolves.toBe(0);
     expect(store.purgeDeletedBefore).toHaveBeenCalledTimes(1);
+  });
+
+  it("validates note commands and keeps them on the same write queue", async () => {
+    const store = repository();
+    const service = new TransactionsService(store);
+    const draft = {
+      kind: "diary" as const,
+      content: " 今天完成了阶段三 ",
+      tags: ["开发"],
+      occurredAt: "2026-09-23T12:00:00.000Z"
+    };
+    await service.createNote(draft, "note-command-key");
+    expect(store.createNote).toHaveBeenCalledWith({
+      ...draft,
+      content: "今天完成了阶段三",
+      createdBy: "user",
+      idempotencyKey: "note-command-key"
+    });
+    await service.updateNote("note-id", { ...draft, content: "修改后的内容" });
+    expect(store.updateNote).toHaveBeenCalledWith("note-id", { ...draft, content: "修改后的内容" });
+    expect(() => service.createNote({ ...draft, content: " " }, "note-command-key")).toThrow();
   });
 });

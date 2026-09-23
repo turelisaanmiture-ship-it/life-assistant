@@ -68,6 +68,38 @@ test("create, validate, search, cancel delete, delete and restore survive reload
   await expect(visiblePage(page).getByTestId("today-balance")).toContainText("9.72");
 });
 
+test("notes can be created, edited, searched, deleted and restored after reload", async ({ page }) => {
+  await page.goto("/");
+  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await tab(page, "记录");
+  const view = visiblePage(page);
+  await view.getByRole("button", { name: "随手记", exact: true }).click();
+  await view.getByLabel("随手记分类").selectOption("diary");
+  await view.getByLabel("内容").fill("阶段三随手记初稿");
+  await view.getByLabel("标签（可选）").fill("开发，测试");
+  await view.getByRole("button", { name: "保存随手记", exact: true }).click();
+  await expect(view.getByTestId("note-row").filter({ hasText: "阶段三随手记初稿" })).toBeVisible();
+
+  await view.getByRole("button", { name: "编辑", exact: true }).click();
+  await view.getByLabel("随手记分类").selectOption("work");
+  await view.getByLabel("内容").fill("阶段三随手记已完成编辑");
+  await view.getByLabel("标签（可选）").fill("开发，已完成");
+  await view.getByRole("button", { name: "保存修改", exact: true }).click();
+  await view.getByLabel("搜索随手记").fill("已完成");
+  await expect(view.getByTestId("note-row")).toHaveCount(1);
+  await expect(view.getByTestId("note-row")).toContainText("工作");
+
+  await view.getByRole("button", { name: /删除随手记：阶段三随手记已完成编辑/ }).click();
+  await page.getByRole("button", { name: "移入回收站", exact: true }).click();
+  await expect(view.getByTestId("note-row")).toHaveCount(0);
+  await page.reload();
+  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await expect(visiblePage(page).getByTestId("note-row")).toContainText("阶段三随手记已完成编辑");
+  await visiblePage(page).getByRole("button", { name: /恢复随手记：阶段三随手记已完成编辑/ }).click();
+  await visiblePage(page).getByRole("button", { name: "随手记", exact: true }).click();
+  await expect(visiblePage(page).getByTestId("note-row")).toContainText("阶段三随手记已完成编辑");
+});
+
 test("trash supports permanent delete, emptying and retention settings", async ({ page }) => {
   await page.goto("/");
   await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
@@ -159,6 +191,11 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   await page.goto("/");
   await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
   await create(page, "18", "备份端到端测试");
+  await tab(page, "记录");
+  await visiblePage(page).getByRole("button", { name: "随手记", exact: true }).click();
+  await visiblePage(page).getByLabel("内容").fill("备份中的随手记");
+  await visiblePage(page).getByLabel("标签（可选）").fill("备份");
+  await visiblePage(page).getByRole("button", { name: "保存随手记", exact: true }).click();
   await tab(page, "我的");
   const view = visiblePage(page);
   await view.getByLabel("回收站自动清理").selectOption("30");
@@ -174,12 +211,17 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   const encrypted = await readFile(path!, "utf8");
   expect(encrypted).not.toContain("备份端到端测试");
   const snapshot = await decryptBackup(encrypted, "正确马电池订书钉-2026");
-  expect(snapshot.app.version).toBe("0.5.0-alpha.3");
+  expect(snapshot.app.version).toBe("0.6.0-alpha.1");
+  expect(snapshot.schemaVersion).toBe(2);
   expect(snapshot.data.settings.trashRetentionDays).toBe(30);
   expect(snapshot.data.transactions).toHaveLength(1);
   expect(snapshot.data.transactions[0]?.note).toBe("备份端到端测试");
-  expect(snapshot.data.auditLogs).toHaveLength(1);
-  expect(snapshot.data.auditLogs[0]?.targetId).toBe(snapshot.data.transactions[0]?.id);
+  if (snapshot.schemaVersion !== 2) throw new Error("expected schema version 2");
+  expect(snapshot.data.notes).toHaveLength(1);
+  expect(snapshot.data.notes[0]?.content).toBe("备份中的随手记");
+  expect(snapshot.data.auditLogs).toHaveLength(2);
+  expect(snapshot.data.auditLogs.some((row) => row.targetId === snapshot.data.transactions[0]?.id)).toBe(true);
+  expect(snapshot.data.auditLogs.some((row) => row.targetId === snapshot.data.notes[0]?.id)).toBe(true);
   await expect(view.getByText("备份已保存", { exact: true })).toBeVisible();
   await expect(view.getByText(/文件 SHA-256：/)).toBeVisible();
 });
@@ -363,16 +405,16 @@ test("existing version-1 IndexedDB records and audit survive the new shell", asy
   });
   await page.goto("/");
   await expect(visiblePage(page).getByText("旧版保留记录", { exact: true })).toBeVisible();
-  const snapshot = await page.evaluate(async () => new Promise<{ version: number; count: number }>((resolve, reject) => {
+  const snapshot = await page.evaluate(async () => new Promise<{ version: number; count: number; hasNotes: boolean }>((resolve, reject) => {
     const request = indexedDB.open("life-assistant");
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const db = request.result;
       const count = db.transaction("audit_logs").objectStore("audit_logs").count();
-      count.onsuccess = () => { resolve({ version: db.version, count: count.result }); db.close(); };
+      count.onsuccess = () => { resolve({ version: db.version, count: count.result, hasNotes: db.objectStoreNames.contains("notes") }); db.close(); };
     };
   }));
-  expect(snapshot).toEqual({ version: 1, count: 1 });
+  expect(snapshot).toEqual({ version: 2, count: 1, hasNotes: true });
 });
 
 test("a post-write refresh failure does not encourage duplicate submission", async ({ page }) => {

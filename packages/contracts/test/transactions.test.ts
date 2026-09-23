@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   BackupEnvelopeV1Schema,
   BackupSnapshotV1Schema,
+  BackupSnapshotV2Schema,
+  CreateLifeNoteInputSchema,
   CreateTransactionInputSchema,
   TransactionListQuerySchema
 } from "../src/index.js";
@@ -29,6 +31,23 @@ describe("transaction contracts", () => {
     });
 
     expect(result.success).toBe(false);
+  });
+
+  it("validates and normalizes a life note command", () => {
+    const value = CreateLifeNoteInputSchema.parse({
+      kind: "diary",
+      content: " 今天值得记录 ",
+      tags: ["生活", "重要"],
+      occurredAt: "2026-09-23T12:00:00+08:00"
+    });
+    expect(value).toMatchObject({
+      kind: "diary",
+      content: "今天值得记录",
+      tags: ["生活", "重要"],
+      createdBy: "user",
+      idempotencyKey: null
+    });
+    expect(CreateLifeNoteInputSchema.safeParse({ ...value, tags: ["重复", "重复"] }).success).toBe(false);
   });
 
   it("rejects an inverted date range", () => {
@@ -100,6 +119,47 @@ describe("transaction contracts", () => {
     });
 
     expect(result.success).toBe(false);
+  });
+
+  it("validates version-2 backups containing notes and typed audit records", () => {
+    const note = {
+      id: "29522c3f-84b8-4334-8c02-5a455d64a68c",
+      userId: "1afaa1d0-9b9c-45a0-a431-b2b001422fca",
+      kind: "memo",
+      content: "记得验证备份恢复",
+      tags: ["测试"],
+      occurredAt: "2026-09-23T12:00:00+08:00",
+      createdBy: "user",
+      idempotencyKey: "contract-note-test",
+      createdAt: "2026-09-23T12:00:00+08:00",
+      updatedAt: "2026-09-23T12:00:00+08:00",
+      deletedAt: null
+    } as const;
+    const snapshot = {
+      schemaVersion: 2,
+      createdAt: "2026-09-23T13:00:00+08:00",
+      app: { id: "life-assistant", version: "0.6.0-alpha.1" },
+      databaseVersion: 2,
+      data: {
+        transactions: [],
+        notes: [note],
+        auditLogs: [{
+          id: "1c78c76e-8ca2-4fcf-badc-67ba776a6605",
+          action: "create",
+          targetType: "note",
+          targetId: note.id,
+          before: null,
+          after: note,
+          createdAt: note.createdAt
+        }],
+        settings: { trashRetentionDays: 30 }
+      }
+    };
+    expect(BackupSnapshotV2Schema.safeParse(snapshot).success).toBe(true);
+    expect(BackupSnapshotV2Schema.safeParse({
+      ...snapshot,
+      data: { ...snapshot.data, notes: [] }
+    }).success).toBe(false);
   });
 
   it("rejects orphaned backup audit records", () => {

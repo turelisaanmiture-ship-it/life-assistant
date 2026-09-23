@@ -72,7 +72,7 @@ report = {
     "deviceTested": False,
 }
 (root / "life-assistant.apk.metadata.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-notes = f"""专属备份文件夹测试版，直接下载附件 **life-assistant.apk** 安装。
+notes = f"""阶段 3.1 随手记测试版，直接下载附件 **life-assistant.apk** 安装。
 
 - 应用名称：{expected["appName"]}
 - 版本：{expected["versionName"]}（versionCode {expected["versionCode"]}）
@@ -83,11 +83,11 @@ notes = f"""专属备份文件夹测试版，直接下载附件 **life-assistant
 - 源码提交：{report["sourceCommit"]}
 - 尚未做本机安装验收，请你实测。
 
-请测试：首次启动在“我的”选择一个父文件夹 → 确认自动创建并显示“生活小助手备份”路径 → 创建两份备份并确认列表按时间显示 → 重启 App 后确认目录和列表仍可用 → 从列表选择备份、输入密码并核对预览 → 确认恢复时不再弹出第二次保存窗口，并在同一文件夹自动生成 `restore-point` 恢复点 → 确认账目、回收站、审计和自动清理设置均已恢复。
+请测试：进入“记录 → 随手记”新建生活、日记、工作或备忘，填写标签与日期 → 编辑并按内容、标签和分类检索 → 移入统一回收站并恢复或彻底删除 → 重启确认数据仍在。再创建加密备份，修改或删除随手记后从该备份恢复，确认账目、随手记、回收站、审计和自动清理设置均正确恢复；旧版 v1 备份也应能继续导入。
 
 卸载或清除应用数据不会主动删除共享文件夹内的备份，但会丢失 Android 授权；重装后需要重新选择原父文件夹。请保留备份密码。
 
-当前已接入备份导出与恢复，但仍是临时签名测试包；计划、日记和 AI 尚未接入。完成跨安装真机恢复验收前请只放测试数据。
+当前已接入随手记、统一回收站和 v2 备份恢复，但仍是临时签名测试包；待办、体重和 AI 尚未接入。完成真机验收前请只放测试数据。
 私有仓库附件需在有权限且已登录 GitHub 的浏览器中下载。
 """
 (root / "release-notes.md").write_text(notes)

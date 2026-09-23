@@ -1,4 +1,4 @@
-import type { BackupSnapshotV1 } from "@life-assistant/contracts";
+import type { BackupSnapshot, BackupSnapshotV1, BackupSnapshotV2, LifeNote } from "@life-assistant/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { BackupRestoreService } from "./backup-restore-service.js";
 import { encryptBackup } from "./encrypted-backup.js";
@@ -41,8 +41,48 @@ function snapshot(): BackupSnapshotV1 {
   };
 }
 
-async function harness(options?: { safetyCancelled?: boolean; restoreFails?: boolean }) {
-  const contents = await encryptBackup(snapshot(), PASSWORD);
+const note: LifeNote = {
+  id: "29522c3f-84b8-4334-8c02-5a455d64a68c",
+  userId: transaction.userId,
+  kind: "memo",
+  content: "从 v2 备份恢复的随手记",
+  tags: ["恢复"],
+  occurredAt: "2026-09-23T08:30:00.000Z",
+  createdBy: "user",
+  idempotencyKey: "restore-note-test",
+  createdAt: "2026-09-23T08:30:00.000Z",
+  updatedAt: "2026-09-23T08:30:00.000Z",
+  deletedAt: null
+};
+
+function snapshotV2(): BackupSnapshotV2 {
+  return {
+    schemaVersion: 2,
+    createdAt: "2026-09-23T09:00:00.000Z",
+    app: { id: "life-assistant", version: "0.6.0-alpha.1" },
+    databaseVersion: 2,
+    data: {
+      transactions: [transaction],
+      notes: [note],
+      auditLogs: [{
+        id: "1c78c76e-8ca2-4fcf-badc-67ba776a6605",
+        action: "create",
+        targetType: "note",
+        targetId: note.id,
+        before: null,
+        after: note,
+        createdAt: note.createdAt
+      }],
+      settings: { trashRetentionDays: 7 }
+    }
+  };
+}
+
+async function harness(
+  options?: { safetyCancelled?: boolean; restoreFails?: boolean },
+  source: BackupSnapshot = snapshot()
+) {
+  const contents = await encryptBackup(source, PASSWORD);
   const restoreBackupSnapshot = options?.restoreFails
     ? vi.fn(async () => { throw new Error("restore failed"); })
     : vi.fn(async () => undefined);
@@ -55,6 +95,7 @@ async function harness(options?: { safetyCancelled?: boolean; restoreFails?: boo
         sizeBytes: 100,
         sha256: "a".repeat(64),
         transactionCount: 2,
+        noteCount: 0,
         auditCount: 2,
         uri: "content://safety"
       });
@@ -92,6 +133,7 @@ describe("BackupRestoreService", () => {
       createdAt: "2026-09-23T08:00:00.000Z",
       activeCount: 1,
       trashCount: 0,
+      noteCount: 0,
       auditCount: 1,
       trashRetentionDays: 30
     });
@@ -117,6 +159,26 @@ describe("BackupRestoreService", () => {
     });
     expect(createPreRestoreBackup.mock.invocationCallOrder[0])
       .toBeLessThan(restoreBackupSnapshot.mock.invocationCallOrder[0]!);
+  });
+
+  it("previews and restores version-2 notes with the same safety-copy gate", async () => {
+    const { service, restoreBackupSnapshot } = await harness(undefined, snapshotV2());
+    const prepared = await service.pickAndInspect();
+    if (prepared.status !== "prepared") throw new Error("expected prepared backup");
+    const unlocked = await service.unlock(prepared, PASSWORD);
+    expect(unlocked.preview).toMatchObject({ appVersion: "0.6.0-alpha.1", noteCount: 1 });
+    await expect(service.restore(unlocked, PASSWORD, null)).resolves.toMatchObject({
+      status: "restored",
+      transactionCount: 1,
+      noteCount: 1,
+      auditCount: 1
+    });
+    expect(restoreBackupSnapshot).toHaveBeenCalledWith({
+      databaseVersion: 2,
+      transactions: [transaction],
+      notes: [note],
+      auditLogs: snapshotV2().data.auditLogs
+    });
   });
 
   it("does not touch settings or data when safety-copy saving is cancelled", async () => {

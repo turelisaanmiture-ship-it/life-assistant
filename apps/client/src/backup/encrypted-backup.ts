@@ -1,10 +1,10 @@
 import {
   BackupEnvelopeHeaderV1Schema,
   BackupEnvelopeV1Schema,
-  BackupSnapshotV1Schema,
+  BackupSnapshotSchema,
   type BackupEnvelopeHeaderV1,
   type BackupEnvelopeV1,
-  type BackupSnapshotV1
+  type BackupSnapshot
 } from "@life-assistant/contracts";
 import { canonicalJson, type JsonValue } from "./canonical-json.js";
 
@@ -51,7 +51,7 @@ export type BackupInspection = {
 };
 
 type ProtectedPayloadV1 = {
-  snapshot: BackupSnapshotV1;
+  snapshot: BackupSnapshot;
   checksum: {
     algorithm: "SHA-256";
     value: string;
@@ -59,11 +59,11 @@ type ProtectedPayloadV1 = {
 };
 
 export async function encryptBackup(
-  value: BackupSnapshotV1,
+  value: BackupSnapshot,
   password: string
 ): Promise<string> {
   assertCreationPassword(password);
-  const snapshotResult = BackupSnapshotV1Schema.safeParse(value);
+  const snapshotResult = BackupSnapshotSchema.safeParse(value);
   if (!snapshotResult.success) {
     throw new BackupError("invalid_snapshot", "无法备份：数据快照不完整");
   }
@@ -124,7 +124,7 @@ export async function encryptBackup(
   return `${JSON.stringify(envelope, null, 2)}\n`;
 }
 
-export async function decryptBackup(serialized: string, password: string): Promise<BackupSnapshotV1> {
+export async function decryptBackup(serialized: string, password: string): Promise<BackupSnapshot> {
   assertRestorationPassword(password);
   const envelope = parseEnvelope(serialized);
   const { salt, iv, ciphertext } = decodeEnvelopeBinaryFields(envelope);
@@ -152,7 +152,7 @@ export async function decryptBackup(serialized: string, password: string): Promi
   }
 
   const protectedPayload = parseProtectedPayload(plaintext);
-  const snapshotResult = BackupSnapshotV1Schema.safeParse(protectedPayload.snapshot);
+  const snapshotResult = BackupSnapshotSchema.safeParse(protectedPayload.snapshot);
   if (!snapshotResult.success || snapshotResult.data.createdAt !== envelope.createdAt) {
     throw new BackupError("invalid_snapshot", "备份内容无法通过数据校验");
   }
