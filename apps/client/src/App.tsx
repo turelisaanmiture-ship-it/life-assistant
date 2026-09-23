@@ -13,6 +13,7 @@ import { BackupService } from "./backup/backup-service.js";
 import { backupFileSaver } from "./backup/backup-file-saver.js";
 import { backupFileReader } from "./backup/backup-file-reader.js";
 import { BackupRestoreService } from "./backup/backup-restore-service.js";
+import { backupDirectoryService } from "./backup/backup-directory.js";
 import packageMetadata from "../package.json" with { type: "json" };
 
 const service = new TransactionsService(transactionsStore);
@@ -22,7 +23,7 @@ const backupRestoreService = new BackupRestoreService(backupFileReader, service,
 export function App() {
   return <IonApp>
     <TransactionsProvider service={service} backupService={backupService}
-      backupRestoreService={backupRestoreService}>
+      backupRestoreService={backupRestoreService} backupDirectoryService={backupDirectoryService}>
       <IonReactHashRouter>
         <IonTabs>
           <IonRouterOutlet>

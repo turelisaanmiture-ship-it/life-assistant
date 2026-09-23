@@ -168,13 +168,13 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   const downloadPromise = page.waitForEvent("download");
   await view.getByRole("button", { name: "下载备份文件", exact: true }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^life-assistant-backup-\d{8}-\d{6}Z\.labackup$/);
+  expect(download.suggestedFilename()).toMatch(/^life-assistant-backup-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.labackup$/);
   const path = await download.path();
   expect(path).not.toBeNull();
   const encrypted = await readFile(path!, "utf8");
   expect(encrypted).not.toContain("备份端到端测试");
   const snapshot = await decryptBackup(encrypted, "正确马电池订书钉-2026");
-  expect(snapshot.app.version).toBe("0.5.0-alpha.2");
+  expect(snapshot.app.version).toBe("0.5.0-alpha.3");
   expect(snapshot.data.settings.trashRetentionDays).toBe(30);
   expect(snapshot.data.transactions).toHaveLength(1);
   expect(snapshot.data.transactions[0]?.note).toBe("备份端到端测试");
@@ -281,11 +281,11 @@ test("previews and restores a backup only after downloading a safety copy", asyn
   await expect(preview.getByText("1 笔", { exact: true })).toHaveCount(2);
   await expect(preview.getByText("3 条", { exact: true })).toBeVisible();
 
-  await view.getByRole("button", { name: "保存安全副本并恢复", exact: true }).click();
+  await view.getByRole("button", { name: "下载恢复点并恢复", exact: true }).click();
   const safetyDownloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "继续恢复", exact: true }).click();
   const safetyDownload = await safetyDownloadPromise;
-  expect(safetyDownload.suggestedFilename()).toMatch(/^life-assistant-pre-restore-.*\.labackup$/);
+  expect(safetyDownload.suggestedFilename()).toMatch(/^life-assistant-restore-point-.*\.labackup$/);
   const safetyPath = await safetyDownload.path();
   const safetySnapshot = await decryptBackup(await readFile(safetyPath!, "utf8"), password);
   expect(safetySnapshot.data.transactions[0]?.note).toBe("恢复前当前数据");

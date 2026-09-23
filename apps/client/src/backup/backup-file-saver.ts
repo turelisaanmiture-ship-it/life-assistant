@@ -1,4 +1,5 @@
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor } from "@capacitor/core";
+import { NativeBackupFile } from "./backup-native-plugin.js";
 
 export type BackupFile = {
   fileName: string;
@@ -7,29 +8,18 @@ export type BackupFile = {
 };
 
 export type BackupFileSaveResult =
-  | { status: "saved"; uri: string | null }
+  | { status: "saved"; uri: string | null; fileName?: string }
   | { status: "cancelled" };
 
 export interface BackupFileSaver {
   save(file: BackupFile): Promise<BackupFileSaveResult>;
 }
 
-interface NativeBackupFilePlugin {
-  save(options: BackupFile): Promise<{ uri: string }>;
-}
-
-const NativeBackupFile = registerPlugin<NativeBackupFilePlugin>("BackupFile");
-
 export const backupFileSaver: BackupFileSaver = {
   async save(file) {
     if (Capacitor.isNativePlatform()) {
-      try {
-        const result = await NativeBackupFile.save(file);
-        return { status: "saved", uri: result.uri };
-      } catch (error) {
-        if (isCancellation(error)) return { status: "cancelled" };
-        throw error;
-      }
+      const result = await NativeBackupFile.saveToDirectory(file);
+      return { status: "saved", uri: result.uri, fileName: result.fileName };
     }
 
     const url = URL.createObjectURL(new Blob([file.contents], { type: file.mimeType }));
@@ -41,11 +31,6 @@ export const backupFileSaver: BackupFileSaver = {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-    return { status: "saved", uri: null };
+    return { status: "saved", uri: null, fileName: file.fileName };
   }
 };
-
-function isCancellation(error: unknown): boolean {
-  return typeof error === "object" && error !== null &&
-    "code" in error && error.code === "USER_CANCELLED";
-}

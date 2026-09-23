@@ -1,10 +1,11 @@
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor } from "@capacitor/core";
 import {
   BACKUP_FILE_EXTENSION,
   BACKUP_MIME_TYPE,
   BackupError,
   MAX_BACKUP_FILE_BYTES
 } from "./encrypted-backup.js";
+import { isNativeCancellation, NativeBackupFile } from "./backup-native-plugin.js";
 
 export type SelectedBackupFile = {
   status: "selected";
@@ -20,17 +21,6 @@ export interface BackupFileReader {
   pick(): Promise<BackupFilePickResult>;
 }
 
-interface NativeBackupFilePlugin {
-  pick(): Promise<{
-    fileName: string;
-    mimeType?: string | null;
-    contents: string;
-    uri: string;
-  }>;
-}
-
-const NativeBackupFile = registerPlugin<NativeBackupFilePlugin>("BackupFile");
-
 export const backupFileReader: BackupFileReader = {
   async pick() {
     if (Capacitor.isNativePlatform()) {
@@ -45,7 +35,7 @@ export const backupFileReader: BackupFileReader = {
           uri: result.uri
         };
       } catch (error) {
-        if (isCancellation(error)) return { status: "cancelled" };
+        if (isNativeCancellation(error)) return { status: "cancelled" };
         throw error;
       }
     }
@@ -110,16 +100,11 @@ function pickBrowserFile(): Promise<BackupFilePickResult> {
   });
 }
 
-function validateBackupFile(fileName: string, contents: string): void {
+export function validateBackupFile(fileName: string, contents: string): void {
   if (!fileName.toLowerCase().endsWith(BACKUP_FILE_EXTENSION)) {
     throw new BackupError("invalid_format", "请选择 .labackup 备份文件");
   }
   if (!contents || new TextEncoder().encode(contents).byteLength > MAX_BACKUP_FILE_BYTES) {
     throw new BackupError("invalid_format", "备份文件为空或超过当前版本支持的大小");
   }
-}
-
-function isCancellation(error: unknown): boolean {
-  return typeof error === "object" && error !== null &&
-    "code" in error && error.code === "USER_CANCELLED";
 }

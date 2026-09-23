@@ -10,6 +10,12 @@ import {
 } from "../domain/trash-retention.js";
 import { friendlyError } from "../shared/format.js";
 import type { BackupCreationResult, BackupService } from "../backup/backup-service.js";
+import {
+  EMPTY_BACKUP_DIRECTORY,
+  type BackupDirectoryFile,
+  type BackupDirectoryService,
+  type BackupDirectoryStatus
+} from "../backup/backup-directory.js";
 import type {
   BackupPreparationResult,
   BackupRestoreResult,
@@ -38,8 +44,12 @@ interface LedgerContext {
   restore: (row: Transaction) => Promise<boolean>;
   trashRetentionDays: TrashRetentionDays;
   setTrashRetentionDays: (days: TrashRetentionDays) => Promise<boolean>;
+  backupDirectory: BackupDirectoryStatus;
+  refreshBackupDirectory: () => Promise<void>;
+  configureBackupDirectory: () => Promise<boolean>;
   createBackup: (password: string) => Promise<BackupCreationResult | null>;
   pickBackup: () => Promise<BackupPreparationResult | null>;
+  prepareDirectoryBackup: (file: BackupDirectoryFile) => Promise<BackupPreparationResult | null>;
   unlockBackup: (prepared: PreparedBackup, password: string) => Promise<UnlockedBackup | null>;
   restoreBackup: (
     unlocked: UnlockedBackup,
@@ -52,11 +62,13 @@ export function TransactionsProvider({
   service,
   backupService,
   backupRestoreService,
+  backupDirectoryService,
   children
 }: {
   service: TransactionsService;
   backupService: BackupService;
   backupRestoreService: BackupRestoreService;
+  backupDirectoryService: BackupDirectoryService;
   children: ReactNode;
 }) {
   const [rows, setRows] = useState<Transaction[]>([]);
@@ -69,8 +81,10 @@ export function TransactionsProvider({
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [undoRow, setUndoRow] = useState<Transaction | null>(null);
   const [trashRetentionDays, setTrashRetentionState] = useState(readTrashRetentionDays);
+  const [backupDirectory, setBackupDirectory] = useState<BackupDirectoryStatus>(EMPTY_BACKUP_DIRECTORY);
   const locked = useRef(false);
   const generation = useRef(0);
+  const directoryGeneration = useRef(0);
 
   const reload = useCallback(async () => {
     const request = ++generation.current;
@@ -94,21 +108,44 @@ export function TransactionsProvider({
     }
   }, [service, trashRetentionDays]);
 
+  const refreshBackupDirectory = useCallback(async () => {
+    const request = ++directoryGeneration.current;
+    try {
+      const next = await backupDirectoryService.status();
+      if (request === directoryGeneration.current) setBackupDirectory(next);
+    } catch (reason) {
+      if (request === directoryGeneration.current) {
+        setBackupDirectory({ supported: true, configured: false, displayPath: null, files: [] });
+        setError("无法检查备份文件夹：" + friendlyError(reason));
+      }
+    }
+  }, [backupDirectoryService]);
+
   useEffect(() => {
     void reload();
-    const onVisible = () => { if (document.visibilityState === "visible") void reload(); };
-    const onFocus = () => { void reload(); };
+    void refreshBackupDirectory();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void reload();
+        void refreshBackupDirectory();
+      }
+    };
+    const onFocus = () => {
+      void reload();
+      void refreshBackupDirectory();
+    };
     // Refresh derived dates even if the app stays open across midnight or a timezone change.
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onFocus);
     return () => {
       generation.current++;
+      directoryGeneration.current++;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onFocus);
     };
-  }, [reload]);
+  }, [reload, refreshBackupDirectory]);
 
   async function mutate<T>(operation: () => Promise<T>, message: string, undo: Transaction | null = null) {
     if (locked.current) return false;
@@ -160,10 +197,32 @@ export function TransactionsProvider({
     setBusy(true);
     setError(null);
     try {
-      return await backupService.createEncryptedBackup(password, trashRetentionDays);
+      const result = await backupService.createEncryptedBackup(password, trashRetentionDays);
+      if (result.status === "saved") await refreshBackupDirectory();
+      return result;
     } catch (reason) {
       setError("备份失败：" + friendlyError(reason));
       return null;
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function configureBackupDirectory(): Promise<boolean> {
+    if (locked.current) return false;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await backupDirectoryService.configure();
+      if (result.status === "cancelled") return false;
+      setBackupDirectory(result.directory);
+      setNotice("专属备份文件夹已就绪");
+      return true;
+    } catch (reason) {
+      setError("无法设置备份文件夹：" + friendlyError(reason));
+      return false;
     } finally {
       locked.current = false;
       setBusy(false);
@@ -179,6 +238,26 @@ export function TransactionsProvider({
       return await backupRestoreService.pickAndInspect();
     } catch (reason) {
       setError("无法读取备份：" + friendlyError(reason));
+      return null;
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function prepareDirectoryBackup(
+    file: BackupDirectoryFile
+  ): Promise<BackupPreparationResult | null> {
+    if (locked.current) return null;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const selected = await backupDirectoryService.read(file);
+      return await backupRestoreService.inspectSelected(selected);
+    } catch (reason) {
+      setError("无法读取备份：" + friendlyError(reason));
+      await refreshBackupDirectory();
       return null;
     } finally {
       locked.current = false;
@@ -240,6 +319,7 @@ export function TransactionsProvider({
         } catch (reason) {
           setError("恢复已完成，但界面刷新失败，请重新打开应用：" + friendlyError(reason));
         }
+        await refreshBackupDirectory();
       }
       return result;
     } finally {
@@ -294,8 +374,12 @@ export function TransactionsProvider({
       restore,
       trashRetentionDays,
       setTrashRetentionDays: updateTrashRetentionDays,
+      backupDirectory,
+      refreshBackupDirectory,
+      configureBackupDirectory,
       createBackup,
       pickBackup,
+      prepareDirectoryBackup,
       unlockBackup,
       restoreBackup
     }}>

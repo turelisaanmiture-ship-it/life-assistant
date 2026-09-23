@@ -2,6 +2,7 @@ import type { BackupSnapshotV1, TrashRetentionDays } from "@life-assistant/contr
 import type { BackupRepositorySnapshot } from "../domain/transactions-repository.js";
 import { writeTrashRetentionDays } from "../domain/trash-retention.js";
 import type { BackupFileReader } from "./backup-file-reader.js";
+import type { SelectedBackupFile } from "./backup-file-reader.js";
 import type { BackupCreationResult } from "./backup-service.js";
 import { decryptBackup, inspectBackup, type BackupInspection } from "./encrypted-backup.js";
 
@@ -61,6 +62,10 @@ export class BackupRestoreService {
   async pickAndInspect(): Promise<BackupPreparationResult> {
     const picked = await this.reader.pick();
     if (picked.status === "cancelled") return picked;
+    return this.inspectSelected(picked);
+  }
+
+  async inspectSelected(picked: SelectedBackupFile): Promise<PreparedBackup> {
     const bytes = new TextEncoder().encode(picked.contents);
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     return {

@@ -3,6 +3,7 @@ import { IonAlert, IonButton } from "@ionic/react";
 import { useState, type FormEvent } from "react";
 import { useTransactions } from "../app/TransactionsProvider.js";
 import type { BackupCreationResult } from "../backup/backup-service.js";
+import type { BackupDirectoryFile } from "../backup/backup-directory.js";
 import type {
   BackupRestoreResult,
   PreparedBackup,
@@ -21,8 +22,11 @@ export function ProfilePage() {
     busy,
     trashRetentionDays,
     setTrashRetentionDays,
+    backupDirectory,
+    configureBackupDirectory,
     createBackup,
     pickBackup,
+    prepareDirectoryBackup,
     unlockBackup,
     restoreBackup
   } = useTransactions();
@@ -60,11 +64,25 @@ export function ProfilePage() {
   }
 
   async function chooseBackup() {
+    resetRestoreSelection();
+    const result = await pickBackup();
+    acceptPreparedBackup(result);
+  }
+
+  async function chooseDirectoryBackup(file: BackupDirectoryFile) {
+    resetRestoreSelection();
+    const result = await prepareDirectoryBackup(file);
+    acceptPreparedBackup(result);
+  }
+
+  function resetRestoreSelection() {
     setPrepared(null);
     setUnlocked(null);
     setRestorePassword("");
     setRestoreResult(null);
-    const result = await pickBackup();
+  }
+
+  function acceptPreparedBackup(result: Awaited<ReturnType<typeof pickBackup>>) {
     if (result?.status === "prepared") setPrepared(result);
     else if (result?.status === "cancelled") setRestoreResult(result);
   }
@@ -108,10 +126,27 @@ export function ProfilePage() {
         </select>
         <span>到期后会删除账目及相关操作记录，无法恢复。当前默认关闭。</span>
       </label>
+      {native && <section className="backup-directory-card" aria-labelledby="backup-directory-title">
+        <div className="backup-directory-copy">
+          <span className={backupDirectory.configured ? "directory-status ready" : "directory-status"}>
+            {backupDirectory.configured ? "已启用" : "需要设置"}
+          </span>
+          <h2 id="backup-directory-title">专属备份文件夹</h2>
+          {backupDirectory.configured ? <>
+            <p className="directory-path">{backupDirectory.displayPath}</p>
+            <p>启动应用时会检查此位置，并自动检索其中的备份文件。当前找到 {backupDirectory.files.length} 个。</p>
+          </> : <p>选择一个父文件夹后，应用会在其中创建或复用“生活小助手备份”。只需授权一次。</p>}
+        </div>
+        <IonButton fill={backupDirectory.configured ? "outline" : "solid"} disabled={busy}
+          onClick={() => void configureBackupDirectory()}>
+          {backupDirectory.configured ? "更换位置" : "选择位置并创建"}
+        </IonButton>
+      </section>}
       <section className="backup-section" aria-labelledby="backup-title">
         <div className="panel-heading">
           <div><h2 id="backup-title">加密备份</h2><p className="section-note">包含正常账目、回收站、操作记录和自动清理设置。</p></div>
-          {!showBackupForm && <IonButton fill="outline" disabled={busy || !ready}
+          {!showBackupForm && <IonButton fill="outline"
+            disabled={busy || !ready || (native && !backupDirectory.configured)}
             onClick={() => { setBackupError(""); setBackupResult(null); setShowBackupForm(true); }}>
             创建备份
           </IonButton>}
@@ -130,7 +165,7 @@ export function ProfilePage() {
           </label>
           {backupError && <p className="field-error" role="alert">{backupError}</p>}
           <div className="backup-actions">
-            <IonButton type="submit" disabled={busy}>{busy ? "正在生成…" : native ? "选择位置并保存" : "下载备份文件"}</IonButton>
+            <IonButton type="submit" disabled={busy}>{busy ? "正在生成…" : native ? "保存到专属文件夹" : "下载备份文件"}</IonButton>
             <IonButton type="button" fill="clear" disabled={busy} onClick={() => {
               setShowBackupForm(false); setPassword(""); setConfirmation(""); setBackupError("");
             }}>取消</IonButton>
@@ -148,11 +183,29 @@ export function ProfilePage() {
       </section>
       <section className="backup-section restore-section" aria-labelledby="restore-title">
         <div className="panel-heading">
-          <div><h2 id="restore-title">从备份恢复</h2><p className="section-note">先验证并预览；确认后必须保存当前数据的安全副本，才会替换数据库。</p></div>
-          <IonButton fill="outline" disabled={busy || !ready} onClick={() => void chooseBackup()}>
-            选择备份文件
+          <div><h2 id="restore-title">从备份恢复</h2><p className="section-note">{native
+            ? "选择检索到的备份，验证并预览；确认后会自动创建恢复点，再替换数据库。"
+            : "先验证并预览；确认后必须下载当前数据的恢复点，才会替换数据库。"}</p></div>
+          <IonButton fill="outline" disabled={busy || !ready || (native && !backupDirectory.configured)}
+            onClick={() => void chooseBackup()}>
+            {native ? "从其他位置选择" : "选择备份文件"}
           </IonButton>
         </div>
+        {native && backupDirectory.configured && <div className="backup-library" aria-label="已检索到的备份">
+          <div className="backup-library-heading">
+            <strong>专属文件夹中的备份</strong>
+            <span>{backupDirectory.files.length} 个</span>
+          </div>
+          {backupDirectory.files.length === 0
+            ? <p className="backup-library-empty">还没有备份。创建后会自动显示在这里。</p>
+            : <ul>{backupDirectory.files.map((file) => <li key={file.documentId}>
+                <button type="button" disabled={busy} onClick={() => void chooseDirectoryBackup(file)}>
+                  <span className="backup-kind">{backupKind(file.fileName)}</span>
+                  <strong>{file.fileName}</strong>
+                  <small>{formatBackupFileMeta(file)}</small>
+                </button>
+              </li>)}</ul>}
+        </div>}
         {prepared && !unlocked && <form className="backup-form" onSubmit={(event) => void previewRestore(event)}>
           <div className="restore-file" role="status">
             <strong>{prepared.fileName}</strong>
@@ -183,9 +236,11 @@ export function ProfilePage() {
             <div><dt>自动清理</dt><dd>{formatRetention(unlocked.preview.trashRetentionDays)}</dd></div>
           </dl>
           <div className="danger-zone">
-            <p>下一步会先让你保存“恢复前安全副本”。只有保存成功，才会用以上内容替换当前账目和操作记录。</p>
+            <p>{native
+              ? "下一步会自动在专属文件夹创建“恢复前快照”。只有创建成功，才会用以上内容替换当前账目和操作记录。"
+              : "下一步会先让你下载“恢复前快照”。只有保存成功，才会用以上内容替换当前账目和操作记录。"}</p>
             <IonButton color="danger" disabled={busy} onClick={() => setConfirmRestore(true)}>
-              保存安全副本并恢复
+              {native ? "创建恢复点并恢复" : "下载恢复点并恢复"}
             </IonButton>
             <IonButton fill="clear" disabled={busy} onClick={() => {
               setUnlocked(null); setRestorePassword("");
@@ -197,22 +252,24 @@ export function ProfilePage() {
           {restoreResult?.status === "restored" && <>
             <strong>恢复完成</strong>
             <p>{restoreResult.transactionCount} 笔账目 · {restoreResult.auditCount} 条操作记录</p>
-            <p>恢复前安全副本：{restoreResult.safetyBackup.fileName}</p>
-            <p className="backup-hash">安全副本 SHA-256：<code>{restoreResult.safetyBackup.sha256}</code></p>
+            <p>恢复前快照：{restoreResult.safetyBackup.fileName}</p>
+            <p className="backup-hash">恢复点 SHA-256：<code>{restoreResult.safetyBackup.sha256}</code></p>
           </>}
         </div>
       </section>
       <IonAlert isOpen={confirmRestore} header="确认替换当前数据？"
-        message="系统将先要求保存恢复前安全副本。保存成功后，当前账目、回收站、操作记录和自动清理设置会被备份内容替换。"
+        message={native
+          ? "系统将先自动保存恢复前快照到专属文件夹。保存成功后，当前账目、回收站、操作记录和自动清理设置会被备份内容替换。"
+          : "系统将先要求下载恢复前快照。保存成功后，当前账目、回收站、操作记录和自动清理设置会被备份内容替换。"}
         onDidDismiss={() => setConfirmRestore(false)}
         buttons={[
           { text: "取消", role: "cancel" },
           { text: "继续恢复", role: "destructive", handler: () => { void performRestore(); } }
         ]} />
-      <div className="warning" role="note"><strong>备份文件和密码都要保留</strong><p>恢复前会强制保存当前数据库的加密安全副本。若文件损坏、密码错误或数据库写入失败，现有数据库不会被替换；{native ? "卸载应用或清除应用数据" : "清除网站数据、使用无痕模式或浏览器回收存储"}仍会删除当前数据。</p></div>
+      <div className="warning" role="note"><strong>备份文件和密码都要保留</strong><p>恢复前会强制保存当前数据库的加密恢复点。若文件损坏、密码错误或数据库写入失败，现有数据库不会被替换；{native ? "卸载应用或清除应用数据后，需要重新授权备份文件夹" : "清除网站数据、使用无痕模式或浏览器回收存储"}。</p></div>
       <IonButton fill="outline" routerLink="/records">管理收支记录</IonButton>
     </section>
-    <p className="build-note">阶段 2.3 · 加密备份与失败安全恢复<br />计划 / 日记 / 审计浏览 / AI：后续迭代</p>
+    <p className="build-note">阶段 2.4 · 专属备份文件夹与快捷恢复<br />计划 / 日记 / 审计浏览 / AI：后续迭代</p>
   </Page>;
 }
 
@@ -222,11 +279,23 @@ function formatBytes(value: number): string {
   return `${(value / (1024 * 1024)).toFixed(1)} MiB`;
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string | number): string {
   return new Intl.DateTimeFormat("zh-CN", {
     dateStyle: "medium",
     timeStyle: "short"
   }).format(new Date(value));
+}
+
+function formatBackupFileMeta(file: BackupDirectoryFile): string {
+  const details = [formatBytes(file.sizeBytes)];
+  if (file.modifiedAt !== null) details.push(formatDate(file.modifiedAt));
+  return details.join(" · ");
+}
+
+function backupKind(fileName: string): string {
+  return fileName.includes("-restore-point-") || fileName.includes("-pre-restore-")
+    ? "恢复前快照"
+    : "手动备份";
 }
 
 function formatRetention(value: 7 | 30 | 90 | null): string {

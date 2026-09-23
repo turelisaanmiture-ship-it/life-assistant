@@ -56,7 +56,8 @@ export class BackupService {
     purpose: "backup" | "pre-restore"
   ): Promise<BackupCreationResult> {
     const source = await this.source.readBackupSnapshot();
-    const createdAt = this.now().toISOString();
+    const now = this.now();
+    const createdAt = now.toISOString();
     const snapshot: BackupSnapshotV1 = BackupSnapshotV1Schema.parse({
       schemaVersion: 1,
       createdAt,
@@ -71,7 +72,7 @@ export class BackupService {
     const contents = await encryptBackup(snapshot, password);
     const contentsBytes = new TextEncoder().encode(contents);
     const digest = await crypto.subtle.digest("SHA-256", contentsBytes);
-    const fileName = backupFileName(createdAt, purpose);
+    const fileName = backupFileName(now, purpose);
     const saved = await this.fileSaver.save({
       fileName,
       mimeType: BACKUP_MIME_TYPE,
@@ -80,7 +81,7 @@ export class BackupService {
     if (saved.status === "cancelled") return saved;
     return {
       status: "saved",
-      fileName,
+      fileName: saved.fileName ?? fileName,
       createdAt,
       sizeBytes: contentsBytes.byteLength,
       sha256: bytesToHex(new Uint8Array(digest)),
@@ -91,9 +92,22 @@ export class BackupService {
   }
 }
 
-function backupFileName(createdAt: string, purpose: "backup" | "pre-restore"): string {
-  const stamp = createdAt.replace(/[-:]/g, "").replace("T", "-").replace(/\.\d{3}Z$/, "Z");
-  return `life-assistant-${purpose}-${stamp}${BACKUP_FILE_EXTENSION}`;
+function backupFileName(createdAt: Date, purpose: "backup" | "pre-restore"): string {
+  const stamp = [
+    createdAt.getFullYear(),
+    pad(createdAt.getMonth() + 1),
+    pad(createdAt.getDate())
+  ].join("-") + "_" + [
+    pad(createdAt.getHours()),
+    pad(createdAt.getMinutes()),
+    pad(createdAt.getSeconds())
+  ].join("-");
+  const label = purpose === "pre-restore" ? "restore-point" : "backup";
+  return `life-assistant-${label}-${stamp}${BACKUP_FILE_EXTENSION}`;
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
 }
 
 function bytesToHex(bytes: Uint8Array): string {

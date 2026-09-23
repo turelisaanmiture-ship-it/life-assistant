@@ -50,7 +50,7 @@ async function harness(options?: { safetyCancelled?: boolean; restoreFails?: boo
     ? { status: "cancelled" as const }
     : {
         status: "saved" as const,
-        fileName: "life-assistant-pre-restore.labackup",
+        fileName: "life-assistant-restore-point.labackup",
         createdAt: "2026-09-23T09:00:00.000Z",
         sizeBytes: 100,
         sha256: "a".repeat(64),

@@ -72,7 +72,7 @@ report = {
     "deviceTested": False,
 }
 (root / "life-assistant.apk.metadata.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-notes = f"""加密备份恢复测试版，直接下载附件 **life-assistant.apk** 安装。
+notes = f"""专属备份文件夹测试版，直接下载附件 **life-assistant.apk** 安装。
 
 - 应用名称：{expected["appName"]}
 - 版本：{expected["versionName"]}（versionCode {expected["versionCode"]}）
@@ -83,7 +83,9 @@ notes = f"""加密备份恢复测试版，直接下载附件 **life-assistant.ap
 - 源码提交：{report["sourceCommit"]}
 - 尚未做本机安装验收，请你实测。
 
-请测试：在旧测试版创建 `.labackup` → 在本版选择文件并输入密码 → 核对恢复预览 → 保存恢复前安全副本 → 确认账目、回收站、审计和自动清理设置均已恢复 → 验证错误密码、取消选择和取消安全副本。
+请测试：首次启动在“我的”选择一个父文件夹 → 确认自动创建并显示“生活小助手备份”路径 → 创建两份备份并确认列表按时间显示 → 重启 App 后确认目录和列表仍可用 → 从列表选择备份、输入密码并核对预览 → 确认恢复时不再弹出第二次保存窗口，并在同一文件夹自动生成 `restore-point` 恢复点 → 确认账目、回收站、审计和自动清理设置均已恢复。
+
+卸载或清除应用数据不会主动删除共享文件夹内的备份，但会丢失 Android 授权；重装后需要重新选择原父文件夹。请保留备份密码。
 
 当前已接入备份导出与恢复，但仍是临时签名测试包；计划、日记和 AI 尚未接入。完成跨安装真机恢复验收前请只放测试数据。
 私有仓库附件需在有权限且已登录 GitHub 的浏览器中下载。

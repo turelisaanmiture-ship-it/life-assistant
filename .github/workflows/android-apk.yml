@@ -53,6 +53,9 @@ jobs:
           grep -R -q 'registerPlugin(BackupFilePlugin.class)' apps/client/android/app/src/main/java
           grep -R -q 'Intent.ACTION_CREATE_DOCUMENT' apps/client/android/app/src/main/java
           grep -R -q 'Intent.ACTION_OPEN_DOCUMENT' apps/client/android/app/src/main/java
+          grep -R -q 'Intent.ACTION_OPEN_DOCUMENT_TREE' apps/client/android/app/src/main/java
+          grep -R -q 'takePersistableUriPermission' apps/client/android/app/src/main/java
+          grep -R -q 'saveToDirectory' apps/client/android/app/src/main/java
           python3 - <<'PY'
           from pathlib import Path
           source = next(Path("apps/client/android/app/src/main/java").rglob("MainActivity.java")).read_text()

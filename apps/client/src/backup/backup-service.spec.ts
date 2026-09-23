@@ -31,6 +31,7 @@ const audit: BackupAuditLog = {
 
 describe("BackupService", () => {
   it("encrypts a complete repository snapshot before saving it", async () => {
+    const createdAt = new Date(2026, 8, 22, 13, 14, 15);
     const source = {
       readBackupSnapshot: vi.fn(async () => ({
         databaseVersion: 1 as const,
@@ -46,15 +47,15 @@ describe("BackupService", () => {
       source,
       { save },
       "0.4.0-alpha.1",
-      () => new Date("2026-09-22T13:14:15.000Z")
+      () => createdAt
     );
 
     const result = await service.createEncryptedBackup("正确马电池订书钉-2026", 30);
 
     expect(result).toMatchObject({
       status: "saved",
-      fileName: "life-assistant-backup-20260922-131415Z.labackup",
-      createdAt: "2026-09-22T13:14:15.000Z",
+      fileName: "life-assistant-backup-2026-09-22_13-14-15.labackup",
+      createdAt: createdAt.toISOString(),
       transactionCount: 1,
       auditCount: 1,
       uri: "content://backup"
@@ -81,6 +82,7 @@ describe("BackupService", () => {
   });
 
   it("marks the mandatory pre-restore safety copy in its file name", async () => {
+    const createdAt = new Date(2026, 8, 23, 8, 9, 10);
     const save = vi.fn(async (_file: BackupFile) => ({
       status: "saved" as const,
       uri: "content://safety-copy"
@@ -89,12 +91,12 @@ describe("BackupService", () => {
       { readBackupSnapshot: async () => ({ databaseVersion: 1, transactions: [], auditLogs: [] }) },
       { save },
       "0.5.0-alpha.1",
-      () => new Date("2026-09-23T08:09:10.000Z")
+      () => createdAt
     );
 
     await service.createPreRestoreBackup("正确马电池订书钉-2026", null);
 
     expect(save.mock.calls[0]![0].fileName)
-      .toBe("life-assistant-pre-restore-20260923-080910Z.labackup");
+      .toBe("life-assistant-restore-point-2026-09-23_08-09-10.labackup");
   });
 });
