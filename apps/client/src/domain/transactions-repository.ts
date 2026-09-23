@@ -23,4 +23,5 @@ export interface TransactionsRepository {
   emptyTrash(): Promise<number>;
   purgeDeletedBefore(cutoff: string): Promise<number>;
   readBackupSnapshot(): Promise<BackupRepositorySnapshot>;
+  restoreBackupSnapshot(snapshot: BackupRepositorySnapshot): Promise<void>;
 }

@@ -40,6 +40,21 @@ export class BackupService {
     password: string,
     trashRetentionDays: TrashRetentionDays
   ): Promise<BackupCreationResult> {
+    return this.create(password, trashRetentionDays, "backup");
+  }
+
+  async createPreRestoreBackup(
+    password: string,
+    trashRetentionDays: TrashRetentionDays
+  ): Promise<BackupCreationResult> {
+    return this.create(password, trashRetentionDays, "pre-restore");
+  }
+
+  private async create(
+    password: string,
+    trashRetentionDays: TrashRetentionDays,
+    purpose: "backup" | "pre-restore"
+  ): Promise<BackupCreationResult> {
     const source = await this.source.readBackupSnapshot();
     const createdAt = this.now().toISOString();
     const snapshot: BackupSnapshotV1 = BackupSnapshotV1Schema.parse({
@@ -56,7 +71,7 @@ export class BackupService {
     const contents = await encryptBackup(snapshot, password);
     const contentsBytes = new TextEncoder().encode(contents);
     const digest = await crypto.subtle.digest("SHA-256", contentsBytes);
-    const fileName = backupFileName(createdAt);
+    const fileName = backupFileName(createdAt, purpose);
     const saved = await this.fileSaver.save({
       fileName,
       mimeType: BACKUP_MIME_TYPE,
@@ -76,9 +91,9 @@ export class BackupService {
   }
 }
 
-function backupFileName(createdAt: string): string {
+function backupFileName(createdAt: string, purpose: "backup" | "pre-restore"): string {
   const stamp = createdAt.replace(/[-:]/g, "").replace("T", "-").replace(/\.\d{3}Z$/, "Z");
-  return `life-assistant-backup-${stamp}${BACKUP_FILE_EXTENSION}`;
+  return `life-assistant-${purpose}-${stamp}${BACKUP_FILE_EXTENSION}`;
 }
 
 function bytesToHex(bytes: Uint8Array): string {

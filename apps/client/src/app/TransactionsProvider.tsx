@@ -10,6 +10,13 @@ import {
 } from "../domain/trash-retention.js";
 import { friendlyError } from "../shared/format.js";
 import type { BackupCreationResult, BackupService } from "../backup/backup-service.js";
+import type {
+  BackupPreparationResult,
+  BackupRestoreResult,
+  BackupRestoreService,
+  PreparedBackup,
+  UnlockedBackup
+} from "../backup/backup-restore-service.js";
 
 type PendingAction =
   | { kind: "soft-delete"; row: Transaction }
@@ -32,16 +39,24 @@ interface LedgerContext {
   trashRetentionDays: TrashRetentionDays;
   setTrashRetentionDays: (days: TrashRetentionDays) => Promise<boolean>;
   createBackup: (password: string) => Promise<BackupCreationResult | null>;
+  pickBackup: () => Promise<BackupPreparationResult | null>;
+  unlockBackup: (prepared: PreparedBackup, password: string) => Promise<UnlockedBackup | null>;
+  restoreBackup: (
+    unlocked: UnlockedBackup,
+    password: string
+  ) => Promise<BackupRestoreResult | null>;
 }
 const Context = createContext<LedgerContext | null>(null);
 
 export function TransactionsProvider({
   service,
   backupService,
+  backupRestoreService,
   children
 }: {
   service: TransactionsService;
   backupService: BackupService;
+  backupRestoreService: BackupRestoreService;
   children: ReactNode;
 }) {
   const [rows, setRows] = useState<Transaction[]>([]);
@@ -155,6 +170,84 @@ export function TransactionsProvider({
     }
   }
 
+  async function pickBackup(): Promise<BackupPreparationResult | null> {
+    if (locked.current) return null;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      return await backupRestoreService.pickAndInspect();
+    } catch (reason) {
+      setError("无法读取备份：" + friendlyError(reason));
+      return null;
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function unlockBackup(
+    prepared: PreparedBackup,
+    password: string
+  ): Promise<UnlockedBackup | null> {
+    if (locked.current) return null;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      return await backupRestoreService.unlock(prepared, password);
+    } catch (reason) {
+      setError("无法验证备份：" + friendlyError(reason));
+      return null;
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function restoreBackup(
+    unlocked: UnlockedBackup,
+    password: string
+  ): Promise<BackupRestoreResult | null> {
+    if (locked.current) return null;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      let result: BackupRestoreResult;
+      try {
+        result = await backupRestoreService.restore(
+          unlocked,
+          password,
+          trashRetentionDays
+        );
+      } catch (reason) {
+        setError("恢复失败，现有数据库未被替换：" + friendlyError(reason));
+        return null;
+      }
+      if (result.status === "restored") {
+        const request = ++generation.current;
+        try {
+          const next = await service.list();
+          if (request === generation.current) {
+            setRows(next);
+            setNow(new Date());
+            setReady(true);
+            setTrashRetentionState(unlocked.preview.trashRetentionDays);
+            setUndoRow(null);
+            setNotice(`已从备份恢复 ${result.transactionCount} 笔账目`);
+          }
+        } catch (reason) {
+          setError("恢复已完成，但界面刷新失败，请重新打开应用：" + friendlyError(reason));
+        }
+      }
+      return result;
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
   const confirmation = pendingAction?.kind === "soft-delete"
     ? {
         header: "移入回收站？",
@@ -201,7 +294,10 @@ export function TransactionsProvider({
       restore,
       trashRetentionDays,
       setTrashRetentionDays: updateTrashRetentionDays,
-      createBackup
+      createBackup,
+      pickBackup,
+      unlockBackup,
+      restoreBackup
     }}>
       {children}
       <IonAlert isOpen={pendingAction !== null} header={confirmation.header}

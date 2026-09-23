@@ -114,4 +114,65 @@ describe("IndexedDbTransactionsStore", () => {
       after: created
     }));
   });
+
+  it("atomically replaces records and audit history from a backup snapshot", async () => {
+    const store = new IndexedDbTransactionsStore();
+    await store.initialize();
+    const old = await store.create({
+      kind: "expense", amountCents: 100, category: "旧数据", note: null,
+      occurredAt: "2026-09-20T12:00:00.000Z", createdBy: "user",
+      idempotencyKey: "before-restore"
+    });
+    const restored = {
+      id: "139f8538-9b01-4c09-98c2-75801be94cc0",
+      userId: old.userId,
+      kind: "income" as const,
+      amountCents: 8800,
+      category: "恢复数据",
+      note: "来自备份",
+      occurredAt: "2026-09-23T08:00:00.000Z",
+      createdBy: "user" as const,
+      idempotencyKey: "restored-record",
+      createdAt: "2026-09-23T08:00:00.000Z",
+      updatedAt: "2026-09-23T08:00:00.000Z",
+      deletedAt: null
+    };
+    const audit = {
+      id: "2f22f441-8cf7-490a-b6f0-b2af76050a13",
+      action: "create" as const,
+      targetType: "transaction" as const,
+      targetId: restored.id,
+      before: null,
+      after: restored,
+      createdAt: restored.createdAt
+    };
+
+    await store.restoreBackupSnapshot({ databaseVersion: 1, transactions: [restored], auditLogs: [audit] });
+
+    expect(await store.readBackupSnapshot()).toEqual({
+      databaseVersion: 1,
+      transactions: [restored],
+      auditLogs: [audit]
+    });
+  });
+
+  it("keeps the current database when a restore insert violates a constraint", async () => {
+    const store = new IndexedDbTransactionsStore();
+    await store.initialize();
+    const current = await store.create({
+      kind: "expense", amountCents: 100, category: "保留数据", note: null,
+      occurredAt: "2026-09-20T12:00:00.000Z", createdBy: "user",
+      idempotencyKey: "current-before-failed-restore"
+    });
+    const duplicate = { ...current, id: "36ff82a5-2e6e-4a07-bfca-9968b27be083" };
+    const before = await store.readBackupSnapshot();
+
+    await expect(store.restoreBackupSnapshot({
+      databaseVersion: 1,
+      transactions: [current, duplicate],
+      auditLogs: []
+    })).rejects.toThrow();
+
+    expect(await store.readBackupSnapshot()).toEqual(before);
+  });
 });

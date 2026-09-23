@@ -18,7 +18,8 @@ function repository() {
       databaseVersion: 1 as const,
       transactions: [],
       auditLogs: []
-    }))
+    })),
+    restoreBackupSnapshot: vi.fn(async () => undefined)
   } satisfies TransactionsRepository;
 }
 

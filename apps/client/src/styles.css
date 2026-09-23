@@ -101,6 +101,12 @@ input:focus, select:focus { outline: 2px solid #7b9d8e; outline-offset: 1px; }
 .backup-result strong { color: #26754e; }
 .backup-result p { margin-top: 4px; }
 .backup-hash code { color: var(--ink); font-size: .72rem; user-select: all; }
+.restore-section { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 24px; }
+.restore-file, .restore-preview { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: #fff; }
+.restore-file p, .restore-preview p { color: var(--muted); font-size: .78rem; line-height: 1.6; }
+.settings-list.compact { margin: 4px 0; }
+.danger-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.danger-zone p { flex: 1 1 100%; color: var(--orange); }
 .warning { border-radius: 12px; background: #faecda; color: #805429; padding: 18px; margin-bottom: 22px; font-size: .85rem; line-height: 1.8; }
 .warning p { margin-top: 5px; }
 .build-note { color: var(--muted); font-size: .75rem; text-align: center; line-height: 1.9; padding-top: 24px; }

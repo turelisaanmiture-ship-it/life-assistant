@@ -1,0 +1,132 @@
+import type { BackupSnapshotV1, TrashRetentionDays } from "@life-assistant/contracts";
+import type { BackupRepositorySnapshot } from "../domain/transactions-repository.js";
+import { writeTrashRetentionDays } from "../domain/trash-retention.js";
+import type { BackupFileReader } from "./backup-file-reader.js";
+import type { BackupCreationResult } from "./backup-service.js";
+import { decryptBackup, inspectBackup, type BackupInspection } from "./encrypted-backup.js";
+
+export type PreparedBackup = {
+  status: "prepared";
+  fileName: string;
+  mimeType: string | null;
+  sizeBytes: number;
+  sha256: string;
+  inspection: BackupInspection;
+  contents: string;
+};
+
+export type BackupPreparationResult = PreparedBackup | { status: "cancelled" };
+
+export type UnlockedBackup = {
+  prepared: PreparedBackup;
+  snapshot: BackupSnapshotV1;
+  preview: {
+    appVersion: string;
+    createdAt: string;
+    activeCount: number;
+    trashCount: number;
+    auditCount: number;
+    trashRetentionDays: TrashRetentionDays;
+  };
+};
+
+export type BackupRestoreResult =
+  | { status: "cancelled" }
+  | {
+      status: "restored";
+      transactionCount: number;
+      auditCount: number;
+      safetyBackup: Extract<BackupCreationResult, { status: "saved" }>;
+    };
+
+export interface BackupRestoreTarget {
+  restoreBackupSnapshot(snapshot: BackupRepositorySnapshot): Promise<void>;
+}
+
+export interface SafetyBackupCreator {
+  createPreRestoreBackup(
+    password: string,
+    trashRetentionDays: TrashRetentionDays
+  ): Promise<BackupCreationResult>;
+}
+
+export class BackupRestoreService {
+  constructor(
+    private readonly reader: BackupFileReader,
+    private readonly target: BackupRestoreTarget,
+    private readonly backupService: SafetyBackupCreator,
+    private readonly writeSetting: (days: TrashRetentionDays) => boolean = writeTrashRetentionDays
+  ) {}
+
+  async pickAndInspect(): Promise<BackupPreparationResult> {
+    const picked = await this.reader.pick();
+    if (picked.status === "cancelled") return picked;
+    const bytes = new TextEncoder().encode(picked.contents);
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return {
+      status: "prepared",
+      fileName: picked.fileName,
+      mimeType: picked.mimeType,
+      sizeBytes: bytes.byteLength,
+      sha256: bytesToHex(new Uint8Array(digest)),
+      inspection: inspectBackup(picked.contents),
+      contents: picked.contents
+    };
+  }
+
+  async unlock(prepared: PreparedBackup, password: string): Promise<UnlockedBackup> {
+    const snapshot = await decryptBackup(prepared.contents, password);
+    const activeCount = snapshot.data.transactions.filter((row) => !row.deletedAt).length;
+    return {
+      prepared,
+      snapshot,
+      preview: {
+        appVersion: snapshot.app.version,
+        createdAt: snapshot.createdAt,
+        activeCount,
+        trashCount: snapshot.data.transactions.length - activeCount,
+        auditCount: snapshot.data.auditLogs.length,
+        trashRetentionDays: snapshot.data.settings.trashRetentionDays
+      }
+    };
+  }
+
+  async restore(
+    unlocked: UnlockedBackup,
+    password: string,
+    currentTrashRetentionDays: TrashRetentionDays
+  ): Promise<BackupRestoreResult> {
+    const safetyBackup = await this.backupService.createPreRestoreBackup(
+      password,
+      currentTrashRetentionDays
+    );
+    if (safetyBackup.status === "cancelled") return safetyBackup;
+
+    const nextSetting = unlocked.snapshot.data.settings.trashRetentionDays;
+    if (!this.writeSetting(nextSetting)) {
+      throw new Error("无法保存备份中的自动清理设置，尚未修改现有数据库");
+    }
+    try {
+      await this.target.restoreBackupSnapshot({
+        databaseVersion: unlocked.snapshot.databaseVersion,
+        transactions: unlocked.snapshot.data.transactions,
+        auditLogs: unlocked.snapshot.data.auditLogs
+      });
+    } catch (error) {
+      if (!this.writeSetting(currentTrashRetentionDays)) {
+        throw new Error("恢复事务已回滚，但无法恢复原自动清理设置", { cause: error });
+      }
+      throw error;
+    }
+    return {
+      status: "restored",
+      transactionCount: unlocked.snapshot.data.transactions.length,
+      auditCount: unlocked.snapshot.data.auditLogs.length,
+      safetyBackup
+    };
+  }
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}

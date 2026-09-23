@@ -11,14 +11,18 @@ import { AssistantPage } from "./pages/AssistantPage.js";
 import { ProfilePage } from "./pages/ProfilePage.js";
 import { BackupService } from "./backup/backup-service.js";
 import { backupFileSaver } from "./backup/backup-file-saver.js";
+import { backupFileReader } from "./backup/backup-file-reader.js";
+import { BackupRestoreService } from "./backup/backup-restore-service.js";
 import packageMetadata from "../package.json" with { type: "json" };
 
 const service = new TransactionsService(transactionsStore);
 const backupService = new BackupService(service, backupFileSaver, packageMetadata.version);
+const backupRestoreService = new BackupRestoreService(backupFileReader, service, backupService);
 
 export function App() {
   return <IonApp>
-    <TransactionsProvider service={service} backupService={backupService}>
+    <TransactionsProvider service={service} backupService={backupService}
+      backupRestoreService={backupRestoreService}>
       <IonReactHashRouter>
         <IonTabs>
           <IonRouterOutlet>

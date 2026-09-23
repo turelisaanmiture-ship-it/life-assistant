@@ -1,7 +1,10 @@
 import { CreateTransactionInputSchema } from "@life-assistant/contracts";
 import { parseAmountCents, type TransactionDraft } from "../domain/ledger.js";
 import { trashCutoff, type TrashRetentionDays } from "../domain/trash-retention.js";
-import type { TransactionsRepository } from "../domain/transactions-repository.js";
+import type {
+  BackupRepositorySnapshot,
+  TransactionsRepository
+} from "../domain/transactions-repository.js";
 
 export class TransactionsService {
   private writes: Promise<unknown> = Promise.resolve();
@@ -21,6 +24,10 @@ export class TransactionsService {
     // A snapshot opens a database transaction, so keep it on the same queue as writes.
     // This waits for earlier mutations and prevents later mutations from overlapping it.
     return this.enqueue(() => this.repository.readBackupSnapshot());
+  }
+
+  restoreBackupSnapshot(snapshot: BackupRepositorySnapshot) {
+    return this.enqueue(() => this.repository.restoreBackupSnapshot(snapshot));
   }
 
   create(draft: TransactionDraft, idempotencyKey: string) {

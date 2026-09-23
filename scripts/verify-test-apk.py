@@ -72,7 +72,7 @@ report = {
     "deviceTested": False,
 }
 (root / "life-assistant.apk.metadata.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-notes = f"""加密备份导出测试版，直接下载附件 **life-assistant.apk** 安装。
+notes = f"""加密备份恢复测试版，直接下载附件 **life-assistant.apk** 安装。
 
 - 应用名称：{expected["appName"]}
 - 版本：{expected["versionName"]}（versionCode {expected["versionCode"]}）
@@ -83,9 +83,9 @@ notes = f"""加密备份导出测试版，直接下载附件 **life-assistant.ap
 - 源码提交：{report["sourceCommit"]}
 - 尚未做本机安装验收，请你实测。
 
-请测试：飞行模式新增正常账目和回收站账目 → 在“我的”创建加密备份 → 系统界面选择保存位置 → 核对 `.labackup` 文件、记录数与 SHA-256 → 验证密码不一致和取消保存。
+请测试：在旧测试版创建 `.labackup` → 在本版选择文件并输入密码 → 核对恢复预览 → 保存恢复前安全副本 → 确认账目、回收站、审计和自动清理设置均已恢复 → 验证错误密码、取消选择和取消安全副本。
 
-当前可以创建备份，但还不能导入或恢复；计划、日记和 AI 也尚未接入。请只放测试数据，卸载或清除数据会丢失当前记录。
+当前已接入备份导出与恢复，但仍是临时签名测试包；计划、日记和 AI 尚未接入。完成跨安装真机恢复验收前请只放测试数据。
 私有仓库附件需在有权限且已登录 GitHub 的浏览器中下载。
 """
 (root / "release-notes.md").write_text(notes)

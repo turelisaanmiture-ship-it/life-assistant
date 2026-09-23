@@ -54,5 +54,8 @@ export const transactionsStore: TransactionsStore = {
   },
   async readBackupSnapshot() {
     return (await getStore()).readBackupSnapshot();
+  },
+  async restoreBackupSnapshot(snapshot) {
+    return (await getStore()).restoreBackupSnapshot(snapshot);
   }
 };

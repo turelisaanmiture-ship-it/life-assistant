@@ -17,7 +17,7 @@ const TAG_BITS = 128 as const;
 const MIN_PASSWORD_CHARACTERS = 12;
 const MAX_PASSWORD_CHARACTERS = 1_024;
 const MAX_PROTECTED_PAYLOAD_BYTES = 48 * 1024 * 1024;
-const MAX_BACKUP_FILE_CHARACTERS = 65 * 1024 * 1024;
+export const MAX_BACKUP_FILE_BYTES = 65 * 1024 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -217,7 +217,7 @@ async function deriveKey(
 }
 
 function parseEnvelope(serialized: string): BackupEnvelopeV1 {
-  if (serialized.length > MAX_BACKUP_FILE_CHARACTERS) {
+  if (serialized.length > MAX_BACKUP_FILE_BYTES) {
     throw new BackupError("invalid_format", "备份文件超过当前版本支持的大小");
   }
   let value: unknown;

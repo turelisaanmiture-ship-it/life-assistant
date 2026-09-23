@@ -79,4 +79,22 @@ describe("BackupService", () => {
     await expect(service.createEncryptedBackup("正确马电池订书钉-2026", null))
       .resolves.toEqual({ status: "cancelled" });
   });
+
+  it("marks the mandatory pre-restore safety copy in its file name", async () => {
+    const save = vi.fn(async (_file: BackupFile) => ({
+      status: "saved" as const,
+      uri: "content://safety-copy"
+    }));
+    const service = new BackupService(
+      { readBackupSnapshot: async () => ({ databaseVersion: 1, transactions: [], auditLogs: [] }) },
+      { save },
+      "0.5.0-alpha.1",
+      () => new Date("2026-09-23T08:09:10.000Z")
+    );
+
+    await service.createPreRestoreBackup("正确马电池订书钉-2026", null);
+
+    expect(save.mock.calls[0]![0].fileName)
+      .toBe("life-assistant-pre-restore-20260923-080910Z.labackup");
+  });
 });

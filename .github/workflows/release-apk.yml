@@ -3,17 +3,17 @@ name: Release APK
 on:
   workflow_dispatch:
   push:
-    branches: [release/backup-alpha1]
+    branches: [release/restore-alpha1]
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-test-apk-v0.4.0-alpha.1
+  group: release-test-apk-v0.5.0-alpha.1
   cancel-in-progress: false
 
 env:
-  LIFE_BUILD_VARIANT: backup-preview
+  LIFE_BUILD_VARIANT: restore-preview
 
 jobs:
   release-test-apk:
@@ -59,6 +59,7 @@ jobs:
           test -f apps/client/android/app/src/main/res/xml/data_extraction_rules.xml
           grep -R -q 'registerPlugin(BackupFilePlugin.class)' apps/client/android/app/src/main/java
           grep -R -q 'Intent.ACTION_CREATE_DOCUMENT' apps/client/android/app/src/main/java
+          grep -R -q 'Intent.ACTION_OPEN_DOCUMENT' apps/client/android/app/src/main/java
           python3 - <<'PY'
           from pathlib import Path
           source = next(Path("apps/client/android/app/src/main/java").rglob("MainActivity.java")).read_text()
@@ -111,7 +112,7 @@ jobs:
             gh release create "$RELEASE_TAG" \
               life-assistant.apk life-assistant.apk.sha256 life-assistant.apk.metadata.json \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
-              --title "生活小助手 $RELEASE_TAG · 加密备份测试版" \
+              --title "生活小助手 $RELEASE_TAG · 备份恢复测试版" \
               --notes-file release-notes.md
             gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > all-releases.json
           fi
@@ -182,7 +183,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: encrypted-backup-apk-verification
+          name: backup-restore-apk-verification
           path: |
             life-assistant.apk.sha256
             life-assistant.apk.metadata.json

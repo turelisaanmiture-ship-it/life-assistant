@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { Buffer } from "node:buffer";
 import { readFile } from "node:fs/promises";
-import { decryptBackup } from "../src/backup/encrypted-backup.js";
+import type { BackupSnapshotV1 } from "@life-assistant/contracts";
+import { decryptBackup, encryptBackup } from "../src/backup/encrypted-backup.js";
 
 // IonTabs itself is an ion-page; scope to routed pages so hidden tab contents are excluded.
 const visiblePage = (page: Page) => page.locator("ion-router-outlet > .ion-page:not(.ion-page-hidden)");
@@ -172,7 +174,7 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   const encrypted = await readFile(path!, "utf8");
   expect(encrypted).not.toContain("备份端到端测试");
   const snapshot = await decryptBackup(encrypted, "正确马电池订书钉-2026");
-  expect(snapshot.app.version).toBe("0.4.0-alpha.1");
+  expect(snapshot.app.version).toBe("0.5.0-alpha.1");
   expect(snapshot.data.settings.trashRetentionDays).toBe(30);
   expect(snapshot.data.transactions).toHaveLength(1);
   expect(snapshot.data.transactions[0]?.note).toBe("备份端到端测试");
@@ -180,6 +182,115 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   expect(snapshot.data.auditLogs[0]?.targetId).toBe(snapshot.data.transactions[0]?.id);
   await expect(view.getByText("备份已保存", { exact: true })).toBeVisible();
   await expect(view.getByText(/文件 SHA-256：/)).toBeVisible();
+});
+
+test("previews and restores a backup only after downloading a safety copy", async ({ page }) => {
+  const password = "正确马电池订书钉-2026";
+  const active = {
+    id: "4d2e3458-7a7f-4c45-8393-d67c25c38967",
+    userId: "1afaa1d0-9b9c-45a0-a431-b2b001422fca",
+    kind: "income" as const,
+    amountCents: 6600,
+    category: "恢复测试",
+    note: "从备份恢复的记录",
+    occurredAt: "2026-09-23T08:00:00.000Z",
+    createdBy: "user" as const,
+    idempotencyKey: "e2e-restored-active",
+    createdAt: "2026-09-23T08:00:00.000Z",
+    updatedAt: "2026-09-23T08:00:00.000Z",
+    deletedAt: null
+  };
+  const deletedBefore = {
+    ...active,
+    id: "9f8189f6-d66e-4260-b3a9-33f0374242b3",
+    kind: "expense" as const,
+    amountCents: 1200,
+    note: "备份中的回收站记录",
+    idempotencyKey: "e2e-restored-trash"
+  };
+  const deleted = {
+    ...deletedBefore,
+    updatedAt: "2026-09-23T08:10:00.000Z",
+    deletedAt: "2026-09-23T08:10:00.000Z"
+  };
+  const snapshot: BackupSnapshotV1 = {
+    schemaVersion: 1,
+    createdAt: "2026-09-23T09:00:00.000Z",
+    app: { id: "life-assistant", version: "0.4.0-alpha.1" },
+    databaseVersion: 1,
+    data: {
+      transactions: [active, deleted],
+      auditLogs: [
+        {
+          id: "ae700052-246e-4a36-8bb6-447cba5752f5",
+          action: "create",
+          targetType: "transaction",
+          targetId: active.id,
+          before: null,
+          after: active,
+          createdAt: active.createdAt
+        },
+        {
+          id: "3f95fe66-3e9c-4c7c-8d33-7a8249d29e7a",
+          action: "create",
+          targetType: "transaction",
+          targetId: deleted.id,
+          before: null,
+          after: deletedBefore,
+          createdAt: deletedBefore.createdAt
+        },
+        {
+          id: "c8ffec61-b9a3-4a80-af84-5227f2bf4cd2",
+          action: "soft_delete",
+          targetType: "transaction",
+          targetId: deleted.id,
+          before: deletedBefore,
+          after: deleted,
+          createdAt: deleted.deletedAt
+        }
+      ],
+      settings: { trashRetentionDays: 90 }
+    }
+  };
+  const encrypted = await encryptBackup(snapshot, password);
+
+  await page.goto("/");
+  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await create(page, "5", "恢复前当前数据");
+  await tab(page, "我的");
+  const view = visiblePage(page);
+  const chooserPromise = page.waitForEvent("filechooser");
+  await view.getByRole("button", { name: "选择备份文件", exact: true }).click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({
+    name: "life-assistant-backup-e2e.labackup",
+    mimeType: "application/vnd.life-assistant.backup+json",
+    buffer: Buffer.from(encrypted, "utf8")
+  });
+  await expect(view.getByText("life-assistant-backup-e2e.labackup", { exact: true })).toBeVisible();
+  await view.getByLabel("恢复密码").fill(password);
+  await view.getByRole("button", { name: "验证并预览", exact: true }).click();
+  const preview = view.locator(".restore-preview");
+  await expect(preview.getByText("备份已通过密码和完整性校验", { exact: true })).toBeVisible();
+  await expect(preview.getByText("1 笔", { exact: true })).toHaveCount(2);
+  await expect(preview.getByText("3 条", { exact: true })).toBeVisible();
+
+  await view.getByRole("button", { name: "保存安全副本并恢复", exact: true }).click();
+  const safetyDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "继续恢复", exact: true }).click();
+  const safetyDownload = await safetyDownloadPromise;
+  expect(safetyDownload.suggestedFilename()).toMatch(/^life-assistant-pre-restore-.*\.labackup$/);
+  const safetyPath = await safetyDownload.path();
+  const safetySnapshot = await decryptBackup(await readFile(safetyPath!, "utf8"), password);
+  expect(safetySnapshot.data.transactions[0]?.note).toBe("恢复前当前数据");
+
+  await expect(view.getByText("恢复完成", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("life-assistant.trash-retention-days"))).toBe("90");
+  await tab(page, "记录");
+  await expect(visiblePage(page).getByText("从备份恢复的记录", { exact: true })).toBeVisible();
+  await expect(visiblePage(page).getByText("恢复前当前数据", { exact: true })).toHaveCount(0);
+  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await expect(visiblePage(page).getByText("备份中的回收站记录", { exact: true })).toBeVisible();
 });
 
 test("no external requests; cached production app works after offline reload", async ({ page, context }) => {

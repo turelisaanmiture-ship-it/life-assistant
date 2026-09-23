@@ -140,6 +140,29 @@ export class IndexedDbTransactionsStore implements TransactionsStore {
     };
   }
 
+  async restoreBackupSnapshot(snapshot: BackupRepositorySnapshot): Promise<void> {
+    if (snapshot.databaseVersion !== DATABASE_VERSION) {
+      throw new Error("当前版本无法恢复这个数据库版本");
+    }
+    const transactions = snapshot.transactions.map((row) => TransactionSchema.parse(row));
+    const audits = snapshot.auditLogs.map((row) => BackupAuditLogSchema.parse(row));
+    const database = this.getDatabase();
+    const transaction = database.transaction([TRANSACTIONS_STORE, AUDIT_STORE], "readwrite");
+    const records = transaction.objectStore(TRANSACTIONS_STORE);
+    const auditStore = transaction.objectStore(AUDIT_STORE);
+    const requests: IDBRequest[] = [records.clear(), auditStore.clear()];
+    for (const row of transactions) requests.push(records.add(row));
+    for (const row of audits) requests.push(auditStore.add(row));
+    const done = transactionDone(transaction);
+    try {
+      await Promise.all(requests.map((request) => requestResult(request)));
+      await done;
+    } catch (error) {
+      await done.catch(() => undefined);
+      throw error;
+    }
+  }
+
   private async changeDeletedAt(
     id: string,
     action: Exclude<AuditAction, "create">,

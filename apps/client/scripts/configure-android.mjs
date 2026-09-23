@@ -119,7 +119,9 @@ await writeFile(
 
 import android.app.Activity;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
+import android.provider.OpenableColumns;
 
 import androidx.activity.result.ActivityResult;
 
@@ -131,14 +133,90 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.BufferedWriter;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 @CapacitorPlugin(name = "BackupFile")
 public class BackupFilePlugin extends Plugin {
     private static final String MIME_TYPE = "application/vnd.life-assistant.backup+json";
-    private static final int MAX_CONTENT_CHARACTERS = 65 * 1024 * 1024;
+    private static final int MAX_CONTENT_BYTES = 65 * 1024 * 1024;
+
+    @PluginMethod
+    public void pick(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(MIME_TYPE);
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+            MIME_TYPE, "application/json", "application/octet-stream"
+        });
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(call, intent, "pickResult");
+    }
+
+    @ActivityCallback
+    private void pickResult(PluginCall call, ActivityResult activityResult) {
+        if (call == null) return;
+        Intent data = activityResult.getData();
+        if (activityResult.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
+            call.reject("用户取消选择", "USER_CANCELLED");
+            return;
+        }
+
+        Uri uri = data.getData();
+        try {
+            String fileName = null;
+            long declaredSize = -1;
+            try (Cursor cursor = getContext().getContentResolver().query(
+                    uri, new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE },
+                    null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    int sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE);
+                    if (nameColumn >= 0 && !cursor.isNull(nameColumn)) fileName = cursor.getString(nameColumn);
+                    if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) declaredSize = cursor.getLong(sizeColumn);
+                }
+            }
+            if (fileName == null || fileName.length() > 240 ||
+                    !fileName.toLowerCase(Locale.ROOT).endsWith(".labackup")) {
+                call.reject("请选择 .labackup 备份文件", "INVALID_FILE_NAME");
+                return;
+            }
+            if (declaredSize > MAX_CONTENT_BYTES) {
+                call.reject("备份文件超过当前版本支持的大小", "INVALID_CONTENTS");
+                return;
+            }
+
+            ByteArrayOutputStream contents = new ByteArrayOutputStream();
+            try (InputStream stream = getContext().getContentResolver().openInputStream(uri)) {
+                if (stream == null) throw new IllegalStateException("Input stream is unavailable");
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = stream.read(buffer)) != -1) {
+                    if (contents.size() + count > MAX_CONTENT_BYTES) {
+                        call.reject("备份文件超过当前版本支持的大小", "INVALID_CONTENTS");
+                        return;
+                    }
+                    contents.write(buffer, 0, count);
+                }
+            }
+            if (contents.size() == 0) {
+                call.reject("备份文件为空", "INVALID_CONTENTS");
+                return;
+            }
+            JSObject result = new JSObject();
+            result.put("fileName", fileName);
+            result.put("mimeType", getContext().getContentResolver().getType(uri));
+            result.put("contents", new String(contents.toByteArray(), StandardCharsets.UTF_8));
+            result.put("uri", uri.toString());
+            call.resolve(result);
+        } catch (Exception exception) {
+            call.reject("无法读取备份文件", "READ_FAILED", exception);
+        }
+    }
 
     @PluginMethod
     public void save(PluginCall call) {
@@ -153,7 +231,8 @@ public class BackupFilePlugin extends Plugin {
             call.reject("备份文件类型无效", "INVALID_MIME_TYPE");
             return;
         }
-        if (contents == null || contents.length() == 0 || contents.length() > MAX_CONTENT_CHARACTERS) {
+        if (contents == null || contents.length() == 0 ||
+                contents.getBytes(StandardCharsets.UTF_8).length > MAX_CONTENT_BYTES) {
             call.reject("备份文件内容无效", "INVALID_CONTENTS");
             return;
         }

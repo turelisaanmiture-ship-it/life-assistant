@@ -201,6 +201,57 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     }
   }
 
+  async restoreBackupSnapshot(snapshot: BackupRepositorySnapshot): Promise<void> {
+    if (snapshot.databaseVersion !== DATABASE_VERSION) {
+      throw new Error("当前版本无法恢复这个数据库版本");
+    }
+    const transactions = snapshot.transactions.map((row) => TransactionSchema.parse(row));
+    const audits = snapshot.auditLogs.map((row) => BackupAuditLogSchema.parse(row));
+    await this.inTransaction(async (database) => {
+      await database.run("DELETE FROM audit_logs", [], false);
+      await database.run("DELETE FROM transactions", [], false);
+      for (const row of transactions) {
+        await database.run(
+          `INSERT INTO transactions (
+            id, kind, amount_cents, category, note, occurred_at, created_by,
+            idempotency_key, created_at, updated_at, deleted_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            row.id,
+            row.kind,
+            row.amountCents,
+            row.category,
+            row.note,
+            row.occurredAt,
+            row.createdBy,
+            row.idempotencyKey,
+            row.createdAt,
+            row.updatedAt,
+            row.deletedAt
+          ],
+          false
+        );
+      }
+      for (const row of audits) {
+        await database.run(
+          `INSERT INTO audit_logs (
+            id, action, target_type, target_id, before_json, after_json, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [
+            row.id,
+            row.action,
+            row.targetType,
+            row.targetId,
+            row.before ? JSON.stringify(row.before) : null,
+            row.after ? JSON.stringify(row.after) : null,
+            row.createdAt
+          ],
+          false
+        );
+      }
+    });
+  }
+
   private async changeDeletedAt(
     id: string,
     action: "soft_delete" | "restore",
