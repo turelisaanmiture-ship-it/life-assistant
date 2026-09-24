@@ -186,9 +186,6 @@ test("trash supports permanent delete, emptying and retention settings", async (
   await alertButton(page, "彻底删除");
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(1);
 
-  await page.goBack();
-  await tab(page, "我的");
-  await openProfileSection(page, "回收站");
   await visiblePage(page).getByLabel("回收站自动清理").selectOption("7");
   await expect(visiblePage(page).getByLabel("回收站自动清理")).toHaveValue("7");
   await expect(visiblePage(page).getByText(/超过 7 天后会自动彻底删除/)).toBeVisible();
