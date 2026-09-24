@@ -1,11 +1,15 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { IonButton } from "@ionic/react";
 import type { TransactionKind } from "@life-assistant/contracts";
 import { useTransactions } from "../../app/TransactionsProvider.js";
 import { parseAmountCents } from "../../domain/ledger.js";
 import { friendlyError } from "../../shared/format.js";
 
-export function TransactionForm() {
+export function TransactionForm({ mode = "panel", onSaved, onDirtyChange }: {
+  mode?: "panel" | "editor";
+  onSaved?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const { create, busy, ready } = useTransactions();
   const [kind, setKind] = useState<TransactionKind>("expense");
   const [amount, setAmount] = useState("");
@@ -13,6 +17,10 @@ export function TransactionForm() {
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const attempt = useRef<{ signature: string; key: string } | null>(null);
+
+  useEffect(() => {
+    onDirtyChange?.(amount !== "" || note !== "" || kind !== "expense" || category !== "餐饮");
+  }, [amount, note, kind, category, onDirtyChange]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,12 +34,16 @@ export function TransactionForm() {
     if (await create(draft, attempt.current.key)) {
       setAmount("");
       setNote("");
+      setKind("expense");
+      setCategory("餐饮");
       attempt.current = null;
+      onDirtyChange?.(false);
+      onSaved?.();
     }
   }
 
-  return <section className="panel">
-    <div className="panel-heading"><div><p className="eyebrow">QUICK CAPTURE</p><h2>记一笔</h2></div><span className="pill">手动记录</span></div>
+  return <section className={mode === "panel" ? "panel" : "editor-form"}>
+    {mode === "panel" && <div className="panel-heading"><h2>记一笔</h2></div>}
     <form onSubmit={(event) => void submit(event)}>
       <fieldset disabled={busy || !ready}>
         <legend className="sr-only">记账信息</legend>
@@ -47,9 +59,11 @@ export function TransactionForm() {
           <option>餐饮</option><option>交通</option><option>住房</option><option>日用</option><option>工资</option><option>其他</option>
         </select></label>
         <label>备注（可选）<input maxLength={500} placeholder="例如：今天的午饭" value={note} onChange={(event) => setNote(event.target.value)} /></label>
-        <IonButton type="submit" expand="block" disabled={busy || !ready}>{busy ? "保存中…" : "保存记录"}</IonButton>
+        <div className={mode === "editor" ? "editor-save-bar" : ""}>
+          <IonButton type="submit" expand="block" disabled={busy || !ready}>{busy ? "保存中…" : "保存"}</IonButton>
+        </div>
       </fieldset>
     </form>
-    <p className="privacy-note">数据只存本机。可在“我的”中创建密码加密备份。</p>
+    {mode === "panel" && <p className="privacy-note">数据只存本机。可在“我的”中创建密码加密备份。</p>}
   </section>;
 }

@@ -1,7 +1,7 @@
 {
   "variant": "restore-preview",
   "appId": "com.shidifu.lifeassistant.preview.restore",
-  "appName": "生活小助手·恢复测试",
-  "versionCode": 601,
-  "versionName": "0.6.0-alpha.1"
+  "appName": "生活小助手·界面测试",
+  "versionCode": 611,
+  "versionName": "0.6.1-alpha.1"
 }

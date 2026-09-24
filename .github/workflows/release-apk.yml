@@ -3,13 +3,13 @@ name: Release APK
 on:
   workflow_dispatch:
   push:
-    branches: [release/notes-alpha1]
+    branches: [release/ui-alpha1]
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-test-apk-v0.6.0-alpha.1
+  group: release-test-apk-v0.6.1-alpha.1
   cancel-in-progress: false
 
 env:
@@ -115,7 +115,7 @@ jobs:
             gh release create "$RELEASE_TAG" \
               life-assistant.apk life-assistant.apk.sha256 life-assistant.apk.metadata.json \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
-              --title "生活小助手 $RELEASE_TAG · 随手记测试版" \
+              --title "生活小助手 $RELEASE_TAG · 界面改造测试版" \
               --notes-file release-notes.md
             gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > all-releases.json
           fi
@@ -186,7 +186,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: notes-apk-verification
+          name: ui-apk-verification
           path: |
             life-assistant.apk.sha256
             life-assistant.apk.metadata.json

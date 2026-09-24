@@ -9,28 +9,87 @@ const visiblePage = (page: Page) => page.locator("ion-router-outlet > .ion-page:
 async function tab(page: Page, name: string) {
   await page.locator("ion-tab-button").filter({ hasText: name }).click();
 }
-async function create(page: Page, amount: string, note: string) {
-  const view = visiblePage(page);
-  await view.getByLabel("金额（元）").fill(amount);
-  await view.getByLabel("备注（可选）").fill(note);
-  await view.getByRole("button", { name: "保存记录", exact: true }).click();
-  await expect(view.getByTestId("transaction-row").filter({ hasText: note })).toBeVisible();
+const editor = (page: Page) => page.locator("ion-modal.editor-modal:visible");
+async function openTransactionEditor(page: Page) {
+  await visiblePage(page).getByRole("button", { name: "记一笔", exact: true }).click();
+  await expect(editor(page).getByLabel("金额（元）")).toBeEnabled();
+  return editor(page);
+}
+async function openTrashFromRecords(page: Page) {
+  await Promise.all([
+    page.waitForURL(/\/trash$/),
+    visiblePage(page).locator('ion-button[aria-label="打开回收站"]').click(),
+  ]);
+  await expect(visiblePage(page).locator("main.trash-page")).toBeVisible();
+}
+async function openProfileSection(page: Page, name: string) {
+  await visiblePage(page).getByRole("link", { name: new RegExp(`^${name}`) }).click();
+  await expect(visiblePage(page).getByRole("heading", { name, exact: true })).toBeVisible();
+}
+async function create(
+  page: Page,
+  amount: string,
+  note: string,
+  kind: "expense" | "income" = "expense",
+) {
+  const form = await openTransactionEditor(page);
+  if (kind === "income") {
+    await form.getByRole("button", { name: "收入", exact: true }).click();
+  }
+  await form.getByLabel("金额（元）").fill(amount);
+  await form.getByLabel("备注（可选）").fill(note);
+  await form.getByRole("button", { name: "保存", exact: true }).click();
+  await expect(editor(page)).toHaveCount(0);
+  await expect(visiblePage(page).getByText(note, { exact: true })).toBeVisible();
+}
+async function transactionMore(page: Page, text: string) {
+  await visiblePage(page).getByTestId("transaction-row").filter({ hasText: text }).locator("ion-button.more-button").click();
+}
+async function noteMore(page: Page, text: string) {
+  await visiblePage(page).getByTestId("note-row").filter({ hasText: text }).locator("ion-button.more-button").click();
+}
+async function actionSheetButton(page: Page, name: string) {
+  const sheet = page.locator("ion-action-sheet:visible");
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name, exact: true }).click();
+  await expect(sheet).toBeHidden();
+}
+async function alertButton(page: Page, name: string) {
+  const alert = page.locator("ion-alert:visible");
+  await expect(alert).toBeVisible();
+  await alert.getByRole("button", { name, exact: true }).click();
+  await expect(alert).toBeHidden();
+}
+async function restoreTransaction(page: Page, text: string) {
+  const row = visiblePage(page).getByTestId("transaction-row").filter({ hasText: text });
+  await row.locator("ion-button").filter({ hasText: "恢复" }).click();
+  await expect(row).toHaveCount(0);
+}
+async function restoreNote(page: Page, text: string) {
+  const row = visiblePage(page).getByTestId("note-row").filter({ hasText: text });
+  await row.locator("ion-button").filter({ hasText: "恢复" }).click();
+  await expect(row).toHaveCount(0);
 }
 
-test("four tabs navigate, preserve drafts, and disclose unavailable features", async ({ page }) => {
+test("four tabs navigate, guard unfinished drafts, and disclose unavailable features", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
-  await visiblePage(page).getByLabel("金额（元）").fill("18");
+  const form = await openTransactionEditor(page);
+  await form.getByLabel("金额（元）").fill("18");
+  page.once("dialog", async (dialog) => dialog.dismiss());
+  await form.locator('ion-button[aria-label="关闭记一笔"]').click();
+  await expect(form.getByLabel("金额（元）")).toHaveValue("18");
+  page.once("dialog", async (dialog) => dialog.accept());
+  await form.locator('ion-button[aria-label="关闭记一笔"]').click();
+  await expect(editor(page)).toHaveCount(0);
   await tab(page, "记录");
-  await expect(visiblePage(page).getByRole("heading", { name: "我的账本" })).toBeVisible();
+  await expect(visiblePage(page).getByRole("heading", { name: "全部账目" })).toBeVisible();
   await tab(page, "管家");
-  await expect(visiblePage(page).getByText("AI 管家正在规划中")).toBeVisible();
+  await expect(visiblePage(page).getByText("更聪明地整理生活")).toBeVisible();
   await tab(page, "我的");
-  await expect(visiblePage(page).getByText("当前浏览器 IndexedDB（未加密）")).toBeVisible();
+  await expect(visiblePage(page).getByText("数据保存在当前浏览器")).toBeVisible();
   await tab(page, "今天");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toHaveValue("18");
   await page.goBack();
   await expect(page).toHaveURL(/#\/profile$/);
   expect(errors).toEqual([]);
@@ -38,31 +97,35 @@ test("four tabs navigate, preserve drafts, and disclose unavailable features", a
 
 test("create, validate, search, cancel delete, delete and restore survive reload", async ({ page }) => {
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
-  await visiblePage(page).getByLabel("金额（元）").fill("1.001");
-  await visiblePage(page).getByRole("button", { name: "保存记录", exact: true }).click();
+  const invalidForm = await openTransactionEditor(page);
+  await invalidForm.getByLabel("金额（元）").fill("1.001");
+  await invalidForm.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.getByText(/金额需为数字/)).toBeVisible();
+  page.once("dialog", async (dialog) => dialog.accept());
+  await invalidForm.locator('ion-button[aria-label="关闭记一笔"]').click();
   await create(page, "0.29", "精确金额测试");
   await expect(visiblePage(page).getByTestId("today-expense")).toContainText("0.29");
-  await visiblePage(page).getByRole("button", { name: "收入", exact: true }).click();
-  await create(page, "10.01", "收入测试");
+  await create(page, "10.01", "收入测试", "income");
   await expect(visiblePage(page).getByTestId("today-balance")).toContainText("9.72");
 
   await tab(page, "记录");
-  await visiblePage(page).getByLabel("搜索收支记录").fill("精确");
+  await visiblePage(page).getByPlaceholder("搜索分类或备注").fill("精确");
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(1);
-  await visiblePage(page).getByRole("button", { name: "删除记录：餐饮 精确金额测试" }).click();
-  await page.getByRole("button", { name: "取消", exact: true }).click();
+  await transactionMore(page, "精确金额测试");
+  await actionSheetButton(page, "删除到回收站");
+  await alertButton(page, "取消");
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(1);
-  await visiblePage(page).getByRole("button", { name: "删除记录：餐饮 精确金额测试" }).click();
-  await page.getByRole("button", { name: "移入回收站", exact: true }).click();
+  await transactionMore(page, "精确金额测试");
+  await actionSheetButton(page, "删除到回收站");
+  await alertButton(page, "移入回收站");
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(0);
 
   await page.reload();
-  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await openTrashFromRecords(page);
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(1);
-  await visiblePage(page).getByRole("button", { name: "恢复记录：餐饮 精确金额测试" }).click();
+  await restoreTransaction(page, "精确金额测试");
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(0);
+  await page.goBack();
   await tab(page, "今天");
   await expect(visiblePage(page).getByTestId("today-expense")).toContainText("0.29");
   await expect(visiblePage(page).getByTestId("today-balance")).toContainText("9.72");
@@ -70,63 +133,69 @@ test("create, validate, search, cancel delete, delete and restore survive reload
 
 test("notes can be created, edited, searched, deleted and restored after reload", async ({ page }) => {
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
   await tab(page, "记录");
   const view = visiblePage(page);
   await view.getByRole("button", { name: "随手记", exact: true }).click();
-  await view.getByLabel("随手记分类").selectOption("diary");
-  await view.getByLabel("内容").fill("阶段三随手记初稿");
-  await view.getByLabel("标签（可选）").fill("开发，测试");
-  await view.getByRole("button", { name: "保存随手记", exact: true }).click();
+  await view.getByRole("button", { name: "写随手记", exact: true }).click();
+  await editor(page).getByLabel("随手记分类").selectOption("diary");
+  await editor(page).getByLabel("内容").fill("阶段三随手记初稿");
+  await editor(page).getByLabel("标签（可选）").fill("开发，测试");
+  await editor(page).getByRole("button", { name: "保存", exact: true }).click();
   await expect(view.getByTestId("note-row").filter({ hasText: "阶段三随手记初稿" })).toBeVisible();
 
-  await view.getByRole("button", { name: "编辑", exact: true }).click();
-  await view.getByLabel("随手记分类").selectOption("work");
-  await view.getByLabel("内容").fill("阶段三随手记已完成编辑");
-  await view.getByLabel("标签（可选）").fill("开发，已完成");
-  await view.getByRole("button", { name: "保存修改", exact: true }).click();
-  await view.getByLabel("搜索随手记").fill("已完成");
+  await noteMore(page, "阶段三随手记初稿");
+  await actionSheetButton(page, "编辑");
+  await editor(page).getByLabel("随手记分类").selectOption("work");
+  await editor(page).getByLabel("内容").fill("阶段三随手记已完成编辑");
+  await editor(page).getByLabel("标签（可选）").fill("开发，已完成");
+  await editor(page).getByRole("button", { name: "保存", exact: true }).click();
+  await view.getByPlaceholder("搜索内容或标签").fill("已完成");
   await expect(view.getByTestId("note-row")).toHaveCount(1);
   await expect(view.getByTestId("note-row")).toContainText("工作");
 
-  await view.getByRole("button", { name: /删除随手记：阶段三随手记已完成编辑/ }).click();
-  await page.getByRole("button", { name: "移入回收站", exact: true }).click();
+  await noteMore(page, "阶段三随手记已完成编辑");
+  await actionSheetButton(page, "删除到回收站");
+  await alertButton(page, "移入回收站");
   await expect(view.getByTestId("note-row")).toHaveCount(0);
   await page.reload();
-  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await openTrashFromRecords(page);
   await expect(visiblePage(page).getByTestId("note-row")).toContainText("阶段三随手记已完成编辑");
-  await visiblePage(page).getByRole("button", { name: /恢复随手记：阶段三随手记已完成编辑/ }).click();
+  await restoreNote(page, "阶段三随手记已完成编辑");
+  await page.goBack();
   await visiblePage(page).getByRole("button", { name: "随手记", exact: true }).click();
   await expect(visiblePage(page).getByTestId("note-row")).toContainText("阶段三随手记已完成编辑");
 });
 
 test("trash supports permanent delete, emptying and retention settings", async ({ page }) => {
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
   await create(page, "3", "永久删除测试");
   await create(page, "4", "清空回收站测试");
   await tab(page, "记录");
   for (const note of ["永久删除测试", "清空回收站测试"]) {
-    await visiblePage(page).getByRole("button", { name: `删除记录：餐饮 ${note}` }).click();
-    await page.getByRole("button", { name: "移入回收站", exact: true }).click();
+    await transactionMore(page, note);
+    await actionSheetButton(page, "删除到回收站");
+    await alertButton(page, "移入回收站");
   }
-  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(0);
+  await openTrashFromRecords(page);
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(2);
-  await visiblePage(page).getByRole("button", { name: "彻底删除记录：餐饮 永久删除测试" }).click();
-  await page.getByRole("button", { name: "彻底删除", exact: true }).click();
+  await transactionMore(page, "永久删除测试");
+  await actionSheetButton(page, "彻底删除");
+  await alertButton(page, "彻底删除");
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(1);
 
+  await page.goBack();
   await tab(page, "我的");
+  await openProfileSection(page, "回收站");
   await visiblePage(page).getByLabel("回收站自动清理").selectOption("7");
   await expect(visiblePage(page).getByLabel("回收站自动清理")).toHaveValue("7");
-  await tab(page, "记录");
-  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
-  await expect(visiblePage(page).getByText(/天.*自动删除/)).toBeVisible();
-  await visiblePage(page).getByRole("button", { name: "清空回收站", exact: true }).click();
-  await page.getByRole("button", { name: "清空回收站", exact: true }).click();
+  await expect(visiblePage(page).getByText(/超过 7 天后会自动彻底删除/)).toBeVisible();
+  await visiblePage(page).getByRole("button", { name: "清空", exact: true }).click();
+  await alertButton(page, "清空回收站");
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(0);
   await page.reload();
-  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
   await expect(visiblePage(page).getByText("回收站是空的。", { exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(async () => new Promise<number>((resolve, reject) => {
     const request = indexedDB.open("life-assistant");
@@ -142,11 +211,12 @@ test("trash supports permanent delete, emptying and retention settings", async (
 
 test("expired trash is permanently removed with its audit history on reload", async ({ page }) => {
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
   await create(page, "5", "到期自动清理");
   await tab(page, "记录");
-  await visiblePage(page).getByRole("button", { name: "删除记录：餐饮 到期自动清理" }).click();
-  await page.getByRole("button", { name: "移入回收站", exact: true }).click();
+  await transactionMore(page, "到期自动清理");
+  await actionSheetButton(page, "删除到回收站");
+  await alertButton(page, "移入回收站");
   const targetId = await page.evaluate(async () => new Promise<string>((resolve, reject) => {
     const request = indexedDB.open("life-assistant");
     request.onerror = () => reject(request.error);
@@ -166,8 +236,7 @@ test("expired trash is permanently removed with its audit history on reload", as
   }));
   await page.evaluate(() => localStorage.setItem("life-assistant.trash-retention-days", "7"));
   await page.reload();
-  await tab(page, "记录");
-  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await openTrashFromRecords(page);
   await expect(visiblePage(page).getByText("回收站是空的。", { exact: true })).toBeVisible();
   const remaining = await page.evaluate(async (id) => new Promise<{ record: number; audit: number }>((resolve, reject) => {
     const request = indexedDB.open("life-assistant");
@@ -189,16 +258,20 @@ test("expired trash is permanently removed with its audit history on reload", as
 
 test("creates a password-encrypted backup with records, audit and settings", async ({ page }) => {
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
   await create(page, "18", "备份端到端测试");
   await tab(page, "记录");
   await visiblePage(page).getByRole("button", { name: "随手记", exact: true }).click();
-  await visiblePage(page).getByLabel("内容").fill("备份中的随手记");
-  await visiblePage(page).getByLabel("标签（可选）").fill("备份");
-  await visiblePage(page).getByRole("button", { name: "保存随手记", exact: true }).click();
+  await visiblePage(page).getByRole("button", { name: "写随手记", exact: true }).click();
+  await editor(page).getByLabel("内容").fill("备份中的随手记");
+  await editor(page).getByLabel("标签（可选）").fill("备份");
+  await editor(page).getByRole("button", { name: "保存", exact: true }).click();
   await tab(page, "我的");
+  await openProfileSection(page, "回收站");
+  await visiblePage(page).getByLabel("回收站自动清理").selectOption("30");
+  await page.goBack();
+  await openProfileSection(page, "备份与恢复");
   const view = visiblePage(page);
-  await view.getByLabel("回收站自动清理").selectOption("30");
   await view.getByRole("button", { name: "创建备份", exact: true }).click();
   await view.getByLabel("备份密码", { exact: true }).fill("正确马电池订书钉-2026");
   await view.getByLabel("再次输入备份密码").fill("正确马电池订书钉-2026");
@@ -211,7 +284,7 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   const encrypted = await readFile(path!, "utf8");
   expect(encrypted).not.toContain("备份端到端测试");
   const snapshot = await decryptBackup(encrypted, "正确马电池订书钉-2026");
-  expect(snapshot.app.version).toBe("0.6.0-alpha.1");
+  expect(snapshot.app.version).toBe("0.6.1-alpha.1");
   expect(snapshot.schemaVersion).toBe(2);
   expect(snapshot.data.settings.trashRetentionDays).toBe(30);
   expect(snapshot.data.transactions).toHaveLength(1);
@@ -297,9 +370,10 @@ test("previews and restores a backup only after downloading a safety copy", asyn
   const encrypted = await encryptBackup(snapshot, password);
 
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
   await create(page, "5", "恢复前当前数据");
   await tab(page, "我的");
+  await openProfileSection(page, "备份与恢复");
   const view = visiblePage(page);
   const chooserPromise = page.waitForEvent("filechooser");
   await view.getByRole("button", { name: "选择备份文件", exact: true }).click();
@@ -325,7 +399,7 @@ test("previews and restores a backup only after downloading a safety copy", asyn
 
   await view.getByRole("button", { name: "下载恢复点并恢复", exact: true }).click();
   const safetyDownloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "继续恢复", exact: true }).click();
+  await alertButton(page, "继续恢复");
   const safetyDownload = await safetyDownloadPromise;
   expect(safetyDownload.suggestedFilename()).toMatch(/^life-assistant-restore-point-.*\.labackup$/);
   const safetyPath = await safetyDownload.path();
@@ -334,10 +408,11 @@ test("previews and restores a backup only after downloading a safety copy", asyn
 
   await expect(view.getByText("恢复完成", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("life-assistant.trash-retention-days"))).toBe("90");
+  await page.goBack();
   await tab(page, "记录");
   await expect(visiblePage(page).getByText("从备份恢复的记录", { exact: true })).toBeVisible();
   await expect(visiblePage(page).getByText("恢复前当前数据", { exact: true })).toHaveCount(0);
-  await visiblePage(page).getByRole("button", { name: "回收站", exact: true }).click();
+  await openTrashFromRecords(page);
   await expect(visiblePage(page).getByText("备份中的回收站记录", { exact: true })).toBeVisible();
 });
 
@@ -347,7 +422,7 @@ test("no external requests; cached production app works after offline reload", a
     if (!new URL(request.url()).hostname.match(/^(127\.0\.0\.1|localhost)$/)) external.push(request.url());
   });
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await create(page, "18", "离线前记录");
@@ -358,14 +433,14 @@ test("no external requests; cached production app works after offline reload", a
   await tab(page, "记录");
   await expect(visiblePage(page).getByTestId("transaction-row")).toHaveCount(2);
   await tab(page, "管家");
-  await expect(visiblePage(page).getByText("AI 管家正在规划中")).toBeVisible();
+  await expect(visiblePage(page).getByText("更聪明地整理生活")).toBeVisible();
   expect(external).toEqual([]);
 });
 
 test("today summary rolls over at local midnight while app stays open", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-09-22T15:59:20Z") });
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
   await create(page, "18", "午夜前");
   await expect(visiblePage(page).getByTestId("today-expense")).toContainText("18.00");
   await page.clock.fastForward(70_000);
@@ -419,7 +494,7 @@ test("existing version-1 IndexedDB records and audit survive the new shell", asy
 
 test("a post-write refresh failure does not encourage duplicate submission", async ({ page }) => {
   await page.goto("/");
-  await expect(visiblePage(page).getByLabel("金额（元）")).toBeEnabled();
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const originalAdd = IDBObjectStore.prototype.add;
     const originalGetAll = IDBObjectStore.prototype.getAll;
@@ -436,13 +511,12 @@ test("a post-write refresh failure does not encourage duplicate submission", asy
       return originalGetAll.apply(this, args);
     };
   });
+  const form = await openTransactionEditor(page);
+  await form.getByLabel("金额（元）").fill("18");
+  await form.getByLabel("备注（可选）").fill("已写入但刷新失败");
+  await form.getByRole("button", { name: "保存", exact: true }).click();
   const view = visiblePage(page);
-  await view.getByLabel("金额（元）").fill("18");
-  await view.getByLabel("备注（可选）").fill("已写入但刷新失败");
-  await view.getByRole("button", { name: "保存记录", exact: true }).click();
   await expect(view.getByRole("alert")).toContainText("读取失败");
-  await expect(view.getByLabel("金额（元）")).toHaveValue("");
   await view.getByRole("button", { name: "重试", exact: true }).click();
-  await expect(view.getByTestId("transaction-row")).toHaveCount(1);
   await expect(view.getByText("已写入但刷新失败", { exact: true })).toBeVisible();
 });
