@@ -363,7 +363,7 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   const encrypted = await readFile(path!, "utf8");
   expect(encrypted).not.toContain("备份端到端测试");
   const snapshot = await decryptBackup(encrypted, "正确马电池订书钉-2026");
-  expect(snapshot.app.version).toBe("0.7.0-alpha.1");
+  expect(snapshot.app.version).toBe("0.7.0-alpha.2");
   expect(snapshot.schemaVersion).toBe(3);
   expect(snapshot.data.settings.trashRetentionDays).toBe(30);
   expect(snapshot.data.transactions).toHaveLength(1);

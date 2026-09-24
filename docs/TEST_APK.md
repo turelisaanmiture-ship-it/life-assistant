@@ -2,9 +2,9 @@
 
 本次 APK 用于验收阶段 3.2 的待办、长期目标、数据库 v3 与备份快照 v3，同时回归记账、随手记、回收站和新版 UI。
 
-- 测试版本：0.7.0-alpha.1，Android versionCode 701。
+- 测试版本：0.7.0-alpha.2，Android versionCode 702。
 - 显示名称：生活小助手·待办测试。
-- 独立包名：com.shidifu.lifeassistant.preview.restore。
+- 独立包名：com.shidifu.lifeassistant.preview.tasks。
 - 仍使用临时调试签名，只验证功能，不验证正式覆盖升级。
 
 ## 重点测试
