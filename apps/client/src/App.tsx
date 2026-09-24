@@ -1,7 +1,16 @@
 import { IonApp, IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from "@ionic/react";
 import { IonReactHashRouter } from "@ionic/react-router";
 import { Redirect, Route, useLocation } from "react-router-dom";
-import { homeOutline, journalOutline, personCircleOutline, sparklesOutline } from "ionicons/icons";
+import {
+  home,
+  homeOutline,
+  journal,
+  journalOutline,
+  personCircle,
+  personCircleOutline,
+  sparkles,
+  sparklesOutline,
+} from "ionicons/icons";
 import { TransactionsProvider } from "./app/TransactionsProvider.js";
 import { TransactionsService } from "./application/transactions-service.js";
 import { transactionsStore } from "./storage/transactions-store.js";
@@ -23,6 +32,12 @@ import packageMetadata from "../package.json" with { type: "json" };
 const service = new TransactionsService(transactionsStore);
 const backupService = new BackupService(service, backupFileSaver, packageMetadata.version);
 const backupRestoreService = new BackupRestoreService(backupFileReader, service, backupService);
+const primaryTabs = [
+  { tab: "today", href: "/today", label: "今天", icon: home, outlineIcon: homeOutline },
+  { tab: "records", href: "/records", label: "记录", icon: journal, outlineIcon: journalOutline },
+  { tab: "assistant", href: "/assistant", label: "管家", icon: sparkles, outlineIcon: sparklesOutline },
+  { tab: "profile", href: "/profile", label: "我的", icon: personCircle, outlineIcon: personCircleOutline },
+] as const;
 
 export function App() {
   return <IonApp>
@@ -53,10 +68,15 @@ function AppTabs() {
       <Route exact path="/"><Redirect to="/today" /></Route>
     </IonRouterOutlet>
     <IonTabBar slot="bottom" aria-label="主要导航" className={showTabs ? "" : "tab-bar-hidden"}>
-      <IonTabButton tab="today" href="/today"><IonIcon icon={homeOutline} /><IonLabel>今天</IonLabel></IonTabButton>
-      <IonTabButton tab="records" href="/records"><IonIcon icon={journalOutline} /><IonLabel>记录</IonLabel></IonTabButton>
-      <IonTabButton tab="assistant" href="/assistant"><IonIcon icon={sparklesOutline} /><IonLabel>管家</IonLabel></IonTabButton>
-      <IonTabButton tab="profile" href="/profile"><IonIcon icon={personCircleOutline} /><IonLabel>我的</IonLabel></IonTabButton>
+      {primaryTabs.map(({ tab, href, label, icon, outlineIcon }) => {
+        const selected = location.pathname === href || (href === "/today" && location.pathname === "/");
+        return <IonTabButton className="primary-tab" tab={tab} href={href} key={tab}
+          aria-current={selected ? "page" : undefined}>
+          <IonIcon className="primary-tab-icon" icon={selected ? icon : outlineIcon}
+            data-icon-variant={selected ? "filled" : "outline"} aria-hidden="true" />
+          <IonLabel>{label}</IonLabel>
+        </IonTabButton>;
+      })}
     </IonTabBar>
   </IonTabs>;
 }

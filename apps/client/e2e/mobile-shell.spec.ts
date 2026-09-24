@@ -95,6 +95,42 @@ test("four tabs navigate, guard unfinished drafts, and disclose unavailable feat
   expect(errors).toEqual([]);
 });
 
+test("bottom navigation keeps a compact icon-only selection indicator", async ({ page }) => {
+  await page.goto("/");
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
+  const selected = page.locator("ion-tab-button.tab-selected");
+  await expect(selected).toContainText("今天");
+  await expect(selected).toHaveAttribute("aria-current", "page");
+  await expect(selected.locator("ion-icon")).toHaveAttribute("data-icon-variant", "filled");
+  const unselectedIcons = page.locator("ion-tab-button:not(.tab-selected) ion-icon");
+  await expect(unselectedIcons).toHaveCount(3);
+  expect(await unselectedIcons.evaluateAll((icons) =>
+    icons.every((icon) => icon.getAttribute("data-icon-variant") === "outline")
+  )).toBe(true);
+  const dimensions = await selected.evaluate((tabButton) => {
+    const icon = tabButton.querySelector("ion-icon");
+    if (!icon) throw new Error("selected tab icon missing");
+    const tabRect = tabButton.getBoundingClientRect();
+    const iconRect = icon.getBoundingClientRect();
+    return {
+      tabWidth: tabRect.width,
+      tabHeight: tabRect.height,
+      iconWidth: iconRect.width,
+      iconHeight: iconRect.height,
+      tabBackground: getComputedStyle(tabButton).backgroundColor,
+      iconBackground: getComputedStyle(icon).backgroundColor,
+    };
+  });
+  expect(dimensions.tabHeight).toBeGreaterThanOrEqual(58);
+  expect(dimensions.iconWidth).toBeGreaterThanOrEqual(55);
+  expect(dimensions.iconWidth).toBeLessThanOrEqual(58);
+  expect(dimensions.iconHeight).toBeGreaterThanOrEqual(31);
+  expect(dimensions.iconHeight).toBeLessThanOrEqual(34);
+  expect(dimensions.iconWidth).toBeLessThan(dimensions.tabWidth - 16);
+  expect(dimensions.tabBackground).toBe("rgba(0, 0, 0, 0)");
+  expect(dimensions.iconBackground).not.toBe("rgba(0, 0, 0, 0)");
+});
+
 test("create, validate, search, cancel delete, delete and restore survive reload", async ({ page }) => {
   await page.goto("/");
   const invalidForm = await openTransactionEditor(page);
@@ -281,7 +317,7 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   const encrypted = await readFile(path!, "utf8");
   expect(encrypted).not.toContain("备份端到端测试");
   const snapshot = await decryptBackup(encrypted, "正确马电池订书钉-2026");
-  expect(snapshot.app.version).toBe("0.6.1-alpha.1");
+  expect(snapshot.app.version).toBe("0.6.1-alpha.2");
   expect(snapshot.schemaVersion).toBe(2);
   expect(snapshot.data.settings.trashRetentionDays).toBe(30);
   expect(snapshot.data.transactions).toHaveLength(1);
