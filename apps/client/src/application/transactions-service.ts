@@ -1,10 +1,13 @@
 import {
   CreateLifeNoteInputSchema,
+  CreateLifeTaskInputSchema,
   CreateTransactionInputSchema,
-  UpdateLifeNoteInputSchema
+  UpdateLifeNoteInputSchema,
+  UpdateLifeTaskInputSchema
 } from "@life-assistant/contracts";
 import { parseAmountCents, type TransactionDraft } from "../domain/ledger.js";
 import type { NoteDraft } from "../domain/notes.js";
+import type { TaskDraft } from "../domain/tasks.js";
 import { trashCutoff, type TrashRetentionDays } from "../domain/trash-retention.js";
 import type {
   BackupRepositorySnapshot,
@@ -28,6 +31,11 @@ export class TransactionsService {
   async listNotes() {
     await this.writes;
     return this.repository.listNotes({ includeDeleted: true });
+  }
+
+  async listTasks() {
+    await this.writes;
+    return this.repository.listTasks({ includeDeleted: true });
   }
 
   readBackupSnapshot() {
@@ -80,6 +88,42 @@ export class TransactionsService {
 
   hardDeleteNote(id: string) {
     return this.enqueue(() => this.repository.hardDeleteNote(id));
+  }
+
+  createTask(draft: TaskDraft, idempotencyKey: string) {
+    const input = CreateLifeTaskInputSchema.safeParse({
+      ...draft,
+      createdBy: "user",
+      idempotencyKey
+    });
+    if (!input.success) throw new Error("请检查标题（1–120 字）、说明（最多 2000 字）和截止时间");
+    return this.enqueue(() => this.repository.createTask(input.data));
+  }
+
+  updateTask(id: string, draft: TaskDraft) {
+    const input = UpdateLifeTaskInputSchema.safeParse(draft);
+    if (!input.success) throw new Error("请检查标题（1–120 字）、说明（最多 2000 字）和截止时间");
+    return this.enqueue(() => this.repository.updateTask(id, input.data));
+  }
+
+  completeTask(id: string) {
+    return this.enqueue(() => this.repository.completeTask(id));
+  }
+
+  reopenTask(id: string) {
+    return this.enqueue(() => this.repository.reopenTask(id));
+  }
+
+  removeTask(id: string) {
+    return this.enqueue(() => this.repository.softDeleteTask(id));
+  }
+
+  restoreTask(id: string) {
+    return this.enqueue(() => this.repository.restoreTask(id));
+  }
+
+  hardDeleteTask(id: string) {
+    return this.enqueue(() => this.repository.hardDeleteTask(id));
   }
 
   remove(id: string) {

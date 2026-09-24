@@ -27,6 +27,7 @@ export type UnlockedBackup = {
     activeCount: number;
     trashCount: number;
     noteCount: number;
+    taskCount: number;
     auditCount: number;
     trashRetentionDays: TrashRetentionDays;
   };
@@ -38,6 +39,7 @@ export type BackupRestoreResult =
       status: "restored";
       transactionCount: number;
       noteCount: number;
+      taskCount: number;
       auditCount: number;
       safetyBackup: Extract<BackupCreationResult, { status: "saved" }>;
     };
@@ -84,6 +86,13 @@ export class BackupRestoreService {
   async unlock(prepared: PreparedBackup, password: string): Promise<UnlockedBackup> {
     const snapshot = await decryptBackup(prepared.contents, password);
     const activeCount = snapshot.data.transactions.filter((row) => !row.deletedAt).length;
+    const noteCount = snapshot.schemaVersion === 2 || snapshot.schemaVersion === 3
+      ? snapshot.data.notes.length : 0;
+    const taskCount = snapshot.schemaVersion === 3 ? snapshot.data.tasks.length : 0;
+    const deletedNotes = snapshot.schemaVersion === 2 || snapshot.schemaVersion === 3
+      ? snapshot.data.notes.filter((row) => row.deletedAt).length : 0;
+    const deletedTasks = snapshot.schemaVersion === 3
+      ? snapshot.data.tasks.filter((row) => row.deletedAt).length : 0;
     return {
       prepared,
       snapshot,
@@ -91,8 +100,9 @@ export class BackupRestoreService {
         appVersion: snapshot.app.version,
         createdAt: snapshot.createdAt,
         activeCount,
-        trashCount: snapshot.data.transactions.length - activeCount,
-        noteCount: snapshot.schemaVersion === 2 ? snapshot.data.notes.length : 0,
+        trashCount: snapshot.data.transactions.length - activeCount + deletedNotes + deletedTasks,
+        noteCount,
+        taskCount,
         auditCount: snapshot.data.auditLogs.length,
         trashRetentionDays: snapshot.data.settings.trashRetentionDays
       }
@@ -115,7 +125,15 @@ export class BackupRestoreService {
       throw new Error("无法保存备份中的自动清理设置，尚未修改现有数据库");
     }
     try {
-      const repositorySnapshot: BackupRepositorySnapshot = unlocked.snapshot.schemaVersion === 2
+      const repositorySnapshot: BackupRepositorySnapshot = unlocked.snapshot.schemaVersion === 3
+        ? {
+            databaseVersion: 3,
+            transactions: unlocked.snapshot.data.transactions,
+            notes: unlocked.snapshot.data.notes,
+            tasks: unlocked.snapshot.data.tasks,
+            auditLogs: unlocked.snapshot.data.auditLogs
+          }
+        : unlocked.snapshot.schemaVersion === 2
         ? {
             databaseVersion: 2,
             transactions: unlocked.snapshot.data.transactions,
@@ -137,7 +155,9 @@ export class BackupRestoreService {
     return {
       status: "restored",
       transactionCount: unlocked.snapshot.data.transactions.length,
-      noteCount: unlocked.snapshot.schemaVersion === 2 ? unlocked.snapshot.data.notes.length : 0,
+      noteCount: unlocked.snapshot.schemaVersion === 2 || unlocked.snapshot.schemaVersion === 3
+        ? unlocked.snapshot.data.notes.length : 0,
+      taskCount: unlocked.snapshot.schemaVersion === 3 ? unlocked.snapshot.data.tasks.length : 0,
       auditCount: unlocked.snapshot.data.auditLogs.length,
       safetyBackup
     };

@@ -210,7 +210,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #83a496; outline-
 .empty { min-height: 160px; display: grid; place-content: center; padding: 20px; color: var(--muted); text-align: center; font-size: .85rem; line-height: 1.7; }
 .compact-empty { min-height: 118px; }
 
-.records-segmented { margin-bottom: 12px; }
+.records-segmented { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
 .records-tools { display: grid; grid-template-columns: minmax(0, 1fr) 142px; gap: 10px; margin-bottom: 12px; }
 .records-tools .search-field { margin: 0; }
 .records-tools:not(:has(.kind-filter)) { grid-template-columns: 1fr; }
@@ -259,6 +259,45 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #83a496; outline-
 .note-tags, .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .note-tags > span, .detail-tags span { padding: 3px 7px; border-radius: 999px; background: #f0eee8; color: var(--muted); font-size: .66rem; }
 .note-controls { min-width: 44px; }
+.today-tasks { margin-bottom: 20px; padding: 18px; }
+.today-tasks .section-heading { margin-bottom: 4px; }
+.today-tasks-more { width: 100%; margin-top: 4px; }
+.task-list { list-style: none; margin: 0; padding: 0; }
+.task-list li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 0;
+}
+.task-list li + li { border-top: 1px solid #ece9e1; }
+.task-list li.completed .task-main strong { color: var(--muted); text-decoration: line-through; }
+.task-toggle { --padding-start: 8px; --padding-end: 8px; min-width: 44px; }
+.task-toggle ion-icon { font-size: 24px; }
+.task-main { display: grid; gap: 6px; min-width: 0; min-height: 62px; padding: 6px 2px; border: 0; background: transparent; color: var(--ink); text-align: left; }
+.task-main:disabled { cursor: default; opacity: 1; }
+.task-heading, .task-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.task-heading strong { min-width: 0; overflow-wrap: anywhere; font-size: .88rem; }
+.task-details { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: .75rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.task-meta { justify-content: flex-start; color: var(--muted); font-size: .68rem; }
+.task-meta time { margin-left: auto; text-align: right; }
+.task-meta time.overdue { color: var(--danger); font-weight: 700; }
+.task-kind, .task-priority { width: fit-content; padding: 3px 7px; border-radius: 999px; font-size: .64rem; font-weight: 750; white-space: nowrap; }
+.task-kind { color: #315e4e; background: var(--mint); }
+.task-kind.goal { color: #5d527d; background: #ece8f5; }
+.task-priority { color: var(--muted); background: #f0eee8; }
+.task-priority.high { color: #9a3e28; background: #f8e5dc; }
+.task-priority.low { color: #526a60; background: #edf2ef; }
+.task-controls { min-width: 44px; }
+.task-list li:has(.trash-expiry) { grid-template-columns: minmax(0, 1fr) auto; }
+.task-list li:has(.trash-expiry) .task-main { grid-column: 1; }
+.task-list li:has(.trash-expiry) .task-controls { grid-column: 2; }
+.compact-task-list li { grid-template-columns: 40px minmax(0, 1fr) 40px; padding: 5px 0; }
+.compact-task-list .task-main { min-height: 54px; }
+.compact-task-list .task-details { display: none; }
+.task-detail > h1 { overflow-wrap: anywhere; }
+.task-detail > p { color: var(--muted); font-size: .88rem; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
 .record-create { position: fixed; z-index: 10; right: max(18px, calc((100vw - 760px) / 2)); bottom: calc(78px + env(safe-area-inset-bottom)); --box-shadow: 0 8px 22px rgba(23, 59, 51, .22); }
 
 .editor-modal { --width: min(100%, 580px); --height: min(92%, 760px); --border-radius: 20px; }
@@ -386,6 +425,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #83a496; outline-
   .editor-meta-grid { grid-template-columns: 1fr; }
   .records-tools { grid-template-columns: minmax(0, 1fr) 124px; }
   .record-list li { gap: 2px; }
+  .task-list li { grid-template-columns: 40px minmax(0, 1fr) 40px; }
   .record-main { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; }
   .record-icon { width: 38px; height: 38px; }
   .record-actions { min-width: 62px; }

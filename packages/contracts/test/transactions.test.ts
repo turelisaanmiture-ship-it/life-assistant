@@ -3,7 +3,9 @@ import {
   BackupEnvelopeV1Schema,
   BackupSnapshotV1Schema,
   BackupSnapshotV2Schema,
+  BackupSnapshotV3Schema,
   CreateLifeNoteInputSchema,
+  CreateLifeTaskInputSchema,
   CreateTransactionInputSchema,
   TransactionListQuerySchema
 } from "../src/index.js";
@@ -48,6 +50,22 @@ describe("transaction contracts", () => {
       idempotencyKey: null
     });
     expect(CreateLifeNoteInputSchema.safeParse({ ...value, tags: ["重复", "重复"] }).success).toBe(false);
+  });
+
+  it("validates and normalizes a task or long-term goal command", () => {
+    expect(CreateLifeTaskInputSchema.parse({
+      kind: "goal",
+      title: " 完成第一次半程马拉松 ",
+      details: "循序渐进训练",
+      dueAt: null
+    })).toMatchObject({
+      kind: "goal",
+      title: "完成第一次半程马拉松",
+      priority: "medium",
+      dueAt: null,
+      createdBy: "user",
+      idempotencyKey: null
+    });
   });
 
   it("rejects an inverted date range", () => {
@@ -198,5 +216,38 @@ describe("transaction contracts", () => {
     });
 
     expect(result.success).toBe(false);
+  });
+
+  it("validates version-3 backups containing tasks and task audit records", () => {
+    const task = {
+      id: "6411b4b1-f817-4053-a959-e101b4c78d25",
+      userId: "1afaa1d0-9b9c-45a0-a431-b2b001422fca",
+      kind: "task",
+      title: "预约年度体检",
+      details: null,
+      priority: "high",
+      dueAt: "2026-10-01T08:00:00+08:00",
+      completedAt: null,
+      createdBy: "user",
+      idempotencyKey: "contract-task-test",
+      createdAt: "2026-09-24T12:00:00+08:00",
+      updatedAt: "2026-09-24T12:00:00+08:00",
+      deletedAt: null
+    } as const;
+    expect(BackupSnapshotV3Schema.safeParse({
+      schemaVersion: 3,
+      createdAt: "2026-09-24T13:00:00+08:00",
+      app: { id: "life-assistant", version: "0.7.0-alpha.1" },
+      databaseVersion: 3,
+      data: {
+        transactions: [], notes: [], tasks: [task],
+        auditLogs: [{
+          id: "cb55ead2-e153-454a-872c-313c9c9125a1",
+          action: "create", targetType: "task", targetId: task.id,
+          before: null, after: task, createdAt: task.createdAt
+        }],
+        settings: { trashRetentionDays: 30 }
+      }
+    }).success).toBe(true);
   });
 });

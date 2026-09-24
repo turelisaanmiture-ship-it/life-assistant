@@ -1,4 +1,4 @@
-import type { BackupSnapshot, BackupSnapshotV1, BackupSnapshotV2, LifeNote } from "@life-assistant/contracts";
+import type { BackupSnapshot, BackupSnapshotV1, BackupSnapshotV2, BackupSnapshotV3, LifeNote, LifeTask } from "@life-assistant/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { BackupRestoreService } from "./backup-restore-service.js";
 import { encryptBackup } from "./encrypted-backup.js";
@@ -78,6 +78,46 @@ function snapshotV2(): BackupSnapshotV2 {
   };
 }
 
+const task: LifeTask = {
+  id: "6411b4b1-f817-4053-a959-e101b4c78d25",
+  userId: transaction.userId,
+  kind: "task",
+  title: "从 v3 备份恢复的待办",
+  details: null,
+  priority: "high",
+  dueAt: "2026-10-01T08:00:00.000Z",
+  completedAt: null,
+  createdBy: "user",
+  idempotencyKey: "restore-task-test",
+  createdAt: "2026-09-24T08:30:00.000Z",
+  updatedAt: "2026-09-24T08:30:00.000Z",
+  deletedAt: null
+};
+
+function snapshotV3(): BackupSnapshotV3 {
+  return {
+    schemaVersion: 3,
+    createdAt: "2026-09-24T09:00:00.000Z",
+    app: { id: "life-assistant", version: "0.7.0-alpha.1" },
+    databaseVersion: 3,
+    data: {
+      transactions: [transaction],
+      notes: [note],
+      tasks: [task],
+      auditLogs: [{
+        id: "cb55ead2-e153-454a-872c-313c9c9125a1",
+        action: "create",
+        targetType: "task",
+        targetId: task.id,
+        before: null,
+        after: task,
+        createdAt: task.createdAt
+      }],
+      settings: { trashRetentionDays: 30 }
+    }
+  };
+}
+
 async function harness(
   options?: { safetyCancelled?: boolean; restoreFails?: boolean },
   source: BackupSnapshot = snapshot()
@@ -96,6 +136,7 @@ async function harness(
         sha256: "a".repeat(64),
         transactionCount: 2,
         noteCount: 0,
+        taskCount: 0,
         auditCount: 2,
         uri: "content://safety"
       });
@@ -134,6 +175,7 @@ describe("BackupRestoreService", () => {
       activeCount: 1,
       trashCount: 0,
       noteCount: 0,
+      taskCount: 0,
       auditCount: 1,
       trashRetentionDays: 30
     });
@@ -178,6 +220,33 @@ describe("BackupRestoreService", () => {
       transactions: [transaction],
       notes: [note],
       auditLogs: snapshotV2().data.auditLogs
+    });
+  });
+
+  it("previews and restores version-3 tasks with older records", async () => {
+    const { service, restoreBackupSnapshot } = await harness(undefined, snapshotV3());
+    const prepared = await service.pickAndInspect();
+    if (prepared.status !== "prepared") throw new Error("expected prepared backup");
+    const unlocked = await service.unlock(prepared, PASSWORD);
+    expect(unlocked.preview).toMatchObject({
+      appVersion: "0.7.0-alpha.1",
+      noteCount: 1,
+      taskCount: 1,
+      trashCount: 0
+    });
+    await expect(service.restore(unlocked, PASSWORD, null)).resolves.toMatchObject({
+      status: "restored",
+      transactionCount: 1,
+      noteCount: 1,
+      taskCount: 1,
+      auditCount: 1
+    });
+    expect(restoreBackupSnapshot).toHaveBeenCalledWith({
+      databaseVersion: 3,
+      transactions: [transaction],
+      notes: [note],
+      tasks: [task],
+      auditLogs: snapshotV3().data.auditLogs
     });
   });
 

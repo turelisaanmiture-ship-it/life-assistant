@@ -1,13 +1,17 @@
 import type {
   BackupAuditLog,
   CreateLifeNoteInput,
+  CreateLifeTaskInput,
   CreateTransactionInput,
   LifeNote,
   LifeNoteListQuery,
+  LifeTask,
+  LifeTaskListQuery,
   Transaction,
   TransactionListQuery,
   TransactionSummary,
-  UpdateLifeNoteInput
+  UpdateLifeNoteInput,
+  UpdateLifeTaskInput
 } from "@life-assistant/contracts";
 
 export type BackupRepositorySnapshot =
@@ -20,6 +24,13 @@ export type BackupRepositorySnapshot =
       databaseVersion: 2;
       transactions: Transaction[];
       notes: LifeNote[];
+      auditLogs: BackupAuditLog[];
+    }
+  | {
+      databaseVersion: 3;
+      transactions: Transaction[];
+      notes: LifeNote[];
+      tasks: LifeTask[];
       auditLogs: BackupAuditLog[];
     };
 
@@ -39,6 +50,14 @@ export interface TransactionsRepository {
   softDeleteNote(id: string): Promise<LifeNote>;
   restoreNote(id: string): Promise<LifeNote>;
   hardDeleteNote(id: string): Promise<void>;
+  listTasks(query?: LifeTaskListQuery): Promise<LifeTask[]>;
+  createTask(input: CreateLifeTaskInput): Promise<LifeTask>;
+  updateTask(id: string, input: UpdateLifeTaskInput): Promise<LifeTask>;
+  completeTask(id: string): Promise<LifeTask>;
+  reopenTask(id: string): Promise<LifeTask>;
+  softDeleteTask(id: string): Promise<LifeTask>;
+  restoreTask(id: string): Promise<LifeTask>;
+  hardDeleteTask(id: string): Promise<void>;
   readBackupSnapshot(): Promise<BackupRepositorySnapshot>;
   restoreBackupSnapshot(snapshot: BackupRepositorySnapshot): Promise<void>;
 }

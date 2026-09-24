@@ -10,7 +10,7 @@ export function AboutPage() {
       <dl>
         <div><dt>当前版本</dt><dd>{packageMetadata.version}</dd></div>
         <div><dt>数据模式</dt><dd>本地优先</dd></div>
-        <div><dt>当前阶段</dt><dd>界面体验改造</dd></div>
+        <div><dt>当前阶段</dt><dd>待办与目标</dd></div>
       </dl>
     </section>
   </Page>;

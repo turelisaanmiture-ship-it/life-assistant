@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsService } from "./transactions-service.js";
 import type { TransactionsRepository } from "../domain/transactions-repository.js";
-import type { LifeNote, Transaction } from "@life-assistant/contracts";
+import type { LifeNote, LifeTask, Transaction } from "@life-assistant/contracts";
 
 const draft = { kind: "expense" as const, amount: "0.29", category: " 餐饮 ", note: " 午饭 " };
 function repository() {
@@ -20,6 +20,14 @@ function repository() {
     softDeleteNote: vi.fn(),
     restoreNote: vi.fn(),
     hardDeleteNote: vi.fn(async () => undefined),
+    listTasks: vi.fn(async () => []),
+    createTask: vi.fn(async (input) => input as LifeTask),
+    updateTask: vi.fn(async (_id, input) => input as LifeTask),
+    completeTask: vi.fn(),
+    reopenTask: vi.fn(),
+    softDeleteTask: vi.fn(),
+    restoreTask: vi.fn(),
+    hardDeleteTask: vi.fn(async () => undefined),
     readBackupSnapshot: vi.fn(async () => ({
       databaseVersion: 1 as const,
       transactions: [],
@@ -139,5 +147,29 @@ describe("TransactionsService", () => {
     await service.updateNote("note-id", { ...draft, content: "修改后的内容" });
     expect(store.updateNote).toHaveBeenCalledWith("note-id", { ...draft, content: "修改后的内容" });
     expect(() => service.createNote({ ...draft, content: " " }, "note-command-key")).toThrow();
+  });
+
+  it("validates task commands and serializes complete and reopen operations", async () => {
+    const store = repository();
+    const service = new TransactionsService(store);
+    const draft = {
+      kind: "goal" as const,
+      title: " 完成半程马拉松 ",
+      details: "每周训练",
+      priority: "high" as const,
+      dueAt: null
+    };
+    await service.createTask(draft, "task-command-key");
+    expect(store.createTask).toHaveBeenCalledWith({
+      ...draft,
+      title: "完成半程马拉松",
+      createdBy: "user",
+      idempotencyKey: "task-command-key"
+    });
+    await service.completeTask("task-id");
+    await service.reopenTask("task-id");
+    expect(store.completeTask).toHaveBeenCalledWith("task-id");
+    expect(store.reopenTask).toHaveBeenCalledWith("task-id");
+    expect(() => service.createTask({ ...draft, title: " " }, "task-command-key")).toThrow();
   });
 });

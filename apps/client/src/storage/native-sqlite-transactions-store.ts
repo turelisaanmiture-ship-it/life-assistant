@@ -1,17 +1,23 @@
 import {
   BackupAuditLogSchema,
   LifeNoteSchema,
+  LifeTaskSchema,
   TransactionSchema,
   UpdateLifeNoteInputSchema,
+  UpdateLifeTaskInputSchema,
   type BackupAuditLog,
   type CreateLifeNoteInput,
+  type CreateLifeTaskInput,
   type CreateTransactionInput,
   type LifeNote,
   type LifeNoteListQuery,
+  type LifeTask,
+  type LifeTaskListQuery,
   type Transaction,
   type TransactionListQuery,
   type TransactionSummary,
-  type UpdateLifeNoteInput
+  type UpdateLifeNoteInput,
+  type UpdateLifeTaskInput
 } from "@life-assistant/contracts";
 import {
   CapacitorSQLite,
@@ -24,11 +30,12 @@ import {
   summarizeTransactions
 } from "./transaction-record.js";
 import { createLifeNoteRecord } from "./note-record.js";
+import { createLifeTaskRecord, selectLifeTasks } from "./task-record.js";
 import type { TransactionsStore } from "./transactions-store.js";
 import type { BackupRepositorySnapshot } from "../domain/transactions-repository.js";
 
 const DATABASE_NAME = "life_assistant";
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 type TransactionRow = {
   id: string;
@@ -47,7 +54,7 @@ type TransactionRow = {
 type AuditRow = {
   id: string;
   action: "create" | "update" | "soft_delete" | "restore";
-  target_type: "transaction" | "note";
+  target_type: "transaction" | "note" | "task";
   target_id: string;
   before_json: string | null;
   after_json: string | null;
@@ -66,7 +73,21 @@ type NoteRow = {
   updated_at: string;
   deleted_at: string | null;
 };
-type AuditedRecord = Transaction | LifeNote;
+type TaskRow = {
+  id: string;
+  kind: "task" | "goal";
+  title: string;
+  details: string | null;
+  priority: "low" | "medium" | "high";
+  due_at: string | null;
+  completed_at: string | null;
+  created_by: "user" | "agent";
+  idempotency_key: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+type AuditedRecord = Transaction | LifeNote | LifeTask;
 
 const CREATE_V1_AUDIT_TABLE = `CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY NOT NULL,
@@ -91,10 +112,35 @@ const CREATE_NOTES_TABLE = `CREATE TABLE IF NOT EXISTS notes (
   deleted_at TEXT
 )`;
 
-const CREATE_AUDIT_TABLE = `CREATE TABLE IF NOT EXISTS audit_logs (
+const CREATE_V2_AUDIT_TABLE = `CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY NOT NULL,
   action TEXT NOT NULL CHECK (action IN ('create', 'update', 'soft_delete', 'restore')),
   target_type TEXT NOT NULL CHECK (target_type IN ('transaction', 'note')),
+  target_id TEXT NOT NULL,
+  before_json TEXT,
+  after_json TEXT,
+  created_at TEXT NOT NULL
+)`;
+
+const CREATE_TASKS_TABLE = `CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('task', 'goal')),
+  title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+  details TEXT CHECK (details IS NULL OR length(details) <= 2000),
+  priority TEXT NOT NULL CHECK (priority IN ('low', 'medium', 'high')),
+  due_at TEXT,
+  completed_at TEXT,
+  created_by TEXT NOT NULL CHECK (created_by IN ('user', 'agent')),
+  idempotency_key TEXT UNIQUE,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+)`;
+
+const CREATE_AUDIT_TABLE = `CREATE TABLE IF NOT EXISTS audit_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  action TEXT NOT NULL CHECK (action IN ('create', 'update', 'soft_delete', 'restore')),
+  target_type TEXT NOT NULL CHECK (target_type IN ('transaction', 'note', 'task')),
   target_id TEXT NOT NULL,
   before_json TEXT,
   after_json TEXT,
@@ -106,10 +152,21 @@ const UPGRADE_TO_V2 = [
   "CREATE INDEX IF NOT EXISTS notes_occurred_at_idx ON notes(occurred_at DESC) WHERE deleted_at IS NULL",
   CREATE_V1_AUDIT_TABLE,
   "ALTER TABLE audit_logs RENAME TO audit_logs_v1",
-  CREATE_AUDIT_TABLE,
+  CREATE_V2_AUDIT_TABLE,
   `INSERT INTO audit_logs (id, action, target_type, target_id, before_json, after_json, created_at)
    SELECT id, action, target_type, target_id, before_json, after_json, created_at FROM audit_logs_v1`,
   "DROP TABLE audit_logs_v1"
+];
+
+const UPGRADE_TO_V3 = [
+  CREATE_TASKS_TABLE,
+  "CREATE INDEX IF NOT EXISTS tasks_due_at_idx ON tasks(due_at ASC) WHERE deleted_at IS NULL AND completed_at IS NULL",
+  CREATE_V2_AUDIT_TABLE,
+  "ALTER TABLE audit_logs RENAME TO audit_logs_v2",
+  CREATE_AUDIT_TABLE,
+  `INSERT INTO audit_logs (id, action, target_type, target_id, before_json, after_json, created_at)
+   SELECT id, action, target_type, target_id, before_json, after_json, created_at FROM audit_logs_v2`,
+  "DROP TABLE audit_logs_v2"
 ];
 
 const SCHEMA = `
@@ -131,8 +188,11 @@ const SCHEMA = `
   ${CREATE_NOTES_TABLE};
   CREATE INDEX IF NOT EXISTS notes_occurred_at_idx
     ON notes(occurred_at DESC) WHERE deleted_at IS NULL;
+  ${CREATE_TASKS_TABLE};
+  CREATE INDEX IF NOT EXISTS tasks_due_at_idx
+    ON tasks(due_at ASC) WHERE deleted_at IS NULL AND completed_at IS NULL;
   ${CREATE_AUDIT_TABLE};
-  PRAGMA user_version = 2;
+  PRAGMA user_version = 3;
 `;
 
 export class NativeSqliteTransactionsStore implements TransactionsStore {
@@ -143,7 +203,10 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     const sqlite = new SQLiteConnection(CapacitorSQLite);
     const secret = await sqlite.isSecretStored();
     if (!secret.result) await sqlite.setEncryptionSecret(crypto.randomUUID());
-    await sqlite.addUpgradeStatement(DATABASE_NAME, [{ toVersion: 2, statements: UPGRADE_TO_V2 }]);
+    await sqlite.addUpgradeStatement(DATABASE_NAME, [
+      { toVersion: 2, statements: UPGRADE_TO_V2 },
+      { toVersion: 3, statements: UPGRADE_TO_V3 }
+    ]);
 
     const existing = await sqlite.isConnection(DATABASE_NAME, false);
     const database = existing.result
@@ -296,6 +359,65 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     });
   }
 
+  async listTasks(query: LifeTaskListQuery = { includeDeleted: false }): Promise<LifeTask[]> {
+    const where = query.includeDeleted ? "" : " WHERE deleted_at IS NULL";
+    const result = await this.getDatabase().query(`SELECT * FROM tasks${where}`, []);
+    return selectLifeTasks(
+      ((result.values ?? []) as TaskRow[]).map((row) => this.toLifeTask(row)),
+      query
+    );
+  }
+
+  async createTask(input: CreateLifeTaskInput): Promise<LifeTask> {
+    const record = createLifeTaskRecord(input);
+    if (record.idempotencyKey) {
+      const existing = await this.findTaskByIdempotencyKey(record.idempotencyKey);
+      if (existing) return existing;
+    }
+    await this.inTransaction(async (database) => {
+      await this.insertTask(database, record);
+      await this.writeAudit(database, "create", record, null);
+    });
+    return record;
+  }
+
+  async updateTask(id: string, input: UpdateLifeTaskInput): Promise<LifeTask> {
+    const parsed = UpdateLifeTaskInputSchema.parse(input);
+    return this.changeTask(id, (before) => LifeTaskSchema.parse({ ...before, ...parsed }));
+  }
+
+  async completeTask(id: string): Promise<LifeTask> {
+    return this.changeTask(id, (before) => {
+      if (before.completedAt) throw new Error("这个项目已经完成");
+      return LifeTaskSchema.parse({ ...before, completedAt: new Date().toISOString() });
+    });
+  }
+
+  async reopenTask(id: string): Promise<LifeTask> {
+    return this.changeTask(id, (before) => {
+      if (!before.completedAt) throw new Error("这个项目仍在进行中");
+      return LifeTaskSchema.parse({ ...before, completedAt: null });
+    });
+  }
+
+  async softDeleteTask(id: string): Promise<LifeTask> {
+    return this.changeTaskDeletedAt(id, "soft_delete", new Date().toISOString());
+  }
+
+  async restoreTask(id: string): Promise<LifeTask> {
+    return this.changeTaskDeletedAt(id, "restore", null);
+  }
+
+  async hardDeleteTask(id: string): Promise<void> {
+    const existing = await this.findTaskById(id);
+    if (!existing) throw new Error("待办不存在");
+    if (!existing.deletedAt) throw new Error("只能彻底删除回收站中的待办");
+    await this.inTransaction(async (database) => {
+      await database.run("DELETE FROM audit_logs WHERE target_type = 'task' AND target_id = ?", [id], false);
+      await database.run("DELETE FROM tasks WHERE id = ? AND deleted_at IS NOT NULL", [id], false);
+    });
+  }
+
   async readBackupSnapshot(): Promise<BackupRepositorySnapshot> {
     const database = this.getDatabase();
     await database.beginTransaction();
@@ -312,12 +434,18 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
         "SELECT * FROM notes ORDER BY id",
         []
       );
+      const taskResult = await database.query(
+        "SELECT * FROM tasks ORDER BY id",
+        []
+      );
       const snapshot = {
-        databaseVersion: 2 as const,
+        databaseVersion: 3 as const,
         transactions: ((transactionResult.values ?? []) as TransactionRow[])
           .map((row) => this.toTransaction(row)),
         notes: ((noteResult.values ?? []) as NoteRow[])
           .map((row) => this.toLifeNote(row)),
+        tasks: ((taskResult.values ?? []) as TaskRow[])
+          .map((row) => this.toLifeTask(row)),
         auditLogs: ((auditResult.values ?? []) as AuditRow[])
           .map((row) => this.toBackupAudit(row))
       };
@@ -330,15 +458,18 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
   }
 
   async restoreBackupSnapshot(snapshot: BackupRepositorySnapshot): Promise<void> {
-    if (snapshot.databaseVersion !== 1 && snapshot.databaseVersion !== DATABASE_VERSION) {
+    if (![1, 2, DATABASE_VERSION].includes(snapshot.databaseVersion)) {
       throw new Error("当前版本无法恢复这个数据库版本");
     }
     const transactions = snapshot.transactions.map((row) => TransactionSchema.parse(row));
-    const notes = (snapshot.databaseVersion === 2 ? snapshot.notes : [])
+    const notes = (snapshot.databaseVersion === 2 || snapshot.databaseVersion === 3 ? snapshot.notes : [])
       .map((row) => LifeNoteSchema.parse(row));
+    const tasks = (snapshot.databaseVersion === 3 ? snapshot.tasks : [])
+      .map((row) => LifeTaskSchema.parse(row));
     const audits = snapshot.auditLogs.map((row) => BackupAuditLogSchema.parse(row));
     await this.inTransaction(async (database) => {
       await database.run("DELETE FROM audit_logs", [], false);
+      await database.run("DELETE FROM tasks", [], false);
       await database.run("DELETE FROM notes", [], false);
       await database.run("DELETE FROM transactions", [], false);
       for (const row of transactions) {
@@ -364,6 +495,7 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
         );
       }
       for (const row of notes) await this.insertNote(database, row);
+      for (const row of tasks) await this.insertTask(database, row);
       for (const row of audits) {
         await database.run(
           `INSERT INTO audit_logs (
@@ -463,6 +595,69 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     return row ? this.toLifeNote(row) : null;
   }
 
+  private async changeTask(id: string, change: (before: LifeTask) => LifeTask): Promise<LifeTask> {
+    const before = await this.findTaskById(id);
+    if (!before) throw new Error("待办不存在");
+    if (before.deletedAt) throw new Error("回收站中的待办不能修改");
+    const after = LifeTaskSchema.parse({ ...change(before), updatedAt: new Date().toISOString() });
+    await this.inTransaction(async (database) => {
+      await database.run(
+        `UPDATE tasks SET kind = ?, title = ?, details = ?, priority = ?, due_at = ?,
+         completed_at = ?, updated_at = ? WHERE id = ?`,
+        [
+          after.kind,
+          after.title,
+          after.details,
+          after.priority,
+          after.dueAt,
+          after.completedAt,
+          after.updatedAt,
+          id
+        ],
+        false
+      );
+      await this.writeAudit(database, "update", after, before);
+    });
+    return after;
+  }
+
+  private async changeTaskDeletedAt(
+    id: string,
+    action: "soft_delete" | "restore",
+    deletedAt: string | null
+  ): Promise<LifeTask> {
+    const before = await this.findTaskById(id);
+    if (!before) throw new Error("待办不存在");
+    if ((action === "soft_delete" && before.deletedAt) || (action === "restore" && !before.deletedAt)) {
+      throw new Error(action === "soft_delete" ? "待办已经删除" : "待办不在回收站");
+    }
+    const after = LifeTaskSchema.parse({ ...before, deletedAt, updatedAt: new Date().toISOString() });
+    await this.inTransaction(async (database) => {
+      await database.run(
+        "UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ?",
+        [after.deletedAt, after.updatedAt, id],
+        false
+      );
+      await this.writeAudit(database, action, after, before);
+    });
+    return after;
+  }
+
+  private async findTaskById(id: string): Promise<LifeTask | null> {
+    const result = await this.getDatabase().query("SELECT * FROM tasks WHERE id = ?", [id]);
+    const row = result.values?.[0] as TaskRow | undefined;
+    return row ? this.toLifeTask(row) : null;
+  }
+
+  private async findTaskByIdempotencyKey(key: string): Promise<LifeTask | null> {
+    const result = await this.getDatabase().query(
+      "SELECT * FROM tasks WHERE idempotency_key = ?",
+      [key]
+    );
+    const row = result.values?.[0] as TaskRow | undefined;
+    return row ? this.toLifeTask(row) : null;
+  }
+
   private async purge(where: string, values: string[]): Promise<number> {
     const database = this.getDatabase();
     const transactionResult = await database.query(
@@ -470,9 +665,11 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
       values
     );
     const noteResult = await database.query(`SELECT COUNT(*) AS count FROM notes WHERE ${where}`, values);
+    const taskResult = await database.query(`SELECT COUNT(*) AS count FROM tasks WHERE ${where}`, values);
     const transactionCount = Number(transactionResult.values?.[0]?.count ?? 0);
     const noteCount = Number(noteResult.values?.[0]?.count ?? 0);
-    const count = transactionCount + noteCount;
+    const taskCount = Number(taskResult.values?.[0]?.count ?? 0);
+    const count = transactionCount + noteCount + taskCount;
     if (!count) return 0;
     await this.inTransaction(async (connection) => {
       await connection.run(
@@ -489,8 +686,16 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
         values,
         false
       );
+      await connection.run(
+        `DELETE FROM audit_logs
+         WHERE target_type = 'task'
+           AND target_id IN (SELECT id FROM tasks WHERE ${where})`,
+        values,
+        false
+      );
       await connection.run(`DELETE FROM transactions WHERE ${where}`, values, false);
       await connection.run(`DELETE FROM notes WHERE ${where}`, values, false);
+      await connection.run(`DELETE FROM tasks WHERE ${where}`, values, false);
     });
     return count;
   }
@@ -501,7 +706,7 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     after: AuditedRecord,
     before: AuditedRecord | null
   ): Promise<void> {
-    const targetType = "amountCents" in after ? "transaction" : "note";
+    const targetType = "amountCents" in after ? "transaction" : "content" in after ? "note" : "task";
     await database.run(
       `INSERT INTO audit_logs (
         id, action, target_type, target_id, before_json, after_json, created_at
@@ -531,6 +736,30 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
         row.content,
         JSON.stringify(row.tags),
         row.occurredAt,
+        row.createdBy,
+        row.idempotencyKey,
+        row.createdAt,
+        row.updatedAt,
+        row.deletedAt
+      ],
+      false
+    );
+  }
+
+  private async insertTask(database: SQLiteDBConnection, row: LifeTask): Promise<void> {
+    await database.run(
+      `INSERT INTO tasks (
+        id, kind, title, details, priority, due_at, completed_at, created_by,
+        idempotency_key, created_at, updated_at, deleted_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        row.id,
+        row.kind,
+        row.title,
+        row.details,
+        row.priority,
+        row.dueAt,
+        row.completedAt,
         row.createdBy,
         row.idempotencyKey,
         row.createdAt,
@@ -578,6 +807,24 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
       content: row.content,
       tags: JSON.parse(row.tags_json),
       occurredAt: row.occurred_at,
+      createdBy: row.created_by,
+      idempotencyKey: row.idempotency_key,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      deletedAt: row.deleted_at
+    });
+  }
+
+  private toLifeTask(row: TaskRow): LifeTask {
+    return LifeTaskSchema.parse({
+      id: row.id,
+      userId: LOCAL_USER_ID,
+      kind: row.kind,
+      title: row.title,
+      details: row.details,
+      priority: row.priority,
+      dueAt: row.due_at,
+      completedAt: row.completed_at,
       createdBy: row.created_by,
       idempotencyKey: row.idempotency_key,
       createdAt: row.created_at,

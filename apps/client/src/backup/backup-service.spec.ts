@@ -1,4 +1,4 @@
-import type { BackupAuditLog, LifeNote, Transaction } from "@life-assistant/contracts";
+import type { BackupAuditLog, LifeNote, LifeTask, Transaction } from "@life-assistant/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { decryptBackup } from "./encrypted-backup.js";
 import { BackupService } from "./backup-service.js";
@@ -53,15 +53,42 @@ const noteAudit: BackupAuditLog = {
   createdAt: note.createdAt
 };
 
+const task: LifeTask = {
+  id: "6411b4b1-f817-4053-a959-e101b4c78d25",
+  userId: transaction.userId,
+  kind: "goal",
+  title: "完成半程马拉松",
+  details: "每周训练",
+  priority: "high",
+  dueAt: null,
+  completedAt: null,
+  createdBy: "user",
+  idempotencyKey: "backup-task-test",
+  createdAt: "2026-09-22T14:00:00+08:00",
+  updatedAt: "2026-09-22T14:00:00+08:00",
+  deletedAt: null
+};
+
+const taskAudit: BackupAuditLog = {
+  id: "cb55ead2-e153-454a-872c-313c9c9125a1",
+  action: "create",
+  targetType: "task",
+  targetId: task.id,
+  before: null,
+  after: task,
+  createdAt: task.createdAt
+};
+
 describe("BackupService", () => {
   it("encrypts a complete repository snapshot before saving it", async () => {
     const createdAt = new Date(2026, 8, 22, 13, 14, 15);
     const source = {
       readBackupSnapshot: vi.fn(async () => ({
-        databaseVersion: 2 as const,
+        databaseVersion: 3 as const,
         transactions: [transaction],
         notes: [note],
-        auditLogs: [audit, noteAudit]
+        tasks: [task],
+        auditLogs: [audit, noteAudit, taskAudit]
       }))
     };
     const save = vi.fn(async (_file: BackupFile) => ({
@@ -83,7 +110,8 @@ describe("BackupService", () => {
       createdAt: createdAt.toISOString(),
       transactionCount: 1,
       noteCount: 1,
-      auditCount: 2,
+      taskCount: 1,
+      auditCount: 3,
       uri: "content://backup"
     });
     const file = save.mock.calls[0]![0];
@@ -91,8 +119,8 @@ describe("BackupService", () => {
     expect(file.contents).not.toContain("午饭");
     await expect(decryptBackup(file.contents, "正确马电池订书钉-2026")).resolves.toMatchObject({
       app: { version: "0.4.0-alpha.1" },
-      schemaVersion: 2,
-      data: { settings: { trashRetentionDays: 30 }, transactions: [transaction], notes: [note] }
+      schemaVersion: 3,
+      data: { settings: { trashRetentionDays: 30 }, transactions: [transaction], notes: [note], tasks: [task] }
     });
     expect(result.status === "saved" && result.sha256).toMatch(/^[0-9a-f]{64}$/);
   });

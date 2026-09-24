@@ -70,6 +70,30 @@ export const transactionsStore: TransactionsStore = {
   async hardDeleteNote(id) {
     return (await getStore()).hardDeleteNote(id);
   },
+  async listTasks(query = { includeDeleted: false }) {
+    return (await getStore()).listTasks(query);
+  },
+  async createTask(input) {
+    return (await getStore()).createTask(input);
+  },
+  async updateTask(id, input) {
+    return (await getStore()).updateTask(id, input);
+  },
+  async completeTask(id) {
+    return (await getStore()).completeTask(id);
+  },
+  async reopenTask(id) {
+    return (await getStore()).reopenTask(id);
+  },
+  async softDeleteTask(id) {
+    return (await getStore()).softDeleteTask(id);
+  },
+  async restoreTask(id) {
+    return (await getStore()).restoreTask(id);
+  },
+  async hardDeleteTask(id) {
+    return (await getStore()).hardDeleteTask(id);
+  },
   async readBackupSnapshot() {
     return (await getStore()).readBackupSnapshot();
   },

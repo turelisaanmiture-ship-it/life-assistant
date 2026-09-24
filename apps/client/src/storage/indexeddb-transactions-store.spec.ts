@@ -117,8 +117,8 @@ describe("IndexedDbTransactionsStore", () => {
     await store.restoreNote(created.id);
     expect(await store.listNotes()).toEqual([expect.objectContaining({ id: created.id })]);
     const snapshot = await store.readBackupSnapshot();
-    expect(snapshot.databaseVersion).toBe(2);
-    if (snapshot.databaseVersion !== 2) throw new Error("expected database version 2");
+    expect(snapshot.databaseVersion).toBe(3);
+    if (snapshot.databaseVersion !== 3) throw new Error("expected database version 3");
     expect(snapshot.notes).toContainEqual(expect.objectContaining({ id: created.id }));
     expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({
       action: "update",
@@ -142,7 +142,7 @@ describe("IndexedDbTransactionsStore", () => {
 
     const snapshot = await store.readBackupSnapshot();
 
-    expect(snapshot.databaseVersion).toBe(2);
+    expect(snapshot.databaseVersion).toBe(3);
     expect(snapshot.transactions).toContainEqual(created);
     expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({
       action: "create",
@@ -188,9 +188,10 @@ describe("IndexedDbTransactionsStore", () => {
     await store.restoreBackupSnapshot({ databaseVersion: 1, transactions: [restored], auditLogs: [audit] });
 
     expect(await store.readBackupSnapshot()).toEqual({
-      databaseVersion: 2,
+      databaseVersion: 3,
       transactions: [restored],
       notes: [],
+      tasks: [],
       auditLogs: [audit]
     });
   });
@@ -228,11 +229,40 @@ describe("IndexedDbTransactionsStore", () => {
     });
     expect(await store.listNotes()).toEqual([restoredNote]);
     expect(await store.readBackupSnapshot()).toEqual({
-      databaseVersion: 2,
+      databaseVersion: 3,
       transactions: [],
       notes: [restoredNote],
+      tasks: [],
       auditLogs: [audit]
     });
+  });
+
+  it("creates, edits, completes, reopens and restores tasks with audit history", async () => {
+    const store = new IndexedDbTransactionsStore();
+    await store.initialize();
+    const input = {
+      kind: "task" as const,
+      title: "预约年度体检",
+      details: "带上既往检查结果",
+      priority: "high" as const,
+      dueAt: "2026-10-01T08:00:00.000Z",
+      createdBy: "user" as const,
+      idempotencyKey: "indexeddb-task-key"
+    };
+    const created = await store.createTask(input);
+    expect((await store.createTask(input)).id).toBe(created.id);
+    expect(await store.updateTask(created.id, { title: "预约全身体检", kind: "goal" }))
+      .toMatchObject({ title: "预约全身体检", kind: "goal" });
+    expect(await store.completeTask(created.id)).toMatchObject({ completedAt: expect.any(String) });
+    expect(await store.reopenTask(created.id)).toMatchObject({ completedAt: null });
+    await store.softDeleteTask(created.id);
+    expect(await store.listTasks()).toHaveLength(0);
+    await store.restoreTask(created.id);
+    expect(await store.listTasks()).toContainEqual(expect.objectContaining({ id: created.id }));
+    const snapshot = await store.readBackupSnapshot();
+    if (snapshot.databaseVersion !== 3) throw new Error("expected database version 3");
+    expect(snapshot.tasks).toContainEqual(expect.objectContaining({ id: created.id }));
+    expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({ targetType: "task", targetId: created.id }));
   });
 
   it("keeps the current database when a restore insert violates a constraint", async () => {

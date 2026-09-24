@@ -72,6 +72,54 @@ export const LifeNoteListQuerySchema = z.strictObject({
 });
 export type LifeNoteListQuery = z.output<typeof LifeNoteListQuerySchema>;
 
+export const LifeTaskKindSchema = z.enum(["task", "goal"]);
+export type LifeTaskKind = z.infer<typeof LifeTaskKindSchema>;
+
+export const LifeTaskPrioritySchema = z.enum(["low", "medium", "high"]);
+export type LifeTaskPriority = z.infer<typeof LifeTaskPrioritySchema>;
+
+export const LifeTaskSchema = z.strictObject({
+  id: z.uuid(),
+  userId: z.uuid(),
+  kind: LifeTaskKindSchema,
+  title: z.string().trim().min(1).max(120),
+  details: z.string().trim().max(2_000).nullable(),
+  priority: LifeTaskPrioritySchema,
+  dueAt: z.iso.datetime({ offset: true }).nullable(),
+  completedAt: z.iso.datetime({ offset: true }).nullable(),
+  createdBy: z.enum(["user", "agent"]),
+  idempotencyKey: z.string().trim().min(8).max(100).nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+  deletedAt: z.iso.datetime({ offset: true }).nullable()
+});
+export type LifeTask = z.infer<typeof LifeTaskSchema>;
+
+export const CreateLifeTaskInputSchema = z.strictObject({
+  kind: LifeTaskKindSchema,
+  title: z.string().trim().min(1).max(120),
+  details: z.string().trim().max(2_000).nullish().transform((value) => value || null),
+  priority: LifeTaskPrioritySchema.default("medium"),
+  dueAt: z.iso.datetime({ offset: true }).nullish().transform((value) => value ?? null),
+  createdBy: z.enum(["user", "agent"]).default("user"),
+  idempotencyKey: z.string().trim().min(8).max(100).nullish().transform((value) => value ?? null)
+});
+export type CreateLifeTaskInput = z.input<typeof CreateLifeTaskInputSchema>;
+
+export const UpdateLifeTaskInputSchema = z.strictObject({
+  kind: LifeTaskKindSchema.optional(),
+  title: z.string().trim().min(1).max(120).optional(),
+  details: z.string().trim().max(2_000).nullable().optional(),
+  priority: LifeTaskPrioritySchema.optional(),
+  dueAt: z.iso.datetime({ offset: true }).nullable().optional()
+}).refine((value) => Object.keys(value).length > 0, "至少需要修改一个字段");
+export type UpdateLifeTaskInput = z.infer<typeof UpdateLifeTaskInputSchema>;
+
+export const LifeTaskListQuerySchema = z.strictObject({
+  includeDeleted: z.coerce.boolean().default(false)
+});
+export type LifeTaskListQuery = z.output<typeof LifeTaskListQuerySchema>;
+
 export const CreateTransactionInputSchema = z.object({
   kind: TransactionKindSchema,
   amountCents: z.number().int().positive().max(999_999_999_99),
@@ -110,10 +158,10 @@ export type TransactionSummary = z.infer<typeof TransactionSummarySchema>;
 export const BackupAuditLogSchema = z.strictObject({
   id: z.uuid(),
   action: z.enum(["create", "update", "soft_delete", "restore"]),
-  targetType: z.enum(["transaction", "note"]),
+  targetType: z.enum(["transaction", "note", "task"]),
   targetId: z.uuid(),
-  before: z.union([TransactionSchema, LifeNoteSchema]).nullable(),
-  after: z.union([TransactionSchema, LifeNoteSchema]).nullable(),
+  before: z.union([TransactionSchema, LifeNoteSchema, LifeTaskSchema]).nullable(),
+  after: z.union([TransactionSchema, LifeNoteSchema, LifeTaskSchema]).nullable(),
   createdAt: z.iso.datetime({ offset: true })
 }).superRefine((value, context) => {
   if (value.before === null && value.after === null) {
@@ -130,7 +178,9 @@ export const BackupAuditLogSchema = z.strictObject({
   }
   for (const snapshot of [value.before, value.after]) {
     if (snapshot === null) continue;
-    const actualType = "amountCents" in snapshot ? "transaction" : "note";
+    const actualType = "amountCents" in snapshot
+      ? "transaction"
+      : "content" in snapshot ? "note" : "task";
     if (actualType !== value.targetType) {
       context.addIssue({ code: "custom", message: "审计快照类型与目标类型不一致" });
     }
@@ -261,7 +311,69 @@ export const BackupSnapshotV2Schema = z.strictObject({
 });
 export type BackupSnapshotV2 = z.infer<typeof BackupSnapshotV2Schema>;
 
-export const BackupSnapshotSchema = z.union([BackupSnapshotV1Schema, BackupSnapshotV2Schema]);
+export const BackupSnapshotV3Schema = z.strictObject({
+  schemaVersion: z.literal(3),
+  createdAt: z.iso.datetime({ offset: true }),
+  app: z.strictObject({
+    id: z.literal("life-assistant"),
+    version: z.string().trim().min(1).max(50)
+  }),
+  databaseVersion: z.literal(3),
+  data: z.strictObject({
+    transactions: z.array(TransactionSchema),
+    notes: z.array(LifeNoteSchema),
+    tasks: z.array(LifeTaskSchema),
+    auditLogs: z.array(BackupAuditLogSchema),
+    settings: z.strictObject({
+      trashRetentionDays: TrashRetentionDaysSchema
+    })
+  })
+}).superRefine((value, context) => {
+  const targets = new Map<string, "transaction" | "note" | "task">();
+  const addTargets = (
+    rows: Array<{ id: string }>,
+    type: "transaction" | "note" | "task",
+    path: "transactions" | "notes" | "tasks"
+  ) => rows.forEach((row, index) => {
+    if (targets.has(row.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", path, index, "id"],
+        message: "备份中存在重复记录标识"
+      });
+    }
+    targets.set(row.id, type);
+  });
+  addTargets(value.data.transactions, "transaction", "transactions");
+  addTargets(value.data.notes, "note", "notes");
+  addTargets(value.data.tasks, "task", "tasks");
+
+  const auditIds = new Set<string>();
+  value.data.auditLogs.forEach((audit, index) => {
+    if (auditIds.has(audit.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "auditLogs", index, "id"],
+        message: "备份中存在重复审计记录"
+      });
+    }
+    auditIds.add(audit.id);
+    if (targets.get(audit.targetId) !== audit.targetType) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "auditLogs", index, "targetId"],
+        message: "审计记录指向不存在或类型不符的记录"
+      });
+    }
+  });
+});
+export type BackupSnapshotV3 = z.infer<typeof BackupSnapshotV3Schema>;
+
+export const BackupSnapshotSchema = z.union([
+  BackupSnapshotV1Schema,
+  BackupSnapshotV2Schema,
+  BackupSnapshotV3Schema
+]);
 export type BackupSnapshot = z.infer<typeof BackupSnapshotSchema>;
 
 export const BackupEnvelopeHeaderV1Schema = z.strictObject({

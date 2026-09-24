@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { IonAlert, IonToast } from "@ionic/react";
-import type { LifeNote, Transaction } from "@life-assistant/contracts";
+import type { LifeNote, LifeTask, Transaction } from "@life-assistant/contracts";
 import type { TransactionsService } from "../application/transactions-service.js";
 import type { TransactionDraft } from "../domain/ledger.js";
 import type { NoteDraft } from "../domain/notes.js";
+import type { TaskDraft } from "../domain/tasks.js";
 import {
   readTrashRetentionDays,
   writeTrashRetentionDays,
@@ -30,15 +31,19 @@ type PendingAction =
   | { kind: "hard-delete"; target: "transaction"; row: Transaction }
   | { kind: "soft-delete"; target: "note"; row: LifeNote }
   | { kind: "hard-delete"; target: "note"; row: LifeNote }
+  | { kind: "soft-delete"; target: "task"; row: LifeTask }
+  | { kind: "hard-delete"; target: "task"; row: LifeTask }
   | { kind: "empty-trash"; count: number };
 
 type UndoRecord =
   | { target: "transaction"; row: Transaction }
-  | { target: "note"; row: LifeNote };
+  | { target: "note"; row: LifeNote }
+  | { target: "task"; row: LifeTask };
 
 interface LedgerContext {
   rows: Transaction[];
   notes: LifeNote[];
+  tasks: LifeTask[];
   now: Date;
   ready: boolean;
   loading: boolean;
@@ -51,6 +56,13 @@ interface LedgerContext {
   requestDeleteNote: (row: LifeNote) => void;
   requestHardDeleteNote: (row: LifeNote) => void;
   restoreNote: (row: LifeNote) => Promise<boolean>;
+  createTask: (draft: TaskDraft, key: string) => Promise<boolean>;
+  updateTask: (row: LifeTask, draft: TaskDraft) => Promise<boolean>;
+  completeTask: (row: LifeTask) => Promise<boolean>;
+  reopenTask: (row: LifeTask) => Promise<boolean>;
+  requestDeleteTask: (row: LifeTask) => void;
+  requestHardDeleteTask: (row: LifeTask) => void;
+  restoreTask: (row: LifeTask) => Promise<boolean>;
   requestDelete: (row: Transaction) => void;
   requestHardDelete: (row: Transaction) => void;
   requestEmptyTrash: (count: number) => void;
@@ -86,6 +98,7 @@ export function TransactionsProvider({
 }) {
   const [rows, setRows] = useState<Transaction[]>([]);
   const [notes, setNotes] = useState<LifeNote[]>([]);
+  const [tasks, setTasks] = useState<LifeTask[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -107,9 +120,11 @@ export function TransactionsProvider({
       const purged = await service.purgeExpired(trashRetentionDays);
       const next = await service.list();
       const nextNotes = await service.listNotes();
+      const nextTasks = await service.listTasks();
       if (request !== generation.current) return;
       setRows(next);
       setNotes(nextNotes);
+      setTasks(nextTasks);
       setNow(new Date());
       setReady(true);
       setError(null);
@@ -192,6 +207,10 @@ export function TransactionsProvider({
 
   function restoreNote(row: LifeNote) {
     return mutate(() => service.restoreNote(row.id), "随手记已恢复");
+  }
+
+  function restoreTask(row: LifeTask) {
+    return mutate(() => service.restoreTask(row.id), "待办已恢复");
   }
 
   async function updateTrashRetentionDays(days: TrashRetentionDays): Promise<boolean> {
@@ -329,14 +348,16 @@ export function TransactionsProvider({
         try {
           const next = await service.list();
           const nextNotes = await service.listNotes();
+          const nextTasks = await service.listTasks();
           if (request === generation.current) {
             setRows(next);
             setNotes(nextNotes);
+            setTasks(nextTasks);
             setNow(new Date());
             setReady(true);
             setTrashRetentionState(unlocked.preview.trashRetentionDays);
             setUndoRecord(null);
-            setNotice(`已从备份恢复 ${result.transactionCount} 笔账目、${result.noteCount} 条随手记`);
+            setNotice(`已恢复 ${result.transactionCount} 笔账目、${result.noteCount} 条随手记、${result.taskCount} 项待办`);
           }
         } catch (reason) {
           setError("恢复已完成，但界面刷新失败，请重新打开应用：" + friendlyError(reason));
@@ -350,8 +371,8 @@ export function TransactionsProvider({
     }
   }
 
-  const pendingLabel = pendingAction && pendingAction.kind !== "empty-trash" && pendingAction.target === "note"
-    ? "随手记"
+  const pendingLabel = pendingAction && pendingAction.kind !== "empty-trash"
+    ? pendingAction.target === "note" ? "随手记" : pendingAction.target === "task" ? "待办" : "记录"
     : "记录";
   const confirmation = pendingAction?.kind === "soft-delete"
     ? {
@@ -377,13 +398,17 @@ export function TransactionsProvider({
     if (action.kind === "soft-delete") {
       if (action.target === "note") {
         void mutate(() => service.removeNote(action.row.id), "随手记已移入回收站", { target: "note", row: action.row });
+      } else if (action.target === "task") {
+        void mutate(() => service.removeTask(action.row.id), "待办已移入回收站", { target: "task", row: action.row });
       } else {
         void mutate(() => service.remove(action.row.id), "账目已移入回收站", { target: "transaction", row: action.row });
       }
     } else if (action.kind === "hard-delete") {
       void mutate(
-        () => action.target === "note" ? service.hardDeleteNote(action.row.id) : service.hardDelete(action.row.id),
-        `${action.target === "note" ? "随手记" : "账目"}已彻底删除`
+        () => action.target === "note"
+          ? service.hardDeleteNote(action.row.id)
+          : action.target === "task" ? service.hardDeleteTask(action.row.id) : service.hardDelete(action.row.id),
+        `${action.target === "note" ? "随手记" : action.target === "task" ? "待办" : "账目"}已彻底删除`
       );
     } else {
       void mutate(() => service.emptyTrash(), `已彻底删除 ${action.count} 条内容`);
@@ -392,7 +417,7 @@ export function TransactionsProvider({
 
   return (
     <Context.Provider value={{
-      rows, notes, now, ready, loading, busy: busy || pendingAction !== null, error, reload,
+      rows, notes, tasks, now, ready, loading, busy: busy || pendingAction !== null, error, reload,
       create: (draft, key) => mutate(() => service.create(draft, key), "已保存到本机"),
       createNote: (draft, key) => mutate(() => service.createNote(draft, key), "随手记已保存到本机"),
       updateNote: (row, draft) => mutate(() => service.updateNote(row.id, draft), "随手记已更新"),
@@ -408,6 +433,17 @@ export function TransactionsProvider({
       requestHardDeleteNote: (row) => {
         if (!locked.current && pendingAction === null) setPendingAction({ kind: "hard-delete", target: "note", row });
       },
+      createTask: (draft, key) => mutate(() => service.createTask(draft, key), "待办已保存到本机"),
+      updateTask: (row, draft) => mutate(() => service.updateTask(row.id, draft), "待办已更新"),
+      completeTask: (row) => mutate(() => service.completeTask(row.id), "已标记完成"),
+      reopenTask: (row) => mutate(() => service.reopenTask(row.id), "已重新打开"),
+      requestDeleteTask: (row) => {
+        if (!locked.current && pendingAction === null) setPendingAction({ kind: "soft-delete", target: "task", row });
+      },
+      requestHardDeleteTask: (row) => {
+        if (!locked.current && pendingAction === null) setPendingAction({ kind: "hard-delete", target: "task", row });
+      },
+      restoreTask,
       requestEmptyTrash: (count) => {
         if (!locked.current && pendingAction === null && count > 0) setPendingAction({ kind: "empty-trash", count });
       },
@@ -440,6 +476,7 @@ export function TransactionsProvider({
         onDidDismiss={() => setNotice("")}
         buttons={undoRecord ? [{ text: "撤销", handler: () => {
           if (undoRecord.target === "note") void restoreNote(undoRecord.row);
+          else if (undoRecord.target === "task") void restoreTask(undoRecord.row);
           else void restore(undoRecord.row);
         } }] : [{ text: "关闭", role: "cancel" }]} />
     </Context.Provider>
