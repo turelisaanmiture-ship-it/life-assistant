@@ -1,4 +1,4 @@
-import type { BackupAuditLog, LifeNote, LifeTask, Transaction } from "@life-assistant/contracts";
+import type { BackupAuditLog, LifeNote, LifeTask, Transaction, WeightRecord } from "@life-assistant/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { decryptBackup } from "./encrypted-backup.js";
 import { BackupService } from "./backup-service.js";
@@ -79,16 +79,40 @@ const taskAudit: BackupAuditLog = {
   createdAt: task.createdAt
 };
 
+const weight: WeightRecord = {
+  id: "918d49f0-bb7c-4239-86ae-9d4bed46cf40",
+  userId: transaction.userId,
+  weightGrams: 68_500,
+  note: "晨起空腹",
+  measuredAt: "2026-09-24T06:30:00+08:00",
+  createdBy: "user",
+  idempotencyKey: "backup-weight-test",
+  createdAt: "2026-09-24T06:30:00+08:00",
+  updatedAt: "2026-09-24T06:30:00+08:00",
+  deletedAt: null
+};
+
+const weightAudit: BackupAuditLog = {
+  id: "31520465-9070-4fd0-8dc2-027c6468d0bd",
+  action: "create",
+  targetType: "weight",
+  targetId: weight.id,
+  before: null,
+  after: weight,
+  createdAt: weight.createdAt
+};
+
 describe("BackupService", () => {
   it("encrypts a complete repository snapshot before saving it", async () => {
     const createdAt = new Date(2026, 8, 22, 13, 14, 15);
     const source = {
       readBackupSnapshot: vi.fn(async () => ({
-        databaseVersion: 3 as const,
+        databaseVersion: 4 as const,
         transactions: [transaction],
         notes: [note],
         tasks: [task],
-        auditLogs: [audit, noteAudit, taskAudit]
+        weights: [weight],
+        auditLogs: [audit, noteAudit, taskAudit, weightAudit]
       }))
     };
     const save = vi.fn(async (_file: BackupFile) => ({
@@ -98,7 +122,7 @@ describe("BackupService", () => {
     const service = new BackupService(
       source,
       { save },
-      "0.4.0-alpha.1",
+      "0.8.0-alpha.1",
       () => createdAt
     );
 
@@ -111,16 +135,17 @@ describe("BackupService", () => {
       transactionCount: 1,
       noteCount: 1,
       taskCount: 1,
-      auditCount: 3,
+      weightCount: 1,
+      auditCount: 4,
       uri: "content://backup"
     });
     const file = save.mock.calls[0]![0];
     expect(file.mimeType).toBe("application/vnd.life-assistant.backup+json");
     expect(file.contents).not.toContain("午饭");
     await expect(decryptBackup(file.contents, "正确马电池订书钉-2026")).resolves.toMatchObject({
-      app: { version: "0.4.0-alpha.1" },
-      schemaVersion: 3,
-      data: { settings: { trashRetentionDays: 30 }, transactions: [transaction], notes: [note], tasks: [task] }
+      app: { version: "0.8.0-alpha.1" },
+      schemaVersion: 4,
+      data: { settings: { trashRetentionDays: 30 }, transactions: [transaction], notes: [note], tasks: [task], weights: [weight] }
     });
     expect(result.status === "saved" && result.sha256).toMatch(/^[0-9a-f]{64}$/);
   });

@@ -117,8 +117,8 @@ describe("IndexedDbTransactionsStore", () => {
     await store.restoreNote(created.id);
     expect(await store.listNotes()).toEqual([expect.objectContaining({ id: created.id })]);
     const snapshot = await store.readBackupSnapshot();
-    expect(snapshot.databaseVersion).toBe(3);
-    if (snapshot.databaseVersion !== 3) throw new Error("expected database version 3");
+    expect(snapshot.databaseVersion).toBe(4);
+    if (snapshot.databaseVersion !== 4) throw new Error("expected database version 4");
     expect(snapshot.notes).toContainEqual(expect.objectContaining({ id: created.id }));
     expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({
       action: "update",
@@ -142,7 +142,7 @@ describe("IndexedDbTransactionsStore", () => {
 
     const snapshot = await store.readBackupSnapshot();
 
-    expect(snapshot.databaseVersion).toBe(3);
+    expect(snapshot.databaseVersion).toBe(4);
     expect(snapshot.transactions).toContainEqual(created);
     expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({
       action: "create",
@@ -188,10 +188,11 @@ describe("IndexedDbTransactionsStore", () => {
     await store.restoreBackupSnapshot({ databaseVersion: 1, transactions: [restored], auditLogs: [audit] });
 
     expect(await store.readBackupSnapshot()).toEqual({
-      databaseVersion: 3,
+      databaseVersion: 4,
       transactions: [restored],
       notes: [],
       tasks: [],
+      weights: [],
       auditLogs: [audit]
     });
   });
@@ -229,10 +230,11 @@ describe("IndexedDbTransactionsStore", () => {
     });
     expect(await store.listNotes()).toEqual([restoredNote]);
     expect(await store.readBackupSnapshot()).toEqual({
-      databaseVersion: 3,
+      databaseVersion: 4,
       transactions: [],
       notes: [restoredNote],
       tasks: [],
+      weights: [],
       auditLogs: [audit]
     });
   });
@@ -260,9 +262,40 @@ describe("IndexedDbTransactionsStore", () => {
     await store.restoreTask(created.id);
     expect(await store.listTasks()).toContainEqual(expect.objectContaining({ id: created.id }));
     const snapshot = await store.readBackupSnapshot();
-    if (snapshot.databaseVersion !== 3) throw new Error("expected database version 3");
+    if (snapshot.databaseVersion !== 4) throw new Error("expected database version 4");
     expect(snapshot.tasks).toContainEqual(expect.objectContaining({ id: created.id }));
     expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({ targetType: "task", targetId: created.id }));
+  });
+
+  it("creates, edits, deduplicates, deletes and restores weight records with audit history", async () => {
+    const store = new IndexedDbTransactionsStore();
+    await store.initialize();
+    const input = {
+      weightGrams: 68_500,
+      note: "晨起空腹",
+      measuredAt: "2026-09-24T06:30:00.000Z",
+      createdBy: "user" as const,
+      idempotencyKey: "indexeddb-weight-key"
+    };
+    const created = await store.createWeight(input);
+    expect((await store.createWeight(input)).id).toBe(created.id);
+    expect(await store.updateWeight(created.id, { weightGrams: 68_200, note: "复测" }))
+      .toMatchObject({ weightGrams: 68_200, note: "复测" });
+    await store.softDeleteWeight(created.id);
+    expect(await store.listWeights()).toHaveLength(0);
+    expect(await store.listWeights({ includeDeleted: true })).toContainEqual(
+      expect.objectContaining({ id: created.id, deletedAt: expect.any(String) })
+    );
+    await store.restoreWeight(created.id);
+    expect(await store.listWeights()).toContainEqual(expect.objectContaining({ id: created.id }));
+    const snapshot = await store.readBackupSnapshot();
+    if (snapshot.databaseVersion !== 4) throw new Error("expected database version 4");
+    expect(snapshot.weights).toContainEqual(expect.objectContaining({ id: created.id, weightGrams: 68_200 }));
+    expect(snapshot.auditLogs).toContainEqual(expect.objectContaining({
+      action: "update",
+      targetType: "weight",
+      targetId: created.id
+    }));
   });
 
   it("keeps the current database when a restore insert violates a constraint", async () => {

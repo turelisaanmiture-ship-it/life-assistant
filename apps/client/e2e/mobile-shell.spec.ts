@@ -48,6 +48,9 @@ async function transactionMore(page: Page, text: string) {
 async function noteMore(page: Page, text: string) {
   await visiblePage(page).getByTestId("note-row").filter({ hasText: text }).locator("ion-button.more-button").click();
 }
+async function weightMore(page: Page, text: string) {
+  await visiblePage(page).getByTestId("weight-row").filter({ hasText: text }).locator("ion-button.more-button").click();
+}
 async function actionSheetButton(page: Page, name: string) {
   const sheet = page.locator("ion-action-sheet:visible");
   await expect(sheet).toBeVisible();
@@ -72,6 +75,11 @@ async function restoreNote(page: Page, text: string) {
 }
 async function restoreTask(page: Page, text: string) {
   const row = visiblePage(page).getByTestId("task-row").filter({ hasText: text });
+  await row.locator("ion-button").filter({ hasText: "恢复" }).click();
+  await expect(row).toHaveCount(0);
+}
+async function restoreWeight(page: Page, text: string) {
+  const row = visiblePage(page).getByTestId("weight-row").filter({ hasText: text });
   await row.locator("ion-button").filter({ hasText: "恢复" }).click();
   await expect(row).toHaveCount(0);
 }
@@ -244,6 +252,47 @@ test("tasks and long-term goals can be edited, completed, reopened, deleted and 
   await expect(visiblePage(page).getByTestId("task-row")).toContainText("完成第一次半程马拉松");
 });
 
+test("weight records show changes and can be edited, searched, deleted and restored", async ({ page }) => {
+  await page.goto("/");
+  await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
+  await tab(page, "记录");
+  const view = visiblePage(page);
+  await view.getByRole("button", { name: "体重", exact: true }).click();
+  await view.getByRole("button", { name: "记录体重", exact: true }).click();
+  await editor(page).getByLabel("体重（kg）").fill("68.5");
+  await editor(page).getByLabel("备注（可选）").fill("晨起空腹");
+  await editor(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(view.getByTestId("weight-row").filter({ hasText: "68.5" })).toBeVisible();
+
+  await view.getByRole("button", { name: "记录体重", exact: true }).click();
+  await editor(page).getByLabel("体重（kg）").fill("68.2");
+  await editor(page).getByLabel("备注（可选）").fill("运动后");
+  await editor(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(view.getByTestId("weight-row").filter({ hasText: "68.2" })).toContainText("-0.3 kg");
+
+  await weightMore(page, "68.2");
+  await actionSheetButton(page, "编辑");
+  await editor(page).getByLabel("体重（kg）").fill("68.1");
+  await editor(page).getByLabel("备注（可选）").fill("运动后复测");
+  await editor(page).getByRole("button", { name: "保存", exact: true }).click();
+  await view.getByPlaceholder("搜索体重或备注").fill("复测");
+  await expect(view.getByTestId("weight-row")).toHaveCount(1);
+  await expect(view.getByTestId("weight-row")).toContainText("68.1");
+
+  await weightMore(page, "68.1");
+  await actionSheetButton(page, "删除到回收站");
+  await alertButton(page, "移入回收站");
+  await expect(view.getByTestId("weight-row")).toHaveCount(0);
+  await openTrashFromRecords(page);
+  await expect(visiblePage(page).getByTestId("weight-row")).toContainText("68.1");
+  await restoreWeight(page, "68.1");
+  await page.goBack();
+  await visiblePage(page).getByRole("button", { name: "体重", exact: true }).click();
+  await expect(visiblePage(page).getByTestId("weight-row").filter({ hasText: "68.1" })).toBeVisible();
+  await tab(page, "今天");
+  await expect(visiblePage(page).locator(".today-weight")).toContainText("68.1");
+});
+
 test("trash supports permanent delete, emptying and retention settings", async ({ page }) => {
   await page.goto("/");
   await expect(visiblePage(page).getByRole("button", { name: "记一笔", exact: true })).toBeEnabled();
@@ -345,6 +394,11 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   await editor(page).getByLabel("标题").fill("备份中的长期目标");
   await editor(page).getByLabel("待办类型").selectOption("goal");
   await editor(page).getByRole("button", { name: "保存", exact: true }).click();
+  await visiblePage(page).getByRole("button", { name: "体重", exact: true }).click();
+  await visiblePage(page).getByRole("button", { name: "记录体重", exact: true }).click();
+  await editor(page).getByLabel("体重（kg）").fill("68.5");
+  await editor(page).getByLabel("备注（可选）").fill("备份中的体重");
+  await editor(page).getByRole("button", { name: "保存", exact: true }).click();
   await tab(page, "我的");
   await openProfileSection(page, "回收站");
   await visiblePage(page).getByLabel("回收站自动清理").selectOption("30");
@@ -363,20 +417,23 @@ test("creates a password-encrypted backup with records, audit and settings", asy
   const encrypted = await readFile(path!, "utf8");
   expect(encrypted).not.toContain("备份端到端测试");
   const snapshot = await decryptBackup(encrypted, "正确马电池订书钉-2026");
-  expect(snapshot.app.version).toBe("0.7.0-alpha.2");
-  expect(snapshot.schemaVersion).toBe(3);
+  expect(snapshot.app.version).toBe("0.8.0-alpha.1");
+  expect(snapshot.schemaVersion).toBe(4);
   expect(snapshot.data.settings.trashRetentionDays).toBe(30);
   expect(snapshot.data.transactions).toHaveLength(1);
   expect(snapshot.data.transactions[0]?.note).toBe("备份端到端测试");
-  if (snapshot.schemaVersion !== 3) throw new Error("expected schema version 3");
+  if (snapshot.schemaVersion !== 4) throw new Error("expected schema version 4");
   expect(snapshot.data.notes).toHaveLength(1);
   expect(snapshot.data.notes[0]?.content).toBe("备份中的随手记");
   expect(snapshot.data.tasks).toHaveLength(1);
   expect(snapshot.data.tasks[0]?.title).toBe("备份中的长期目标");
-  expect(snapshot.data.auditLogs).toHaveLength(3);
+  expect(snapshot.data.weights).toHaveLength(1);
+  expect(snapshot.data.weights[0]?.weightGrams).toBe(68_500);
+  expect(snapshot.data.auditLogs).toHaveLength(4);
   expect(snapshot.data.auditLogs.some((row) => row.targetId === snapshot.data.transactions[0]?.id)).toBe(true);
   expect(snapshot.data.auditLogs.some((row) => row.targetId === snapshot.data.notes[0]?.id)).toBe(true);
   expect(snapshot.data.auditLogs.some((row) => row.targetId === snapshot.data.tasks[0]?.id)).toBe(true);
+  expect(snapshot.data.auditLogs.some((row) => row.targetId === snapshot.data.weights[0]?.id)).toBe(true);
   await expect(view.getByText("备份已保存", { exact: true })).toBeVisible();
   await expect(view.getByText(/文件 SHA-256：/)).toBeVisible();
 });
@@ -563,16 +620,16 @@ test("existing version-1 IndexedDB records and audit survive the new shell", asy
   });
   await page.goto("/");
   await expect(visiblePage(page).getByText("旧版保留记录", { exact: true })).toBeVisible();
-  const snapshot = await page.evaluate(async () => new Promise<{ version: number; count: number; hasNotes: boolean; hasTasks: boolean }>((resolve, reject) => {
+  const snapshot = await page.evaluate(async () => new Promise<{ version: number; count: number; hasNotes: boolean; hasTasks: boolean; hasWeights: boolean }>((resolve, reject) => {
     const request = indexedDB.open("life-assistant");
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const db = request.result;
       const count = db.transaction("audit_logs").objectStore("audit_logs").count();
-      count.onsuccess = () => { resolve({ version: db.version, count: count.result, hasNotes: db.objectStoreNames.contains("notes"), hasTasks: db.objectStoreNames.contains("tasks") }); db.close(); };
+      count.onsuccess = () => { resolve({ version: db.version, count: count.result, hasNotes: db.objectStoreNames.contains("notes"), hasTasks: db.objectStoreNames.contains("tasks"), hasWeights: db.objectStoreNames.contains("weights") }); db.close(); };
     };
   }));
-  expect(snapshot).toEqual({ version: 3, count: 1, hasNotes: true, hasTasks: true });
+  expect(snapshot).toEqual({ version: 4, count: 1, hasNotes: true, hasTasks: true, hasWeights: true });
 });
 
 test("a post-write refresh failure does not encourage duplicate submission", async ({ page }) => {

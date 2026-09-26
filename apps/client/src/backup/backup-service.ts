@@ -26,6 +26,7 @@ export type BackupCreationResult =
       transactionCount: number;
       noteCount: number;
       taskCount: number;
+      weightCount: number;
       auditCount: number;
       uri: string | null;
     };
@@ -67,8 +68,9 @@ export class BackupService {
       databaseVersion: source.databaseVersion,
       data: {
         transactions: source.transactions,
-        ...(source.databaseVersion === 2 || source.databaseVersion === 3 ? { notes: source.notes } : {}),
-        ...(source.databaseVersion === 3 ? { tasks: source.tasks } : {}),
+        ...(source.databaseVersion === 2 || source.databaseVersion === 3 || source.databaseVersion === 4 ? { notes: source.notes } : {}),
+        ...(source.databaseVersion === 3 || source.databaseVersion === 4 ? { tasks: source.tasks } : {}),
+        ...(source.databaseVersion === 4 ? { weights: source.weights } : {}),
         auditLogs: source.auditLogs,
         settings: { trashRetentionDays }
       }
@@ -90,8 +92,9 @@ export class BackupService {
       sizeBytes: contentsBytes.byteLength,
       sha256: bytesToHex(new Uint8Array(digest)),
       transactionCount: snapshot.data.transactions.length,
-      noteCount: snapshot.schemaVersion === 2 || snapshot.schemaVersion === 3 ? snapshot.data.notes.length : 0,
-      taskCount: snapshot.schemaVersion === 3 ? snapshot.data.tasks.length : 0,
+      noteCount: snapshot.schemaVersion === 2 || snapshot.schemaVersion === 3 || snapshot.schemaVersion === 4 ? snapshot.data.notes.length : 0,
+      taskCount: snapshot.schemaVersion === 3 || snapshot.schemaVersion === 4 ? snapshot.data.tasks.length : 0,
+      weightCount: snapshot.schemaVersion === 4 ? snapshot.data.weights.length : 0,
       auditCount: snapshot.data.auditLogs.length,
       uri: saved.uri
     };

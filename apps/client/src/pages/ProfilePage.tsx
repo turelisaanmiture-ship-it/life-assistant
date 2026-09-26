@@ -8,17 +8,18 @@ import { LoadState } from "../shared/LoadState.js";
 import { Page } from "../shared/Page.js";
 
 export function ProfilePage() {
-  const { rows, notes, tasks, now, ready, backupDirectory } = useTransactions();
+  const { rows, notes, tasks, weights, now, ready, backupDirectory } = useTransactions();
   const { active, deleted } = ledgerView(rows, now);
   const activeNotes = notes.filter((row) => row.deletedAt === null);
   const activeTasks = tasks.filter((row) => row.deletedAt === null);
-  const trashCount = deleted.length + notes.filter((row) => row.deletedAt !== null).length + tasks.filter((row) => row.deletedAt !== null).length;
+  const activeWeights = weights.filter((row) => row.deletedAt === null);
+  const trashCount = deleted.length + notes.filter((row) => row.deletedAt !== null).length + tasks.filter((row) => row.deletedAt !== null).length + weights.filter((row) => row.deletedAt !== null).length;
   const native = Capacitor.isNativePlatform();
 
   return <Page title="我的" contentClassName="profile-page">
     <LoadState />
     <section className="profile-summary">
-      <div><strong>{ready ? active.length + activeNotes.length + activeTasks.length : "—"}</strong><span>本机记录</span></div>
+      <div><strong>{ready ? active.length + activeNotes.length + activeTasks.length + activeWeights.length : "—"}</strong><span>本机记录</span></div>
       <div><strong>{ready ? trashCount : "—"}</strong><span>回收站</span></div>
       <p><i aria-hidden="true" />{native ? "数据保存在本机加密数据库" : "数据保存在当前浏览器"}</p>
     </section>

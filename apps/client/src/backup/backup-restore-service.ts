@@ -28,6 +28,7 @@ export type UnlockedBackup = {
     trashCount: number;
     noteCount: number;
     taskCount: number;
+    weightCount: number;
     auditCount: number;
     trashRetentionDays: TrashRetentionDays;
   };
@@ -40,6 +41,7 @@ export type BackupRestoreResult =
       transactionCount: number;
       noteCount: number;
       taskCount: number;
+      weightCount: number;
       auditCount: number;
       safetyBackup: Extract<BackupCreationResult, { status: "saved" }>;
     };
@@ -86,13 +88,16 @@ export class BackupRestoreService {
   async unlock(prepared: PreparedBackup, password: string): Promise<UnlockedBackup> {
     const snapshot = await decryptBackup(prepared.contents, password);
     const activeCount = snapshot.data.transactions.filter((row) => !row.deletedAt).length;
-    const noteCount = snapshot.schemaVersion === 2 || snapshot.schemaVersion === 3
+    const noteCount = snapshot.schemaVersion === 2 || snapshot.schemaVersion === 3 || snapshot.schemaVersion === 4
       ? snapshot.data.notes.length : 0;
-    const taskCount = snapshot.schemaVersion === 3 ? snapshot.data.tasks.length : 0;
-    const deletedNotes = snapshot.schemaVersion === 2 || snapshot.schemaVersion === 3
+    const taskCount = snapshot.schemaVersion === 3 || snapshot.schemaVersion === 4 ? snapshot.data.tasks.length : 0;
+    const weightCount = snapshot.schemaVersion === 4 ? snapshot.data.weights.length : 0;
+    const deletedNotes = snapshot.schemaVersion === 2 || snapshot.schemaVersion === 3 || snapshot.schemaVersion === 4
       ? snapshot.data.notes.filter((row) => row.deletedAt).length : 0;
-    const deletedTasks = snapshot.schemaVersion === 3
+    const deletedTasks = snapshot.schemaVersion === 3 || snapshot.schemaVersion === 4
       ? snapshot.data.tasks.filter((row) => row.deletedAt).length : 0;
+    const deletedWeights = snapshot.schemaVersion === 4
+      ? snapshot.data.weights.filter((row) => row.deletedAt).length : 0;
     return {
       prepared,
       snapshot,
@@ -100,9 +105,10 @@ export class BackupRestoreService {
         appVersion: snapshot.app.version,
         createdAt: snapshot.createdAt,
         activeCount,
-        trashCount: snapshot.data.transactions.length - activeCount + deletedNotes + deletedTasks,
+        trashCount: snapshot.data.transactions.length - activeCount + deletedNotes + deletedTasks + deletedWeights,
         noteCount,
         taskCount,
+        weightCount,
         auditCount: snapshot.data.auditLogs.length,
         trashRetentionDays: snapshot.data.settings.trashRetentionDays
       }
@@ -125,7 +131,16 @@ export class BackupRestoreService {
       throw new Error("无法保存备份中的自动清理设置，尚未修改现有数据库");
     }
     try {
-      const repositorySnapshot: BackupRepositorySnapshot = unlocked.snapshot.schemaVersion === 3
+      const repositorySnapshot: BackupRepositorySnapshot = unlocked.snapshot.schemaVersion === 4
+        ? {
+            databaseVersion: 4,
+            transactions: unlocked.snapshot.data.transactions,
+            notes: unlocked.snapshot.data.notes,
+            tasks: unlocked.snapshot.data.tasks,
+            weights: unlocked.snapshot.data.weights,
+            auditLogs: unlocked.snapshot.data.auditLogs
+          }
+        : unlocked.snapshot.schemaVersion === 3
         ? {
             databaseVersion: 3,
             transactions: unlocked.snapshot.data.transactions,
@@ -155,9 +170,10 @@ export class BackupRestoreService {
     return {
       status: "restored",
       transactionCount: unlocked.snapshot.data.transactions.length,
-      noteCount: unlocked.snapshot.schemaVersion === 2 || unlocked.snapshot.schemaVersion === 3
+      noteCount: unlocked.snapshot.schemaVersion === 2 || unlocked.snapshot.schemaVersion === 3 || unlocked.snapshot.schemaVersion === 4
         ? unlocked.snapshot.data.notes.length : 0,
-      taskCount: unlocked.snapshot.schemaVersion === 3 ? unlocked.snapshot.data.tasks.length : 0,
+      taskCount: unlocked.snapshot.schemaVersion === 3 || unlocked.snapshot.schemaVersion === 4 ? unlocked.snapshot.data.tasks.length : 0,
+      weightCount: unlocked.snapshot.schemaVersion === 4 ? unlocked.snapshot.data.weights.length : 0,
       auditCount: unlocked.snapshot.data.auditLogs.length,
       safetyBackup
     };

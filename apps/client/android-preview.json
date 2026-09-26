@@ -1,7 +1,7 @@
 {
-  "variant": "restore-preview",
-  "appId": "com.shidifu.lifeassistant.preview.tasks",
-  "appName": "生活小助手·待办测试",
-  "versionCode": 702,
-  "versionName": "0.7.0-alpha.2"
+  "variant": "weight-preview",
+  "appId": "com.shidifu.lifeassistant.preview.weight",
+  "appName": "生活小助手·体重测试",
+  "versionCode": 801,
+  "versionName": "0.8.0-alpha.1"
 }

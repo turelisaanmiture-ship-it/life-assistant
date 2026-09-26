@@ -122,7 +122,7 @@ export function BackupPage() {
       </section>}
       <section className="backup-section" aria-labelledby="backup-title">
         <div className="panel-heading">
-          <div><h2 id="backup-title">加密备份</h2><p className="section-note">包含账目、随手记、待办目标、回收站、操作记录和自动清理设置。</p></div>
+          <div><h2 id="backup-title">加密备份</h2><p className="section-note">包含账目、随手记、待办目标、体重、回收站、操作记录和自动清理设置。</p></div>
           {!showBackupForm && <IonButton fill="outline"
             disabled={busy || !ready || (native && !backupDirectory.configured)}
             onClick={() => { setBackupError(""); setBackupResult(null); setShowBackupForm(true); }}>
@@ -154,7 +154,7 @@ export function BackupPage() {
           {backupResult?.status === "saved" && <>
             <strong>备份已保存</strong>
             <p>{backupResult.fileName}</p>
-            <p>{backupResult.transactionCount} 笔账目 · {backupResult.noteCount} 条随手记 · {backupResult.taskCount} 项待办 · {backupResult.auditCount} 条操作记录 · {formatBytes(backupResult.sizeBytes)}</p>
+            <p>{backupResult.transactionCount} 笔账目 · {backupResult.noteCount} 条随手记 · {backupResult.taskCount} 项待办 · {backupResult.weightCount} 条体重 · {backupResult.auditCount} 条操作记录 · {formatBytes(backupResult.sizeBytes)}</p>
             <p className="backup-hash">文件 SHA-256：<code>{backupResult.sha256}</code></p>
           </>}
         </div>
@@ -212,13 +212,14 @@ export function BackupPage() {
             <div><dt>回收站内容</dt><dd>{unlocked.preview.trashCount} 条</dd></div>
             <div><dt>随手记（含回收站）</dt><dd>{unlocked.preview.noteCount} 条</dd></div>
             <div><dt>待办目标（含回收站）</dt><dd>{unlocked.preview.taskCount} 项</dd></div>
+            <div><dt>体重记录（含回收站）</dt><dd>{unlocked.preview.weightCount} 条</dd></div>
             <div><dt>操作记录</dt><dd>{unlocked.preview.auditCount} 条</dd></div>
             <div><dt>自动清理</dt><dd>{formatRetention(unlocked.preview.trashRetentionDays)}</dd></div>
           </dl>
           <div className="danger-zone">
             <p>{native
-              ? "下一步会自动在专属文件夹创建“恢复前快照”。只有创建成功，才会用以上内容替换当前账目、随手记、待办目标和操作记录。"
-              : "下一步会先让你下载“恢复前快照”。只有保存成功，才会用以上内容替换当前账目、随手记、待办目标和操作记录。"}</p>
+              ? "下一步会自动在专属文件夹创建“恢复前快照”。只有创建成功，才会用以上内容替换当前账目、随手记、待办目标、体重和操作记录。"
+              : "下一步会先让你下载“恢复前快照”。只有保存成功，才会用以上内容替换当前账目、随手记、待办目标、体重和操作记录。"}</p>
             <IonButton color="danger" disabled={busy} onClick={() => setConfirmRestore(true)}>
               {native ? "创建恢复点并恢复" : "下载恢复点并恢复"}
             </IonButton>
@@ -231,7 +232,7 @@ export function BackupPage() {
           {restoreResult?.status === "cancelled" && <p>已取消，现有数据库没有被恢复操作修改。</p>}
           {restoreResult?.status === "restored" && <>
             <strong>恢复完成</strong>
-            <p>{restoreResult.transactionCount} 笔账目 · {restoreResult.noteCount} 条随手记 · {restoreResult.taskCount} 项待办 · {restoreResult.auditCount} 条操作记录</p>
+            <p>{restoreResult.transactionCount} 笔账目 · {restoreResult.noteCount} 条随手记 · {restoreResult.taskCount} 项待办 · {restoreResult.weightCount} 条体重 · {restoreResult.auditCount} 条操作记录</p>
             <p>恢复前快照：{restoreResult.safetyBackup.fileName}</p>
             <p className="backup-hash">恢复点 SHA-256：<code>{restoreResult.safetyBackup.sha256}</code></p>
           </>}
@@ -239,8 +240,8 @@ export function BackupPage() {
       </section>
       <IonAlert isOpen={confirmRestore} header="确认替换当前数据？"
         message={native
-          ? "系统将先自动保存恢复前快照到专属文件夹。保存成功后，当前账目、随手记、待办目标、回收站、操作记录和自动清理设置会被备份内容替换。"
-          : "系统将先要求下载恢复前快照。保存成功后，当前账目、随手记、待办目标、回收站、操作记录和自动清理设置会被备份内容替换。"}
+          ? "系统将先自动保存恢复前快照到专属文件夹。保存成功后，当前账目、随手记、待办目标、体重、回收站、操作记录和自动清理设置会被备份内容替换。"
+          : "系统将先要求下载恢复前快照。保存成功后，当前账目、随手记、待办目标、体重、回收站、操作记录和自动清理设置会被备份内容替换。"}
         onDidDismiss={() => setConfirmRestore(false)}
         buttons={[
           { text: "取消", role: "cancel" },

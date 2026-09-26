@@ -4,9 +4,11 @@ import {
   BackupSnapshotV1Schema,
   BackupSnapshotV2Schema,
   BackupSnapshotV3Schema,
+  BackupSnapshotV4Schema,
   CreateLifeNoteInputSchema,
   CreateLifeTaskInputSchema,
   CreateTransactionInputSchema,
+  CreateWeightRecordInputSchema,
   TransactionListQuerySchema
 } from "../src/index.js";
 
@@ -66,6 +68,22 @@ describe("transaction contracts", () => {
       createdBy: "user",
       idempotencyKey: null
     });
+  });
+
+  it("validates weight in exact grams", () => {
+    expect(CreateWeightRecordInputSchema.parse({
+      weightGrams: 68_125,
+      measuredAt: "2026-09-24T06:30:00+08:00"
+    })).toMatchObject({
+      weightGrams: 68_125,
+      note: null,
+      createdBy: "user",
+      idempotencyKey: null
+    });
+    expect(CreateWeightRecordInputSchema.safeParse({
+      weightGrams: 500_001,
+      measuredAt: "2026-09-24T06:30:00+08:00"
+    }).success).toBe(false);
   });
 
   it("rejects an inverted date range", () => {
@@ -245,6 +263,36 @@ describe("transaction contracts", () => {
           id: "cb55ead2-e153-454a-872c-313c9c9125a1",
           action: "create", targetType: "task", targetId: task.id,
           before: null, after: task, createdAt: task.createdAt
+        }],
+        settings: { trashRetentionDays: 30 }
+      }
+    }).success).toBe(true);
+  });
+
+  it("validates version-4 backups containing weight and typed audit records", () => {
+    const weight = {
+      id: "918d49f0-bb7c-4239-86ae-9d4bed46cf40",
+      userId: "1afaa1d0-9b9c-45a0-a431-b2b001422fca",
+      weightGrams: 68_500,
+      note: "晨起空腹",
+      measuredAt: "2026-09-24T06:30:00+08:00",
+      createdBy: "user",
+      idempotencyKey: "contract-weight-test",
+      createdAt: "2026-09-24T06:30:00+08:00",
+      updatedAt: "2026-09-24T06:30:00+08:00",
+      deletedAt: null
+    } as const;
+    expect(BackupSnapshotV4Schema.safeParse({
+      schemaVersion: 4,
+      createdAt: "2026-09-24T13:00:00+08:00",
+      app: { id: "life-assistant", version: "0.8.0-alpha.1" },
+      databaseVersion: 4,
+      data: {
+        transactions: [], notes: [], tasks: [], weights: [weight],
+        auditLogs: [{
+          id: "31520465-9070-4fd0-8dc2-027c6468d0bd",
+          action: "create", targetType: "weight", targetId: weight.id,
+          before: null, after: weight, createdAt: weight.createdAt
         }],
         settings: { trashRetentionDays: 30 }
       }

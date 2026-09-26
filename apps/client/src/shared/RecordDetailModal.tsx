@@ -1,13 +1,15 @@
-import type { LifeNote, LifeTask, Transaction } from "@life-assistant/contracts";
+import type { LifeNote, LifeTask, Transaction, WeightRecord } from "@life-assistant/contracts";
 import { noteKindLabel } from "../domain/notes.js";
 import { taskDueText, taskKindLabel, taskPriorityLabel } from "../domain/tasks.js";
+import { formatWeight } from "../domain/weights.js";
 import { money, recordTime } from "./format.js";
 import { EditorModal } from "./EditorModal.js";
 
 export type RecordDetail =
   | { type: "transaction"; value: Transaction }
   | { type: "note"; value: LifeNote }
-  | { type: "task"; value: LifeTask };
+  | { type: "task"; value: LifeTask }
+  | { type: "weight"; value: WeightRecord };
 
 export function RecordDetailModal({ detail, onClose }: {
   detail: RecordDetail | null;
@@ -17,7 +19,20 @@ export function RecordDetailModal({ detail, onClose }: {
     {detail?.type === "transaction" ? <TransactionDetail row={detail.value} /> : null}
     {detail?.type === "note" ? <NoteDetail row={detail.value} /> : null}
     {detail?.type === "task" ? <TaskDetail row={detail.value} /> : null}
+    {detail?.type === "weight" ? <WeightDetail row={detail.value} /> : null}
   </EditorModal>;
+}
+
+function WeightDetail({ row }: { row: WeightRecord }) {
+  return <article className="detail-card weight-detail">
+    <span className="detail-kicker">体重记录</span>
+    <strong className="detail-weight">{formatWeight(row.weightGrams)}<small> kg</small></strong>
+    <dl>
+      <div><dt>测量时间</dt><dd>{recordTime(row.measuredAt)}</dd></div>
+      <div><dt>备注</dt><dd>{row.note || "无备注"}</dd></div>
+      <div><dt>更新时间</dt><dd>{recordTime(row.updatedAt)}</dd></div>
+    </dl>
+  </article>;
 }
 
 function TransactionDetail({ row }: { row: Transaction }) {

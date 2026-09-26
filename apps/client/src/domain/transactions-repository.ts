@@ -3,6 +3,7 @@ import type {
   CreateLifeNoteInput,
   CreateLifeTaskInput,
   CreateTransactionInput,
+  CreateWeightRecordInput,
   LifeNote,
   LifeNoteListQuery,
   LifeTask,
@@ -11,7 +12,10 @@ import type {
   TransactionListQuery,
   TransactionSummary,
   UpdateLifeNoteInput,
-  UpdateLifeTaskInput
+  UpdateLifeTaskInput,
+  UpdateWeightRecordInput,
+  WeightRecord,
+  WeightRecordListQuery
 } from "@life-assistant/contracts";
 
 export type BackupRepositorySnapshot =
@@ -31,6 +35,14 @@ export type BackupRepositorySnapshot =
       transactions: Transaction[];
       notes: LifeNote[];
       tasks: LifeTask[];
+      auditLogs: BackupAuditLog[];
+    }
+  | {
+      databaseVersion: 4;
+      transactions: Transaction[];
+      notes: LifeNote[];
+      tasks: LifeTask[];
+      weights: WeightRecord[];
       auditLogs: BackupAuditLog[];
     };
 
@@ -58,6 +70,12 @@ export interface TransactionsRepository {
   softDeleteTask(id: string): Promise<LifeTask>;
   restoreTask(id: string): Promise<LifeTask>;
   hardDeleteTask(id: string): Promise<void>;
+  listWeights(query?: WeightRecordListQuery): Promise<WeightRecord[]>;
+  createWeight(input: CreateWeightRecordInput): Promise<WeightRecord>;
+  updateWeight(id: string, input: UpdateWeightRecordInput): Promise<WeightRecord>;
+  softDeleteWeight(id: string): Promise<WeightRecord>;
+  restoreWeight(id: string): Promise<WeightRecord>;
+  hardDeleteWeight(id: string): Promise<void>;
   readBackupSnapshot(): Promise<BackupRepositorySnapshot>;
   restoreBackupSnapshot(snapshot: BackupRepositorySnapshot): Promise<void>;
 }

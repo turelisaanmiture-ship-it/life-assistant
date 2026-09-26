@@ -1,14 +1,18 @@
 import {
   BackupAuditLogSchema,
+  CreateWeightRecordInputSchema,
   LifeNoteSchema,
   LifeTaskSchema,
   TransactionSchema,
   UpdateLifeNoteInputSchema,
   UpdateLifeTaskInputSchema,
+  UpdateWeightRecordInputSchema,
+  WeightRecordSchema,
   type BackupAuditLog,
   type CreateLifeNoteInput,
   type CreateLifeTaskInput,
   type CreateTransactionInput,
+  type CreateWeightRecordInput,
   type LifeNote,
   type LifeNoteListQuery,
   type LifeTask,
@@ -17,7 +21,10 @@ import {
   type TransactionListQuery,
   type TransactionSummary,
   type UpdateLifeNoteInput,
-  type UpdateLifeTaskInput
+  type UpdateLifeTaskInput,
+  type UpdateWeightRecordInput,
+  type WeightRecord,
+  type WeightRecordListQuery
 } from "@life-assistant/contracts";
 import {
   CapacitorSQLite,
@@ -31,11 +38,12 @@ import {
 } from "./transaction-record.js";
 import { createLifeNoteRecord } from "./note-record.js";
 import { createLifeTaskRecord, selectLifeTasks } from "./task-record.js";
+import { createWeightRecord, selectWeightRecords } from "./weight-record.js";
 import type { TransactionsStore } from "./transactions-store.js";
 import type { BackupRepositorySnapshot } from "../domain/transactions-repository.js";
 
 const DATABASE_NAME = "life_assistant";
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 
 type TransactionRow = {
   id: string;
@@ -54,7 +62,7 @@ type TransactionRow = {
 type AuditRow = {
   id: string;
   action: "create" | "update" | "soft_delete" | "restore";
-  target_type: "transaction" | "note" | "task";
+  target_type: "transaction" | "note" | "task" | "weight";
   target_id: string;
   before_json: string | null;
   after_json: string | null;
@@ -87,7 +95,18 @@ type TaskRow = {
   updated_at: string;
   deleted_at: string | null;
 };
-type AuditedRecord = Transaction | LifeNote | LifeTask;
+type WeightRow = {
+  id: string;
+  weight_grams: number | string;
+  note: string | null;
+  measured_at: string;
+  created_by: "user" | "agent";
+  idempotency_key: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+type AuditedRecord = Transaction | LifeNote | LifeTask | WeightRecord;
 
 const CREATE_V1_AUDIT_TABLE = `CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY NOT NULL,
@@ -137,10 +156,32 @@ const CREATE_TASKS_TABLE = `CREATE TABLE IF NOT EXISTS tasks (
   deleted_at TEXT
 )`;
 
-const CREATE_AUDIT_TABLE = `CREATE TABLE IF NOT EXISTS audit_logs (
+const CREATE_V3_AUDIT_TABLE = `CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY NOT NULL,
   action TEXT NOT NULL CHECK (action IN ('create', 'update', 'soft_delete', 'restore')),
   target_type TEXT NOT NULL CHECK (target_type IN ('transaction', 'note', 'task')),
+  target_id TEXT NOT NULL,
+  before_json TEXT,
+  after_json TEXT,
+  created_at TEXT NOT NULL
+)`;
+
+const CREATE_WEIGHTS_TABLE = `CREATE TABLE IF NOT EXISTS weights (
+  id TEXT PRIMARY KEY NOT NULL,
+  weight_grams INTEGER NOT NULL CHECK (weight_grams BETWEEN 1000 AND 500000),
+  note TEXT CHECK (note IS NULL OR length(note) <= 500),
+  measured_at TEXT NOT NULL,
+  created_by TEXT NOT NULL CHECK (created_by IN ('user', 'agent')),
+  idempotency_key TEXT UNIQUE,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+)`;
+
+const CREATE_AUDIT_TABLE = `CREATE TABLE IF NOT EXISTS audit_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  action TEXT NOT NULL CHECK (action IN ('create', 'update', 'soft_delete', 'restore')),
+  target_type TEXT NOT NULL CHECK (target_type IN ('transaction', 'note', 'task', 'weight')),
   target_id TEXT NOT NULL,
   before_json TEXT,
   after_json TEXT,
@@ -163,10 +204,21 @@ const UPGRADE_TO_V3 = [
   "CREATE INDEX IF NOT EXISTS tasks_due_at_idx ON tasks(due_at ASC) WHERE deleted_at IS NULL AND completed_at IS NULL",
   CREATE_V2_AUDIT_TABLE,
   "ALTER TABLE audit_logs RENAME TO audit_logs_v2",
-  CREATE_AUDIT_TABLE,
+  CREATE_V3_AUDIT_TABLE,
   `INSERT INTO audit_logs (id, action, target_type, target_id, before_json, after_json, created_at)
    SELECT id, action, target_type, target_id, before_json, after_json, created_at FROM audit_logs_v2`,
   "DROP TABLE audit_logs_v2"
+];
+
+const UPGRADE_TO_V4 = [
+  CREATE_WEIGHTS_TABLE,
+  "CREATE INDEX IF NOT EXISTS weights_measured_at_idx ON weights(measured_at DESC) WHERE deleted_at IS NULL",
+  CREATE_V3_AUDIT_TABLE,
+  "ALTER TABLE audit_logs RENAME TO audit_logs_v3",
+  CREATE_AUDIT_TABLE,
+  `INSERT INTO audit_logs (id, action, target_type, target_id, before_json, after_json, created_at)
+   SELECT id, action, target_type, target_id, before_json, after_json, created_at FROM audit_logs_v3`,
+  "DROP TABLE audit_logs_v3"
 ];
 
 const SCHEMA = `
@@ -191,8 +243,11 @@ const SCHEMA = `
   ${CREATE_TASKS_TABLE};
   CREATE INDEX IF NOT EXISTS tasks_due_at_idx
     ON tasks(due_at ASC) WHERE deleted_at IS NULL AND completed_at IS NULL;
+  ${CREATE_WEIGHTS_TABLE};
+  CREATE INDEX IF NOT EXISTS weights_measured_at_idx
+    ON weights(measured_at DESC) WHERE deleted_at IS NULL;
   ${CREATE_AUDIT_TABLE};
-  PRAGMA user_version = 3;
+  PRAGMA user_version = 4;
 `;
 
 export class NativeSqliteTransactionsStore implements TransactionsStore {
@@ -205,7 +260,8 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     if (!secret.result) await sqlite.setEncryptionSecret(crypto.randomUUID());
     await sqlite.addUpgradeStatement(DATABASE_NAME, [
       { toVersion: 2, statements: UPGRADE_TO_V2 },
-      { toVersion: 3, statements: UPGRADE_TO_V3 }
+      { toVersion: 3, statements: UPGRADE_TO_V3 },
+      { toVersion: 4, statements: UPGRADE_TO_V4 }
     ]);
 
     const existing = await sqlite.isConnection(DATABASE_NAME, false);
@@ -418,6 +474,63 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     });
   }
 
+  async listWeights(query: WeightRecordListQuery = { includeDeleted: false }): Promise<WeightRecord[]> {
+    const where = query.includeDeleted ? "" : " WHERE deleted_at IS NULL";
+    const result = await this.getDatabase().query(`SELECT * FROM weights${where}`, []);
+    return selectWeightRecords(
+      ((result.values ?? []) as WeightRow[]).map((row) => this.toWeightRecord(row)),
+      query
+    );
+  }
+
+  async createWeight(input: CreateWeightRecordInput): Promise<WeightRecord> {
+    const record = createWeightRecord(CreateWeightRecordInputSchema.parse(input));
+    if (record.idempotencyKey) {
+      const existing = await this.findWeightByIdempotencyKey(record.idempotencyKey);
+      if (existing) return existing;
+    }
+    await this.inTransaction(async (database) => {
+      await this.insertWeight(database, record);
+      await this.writeAudit(database, "create", record, null);
+    });
+    return record;
+  }
+
+  async updateWeight(id: string, input: UpdateWeightRecordInput): Promise<WeightRecord> {
+    const parsed = UpdateWeightRecordInputSchema.parse(input);
+    const before = await this.findWeightById(id);
+    if (!before) throw new Error("体重记录不存在");
+    if (before.deletedAt) throw new Error("回收站中的体重记录不能编辑");
+    const after = WeightRecordSchema.parse({ ...before, ...parsed, updatedAt: new Date().toISOString() });
+    await this.inTransaction(async (database) => {
+      await database.run(
+        `UPDATE weights SET weight_grams = ?, note = ?, measured_at = ?, updated_at = ? WHERE id = ?`,
+        [after.weightGrams, after.note, after.measuredAt, after.updatedAt, id],
+        false
+      );
+      await this.writeAudit(database, "update", after, before);
+    });
+    return after;
+  }
+
+  async softDeleteWeight(id: string): Promise<WeightRecord> {
+    return this.changeWeightDeletedAt(id, "soft_delete", new Date().toISOString());
+  }
+
+  async restoreWeight(id: string): Promise<WeightRecord> {
+    return this.changeWeightDeletedAt(id, "restore", null);
+  }
+
+  async hardDeleteWeight(id: string): Promise<void> {
+    const existing = await this.findWeightById(id);
+    if (!existing) throw new Error("体重记录不存在");
+    if (!existing.deletedAt) throw new Error("只能彻底删除回收站中的体重记录");
+    await this.inTransaction(async (database) => {
+      await database.run("DELETE FROM audit_logs WHERE target_type = 'weight' AND target_id = ?", [id], false);
+      await database.run("DELETE FROM weights WHERE id = ? AND deleted_at IS NOT NULL", [id], false);
+    });
+  }
+
   async readBackupSnapshot(): Promise<BackupRepositorySnapshot> {
     const database = this.getDatabase();
     await database.beginTransaction();
@@ -438,14 +551,20 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
         "SELECT * FROM tasks ORDER BY id",
         []
       );
+      const weightResult = await database.query(
+        "SELECT * FROM weights ORDER BY id",
+        []
+      );
       const snapshot = {
-        databaseVersion: 3 as const,
+        databaseVersion: 4 as const,
         transactions: ((transactionResult.values ?? []) as TransactionRow[])
           .map((row) => this.toTransaction(row)),
         notes: ((noteResult.values ?? []) as NoteRow[])
           .map((row) => this.toLifeNote(row)),
         tasks: ((taskResult.values ?? []) as TaskRow[])
           .map((row) => this.toLifeTask(row)),
+        weights: ((weightResult.values ?? []) as WeightRow[])
+          .map((row) => this.toWeightRecord(row)),
         auditLogs: ((auditResult.values ?? []) as AuditRow[])
           .map((row) => this.toBackupAudit(row))
       };
@@ -458,17 +577,20 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
   }
 
   async restoreBackupSnapshot(snapshot: BackupRepositorySnapshot): Promise<void> {
-    if (![1, 2, DATABASE_VERSION].includes(snapshot.databaseVersion)) {
+    if (![1, 2, 3, DATABASE_VERSION].includes(snapshot.databaseVersion)) {
       throw new Error("当前版本无法恢复这个数据库版本");
     }
     const transactions = snapshot.transactions.map((row) => TransactionSchema.parse(row));
-    const notes = (snapshot.databaseVersion === 2 || snapshot.databaseVersion === 3 ? snapshot.notes : [])
+    const notes = (snapshot.databaseVersion === 2 || snapshot.databaseVersion === 3 || snapshot.databaseVersion === 4 ? snapshot.notes : [])
       .map((row) => LifeNoteSchema.parse(row));
-    const tasks = (snapshot.databaseVersion === 3 ? snapshot.tasks : [])
+    const tasks = (snapshot.databaseVersion === 3 || snapshot.databaseVersion === 4 ? snapshot.tasks : [])
       .map((row) => LifeTaskSchema.parse(row));
+    const weights = (snapshot.databaseVersion === 4 ? snapshot.weights : [])
+      .map((row) => WeightRecordSchema.parse(row));
     const audits = snapshot.auditLogs.map((row) => BackupAuditLogSchema.parse(row));
     await this.inTransaction(async (database) => {
       await database.run("DELETE FROM audit_logs", [], false);
+      await database.run("DELETE FROM weights", [], false);
       await database.run("DELETE FROM tasks", [], false);
       await database.run("DELETE FROM notes", [], false);
       await database.run("DELETE FROM transactions", [], false);
@@ -496,6 +618,7 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
       }
       for (const row of notes) await this.insertNote(database, row);
       for (const row of tasks) await this.insertTask(database, row);
+      for (const row of weights) await this.insertWeight(database, row);
       for (const row of audits) {
         await database.run(
           `INSERT INTO audit_logs (
@@ -658,6 +781,43 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     return row ? this.toLifeTask(row) : null;
   }
 
+  private async changeWeightDeletedAt(
+    id: string,
+    action: "soft_delete" | "restore",
+    deletedAt: string | null
+  ): Promise<WeightRecord> {
+    const before = await this.findWeightById(id);
+    if (!before) throw new Error("体重记录不存在");
+    if ((action === "soft_delete" && before.deletedAt) || (action === "restore" && !before.deletedAt)) {
+      throw new Error(action === "soft_delete" ? "体重记录已经删除" : "体重记录不在回收站");
+    }
+    const after = WeightRecordSchema.parse({ ...before, deletedAt, updatedAt: new Date().toISOString() });
+    await this.inTransaction(async (database) => {
+      await database.run(
+        "UPDATE weights SET deleted_at = ?, updated_at = ? WHERE id = ?",
+        [after.deletedAt, after.updatedAt, id],
+        false
+      );
+      await this.writeAudit(database, action, after, before);
+    });
+    return after;
+  }
+
+  private async findWeightById(id: string): Promise<WeightRecord | null> {
+    const result = await this.getDatabase().query("SELECT * FROM weights WHERE id = ?", [id]);
+    const row = result.values?.[0] as WeightRow | undefined;
+    return row ? this.toWeightRecord(row) : null;
+  }
+
+  private async findWeightByIdempotencyKey(key: string): Promise<WeightRecord | null> {
+    const result = await this.getDatabase().query(
+      "SELECT * FROM weights WHERE idempotency_key = ?",
+      [key]
+    );
+    const row = result.values?.[0] as WeightRow | undefined;
+    return row ? this.toWeightRecord(row) : null;
+  }
+
   private async purge(where: string, values: string[]): Promise<number> {
     const database = this.getDatabase();
     const transactionResult = await database.query(
@@ -666,10 +826,12 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     );
     const noteResult = await database.query(`SELECT COUNT(*) AS count FROM notes WHERE ${where}`, values);
     const taskResult = await database.query(`SELECT COUNT(*) AS count FROM tasks WHERE ${where}`, values);
+    const weightResult = await database.query(`SELECT COUNT(*) AS count FROM weights WHERE ${where}`, values);
     const transactionCount = Number(transactionResult.values?.[0]?.count ?? 0);
     const noteCount = Number(noteResult.values?.[0]?.count ?? 0);
     const taskCount = Number(taskResult.values?.[0]?.count ?? 0);
-    const count = transactionCount + noteCount + taskCount;
+    const weightCount = Number(weightResult.values?.[0]?.count ?? 0);
+    const count = transactionCount + noteCount + taskCount + weightCount;
     if (!count) return 0;
     await this.inTransaction(async (connection) => {
       await connection.run(
@@ -693,9 +855,17 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
         values,
         false
       );
+      await connection.run(
+        `DELETE FROM audit_logs
+         WHERE target_type = 'weight'
+           AND target_id IN (SELECT id FROM weights WHERE ${where})`,
+        values,
+        false
+      );
       await connection.run(`DELETE FROM transactions WHERE ${where}`, values, false);
       await connection.run(`DELETE FROM notes WHERE ${where}`, values, false);
       await connection.run(`DELETE FROM tasks WHERE ${where}`, values, false);
+      await connection.run(`DELETE FROM weights WHERE ${where}`, values, false);
     });
     return count;
   }
@@ -706,7 +876,7 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
     after: AuditedRecord,
     before: AuditedRecord | null
   ): Promise<void> {
-    const targetType = "amountCents" in after ? "transaction" : "content" in after ? "note" : "task";
+    const targetType = "amountCents" in after ? "transaction" : "content" in after ? "note" : "title" in after ? "task" : "weight";
     await database.run(
       `INSERT INTO audit_logs (
         id, action, target_type, target_id, before_json, after_json, created_at
@@ -760,6 +930,27 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
         row.priority,
         row.dueAt,
         row.completedAt,
+        row.createdBy,
+        row.idempotencyKey,
+        row.createdAt,
+        row.updatedAt,
+        row.deletedAt
+      ],
+      false
+    );
+  }
+
+  private async insertWeight(database: SQLiteDBConnection, row: WeightRecord): Promise<void> {
+    await database.run(
+      `INSERT INTO weights (
+        id, weight_grams, note, measured_at, created_by,
+        idempotency_key, created_at, updated_at, deleted_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        row.id,
+        row.weightGrams,
+        row.note,
+        row.measuredAt,
         row.createdBy,
         row.idempotencyKey,
         row.createdAt,
@@ -825,6 +1016,21 @@ export class NativeSqliteTransactionsStore implements TransactionsStore {
       priority: row.priority,
       dueAt: row.due_at,
       completedAt: row.completed_at,
+      createdBy: row.created_by,
+      idempotencyKey: row.idempotency_key,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      deletedAt: row.deleted_at
+    });
+  }
+
+  private toWeightRecord(row: WeightRow): WeightRecord {
+    return WeightRecordSchema.parse({
+      id: row.id,
+      userId: LOCAL_USER_ID,
+      weightGrams: Number(row.weight_grams),
+      note: row.note,
+      measuredAt: row.measured_at,
       createdBy: row.created_by,
       idempotencyKey: row.idempotency_key,
       createdAt: row.created_at,

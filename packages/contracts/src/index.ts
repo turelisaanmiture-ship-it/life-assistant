@@ -120,6 +120,41 @@ export const LifeTaskListQuerySchema = z.strictObject({
 });
 export type LifeTaskListQuery = z.output<typeof LifeTaskListQuerySchema>;
 
+export const WeightRecordSchema = z.strictObject({
+  id: z.uuid(),
+  userId: z.uuid(),
+  weightGrams: z.number().int().min(1_000).max(500_000),
+  note: z.string().trim().max(500).nullable(),
+  measuredAt: z.iso.datetime({ offset: true }),
+  createdBy: z.enum(["user", "agent"]),
+  idempotencyKey: z.string().trim().min(8).max(100).nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+  deletedAt: z.iso.datetime({ offset: true }).nullable()
+});
+export type WeightRecord = z.infer<typeof WeightRecordSchema>;
+
+export const CreateWeightRecordInputSchema = z.strictObject({
+  weightGrams: z.number().int().min(1_000).max(500_000),
+  note: z.string().trim().max(500).nullish().transform((value) => value || null),
+  measuredAt: z.iso.datetime({ offset: true }),
+  createdBy: z.enum(["user", "agent"]).default("user"),
+  idempotencyKey: z.string().trim().min(8).max(100).nullish().transform((value) => value ?? null)
+});
+export type CreateWeightRecordInput = z.input<typeof CreateWeightRecordInputSchema>;
+
+export const UpdateWeightRecordInputSchema = z.strictObject({
+  weightGrams: z.number().int().min(1_000).max(500_000).optional(),
+  note: z.string().trim().max(500).nullable().optional(),
+  measuredAt: z.iso.datetime({ offset: true }).optional()
+}).refine((value) => Object.keys(value).length > 0, "至少需要修改一个字段");
+export type UpdateWeightRecordInput = z.infer<typeof UpdateWeightRecordInputSchema>;
+
+export const WeightRecordListQuerySchema = z.strictObject({
+  includeDeleted: z.coerce.boolean().default(false)
+});
+export type WeightRecordListQuery = z.output<typeof WeightRecordListQuerySchema>;
+
 export const CreateTransactionInputSchema = z.object({
   kind: TransactionKindSchema,
   amountCents: z.number().int().positive().max(999_999_999_99),
@@ -158,10 +193,10 @@ export type TransactionSummary = z.infer<typeof TransactionSummarySchema>;
 export const BackupAuditLogSchema = z.strictObject({
   id: z.uuid(),
   action: z.enum(["create", "update", "soft_delete", "restore"]),
-  targetType: z.enum(["transaction", "note", "task"]),
+  targetType: z.enum(["transaction", "note", "task", "weight"]),
   targetId: z.uuid(),
-  before: z.union([TransactionSchema, LifeNoteSchema, LifeTaskSchema]).nullable(),
-  after: z.union([TransactionSchema, LifeNoteSchema, LifeTaskSchema]).nullable(),
+  before: z.union([TransactionSchema, LifeNoteSchema, LifeTaskSchema, WeightRecordSchema]).nullable(),
+  after: z.union([TransactionSchema, LifeNoteSchema, LifeTaskSchema, WeightRecordSchema]).nullable(),
   createdAt: z.iso.datetime({ offset: true })
 }).superRefine((value, context) => {
   if (value.before === null && value.after === null) {
@@ -180,7 +215,7 @@ export const BackupAuditLogSchema = z.strictObject({
     if (snapshot === null) continue;
     const actualType = "amountCents" in snapshot
       ? "transaction"
-      : "content" in snapshot ? "note" : "task";
+      : "content" in snapshot ? "note" : "title" in snapshot ? "task" : "weight";
     if (actualType !== value.targetType) {
       context.addIssue({ code: "custom", message: "审计快照类型与目标类型不一致" });
     }
@@ -369,10 +404,71 @@ export const BackupSnapshotV3Schema = z.strictObject({
 });
 export type BackupSnapshotV3 = z.infer<typeof BackupSnapshotV3Schema>;
 
+export const BackupSnapshotV4Schema = z.strictObject({
+  schemaVersion: z.literal(4),
+  createdAt: z.iso.datetime({ offset: true }),
+  app: z.strictObject({
+    id: z.literal("life-assistant"),
+    version: z.string().trim().min(1).max(50)
+  }),
+  databaseVersion: z.literal(4),
+  data: z.strictObject({
+    transactions: z.array(TransactionSchema),
+    notes: z.array(LifeNoteSchema),
+    tasks: z.array(LifeTaskSchema),
+    weights: z.array(WeightRecordSchema),
+    auditLogs: z.array(BackupAuditLogSchema),
+    settings: z.strictObject({
+      trashRetentionDays: TrashRetentionDaysSchema
+    })
+  })
+}).superRefine((value, context) => {
+  const targets = new Map<string, "transaction" | "note" | "task" | "weight">();
+  const addTargets = (
+    rows: Array<{ id: string }>,
+    type: "transaction" | "note" | "task" | "weight",
+    path: "transactions" | "notes" | "tasks" | "weights"
+  ) => rows.forEach((row, index) => {
+    if (targets.has(row.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", path, index, "id"],
+        message: "备份中存在重复记录标识"
+      });
+    }
+    targets.set(row.id, type);
+  });
+  addTargets(value.data.transactions, "transaction", "transactions");
+  addTargets(value.data.notes, "note", "notes");
+  addTargets(value.data.tasks, "task", "tasks");
+  addTargets(value.data.weights, "weight", "weights");
+
+  const auditIds = new Set<string>();
+  value.data.auditLogs.forEach((audit, index) => {
+    if (auditIds.has(audit.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "auditLogs", index, "id"],
+        message: "备份中存在重复审计记录"
+      });
+    }
+    auditIds.add(audit.id);
+    if (targets.get(audit.targetId) !== audit.targetType) {
+      context.addIssue({
+        code: "custom",
+        path: ["data", "auditLogs", index, "targetId"],
+        message: "审计记录指向不存在或类型不符的记录"
+      });
+    }
+  });
+});
+export type BackupSnapshotV4 = z.infer<typeof BackupSnapshotV4Schema>;
+
 export const BackupSnapshotSchema = z.union([
   BackupSnapshotV1Schema,
   BackupSnapshotV2Schema,
-  BackupSnapshotV3Schema
+  BackupSnapshotV3Schema,
+  BackupSnapshotV4Schema
 ]);
 export type BackupSnapshot = z.infer<typeof BackupSnapshotSchema>;
 

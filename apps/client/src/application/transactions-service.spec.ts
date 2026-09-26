@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsService } from "./transactions-service.js";
 import type { TransactionsRepository } from "../domain/transactions-repository.js";
-import type { LifeNote, LifeTask, Transaction } from "@life-assistant/contracts";
+import type { LifeNote, LifeTask, Transaction, WeightRecord } from "@life-assistant/contracts";
 
 const draft = { kind: "expense" as const, amount: "0.29", category: " 餐饮 ", note: " 午饭 " };
 function repository() {
@@ -28,6 +28,12 @@ function repository() {
     softDeleteTask: vi.fn(),
     restoreTask: vi.fn(),
     hardDeleteTask: vi.fn(async () => undefined),
+    listWeights: vi.fn(async () => []),
+    createWeight: vi.fn(async (input) => input as WeightRecord),
+    updateWeight: vi.fn(async (_id, input) => input as WeightRecord),
+    softDeleteWeight: vi.fn(),
+    restoreWeight: vi.fn(),
+    hardDeleteWeight: vi.fn(async () => undefined),
     readBackupSnapshot: vi.fn(async () => ({
       databaseVersion: 1 as const,
       transactions: [],
@@ -171,5 +177,30 @@ describe("TransactionsService", () => {
     expect(store.completeTask).toHaveBeenCalledWith("task-id");
     expect(store.reopenTask).toHaveBeenCalledWith("task-id");
     expect(() => service.createTask({ ...draft, title: " " }, "task-command-key")).toThrow();
+  });
+
+  it("stores weight as exact grams and validates its range", async () => {
+    const store = repository();
+    const service = new TransactionsService(store);
+    const draft = {
+      weight: "68.125",
+      note: "晨起空腹",
+      measuredAt: "2026-09-24T06:30:00.000Z"
+    };
+    await service.createWeight(draft, "weight-command-key");
+    expect(store.createWeight).toHaveBeenCalledWith({
+      weightGrams: 68_125,
+      note: "晨起空腹",
+      measuredAt: draft.measuredAt,
+      createdBy: "user",
+      idempotencyKey: "weight-command-key"
+    });
+    await service.updateWeight("weight-id", { ...draft, weight: "67.8" });
+    expect(store.updateWeight).toHaveBeenCalledWith("weight-id", {
+      weightGrams: 67_800,
+      note: "晨起空腹",
+      measuredAt: draft.measuredAt
+    });
+    expect(() => service.createWeight({ ...draft, weight: "500.001" }, "invalid-key")).toThrow();
   });
 });

@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { IonAlert, IonToast } from "@ionic/react";
-import type { LifeNote, LifeTask, Transaction } from "@life-assistant/contracts";
+import type { LifeNote, LifeTask, Transaction, WeightRecord } from "@life-assistant/contracts";
 import type { TransactionsService } from "../application/transactions-service.js";
 import type { TransactionDraft } from "../domain/ledger.js";
 import type { NoteDraft } from "../domain/notes.js";
 import type { TaskDraft } from "../domain/tasks.js";
+import type { WeightDraft } from "../domain/weights.js";
 import {
   readTrashRetentionDays,
   writeTrashRetentionDays,
@@ -33,17 +34,21 @@ type PendingAction =
   | { kind: "hard-delete"; target: "note"; row: LifeNote }
   | { kind: "soft-delete"; target: "task"; row: LifeTask }
   | { kind: "hard-delete"; target: "task"; row: LifeTask }
+  | { kind: "soft-delete"; target: "weight"; row: WeightRecord }
+  | { kind: "hard-delete"; target: "weight"; row: WeightRecord }
   | { kind: "empty-trash"; count: number };
 
 type UndoRecord =
   | { target: "transaction"; row: Transaction }
   | { target: "note"; row: LifeNote }
-  | { target: "task"; row: LifeTask };
+  | { target: "task"; row: LifeTask }
+  | { target: "weight"; row: WeightRecord };
 
 interface LedgerContext {
   rows: Transaction[];
   notes: LifeNote[];
   tasks: LifeTask[];
+  weights: WeightRecord[];
   now: Date;
   ready: boolean;
   loading: boolean;
@@ -63,6 +68,11 @@ interface LedgerContext {
   requestDeleteTask: (row: LifeTask) => void;
   requestHardDeleteTask: (row: LifeTask) => void;
   restoreTask: (row: LifeTask) => Promise<boolean>;
+  createWeight: (draft: WeightDraft, key: string) => Promise<boolean>;
+  updateWeight: (row: WeightRecord, draft: WeightDraft) => Promise<boolean>;
+  requestDeleteWeight: (row: WeightRecord) => void;
+  requestHardDeleteWeight: (row: WeightRecord) => void;
+  restoreWeight: (row: WeightRecord) => Promise<boolean>;
   requestDelete: (row: Transaction) => void;
   requestHardDelete: (row: Transaction) => void;
   requestEmptyTrash: (count: number) => void;
@@ -99,6 +109,7 @@ export function TransactionsProvider({
   const [rows, setRows] = useState<Transaction[]>([]);
   const [notes, setNotes] = useState<LifeNote[]>([]);
   const [tasks, setTasks] = useState<LifeTask[]>([]);
+  const [weights, setWeights] = useState<WeightRecord[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -121,10 +132,12 @@ export function TransactionsProvider({
       const next = await service.list();
       const nextNotes = await service.listNotes();
       const nextTasks = await service.listTasks();
+      const nextWeights = await service.listWeights();
       if (request !== generation.current) return;
       setRows(next);
       setNotes(nextNotes);
       setTasks(nextTasks);
+      setWeights(nextWeights);
       setNow(new Date());
       setReady(true);
       setError(null);
@@ -211,6 +224,10 @@ export function TransactionsProvider({
 
   function restoreTask(row: LifeTask) {
     return mutate(() => service.restoreTask(row.id), "待办已恢复");
+  }
+
+  function restoreWeight(row: WeightRecord) {
+    return mutate(() => service.restoreWeight(row.id), "体重记录已恢复");
   }
 
   async function updateTrashRetentionDays(days: TrashRetentionDays): Promise<boolean> {
@@ -349,15 +366,17 @@ export function TransactionsProvider({
           const next = await service.list();
           const nextNotes = await service.listNotes();
           const nextTasks = await service.listTasks();
+          const nextWeights = await service.listWeights();
           if (request === generation.current) {
             setRows(next);
             setNotes(nextNotes);
             setTasks(nextTasks);
+            setWeights(nextWeights);
             setNow(new Date());
             setReady(true);
             setTrashRetentionState(unlocked.preview.trashRetentionDays);
             setUndoRecord(null);
-            setNotice(`已恢复 ${result.transactionCount} 笔账目、${result.noteCount} 条随手记、${result.taskCount} 项待办`);
+            setNotice(`已恢复 ${result.transactionCount} 笔账目、${result.noteCount} 条随手记、${result.taskCount} 项待办、${result.weightCount} 条体重`);
           }
         } catch (reason) {
           setError("恢复已完成，但界面刷新失败，请重新打开应用：" + friendlyError(reason));
@@ -372,7 +391,7 @@ export function TransactionsProvider({
   }
 
   const pendingLabel = pendingAction && pendingAction.kind !== "empty-trash"
-    ? pendingAction.target === "note" ? "随手记" : pendingAction.target === "task" ? "待办" : "记录"
+    ? pendingAction.target === "note" ? "随手记" : pendingAction.target === "task" ? "待办" : pendingAction.target === "weight" ? "体重记录" : "记录"
     : "记录";
   const confirmation = pendingAction?.kind === "soft-delete"
     ? {
@@ -400,6 +419,8 @@ export function TransactionsProvider({
         void mutate(() => service.removeNote(action.row.id), "随手记已移入回收站", { target: "note", row: action.row });
       } else if (action.target === "task") {
         void mutate(() => service.removeTask(action.row.id), "待办已移入回收站", { target: "task", row: action.row });
+      } else if (action.target === "weight") {
+        void mutate(() => service.removeWeight(action.row.id), "体重记录已移入回收站", { target: "weight", row: action.row });
       } else {
         void mutate(() => service.remove(action.row.id), "账目已移入回收站", { target: "transaction", row: action.row });
       }
@@ -407,8 +428,9 @@ export function TransactionsProvider({
       void mutate(
         () => action.target === "note"
           ? service.hardDeleteNote(action.row.id)
-          : action.target === "task" ? service.hardDeleteTask(action.row.id) : service.hardDelete(action.row.id),
-        `${action.target === "note" ? "随手记" : action.target === "task" ? "待办" : "账目"}已彻底删除`
+          : action.target === "task" ? service.hardDeleteTask(action.row.id)
+          : action.target === "weight" ? service.hardDeleteWeight(action.row.id) : service.hardDelete(action.row.id),
+        `${action.target === "note" ? "随手记" : action.target === "task" ? "待办" : action.target === "weight" ? "体重记录" : "账目"}已彻底删除`
       );
     } else {
       void mutate(() => service.emptyTrash(), `已彻底删除 ${action.count} 条内容`);
@@ -417,7 +439,7 @@ export function TransactionsProvider({
 
   return (
     <Context.Provider value={{
-      rows, notes, tasks, now, ready, loading, busy: busy || pendingAction !== null, error, reload,
+      rows, notes, tasks, weights, now, ready, loading, busy: busy || pendingAction !== null, error, reload,
       create: (draft, key) => mutate(() => service.create(draft, key), "已保存到本机"),
       createNote: (draft, key) => mutate(() => service.createNote(draft, key), "随手记已保存到本机"),
       updateNote: (row, draft) => mutate(() => service.updateNote(row.id, draft), "随手记已更新"),
@@ -444,6 +466,15 @@ export function TransactionsProvider({
         if (!locked.current && pendingAction === null) setPendingAction({ kind: "hard-delete", target: "task", row });
       },
       restoreTask,
+      createWeight: (draft, key) => mutate(() => service.createWeight(draft, key), "体重已保存到本机"),
+      updateWeight: (row, draft) => mutate(() => service.updateWeight(row.id, draft), "体重记录已更新"),
+      requestDeleteWeight: (row) => {
+        if (!locked.current && pendingAction === null) setPendingAction({ kind: "soft-delete", target: "weight", row });
+      },
+      requestHardDeleteWeight: (row) => {
+        if (!locked.current && pendingAction === null) setPendingAction({ kind: "hard-delete", target: "weight", row });
+      },
+      restoreWeight,
       requestEmptyTrash: (count) => {
         if (!locked.current && pendingAction === null && count > 0) setPendingAction({ kind: "empty-trash", count });
       },
@@ -477,6 +508,7 @@ export function TransactionsProvider({
         buttons={undoRecord ? [{ text: "撤销", handler: () => {
           if (undoRecord.target === "note") void restoreNote(undoRecord.row);
           else if (undoRecord.target === "task") void restoreTask(undoRecord.row);
+          else if (undoRecord.target === "weight") void restoreWeight(undoRecord.row);
           else void restore(undoRecord.row);
         } }] : [{ text: "关闭", role: "cancel" }]} />
     </Context.Provider>

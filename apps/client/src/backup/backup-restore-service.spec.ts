@@ -1,4 +1,4 @@
-import type { BackupSnapshot, BackupSnapshotV1, BackupSnapshotV2, BackupSnapshotV3, LifeNote, LifeTask } from "@life-assistant/contracts";
+import type { BackupSnapshot, BackupSnapshotV1, BackupSnapshotV2, BackupSnapshotV3, BackupSnapshotV4, LifeNote, LifeTask, WeightRecord } from "@life-assistant/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { BackupRestoreService } from "./backup-restore-service.js";
 import { encryptBackup } from "./encrypted-backup.js";
@@ -118,6 +118,44 @@ function snapshotV3(): BackupSnapshotV3 {
   };
 }
 
+const weight: WeightRecord = {
+  id: "918d49f0-bb7c-4239-86ae-9d4bed46cf40",
+  userId: transaction.userId,
+  weightGrams: 68_500,
+  note: "晨起空腹",
+  measuredAt: "2026-09-24T06:30:00.000Z",
+  createdBy: "user",
+  idempotencyKey: "restore-weight-test",
+  createdAt: "2026-09-24T06:30:00.000Z",
+  updatedAt: "2026-09-24T06:30:00.000Z",
+  deletedAt: null
+};
+
+function snapshotV4(): BackupSnapshotV4 {
+  return {
+    schemaVersion: 4,
+    createdAt: "2026-09-24T10:00:00.000Z",
+    app: { id: "life-assistant", version: "0.8.0-alpha.1" },
+    databaseVersion: 4,
+    data: {
+      transactions: [transaction],
+      notes: [note],
+      tasks: [task],
+      weights: [weight],
+      auditLogs: [{
+        id: "31520465-9070-4fd0-8dc2-027c6468d0bd",
+        action: "create",
+        targetType: "weight",
+        targetId: weight.id,
+        before: null,
+        after: weight,
+        createdAt: weight.createdAt
+      }],
+      settings: { trashRetentionDays: 90 }
+    }
+  };
+}
+
 async function harness(
   options?: { safetyCancelled?: boolean; restoreFails?: boolean },
   source: BackupSnapshot = snapshot()
@@ -137,6 +175,7 @@ async function harness(
         transactionCount: 2,
         noteCount: 0,
         taskCount: 0,
+        weightCount: 0,
         auditCount: 2,
         uri: "content://safety"
       });
@@ -176,6 +215,7 @@ describe("BackupRestoreService", () => {
       trashCount: 0,
       noteCount: 0,
       taskCount: 0,
+      weightCount: 0,
       auditCount: 1,
       trashRetentionDays: 30
     });
@@ -247,6 +287,37 @@ describe("BackupRestoreService", () => {
       notes: [note],
       tasks: [task],
       auditLogs: snapshotV3().data.auditLogs
+    });
+  });
+
+  it("previews and restores version-4 weight records", async () => {
+    const { service, restoreBackupSnapshot } = await harness(undefined, snapshotV4());
+    const prepared = await service.pickAndInspect();
+    if (prepared.status !== "prepared") throw new Error("expected prepared backup");
+    const unlocked = await service.unlock(prepared, PASSWORD);
+    expect(unlocked.preview).toMatchObject({
+      appVersion: "0.8.0-alpha.1",
+      noteCount: 1,
+      taskCount: 1,
+      weightCount: 1,
+      trashCount: 0,
+      trashRetentionDays: 90
+    });
+    await expect(service.restore(unlocked, PASSWORD, null)).resolves.toMatchObject({
+      status: "restored",
+      transactionCount: 1,
+      noteCount: 1,
+      taskCount: 1,
+      weightCount: 1,
+      auditCount: 1
+    });
+    expect(restoreBackupSnapshot).toHaveBeenCalledWith({
+      databaseVersion: 4,
+      transactions: [transaction],
+      notes: [note],
+      tasks: [task],
+      weights: [weight],
+      auditLogs: snapshotV4().data.auditLogs
     });
   });
 

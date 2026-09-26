@@ -94,6 +94,24 @@ export const transactionsStore: TransactionsStore = {
   async hardDeleteTask(id) {
     return (await getStore()).hardDeleteTask(id);
   },
+  async listWeights(query = { includeDeleted: false }) {
+    return (await getStore()).listWeights(query);
+  },
+  async createWeight(input) {
+    return (await getStore()).createWeight(input);
+  },
+  async updateWeight(id, input) {
+    return (await getStore()).updateWeight(id, input);
+  },
+  async softDeleteWeight(id) {
+    return (await getStore()).softDeleteWeight(id);
+  },
+  async restoreWeight(id) {
+    return (await getStore()).restoreWeight(id);
+  },
+  async hardDeleteWeight(id) {
+    return (await getStore()).hardDeleteWeight(id);
+  },
   async readBackupSnapshot() {
     return (await getStore()).readBackupSnapshot();
   },

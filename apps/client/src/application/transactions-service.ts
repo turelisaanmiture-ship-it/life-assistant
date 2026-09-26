@@ -2,12 +2,15 @@ import {
   CreateLifeNoteInputSchema,
   CreateLifeTaskInputSchema,
   CreateTransactionInputSchema,
+  CreateWeightRecordInputSchema,
   UpdateLifeNoteInputSchema,
-  UpdateLifeTaskInputSchema
+  UpdateLifeTaskInputSchema,
+  UpdateWeightRecordInputSchema
 } from "@life-assistant/contracts";
 import { parseAmountCents, type TransactionDraft } from "../domain/ledger.js";
 import type { NoteDraft } from "../domain/notes.js";
 import type { TaskDraft } from "../domain/tasks.js";
+import { parseWeightGrams, type WeightDraft } from "../domain/weights.js";
 import { trashCutoff, type TrashRetentionDays } from "../domain/trash-retention.js";
 import type {
   BackupRepositorySnapshot,
@@ -36,6 +39,11 @@ export class TransactionsService {
   async listTasks() {
     await this.writes;
     return this.repository.listTasks({ includeDeleted: true });
+  }
+
+  async listWeights() {
+    await this.writes;
+    return this.repository.listWeights({ includeDeleted: true });
   }
 
   readBackupSnapshot() {
@@ -124,6 +132,40 @@ export class TransactionsService {
 
   hardDeleteTask(id: string) {
     return this.enqueue(() => this.repository.hardDeleteTask(id));
+  }
+
+  createWeight(draft: WeightDraft, idempotencyKey: string) {
+    const input = CreateWeightRecordInputSchema.safeParse({
+      weightGrams: parseWeightGrams(draft.weight),
+      note: draft.note,
+      measuredAt: draft.measuredAt,
+      createdBy: "user",
+      idempotencyKey
+    });
+    if (!input.success) throw new Error("请检查体重（1–500 kg）、备注和测量时间");
+    return this.enqueue(() => this.repository.createWeight(input.data));
+  }
+
+  updateWeight(id: string, draft: WeightDraft) {
+    const input = UpdateWeightRecordInputSchema.safeParse({
+      weightGrams: parseWeightGrams(draft.weight),
+      note: draft.note,
+      measuredAt: draft.measuredAt
+    });
+    if (!input.success) throw new Error("请检查体重（1–500 kg）、备注和测量时间");
+    return this.enqueue(() => this.repository.updateWeight(id, input.data));
+  }
+
+  removeWeight(id: string) {
+    return this.enqueue(() => this.repository.softDeleteWeight(id));
+  }
+
+  restoreWeight(id: string) {
+    return this.enqueue(() => this.repository.restoreWeight(id));
+  }
+
+  hardDeleteWeight(id: string) {
+    return this.enqueue(() => this.repository.hardDeleteWeight(id));
   }
 
   remove(id: string) {

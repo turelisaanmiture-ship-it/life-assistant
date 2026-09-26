@@ -3,17 +3,17 @@ name: Release APK
 on:
   workflow_dispatch:
   push:
-    branches: [release/tasks-alpha2]
+    branches: [release/weight-alpha1]
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-test-apk-v0.7.0-alpha.2
+  group: release-test-apk-v0.8.0-alpha.1
   cancel-in-progress: false
 
 env:
-  LIFE_BUILD_VARIANT: restore-preview
+  LIFE_BUILD_VARIANT: weight-preview
 
 jobs:
   release-test-apk:
@@ -115,7 +115,7 @@ jobs:
             gh release create "$RELEASE_TAG" \
               life-assistant.apk life-assistant.apk.sha256 life-assistant.apk.metadata.json \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
-              --title "生活小助手 $RELEASE_TAG · 待办与目标测试版" \
+              --title "生活小助手 $RELEASE_TAG · 体重记录测试版" \
               --notes-file release-notes.md
             gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > all-releases.json
           fi
