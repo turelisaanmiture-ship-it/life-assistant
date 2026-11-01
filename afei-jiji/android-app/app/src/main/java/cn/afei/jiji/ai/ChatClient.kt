@@ -32,14 +32,15 @@ class StreamAssembler(private val json: Json) {
     private val content = StringBuilder()
     private val calls = sortedMapOf<Int, Parts>()
     private var finished = false
+    private var finishReason: String? = null
     var ended: Boolean = false
         private set
     val text: String get() = content.toString()
     fun accept(data: String) {
         if (data == "[DONE]") { finished = true; ended = true; return }
-        val root = json.parseToJsonElement(data).jsonObject
+        val root = try { json.parseToJsonElement(data).jsonObject } catch (_: Exception) { error("服务返回的流式分片格式无效，未执行新操作") }
         val choice = root["choices"]?.jsonArray?.firstOrNull()?.jsonObject ?: return
-        if (choice["finish_reason"] !in listOf(null, JsonNull)) finished = true
+        choice["finish_reason"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content?.let { finishReason = it; finished = true }
         val delta = choice["delta"]?.jsonObject ?: return
         delta["content"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content?.let { content.append(it); require(content.length <= 100_000) { "回复过长，已停止接收" } }
         delta["tool_calls"]?.jsonArray?.forEach { element ->
@@ -57,9 +58,15 @@ class StreamAssembler(private val json: Json) {
     }
     fun result(): ChatResponse {
         require(finished) { "回复连接已中断，完整工具参数尚未收到，未执行新操作" }
+        require(finishReason == null || finishReason in setOf("stop", "tool_calls")) { "服务提前结束回复，未执行本轮新操作；请缩短请求后重试" }
+        if (calls.isNotEmpty()) {
+            require(finishReason == "tool_calls") { "工具数组没有完整结束标记，未执行新操作" }
+            require(calls.keys.toList() == (0 until calls.size).toList()) { "工具分片缺失，未执行新操作" }
+        }
         val tools = calls.values.map { part ->
             require(part.id.isNotBlank() && part.name.isNotBlank()) { "工具调用身份不完整" }
-            require(json.parseToJsonElement(part.arguments.toString()) is JsonObject) { "工具参数格式无效" }
+            val arguments = try { json.parseToJsonElement(part.arguments.toString()) } catch (_: Exception) { error("工具参数格式无效，未执行新操作") }
+            require(arguments is JsonObject) { "工具参数格式无效" }
             RawToolCall(part.id, part.name.toString(), part.arguments.toString())
         }
         require(tools.map { it.id }.distinct().size == tools.size) { "工具调用身份重复" }

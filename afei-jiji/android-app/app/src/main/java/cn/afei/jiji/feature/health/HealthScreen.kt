@@ -42,7 +42,8 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
 @Composable fun HealthScreen(vm: HealthViewModel) {
     val metric by vm.metric.collectAsStateWithLifecycle()
     val range by vm.range.collectAsStateWithLifecycle()
-    val points by vm.points.collectAsStateWithLifecycle()
+    val series by vm.series.collectAsStateWithLifecycle()
+    val points = if (series.metric == metric) series.records else emptyList()
     val selectedId by vm.selectedId.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
@@ -69,12 +70,12 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
                 else {
                     Text(selected!!.metricLabel(metric), fontSize = 26.sp, color = Forest, modifier = Modifier.padding(top = 12.dp))
                     Text(selected.measuredAt.replace('T', ' '), color = Muted, fontSize = 10.sp)
-                    MeasurementChart(points, metric, index) { vm.select(it) }
+                    MeasurementChart(points, metric, index) { vm.select(it, metric) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { vm.select(index - 1) }, enabled = index > 0) { SketchIcon("back", Modifier.size(16.dp)) }
+                        IconButton(onClick = { vm.select(index - 1, metric) }, enabled = index > 0) { SketchIcon("back", Modifier.size(16.dp)) }
                         Text("${index + 1} / ${points.size} 个实测点", modifier = Modifier.weight(1f), color = Muted, fontSize = 9.sp)
                         TextButton(onClick = { vm.edit(selected) }) { Text("修改", fontSize = 10.sp) }
-                        IconButton(onClick = { vm.select(index + 1) }, enabled = index < points.lastIndex) { SketchIcon("next", Modifier.size(16.dp)) }
+                        IconButton(onClick = { vm.select(index + 1, metric) }, enabled = index < points.lastIndex) { SketchIcon("next", Modifier.size(16.dp)) }
                     }
                     val first = points.first().metricValue(metric)!!
                     val last = points.last().metricValue(metric)!!

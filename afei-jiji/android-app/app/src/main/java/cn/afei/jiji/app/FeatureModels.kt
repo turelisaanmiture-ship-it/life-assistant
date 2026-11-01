@@ -227,6 +227,8 @@ class NotesViewModel @Inject constructor(service: RecordService, notices: Notice
     fun closed() { editing.value = null; closing.value = false }
 }
 
+data class HealthSeries(val metric: String, val records: List<Measurement>)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HealthViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val ticker: DateTicker, private val clock: Clock) : FeatureModel(service, notices) {
@@ -236,15 +238,15 @@ class HealthViewModel @Inject constructor(service: RecordService, notices: Notic
     val profile = dao.observeProfile().map { it?.takeIf { p -> p.meta.deletedAt == null } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val latest = dao.observeLatestMeasurement().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val today = ticker.today
-    val points = combine(range, ticker.today) { days, day -> days to day }.flatMapLatest { (days, day) ->
+    val series = combine(range, ticker.today) { days, day -> days to day }.flatMapLatest { (days, day) ->
         dao.observeMeasurements(if (days == 0) "0001-01-01" else day.minusDays((days - 1).toLong()).toString(), day.toString() + "T23:59:59.999999999")
-    }.combine(metric) { records, metric -> records.filter { if (metric == "weight") it.weightGrams != null else it.fatBasisPoints != null }
-        .sortedBy { LocalDateTime.parse(it.measuredAt).atZone(ZoneId.of(it.zoneId)).toInstant() } }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.combine(metric) { records, metric -> HealthSeries(metric, records.filter { if (metric == "weight") it.weightGrams != null else it.fatBasisPoints != null }
+        .sortedBy { LocalDateTime.parse(it.measuredAt).atZone(ZoneId.of(it.zoneId)).toInstant() }) }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HealthSeries("weight", emptyList()))
     val history = Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.measurementPages() }.flow.cachedIn(viewModelScope)
     fun newMeasurement() = action("new") { editor.value = Measurement(newMeta(service.epoch(), now = clock.millis()), LocalDateTime.now(clock).withSecond(0).withNano(0).toString(), clock.zone.id) }
     fun configureProfile() = action("profile") { editor.value = dao.profile()?.let { it.copy(meta = it.meta.copy(deletedAt = null)) } ?: Profile(newMeta(service.epoch(), id = "profile", now = clock.millis()), null, null) }
-    fun select(index: Int) { points.value.getOrNull(index)?.let { selectedId.value = it.meta.id } }
+    fun select(index: Int, expectedMetric: String) { if (metric.value == expectedMetric && series.value.metric == expectedMetric) series.value.records.getOrNull(index)?.let { selectedId.value = it.meta.id } }
 }
 
 @HiltViewModel

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -25,6 +26,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import java.time.*
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w393dp-h852dp-xhdpi")
@@ -65,18 +67,27 @@ class NativeUiTest {
     }
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
+    private fun capture(name: String) {
+        val directory = File(System.getProperty("afei.ui.captureDirectory")); directory.mkdirs()
+        File(directory, "$name.png").outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
 
     @Test fun fiveNativeTabsOpenWithAnEmptyFirstInstall() {
         launch()
         compose.onNodeWithText("今天想记点什么？").assertIsDisplayed()
+        capture("01-ai-empty")
         compose.onNodeWithContentDescription("打开记账").performClick()
         compose.onNodeWithText("本月支出").assertIsDisplayed()
+        capture("02-ledger-empty")
         compose.onNodeWithContentDescription("打开计划").performClick()
         compose.onNodeWithText("过往计划").assertIsDisplayed()
+        capture("03-plans-empty")
         compose.onNodeWithContentDescription("打开健康").performClick()
         compose.onNodeWithText("身高未填写").assertIsDisplayed()
+        capture("04-health-empty")
         compose.onNodeWithContentDescription("打开我的").performClick()
         compose.onNodeWithText("AI 服务接入").assertIsDisplayed()
+        capture("05-account")
         assertTrue(runBlocking { db.dao().allLedger().isEmpty() && db.dao().allMeasurements().isEmpty() && db.dao().allNotes().isEmpty() })
     }
 
@@ -111,7 +122,11 @@ class NativeUiTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("字条正文").fetchSemanticsNodes().size == 1 }
         compose.onNodeWithContentDescription("字条正文").performTextInput("第一行\n第二行")
         compose.onNodeWithContentDescription("收起字条").performClick()
-        compose.waitUntil(10_000) { runBlocking { db.dao().allNotes().size == 1 } }
+        try { compose.waitUntil(10_000) { runBlocking { db.dao().allNotes().size == 1 } } }
+        catch (failure: Throwable) {
+            val trees = compose.onAllNodes(isRoot()).fetchSemanticsNodes().indices.joinToString("\n") { compose.onAllNodes(isRoot())[it].printToString() }
+            throw AssertionError("Note did not commit. editor=${notes.editing.value}; busy=${notes.busy.value}; closing=${notes.closing.value}\n$trees", failure)
+        }
         val note = runBlocking { db.dao().allNotes().single() }
         assertEquals("第一行", note.title); assertEquals("第一行\n第二行", note.body)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("第一行").fetchSemanticsNodes().isNotEmpty() }
@@ -125,6 +140,7 @@ class NativeUiTest {
     @Test fun weightOnlyEntryDoesNotCreateAFakeBodyFatPoint() {
         launch(); compose.onNodeWithContentDescription("打开健康").performClick()
         compose.onNodeWithContentDescription("添加健康").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("测量体重").fetchSemanticsNodes().size == 1 }
         compose.onNodeWithContentDescription("测量体重").performScrollTo().performTextInput("71.2")
         compose.onNodeWithText("保存").performScrollTo().performClick()
         compose.waitUntil(10_000) { runBlocking { db.dao().allMeasurements().size == 1 } }

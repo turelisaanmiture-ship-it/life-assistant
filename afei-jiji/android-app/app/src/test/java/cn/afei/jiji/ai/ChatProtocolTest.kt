@@ -34,6 +34,25 @@ class ChatProtocolTest {
         duplicate.accept(delta(buildJsonObject { put("tool_calls", buildJsonArray { add(tool(0, "a", "query_records", "{}")); add(tool(1, "a", "query_records", "{}")) }) }, "tool_calls"))
         assertTrue(runCatching { duplicate.result() }.isFailure)
     }
+    @Test fun aCompleteFirstToolCannotExecuteWhenTheProviderTruncatesTheRestOfTheTurn() {
+        for (finish in listOf("length", "content_filter", "stop", null)) {
+            val stream = StreamAssembler(json)
+            stream.accept(delta(buildJsonObject { put("tool_calls", buildJsonArray { add(tool(0, "a", "submit_operations", "{\"actions\":[]}")) }) }, finish))
+            stream.accept("[DONE]")
+            assertTrue("finish=$finish must not execute a partial turn", runCatching { stream.result() }.isFailure)
+        }
+        val missing = StreamAssembler(json)
+        missing.accept(delta(buildJsonObject { put("tool_calls", buildJsonArray { add(tool(1, "b", "submit_operations", "{}")) }) }, "tool_calls"))
+        assertTrue(runCatching { missing.result() }.isFailure)
+    }
+    @Test fun malformedWireDataNeverAppearsInTheErrorStoredForTheUser() {
+        val failure = runCatching { StreamAssembler(json).accept("{bad-private-provider-payload") }.exceptionOrNull()!!
+        assertFalse(failure.message.orEmpty().contains("private-provider-payload"))
+        val stream = StreamAssembler(json)
+        stream.accept(delta(buildJsonObject { put("tool_calls", buildJsonArray { add(tool(0, "a", "submit_operations", "{bad-private-arguments")) }) }, "tool_calls"))
+        val badArguments = runCatching { stream.result() }.exceptionOrNull()!!
+        assertFalse(badArguments.message.orEmpty().contains("private-arguments"))
+    }
     @Test fun sseHandlesCommentsChineseAndDoneWithoutWaitingForSocketClose() = runBlocking {
         val server = MockWebServer()
         try {

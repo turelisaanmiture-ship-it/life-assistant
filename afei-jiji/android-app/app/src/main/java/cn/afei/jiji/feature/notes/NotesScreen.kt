@@ -42,7 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.Note
-import kotlinx.coroutines.launch
 
 @Composable fun NotesGrid(vm: NotesViewModel) {
     val rows = vm.notes.collectAsLazyPagingItems()
@@ -88,9 +87,6 @@ import kotlinx.coroutines.launch
     val currentVersion by vm.currentVersion.collectAsStateWithLifecycle()
     val sourceAvailable by vm.sourceAvailable.collectAsStateWithLifecycle()
     val f = frame ?: return
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
-    val scope = rememberCoroutineScope()
     var menu by remember(f.draft.id) { mutableStateOf(false) }
     var confirmDelete by remember(f.draft.id) { mutableStateOf(false) }
     var confirmDiscard by remember(f.draft.id) { mutableStateOf(false) }
@@ -104,15 +100,14 @@ import kotlinx.coroutines.launch
         onDispose { lifecycle.removeObserver(observer) }
     }
     val saving = "save-note" in busy || "delete-note" in busy
-    fun close() {
-        keyboard?.hide(); focus.clearFocus()
-        scope.launch { withFrameNanos { }; vm.close() }
-    }
-    LaunchedEffect(f.draft.id, closing) {
-        if (closing) { progress.animateTo(0f, tween(230)); vm.closed() }
-        else { progress.animateTo(1f, tween(270)); if (f.initial == null) bodyFocus.requestFocus() }
-    }
-    Dialog(onDismissRequest = { if (!saving) close() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnBackPress = false, dismissOnClickOutside = false)) {
+    Dialog(onDismissRequest = { if (!saving) vm.close() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnBackPress = false, dismissOnClickOutside = false)) {
+        val keyboard = LocalSoftwareKeyboardController.current
+        val focus = LocalFocusManager.current
+        fun close() { keyboard?.hide(); focus.clearFocus(); vm.close() }
+        LaunchedEffect(f.draft.id, closing) {
+            if (closing) { progress.animateTo(0f, tween(230)); vm.closed() }
+            else { progress.animateTo(1f, tween(270)); if (f.initial == null) bodyFocus.requestFocus() }
+        }
         val imeVisible = WindowInsets.isImeVisible
         BackHandler(enabled = !saving) { if (imeVisible) { keyboard?.hide(); focus.clearFocus() } else close() }
         Box(Modifier.fillMaxSize().onSizeChanged { size = it }) {

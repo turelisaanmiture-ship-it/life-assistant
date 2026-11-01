@@ -20,6 +20,9 @@ captures/
 !.env.example
 *.keystore
 *.jks
+*.p12
+signing-password.txt
+*-signing-backup.zip
 secrets.properties
 keystore.properties
 

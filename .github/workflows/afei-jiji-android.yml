@@ -40,7 +40,7 @@ jobs:
         id: tools
         run: python3 tools/bootstrap_android.py
       - name: Compile, run automatic checks and assemble
-        run: bash tools/gradle.sh :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue --console=plain --stacktrace
+        run: bash tools/gradle.sh :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:writeDependencyInventory :app:assembleRelease --continue --console=plain --stacktrace
       - name: Save verification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -51,6 +51,16 @@ jobs:
             afei-jiji/android-app/app/build/test-results/
             afei-jiji/android-app/app/schemas/
           if-no-files-found: ignore
+          retention-days: 14
+      - name: Keep unsigned release build for local signing
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: afei-jiji-unsigned-release-${{ github.sha }}
+          path: |
+            afei-jiji/android-app/app/build/outputs/apk/release/app-release-unsigned.apk
+            afei-jiji/.android-dev/tools/android-sdk/build-tools/36.0.0/lib/apksigner.jar
+          if-no-files-found: error
           retention-days: 14
       - name: Keep tool and dependency cache after verification attempts
         if: always() && steps.tools.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'

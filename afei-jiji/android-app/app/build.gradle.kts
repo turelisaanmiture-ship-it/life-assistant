@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 /* Copyright (C) 2022 The Android Open Source Project
  * Licensed under the Apache License, Version 2.0.
  * Modified for 啊飞记记: identity, supported SDKs, storage, networking and verification.
@@ -25,6 +27,7 @@ tasks.withType<Test>().configureEach {
     forkEvery = 1
     systemProperty("androidx.sqlite.driver.bundled.path", hostSqliteDirectory.get().asFile.absolutePath)
     systemProperty("androidx.sqlite.driver.bundled.name", "libsqliteJni.so")
+    systemProperty("afei.ui.captureDirectory", layout.buildDirectory.dir("reports/native-ui").get().asFile.absolutePath)
 }
 android {
     namespace = "cn.afei.jiji"
@@ -59,6 +62,19 @@ android {
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+tasks.register("writeDependencyInventory") {
+    val inventory = layout.buildDirectory.file("reports/dependencies/release-runtime.tsv")
+    outputs.file(inventory)
+    outputs.upToDateWhen { false }
+    doLast {
+        val rows = configurations.getByName("releaseRuntimeClasspath").resolvedConfiguration.resolvedArtifacts.map { artifact ->
+            val id = artifact.moduleVersion.id
+            val hash = MessageDigest.getInstance("SHA-256").digest(artifact.file.readBytes()).joinToString("") { "%02x".format(it) }
+            listOf(id.group, id.name, id.version, artifact.file.name, hash).joinToString("\t")
+        }.distinct().sorted()
+        inventory.get().asFile.apply { parentFile.mkdirs(); writeText("group\tartifact\tversion\tfile\tsha256\n" + rows.joinToString("\n") + "\n") }
+    }
+}
 dependencies {
     add(hostSqlite.name, "androidx.sqlite:sqlite-bundled-jvm:${libs.versions.sqlite.get()}@jar")
     implementation(platform(libs.androidx.compose.bom))
