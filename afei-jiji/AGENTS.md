@@ -2,6 +2,7 @@
 
 - APP 展示名称为“啊飞记记”，应用 ID 为 `cn.afei.jiji`；工程位于 `android-app/`。
 - 只修改本项目目录和本项目分支。仓库根目录的旧 React/Ionic 工程分别维护。
+- 本项目 CI 文件为仓库根目录 `.github/workflows/afei-jiji-android.yml`，只监测 `afei-jiji` 分支的原生工程路径，不改旧项目的构建或发布流程。
 - 开始编写、审查或重构代码时使用 `karpathy-guidelines`：明确假设、保持简单、限定改动范围、以可验证结果结束。
 - 界面与交互以 `docs/原型基线/APP界面基线-20261030.html` 为主；业务规则和工程保障遵循 `docs/00-第一版设计方案.md` 至 `docs/04-设计审查与开发约束.md`。
 - 原始设计文件不因实现而改写。实现状态和证据记入 `docs/05-开发进度与验证.md`。
