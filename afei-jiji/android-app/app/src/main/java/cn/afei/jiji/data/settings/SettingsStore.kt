@@ -51,9 +51,10 @@ class SettingsStore @Inject constructor(
     val flow: Flow<AppSettings> = context.preferences.data.map { p -> p[key]?.let { json.decodeFromString<AppSettings>(it) } ?: AppSettings() }
     suspend fun read(): AppSettings = flow.first()
 
-    suspend fun update(transform: (AppSettings) -> AppSettings): AppSettings = withContext(Dispatchers.IO) {
+    suspend fun update(expectedEpoch: String? = null, transform: (AppSettings) -> AppSettings): AppSettings = withContext(Dispatchers.IO) {
         gate.mutex.withLock {
             gate.checkWritable()
+            check(expectedEpoch == null || db.dao().state().epoch == expectedEpoch) { "数据已恢复，旧设置或草稿没有写入，请重新核对" }
             val before = read()
             val next = transform(before).copy(revision = before.revision + 1)
             cn.afei.jiji.domain.validateSettings(next)

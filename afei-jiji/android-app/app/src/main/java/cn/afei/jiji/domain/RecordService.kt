@@ -36,6 +36,9 @@ class RecordService @Inject constructor(
             val preferences = settings.read()
             db.withTransaction {
                 require(batch.mutations.size in 1..20) { "一次最多处理20项操作" }
+                require(batch.actor in setOf("用户", "AI")) { "未知操作来源" }
+                val state = dao.state()
+                check(state.epoch == batch.epoch) { "数据已恢复过，请重新打开并核对这次操作" }
                 val fingerprint = sha256(json.encodeToString(batch.mutations))
                 dao.batch(batch.id)?.let {
                     require(it.fingerprint == fingerprint) { "操作编号已被不同内容使用" }
@@ -45,8 +48,6 @@ class RecordService @Inject constructor(
                     require(old.fingerprint == fingerprint) { "确认内容已变化" }
                     return@withTransaction Receipt(old, dao.batchEvents(old.id))
                 } }
-                val state = dao.state()
-                check(state.epoch == batch.epoch) { "数据已恢复过，请重新打开并核对这次操作" }
                 check(batch.expectedSerial == null || batch.expectedSerial == state.writeSerial) { "依据刚刚发生变化，请重新整理" }
                 check(batch.generation == null || batch.generation == state.generation) { "操作已停止或权限已变化" }
                 batch.turnId?.let { id ->
@@ -79,7 +80,8 @@ class RecordService @Inject constructor(
                         is Mutation.Put -> {
                             require(mutation.record !is Memory) { "印象必须提供有效依据" }
                             check(mutation.record.meta.epoch == state.epoch) { "编辑内容属于恢复前的数据，请重新核对" }
-                            require(old?.meta?.deletedAt == null) { "这条记录在回收站，请先恢复" }
+                            require(mutation.record.meta.deletedAt == null) { "删除必须使用明确的删除操作" }
+                            require(old?.meta?.deletedAt == null || old is Quota || old is Profile) { "这条记录在回收站，请先恢复" }
                             validateRecord(mutation.record, today())
                             if (old != null && sameFields(old, mutation.record)) null else {
                                 action = if (old == null) "添加" else "修改"
@@ -181,6 +183,10 @@ class RecordService @Inject constructor(
                 }
                 val receipt = ChangeBatch(batch.id, fingerprint, batch.turnId, batch.confirmationId, batch.actor, state.epoch, now(), json.encodeToString(events.map { it.id }))
                 dao.put(receipt)
+                for (draft in batch.completedDrafts) {
+                    val saved = dao.draft(draft.id)
+                    if (saved?.epoch == draft.epoch && saved.revision <= draft.revision) dao.dismissDraft(draft.id, draft.revision)
+                }
                 val forgetting = batch.mutations.any { it is Mutation.Forget }
                 val deletedSources = batch.mutations.any { it is Mutation.Delete }
                 val invalidateRequest = forgetting || (deletedSources && batch.actor != "AI")
@@ -200,9 +206,9 @@ class RecordService @Inject constructor(
         gate.mutex.withLock {
             gate.checkWritable()
             db.withTransaction {
-                dao.batch(commandId)?.let { require(it.fingerprint == sha256("undo:$batchId:$eventId")) { "撤销编号已被不同内容使用" }; return@withTransaction Receipt(it, dao.batchEvents(it.id)) }
                 val state = dao.state()
                 check(state.epoch == expectedEpoch) { "数据代次已经改变，请重新核对" }
+                dao.batch(commandId)?.let { require(it.fingerprint == sha256("undo:$batchId:$eventId")) { "撤销编号已被不同内容使用" }; return@withTransaction Receipt(it, dao.batchEvents(it.id)) }
                 check(generation == null || generation == state.generation) { "操作已停止或权限已变化" }
                 turnId?.let { require(dao.turn(it)?.state !in setOf(null, "cancelled", "interrupted")) { "原任务已停止或确认已失效" } }
                 val source = dao.batch(batchId) ?: error("找不到原操作回执")

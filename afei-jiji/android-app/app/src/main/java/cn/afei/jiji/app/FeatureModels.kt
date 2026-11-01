@@ -93,7 +93,7 @@ class LedgerViewModel @Inject constructor(service: RecordService, notices: Notic
         editor.value = LedgerEntry(newMeta(service.epoch(), now = clock.millis()), LedgerType.EXPENSE, 0, "伙食", "", LocalDate.now(clock).toString(), zoneId = clock.zone.id)
     }
     fun configureQuota() = action("quota") {
-        editor.value = dao.quota() ?: Quota(newMeta(service.epoch(), id = "quota", now = clock.millis()), "day", 2500, "[\"伙食\",\"饮水\"]", false)
+        editor.value = dao.quota()?.let { it.copy(meta = it.meta.copy(deletedAt = null)) } ?: Quota(newMeta(service.epoch(), id = "quota", now = clock.millis()), "day", 2500, "[\"伙食\",\"饮水\"]", false)
     }
 }
 
@@ -195,7 +195,7 @@ class NotesViewModel @Inject constructor(service: RecordService, notices: Notice
         val frame = editing.value ?: return@action
         val originalDraft = frame.draft
         val d = if (saveAsNew) originalDraft.copy(id = UUID.randomUUID().toString(), recordId = null, baseVersion = 0, epoch = service.epoch()) else originalDraft
-        if (keepOriginal) { if (d.epoch == service.epoch()) service.saveDraft(d); closing.value = true; return@action }
+        if (keepOriginal) { if (d.epoch == service.epoch()) service.dismissDraft(d.id, d.revision); closing.value = true; return@action }
         if (d.epoch != service.epoch()) { conflict.value = true; error("数据已恢复，当前输入仍保留；请核对后另存新字条") }
         check(service.saveDraft(d) || dao.draft(d.id)?.let { it.epoch == d.epoch && !it.dismissed && it.revision == d.revision } == true) { "草稿保存失败，请保留输入并重试" }
         val body = d.body.trim()
@@ -204,12 +204,11 @@ class NotesViewModel @Inject constructor(service: RecordService, notices: Notice
             service.dismissDraft(d.id, d.revision); closing.value = true; return@action
         }
         val title = if (d.titleAuto || d.title.isBlank()) body.lineSequence().first { it.isNotBlank() }.take(50) else d.title.trim()
-        val metadata = if (saveAsNew || frame.initial == null) newMeta(service.epoch(), now = clock.millis()) else frame.initial.meta.copy(epoch = d.epoch, version = d.baseVersion)
+        val metadata = if (saveAsNew || frame.initial == null) newMeta(d.epoch, id = UUID.nameUUIDFromBytes(("note:" + d.id).toByteArray()).toString(), now = d.updatedAt) else frame.initial.meta.copy(epoch = d.epoch, version = d.baseVersion)
         val note = Note(metadata, title, body, d.titleAuto || d.title.isBlank(), d.color)
         try {
-            service.execute(MutationBatch(UUID.randomUUID().toString(), metadata.epoch, listOf(Mutation.Put(note, metadata.version))))
-            service.dismissDraft(d.id, d.revision)
-            if (saveAsNew) service.dismissDraft(originalDraft.id, originalDraft.revision)
+            val completed = listOf(d, originalDraft).distinctBy { it.id }.map { DraftCompletion(it.id, it.revision, it.epoch) }
+            service.execute(MutationBatch("note:${d.id}:${d.revision}", metadata.epoch, listOf(Mutation.Put(note, metadata.version)), completedDrafts = completed))
             closing.value = true
             conflict.value = false
             notices.show("字条已保存")
@@ -234,16 +233,17 @@ class HealthViewModel @Inject constructor(service: RecordService, notices: Notic
     val metric = MutableStateFlow("weight")
     val range = MutableStateFlow(30)
     val selectedId = MutableStateFlow<String?>(null)
-    val profile = dao.observeProfile().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val profile = dao.observeProfile().map { it?.takeIf { p -> p.meta.deletedAt == null } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val latest = dao.observeLatestMeasurement().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val today = ticker.today
     val points = combine(range, ticker.today) { days, day -> days to day }.flatMapLatest { (days, day) ->
         dao.observeMeasurements(if (days == 0) "0001-01-01" else day.minusDays((days - 1).toLong()).toString(), day.toString() + "T23:59:59.999999999")
-    }.combine(metric) { records, metric -> records.filter { if (metric == "weight") it.weightGrams != null else it.fatBasisPoints != null } }.flowOn(Dispatchers.Default)
+    }.combine(metric) { records, metric -> records.filter { if (metric == "weight") it.weightGrams != null else it.fatBasisPoints != null }
+        .sortedBy { LocalDateTime.parse(it.measuredAt).atZone(ZoneId.of(it.zoneId)).toInstant() } }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val history = Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.measurementPages() }.flow.cachedIn(viewModelScope)
     fun newMeasurement() = action("new") { editor.value = Measurement(newMeta(service.epoch(), now = clock.millis()), LocalDateTime.now(clock).withSecond(0).withNano(0).toString(), clock.zone.id) }
-    fun configureProfile() = action("profile") { editor.value = dao.profile() ?: Profile(newMeta(service.epoch(), id = "profile", now = clock.millis()), null, null) }
+    fun configureProfile() = action("profile") { editor.value = dao.profile()?.let { it.copy(meta = it.meta.copy(deletedAt = null)) } ?: Profile(newMeta(service.epoch(), id = "profile", now = clock.millis()), null, null) }
     fun select(index: Int) { points.value.getOrNull(index)?.let { selectedId.value = it.meta.id } }
 }
 

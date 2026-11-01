@@ -61,7 +61,7 @@ interface AppDao {
     @Query("SELECT * FROM change_log WHERE batchId=:id ORDER BY at,id") suspend fun batchEvents(id: String): List<ChangeEvent>
     @Query("SELECT * FROM change_log WHERE batchId=:id ORDER BY at,id") fun observeBatchEvents(id: String): Flow<List<ChangeEvent>>
 
-    @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :start AND :end AND (:type='' OR type=:type) AND (note LIKE :query OR category LIKE :query) ORDER BY occurredDate DESC,COALESCE(occurredTime,'') DESC,createdAt DESC,id")
+    @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :start AND :end AND (:type='' OR type=:type) AND (note LIKE :query OR category LIKE :query OR (CAST(cents / 100 AS TEXT) || '.' || substr('00' || CAST(cents % 100 AS TEXT),-2,2)) LIKE :query) ORDER BY occurredDate DESC,COALESCE(occurredTime,'') DESC,createdAt DESC,id")
     fun ledgerPages(start: String, end: String, type: String, query: String): PagingSource<Int, LedgerEntry>
     @Query("SELECT COALESCE(SUM(CASE WHEN type='EXPENSE' THEN cents ELSE 0 END),0) expense, COALESCE(SUM(CASE WHEN type='INCOME' THEN cents ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN type='REFUND' THEN cents ELSE 0 END),0) refunds,COALESCE(SUM(CASE WHEN type='TRANSFER' THEN cents ELSE 0 END),0) transfers,COUNT(*) count FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :start AND :end")
     fun observeTotals(start: String, end: String): Flow<LedgerTotals>
@@ -115,7 +115,7 @@ interface AppDao {
 
     @Query("SELECT * FROM change_log WHERE (:module='' OR module=:module) AND (:actor='' OR actor=:actor) AND at BETWEEN :from AND :until AND summary LIKE :query ORDER BY at DESC,id DESC")
     fun historyPages(module: String, actor: String, from: Long, until: Long, query: String): PagingSource<Int, ChangeEvent>
-    @Query("SELECT 'ledger' kind,id,note title,deletedAt,version,epoch FROM transactions WHERE deletedAt IS NOT NULL AND (note LIKE :query OR category LIKE :query) UNION ALL SELECT 'plan',id,title,deletedAt,version,epoch FROM plans WHERE deletedAt IS NOT NULL AND title LIKE :query UNION ALL SELECT 'note',id,title,deletedAt,version,epoch FROM notes WHERE deletedAt IS NOT NULL AND (title LIKE :query OR body LIKE :query) UNION ALL SELECT 'measurement',id,measuredAt,deletedAt,version,epoch FROM measurements WHERE deletedAt IS NOT NULL UNION ALL SELECT 'message',id,'聊天记录',deletedAt,version,epoch FROM messages WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
+    @Query("SELECT 'ledger' kind,id,note title,deletedAt,version,epoch FROM transactions WHERE deletedAt IS NOT NULL AND (note LIKE :query OR category LIKE :query OR (CAST(cents / 100 AS TEXT) || '.' || substr('00' || CAST(cents % 100 AS TEXT),-2,2)) LIKE :query) UNION ALL SELECT 'plan',id,title,deletedAt,version,epoch FROM plans WHERE deletedAt IS NOT NULL AND title LIKE :query UNION ALL SELECT 'note',id,title,deletedAt,version,epoch FROM notes WHERE deletedAt IS NOT NULL AND (title LIKE :query OR body LIKE :query) UNION ALL SELECT 'measurement',id,measuredAt,deletedAt,version,epoch FROM measurements WHERE deletedAt IS NOT NULL UNION ALL SELECT 'message',id,'聊天记录',deletedAt,version,epoch FROM messages WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
     fun trashPages(query: String): PagingSource<Int, TrashItem>
 
     @Query("SELECT * FROM reminder_outbox WHERE pending=1") suspend fun pendingReminders(): List<ReminderTask>

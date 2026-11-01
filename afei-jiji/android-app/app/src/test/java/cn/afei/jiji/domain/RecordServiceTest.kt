@@ -131,4 +131,89 @@ class RecordServiceTest {
         assertTrue(runCatching { service.execute(stale) }.isFailure)
         assertEquals(200L, db.dao().ledger("a")!!.cents)
     }
+
+    @Test fun newNoteAndItsDraftCompletionShareOneIdempotentTransaction() = runBlocking {
+        val draft = NoteDraft("new-note", null, 0, epoch, "", "需要保留的正文", true, 0xFFF2EDDC, 2, clock.millis())
+        service.saveDraft(draft)
+        val note = Note(newMeta(epoch, id = "stable-note", now = clock.millis()), "需要保留的正文", draft.body)
+        val command = MutationBatch("note:new-note:2", epoch, listOf(Mutation.Put(note, 0)), completedDrafts = listOf(DraftCompletion(draft.id, 2, epoch)))
+        service.execute(command)
+        assertTrue(db.dao().draft(draft.id)!!.dismissed)
+        service.execute(command)
+        assertEquals(1, db.dao().allNotes().size)
+        assertEquals(1, db.dao().allHistory().size)
+        assertFalse(service.saveDraft(draft.copy(revision = 3, body = "晚到的旧输入")))
+    }
+
+    @Test fun invalidNoteDoesNotConsumeTheDraft() = runBlocking {
+        val draft = NoteDraft("new-note", null, 0, epoch, "", "草稿正文", true, 0xFFF2EDDC, 2, clock.millis())
+        service.saveDraft(draft)
+        val invalid = Note(newMeta(epoch, id = "stable-note", now = clock.millis()), "标题", "")
+        val command = MutationBatch("invalid-note", epoch, listOf(Mutation.Put(invalid, 0)), completedDrafts = listOf(DraftCompletion(draft.id, 2, epoch)))
+        assertTrue(runCatching { service.execute(command) }.isFailure)
+        assertFalse(db.dao().draft(draft.id)!!.dismissed)
+        assertTrue(db.dao().allNotes().isEmpty())
+    }
+
+    @Test fun anOldSettingsCallbackCannotCrossADataRestore() = runBlocking {
+        db.dao().put(db.dao().state().copy(epoch = "restored-epoch"))
+        assertTrue(runCatching { settings.update(expectedEpoch = epoch) { it.copy(chatDraft = "恢复前排队的输入") } }.isFailure)
+        assertEquals("", settings.read().chatDraft)
+    }
+
+    @Test fun exactAmountTextCanBeSearchedWithoutChangingTheStoredCents() = runBlocking {
+        service.execute(batch(Mutation.Put(expense("lunch", 2000), 0), Mutation.Put(expense("bus", 200), 0)))
+        val page = db.dao().ledgerPages("2026-11-01", "2026-11-30", "", "%20.00%")
+        val result = page.load(androidx.paging.PagingSource.LoadParams.Refresh(key = null, loadSize = 50, placeholdersEnabled = false))
+        val rows = (result as androidx.paging.PagingSource.LoadResult.Page).data
+        assertEquals(listOf("lunch"), rows.map { it.meta.id })
+        assertEquals(2000L, rows.single().cents)
+    }
+
+    @Test fun deletedRecordIsNotMistakenForAnUntouchedCreationDuringUndo() = runBlocking {
+        val added = service.execute(batch(Mutation.Put(expense("a", 200), 0)))
+        service.execute(batch(Mutation.Delete("ledger", "a", 1)))
+        assertTrue(runCatching { service.undo(added.batch.id, expectedEpoch = epoch) }.exceptionOrNull() is RecordConflict)
+    }
+
+    @Test fun planRestorePreservesIdentityAndDailyProgressWithIncreasingParentVersion() = runBlocking {
+        val plan = Plan(newMeta(epoch, id = "daily", now = clock.millis()), "散步", PlanKind.DAILY, "2026-11-01", "2026-11-30")
+        service.execute(batch(Mutation.Put(plan, 0)))
+        service.execute(batch(Mutation.Progress("daily", "2026-11-01", true, 1)))
+        service.execute(batch(Mutation.Delete("plan", "daily", 2)))
+        service.execute(batch(Mutation.Restore("plan", "daily", 3)))
+        assertEquals(4L, db.dao().plan("daily")!!.meta.version)
+        assertEquals(plan.meta.createdAt, db.dao().plan("daily")!!.meta.createdAt)
+        assertTrue(db.dao().progress("daily", "2026-11-01")!!.done)
+    }
+
+    @Test fun refundTransferAndReminderSettingsDoNotDistortQuota() = runBlocking {
+        service.execute(batch(Mutation.Put(Quota(newMeta(epoch, id = "quota", now = clock.millis()), "day", 2500, "[]", true), 0)))
+        service.execute(batch(Mutation.Put(expense("meal", 2800), 0), Mutation.Put(expense("refund", 1000).copy(type = LedgerType.REFUND), 0), Mutation.Put(expense("transfer", 5000).copy(type = LedgerType.TRANSFER), 0)))
+        assertEquals(300L, service.quotaStatus(LocalDate.parse("2026-11-01")).over)
+        val quota = db.dao().quota()!!
+        service.execute(batch(Mutation.Put(quota.copy(remind = false), quota.meta.version)))
+        assertEquals(2800L, service.quotaStatus(LocalDate.parse("2026-11-01")).used)
+        assertEquals(300L, service.quotaStatus(LocalDate.parse("2026-11-01")).over)
+    }
+
+    @Test fun aQuotaCanBeConfiguredAgainAfterUndoingItsCreation() = runBlocking {
+        val created = service.execute(batch(Mutation.Put(Quota(newMeta(epoch, id = "quota", now = clock.millis()), "day", 2500, "[]", false), 0)))
+        service.undo(created.batch.id, expectedEpoch = epoch)
+        val quota = db.dao().quota()!!
+        service.execute(batch(Mutation.Put(quota.copy(meta = quota.meta.copy(deletedAt = null), limitCents = 3000), quota.meta.version)))
+        assertNull(db.dao().quota()!!.meta.deletedAt)
+        assertEquals(3000L, service.quotaStatus(LocalDate.parse("2026-11-01")).remaining)
+    }
+
+    @Test fun observationsInvalidateOnNewEvidenceAndAssistantRepliesCannotProveFacts() = runBlocking {
+        service.execute(batch(Mutation.Put(expense("a", 200), 0)))
+        val memory = Memory(newMeta(epoch, id = "observation", now = clock.millis()), "这个窗口记了一笔", MemoryKind.OBSERVATION, windowStart = "2026-11-01", windowEnd = "2026-11-01")
+        service.execute(batch(Mutation.Remember(memory, listOf(MemoryEvidence("observation", "ledger", "a", 1, "ledger")), 0)))
+        service.execute(batch(Mutation.Put(expense("b", 200), 0)))
+        assertFalse(db.dao().memory("observation")!!.valid)
+        service.execute(batch(Mutation.Put(Message(newMeta(epoch, id = "assistant", now = clock.millis()), "assistant", "你喜欢跑步", null), 0)))
+        val fake = Memory(newMeta(epoch, id = "fake", now = clock.millis()), "喜欢跑步", MemoryKind.FACT)
+        assertTrue(runCatching { service.execute(batch(Mutation.Remember(fake, listOf(MemoryEvidence("fake", "message", "assistant", 1, "message")), 0))) }.isFailure)
+    }
 }

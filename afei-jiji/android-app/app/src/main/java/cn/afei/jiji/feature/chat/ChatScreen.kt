@@ -38,6 +38,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     val clipboard = LocalClipboardManager.current
     var selected by remember { mutableStateOf<Message?>(null) }
     var deleting by remember { mutableStateOf<Message?>(null) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event -> if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) vm.persistDraft() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(messages) { snapshotFlow { messages.itemSnapshotList.items.mapNotNull { it.turnId }.distinct() }.distinctUntilChanged().collect { vm.visibleTurns.value = it } }
     LaunchedEffect(messages.itemCount, live?.text?.length) { if (list.firstVisibleItemIndex <= 1) list.animateScrollToItem(0) }
     Column(Modifier.fillMaxSize().imePadding()) {

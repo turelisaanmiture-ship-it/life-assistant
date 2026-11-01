@@ -27,7 +27,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           sparse-checkout: afei-jiji
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: cache
         with:
           path: |
             afei-jiji/.android-dev/tools
@@ -36,6 +37,7 @@ jobs:
           key: afei-native-${{ runner.os }}-gradle96-sdk37-${{ hashFiles('afei-jiji/android-app/gradle/libs.versions.toml', 'afei-jiji/android-app/app/build.gradle.kts') }}
           restore-keys: afei-native-${{ runner.os }}-gradle96-sdk37-
       - name: Prepare pinned Android tools
+        id: tools
         run: python3 tools/bootstrap_android.py
       - name: Compile, run automatic checks and assemble
         run: bash tools/gradle.sh :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain --stacktrace
@@ -50,6 +52,15 @@ jobs:
             afei-jiji/android-app/app/schemas/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Keep tool and dependency cache after verification attempts
+        if: always() && steps.tools.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            afei-jiji/.android-dev/tools
+            afei-jiji/.android-dev/downloads
+            afei-jiji/.android-dev/gradle
+          key: afei-native-${{ runner.os }}-gradle96-sdk37-${{ hashFiles('afei-jiji/android-app/gradle/libs.versions.toml', 'afei-jiji/android-app/app/build.gradle.kts') }}
       - name: Keep internal APK after automatic checks pass
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

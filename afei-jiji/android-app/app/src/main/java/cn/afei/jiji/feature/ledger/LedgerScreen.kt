@@ -50,6 +50,7 @@ import java.time.format.DateTimeFormatter
                     Text("本月支出", color = Color(0xFFD8E5C8), fontSize = 10.sp)
                     Text("¥ ${Money.format(totals.expense)}", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
                     Row { Text("收入 ¥${Money.format(totals.income)}", color = Color(0xFFD8E5C8), fontSize = 10.sp, modifier = Modifier.weight(1f)); Text("${totals.count} 笔记录", color = Color(0xFFD8E5C8), fontSize = 10.sp) }
+                    if (totals.refunds > 0 || totals.transfers > 0) Text("退款 ¥${Money.format(totals.refunds)} · 转账 ¥${Money.format(totals.transfers)} · 单独列示", color = Color(0xFFD8E5C8), fontSize = 9.sp, modifier = Modifier.padding(top = 7.dp))
                     HorizontalDivider(Modifier.padding(vertical = 13.dp), color = Color.White.copy(alpha = .16f))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {

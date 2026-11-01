@@ -112,9 +112,8 @@ private data class ChartGeometry(val times: List<Double>, val offsets: List<Offs
             val values = points.map { it.metricValue(metric)!! }
             val start = times.first(); val span = (times.last() - start).coerceAtLeast(1.0)
             val min = values.min() - .3f; val max = values.max() + .3f
-            val offsets = times.indices.map { i -> Offset((8 + (times[i] - start) / span * (dimensions.width - 16)).toFloat(), dimensions.height - 14 - (values[i] - min) / (max - min) * (dimensions.height - 28)) }
-            val stride = (offsets.size / 700).coerceAtLeast(1)
-            val path = Path().apply { moveTo(offsets.first().x, offsets.first().y); offsets.indices.filter { it % stride == 0 || it == offsets.lastIndex }.forEach { lineTo(offsets[it].x, offsets[it].y) } }
+            val offsets = times.indices.map { i -> Offset(if (times.last() == start) dimensions.width / 2f else (8 + (times[i] - start) / span * (dimensions.width - 16)).toFloat(), dimensions.height - 14 - (values[i] - min) / (max - min) * (dimensions.height - 28)) }
+            val path = Path().apply { moveTo(offsets.first().x, offsets.first().y); offsets.drop(1).forEach { lineTo(it.x, it.y) } }
             ChartGeometry(times, offsets, path)
         }
     }

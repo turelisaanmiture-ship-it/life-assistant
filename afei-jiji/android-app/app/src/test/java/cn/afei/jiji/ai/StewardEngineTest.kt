@@ -51,9 +51,17 @@ class StewardEngineTest {
         engine = value
         return value to count
     }
-    private fun tools(arguments: String, name: String = "submit_operations") = "data: " + buildJsonObject { put("choices", buildJsonArray { add(buildJsonObject {
-        put("delta", buildJsonObject { put("tool_calls", buildJsonArray { add(buildJsonObject { put("index", 0); put("id", "call-1"); put("function", buildJsonObject { put("name", name); put("arguments", arguments) }) }) }); put("finish_reason", "tool_calls")
-    }) }) } + "\n\ndata: [DONE]\n\n"
+    private fun tools(arguments: String, name: String = "submit_operations"): String {
+        val call = buildJsonObject {
+            put("index", 0); put("id", "call-1")
+            put("function", buildJsonObject { put("name", name); put("arguments", arguments) })
+        }
+        val choice = buildJsonObject {
+            put("delta", buildJsonObject { put("tool_calls", JsonArray(listOf(call))) })
+            put("finish_reason", "tool_calls")
+        }
+        return "data: " + buildJsonObject { put("choices", JsonArray(listOf(choice))) } + "\n\ndata: [DONE]\n\n"
+    }
     private fun text(value: String) = "data: " + buildJsonObject { put("choices", buildJsonArray { add(buildJsonObject { put("delta", buildJsonObject { put("content", value) }); put("finish_reason", "stop") }) }) } + "\n\ndata: [DONE]\n\n"
     private suspend fun settled(value: StewardEngine) { withTimeout(15_000) { value.live.first { it == null } } }
     private fun add(ref: String, amount: String) = """{"client_ref":"$ref","op":"add","module":"ledger","data":{"type":"expense","amount":"$amount","category":"伙食","note":"$ref","date":"2026-11-01"}}"""

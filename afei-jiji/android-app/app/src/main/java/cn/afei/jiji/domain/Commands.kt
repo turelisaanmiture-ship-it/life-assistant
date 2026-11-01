@@ -28,8 +28,9 @@ val Mutation.target: Pair<String, String> get() = when (this) {
     is Mutation.Revert -> "receipt" to batchId
 }
 
-@Serializable
-data class MutationBatch(
+@Serializable data class DraftCompletion(val id: String, val revision: Long, val epoch: String)
+
+@Serializable data class MutationBatch(
     val id: String,
     val epoch: String,
     val mutations: List<Mutation>,
@@ -38,6 +39,7 @@ data class MutationBatch(
     val confirmationId: String? = null,
     val generation: Long? = null,
     val expectedSerial: Long? = null,
+    val completedDrafts: List<DraftCompletion> = emptyList(),
 )
 
 @Serializable

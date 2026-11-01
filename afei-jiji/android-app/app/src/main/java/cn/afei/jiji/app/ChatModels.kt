@@ -23,7 +23,8 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     val messages = Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.messagePages() }.flow.cachedIn(viewModelScope)
     val visibleTurns = MutableStateFlow<List<String>>(emptyList())
     val draft = MutableStateFlow("")
-    private val draftChanges = MutableSharedFlow<String>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
+    private val dataEpoch = dao.observeState().filterNotNull().map { it.epoch }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val draftChanges = MutableSharedFlow<Pair<String?, String>>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     val live = engine.live
     val latest = dao.observeLatestTurn().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val cards = combine(visibleTurns, service.db.invalidationTracker.createFlow("app_meta", "ai_turns", "change_log", "transactions", "plans", "notes", "measurements", "memories", "quota", "profile")) { ids, _ -> ids }
@@ -43,9 +44,10 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
         } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ChatCards())
     init {
         viewModelScope.launch { draft.value = settings.read().chatDraft }
-        viewModelScope.launch { draftChanges.debounce(300).collectLatest { text -> runCatching { settings.update { it.copy(chatDraft = text) } } } }
+        viewModelScope.launch { draftChanges.debounce(300).collectLatest { (epoch, text) -> if (epoch != null) runCatching { settings.update(expectedEpoch = epoch) { it.copy(chatDraft = text) } } } }
     }
-    fun changeDraft(text: String) { draft.value = text.take(5000); draftChanges.tryEmit(draft.value) }
+    fun changeDraft(text: String) { draft.value = text.take(5000); draftChanges.tryEmit(dataEpoch.value to draft.value) }
+    fun persistDraft() { val epoch = dataEpoch.value ?: return; val text = draft.value; action("chat-draft") { settings.update(expectedEpoch = epoch) { it.copy(chatDraft = text) } } }
     fun send() = action("chat-send") { val text = draft.value; engine.send(text); if (draft.value == text) changeDraft("") }
     fun retry(id: String) = action("chat-retry") { engine.retry(id) }
     fun confirm(id: String) = action("chat-confirm") { engine.confirm(id) }
