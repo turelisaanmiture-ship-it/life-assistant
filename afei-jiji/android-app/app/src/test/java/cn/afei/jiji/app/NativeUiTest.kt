@@ -103,4 +103,33 @@ class NativeUiTest {
         compose.waitUntil(10_000) { runBlocking { db.dao().progress("week", "2026-11-01")?.done == true } }
         assertTrue(runBlocking { db.dao().planEvents("week").none { it.state == "achieved" } })
     }
+
+    @Test fun aNativeNoteSavesWhenCollapsedAndUnchangedReopenAddsNoHistory() {
+        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        compose.onNodeWithText("小字条").performClick()
+        compose.onNodeWithContentDescription("添加小字条").performClick()
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("第一行\n第二行")
+        compose.onNodeWithContentDescription("收起字条").performClick()
+        compose.waitUntil(10_000) { runBlocking { db.dao().allNotes().size == 1 } }
+        val note = runBlocking { db.dao().allNotes().single() }
+        assertEquals("第一行", note.title); assertEquals("第一行\n第二行", note.body)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("第一行").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("第一行").performClick()
+        compose.onNodeWithContentDescription("收起字条").performClick()
+        compose.waitUntil(10_000) { notes.editing.value == null }
+        assertEquals(1L, runBlocking { db.dao().allNotes().single().meta.version })
+        assertEquals(1, runBlocking { db.dao().allHistory().count { it.targetType == "note" } })
+    }
+
+    @Test fun weightOnlyEntryDoesNotCreateAFakeBodyFatPoint() {
+        launch(); compose.onNodeWithContentDescription("打开健康").performClick()
+        compose.onNodeWithContentDescription("添加健康").performClick()
+        compose.onNodeWithText("体重（kg，可留空）").performTextInput("71.2")
+        compose.onNodeWithText("保存").performScrollTo().performClick()
+        compose.waitUntil(10_000) { runBlocking { db.dao().allMeasurements().size == 1 } }
+        val measurement = runBlocking { db.dao().allMeasurements().single() }
+        assertEquals(71_200L, measurement.weightGrams); assertNull(measurement.fatBasisPoints)
+        compose.onNodeWithText("体脂").performClick()
+        compose.onNodeWithText("还没有体脂测量点，记录后就能看到变化。").assertIsDisplayed()
+    }
 }

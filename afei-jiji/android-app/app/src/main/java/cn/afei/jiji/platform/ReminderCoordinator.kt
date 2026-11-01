@@ -134,7 +134,7 @@ class ReminderCoordinator @Inject constructor(@ApplicationContext private val co
         }
         if (s.dndEnabled && inQuietHours(LocalTime.now(clock), LocalTime.parse(s.dndStart), LocalTime.parse(s.dndEnd))) valid = false
         if (valid) {
-            val openIntent = Intent(context, MainActivity::class.java).setData(android.net.Uri.parse("afei://open/${android.net.Uri.encode(id)}"))
+            val openIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).setData(android.net.Uri.parse("afei://open/${android.net.Uri.encode(id)}"))
                 .putExtra("openKind", if (task.objectId == "quota") "quota" else "plan").putExtra("openId", task.objectId)
             val open = PendingIntent.getActivity(context, 0, openIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val notification = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_app).setContentTitle(title)

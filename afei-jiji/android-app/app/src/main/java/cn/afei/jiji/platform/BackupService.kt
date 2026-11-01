@@ -77,6 +77,7 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
                 val state = dao.state() // Establish the WAL read snapshot while writes/settings are coordinated.
                 val preference = settings.read()
                 gate.mutex.unlock(); held = false
+                checkpoints.reached("read_snapshot_established")
                 snapshot(state, preference)
             } }
         } finally { if (held) gate.mutex.unlock() }
@@ -90,7 +91,7 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
             try {
                 _stage.value = "正在写入备份文件，可取消"
                 context.contentResolver.openOutputStream(uri, "wt")?.use { output -> archive.inputStream().use { copyCancellable(it, output) } } ?: error("无法写入所选位置")
-                context.contentResolver.openInputStream(uri)?.use { input -> validateArchive(input, decode = false) } ?: error("文件写入后无法核对，请保留当前数据并重试")
+                context.contentResolver.openInputStream(uri)?.use { input -> validateArchive(input, decode = false); Unit } ?: error("文件写入后无法核对，请保留当前数据并重试")
             } finally { archive.delete() }
         } finally { _stage.value = null }
     }
@@ -274,7 +275,7 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
         val archive = archive(read(File(directory, point.path)).applyExclusions(dao.exclusions(), json, clock.millis()))
         try {
             context.contentResolver.openOutputStream(uri, "wt")?.use { output -> archive.inputStream().use { it.copyTo(output) } } ?: error("无法写入所选位置")
-            context.contentResolver.openInputStream(uri)?.use { validateArchive(it, false) } ?: error("写入后无法核对副本")
+            context.contentResolver.openInputStream(uri)?.use { validateArchive(it, false); Unit } ?: error("写入后无法核对副本")
         } finally { archive.delete() }
     }
 }

@@ -44,6 +44,8 @@ class ReminderCoordinatorTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
         db.dao().initialize(AppMeta(epoch = "epoch")); gate.ready()
         settings = SettingsStore(context, json, db, gate); records = RecordService(db, settings, gate, json, clock)
+        // The preference delegate survives methods in a Robolectric sandbox; each case starts fresh.
+        settings.update { AppSettings() }
         coordinator = ReminderCoordinator(context, db, settings, records, gate, clock)
     }
     @After fun close() { db.close() }

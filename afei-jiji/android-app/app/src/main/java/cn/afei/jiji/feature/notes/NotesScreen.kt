@@ -34,6 +34,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -126,7 +128,7 @@ import kotlinx.coroutines.launch
             }, color = Color(f.draft.color), shape = RoundedCornerShape((15f * (1f - p)).dp)) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 20.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { close() }, enabled = !saving) { SketchIcon("back", Modifier.size(20.dp)) }
+                        IconButton(onClick = { close() }, enabled = !saving, modifier = Modifier.semantics { contentDescription = "收起字条" }) { SketchIcon("back", Modifier.size(20.dp)) }
                         Text("收起时保存", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
                         Box { IconButton(onClick = { menu = true }, enabled = !saving) { SketchIcon("more") }
                             DropdownMenu(menu, { menu = false }) {

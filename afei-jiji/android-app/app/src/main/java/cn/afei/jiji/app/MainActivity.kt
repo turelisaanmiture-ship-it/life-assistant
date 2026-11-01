@@ -32,6 +32,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -83,13 +86,24 @@ val Soft = Color(0xFFEAF0E3)
     var accountPage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val editorOpen by remember(ledger, plans, notes, health, chat) {
+        combine(ledger.editor.map { it != null }.distinctUntilChanged(), plans.editor.map { it != null }.distinctUntilChanged(),
+            notes.editing.map { it != null }.distinctUntilChanged(), health.editor.map { it != null }.distinctUntilChanged(),
+            chat.editor.map { it != null }.distinctUntilChanged()) { a, b, c, d, e -> a || b || c || d || e }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
+    var handledOpening by remember { mutableStateOf<Pair<String, String>?>(null) }
     LaunchedEffect(Unit) {
         val initial = shell.settingsStore.read().defaultPage
         val tab = MainTab.entries.firstOrNull { it.name.lowercase() == initial } ?: MainTab.AI
         if (opening == null) { backStack.clear(); backStack.add(tab) }
     }
-    LaunchedEffect(opening) { opening?.let { (kind, id) ->
+    LaunchedEffect(opening, editorOpen, accountPage) {
+        if (opening == null) { handledOpening = null; return@LaunchedEffect }
+        if (handledOpening == opening) return@LaunchedEffect
+        if (editorOpen || accountPage != null) { shell.notices.show("先收起当前编辑，输入仍保留；随后打开提醒记录"); return@LaunchedEffect }
+        opening.let { (kind, id) ->
         val record = shell.record(kind, id)
+        handledOpening = opening
         if (record?.meta?.deletedAt == null && record != null) {
             backStack.clear(); backStack.add(if (kind == "plan") MainTab.PLAN else MainTab.LEDGER)
             if (kind == "plan") plans.edit(record) else ledger.edit(record)
