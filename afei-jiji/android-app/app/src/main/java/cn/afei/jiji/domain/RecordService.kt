@@ -20,6 +20,7 @@ class RecordService @Inject constructor(
     private val gate: WriteGate,
     private val json: Json,
     private val clock: Clock,
+    private val privacy: MemoryPrivacy = MemoryPrivacy(),
 ) {
     private val dao get() = db.dao()
     private fun now() = clock.millis()
@@ -27,6 +28,9 @@ class RecordService @Inject constructor(
     suspend fun epoch(): String = withContext(Dispatchers.IO) { dao.state().epoch }
 
     suspend fun execute(batch: MutationBatch): Receipt = withContext(Dispatchers.IO) {
+        val revert = batch.mutations.singleOrNull() as? Mutation.Revert
+        if (revert != null) return@withContext undo(revert.batchId, revert.eventId, batch.id, batch.epoch, batch.actor, batch.turnId, batch.generation, batch.confirmationId)
+        require(batch.mutations.none { it is Mutation.Revert }) { "撤销请作为单独任务处理" }
         gate.mutex.withLock {
             gate.checkWritable()
             val preferences = settings.read()
@@ -43,7 +47,12 @@ class RecordService @Inject constructor(
                 } }
                 val state = dao.state()
                 check(state.epoch == batch.epoch) { "数据已恢复过，请重新打开并核对这次操作" }
+                check(batch.expectedSerial == null || batch.expectedSerial == state.writeSerial) { "依据刚刚发生变化，请重新整理" }
                 check(batch.generation == null || batch.generation == state.generation) { "操作已停止或权限已变化" }
+                batch.turnId?.let { id ->
+                    val turn = dao.turn(id) ?: error("原任务已不存在")
+                    check(turn.epoch == state.epoch && turn.generation == state.generation && turn.state !in setOf("cancelled", "interrupted")) { "原任务已停止或确认已失效" }
+                }
                 require(batch.mutations.map { it.target }.distinct().size == batch.mutations.size) { "同一批次对同一记录有冲突操作，请重新核对" }
                 if (batch.actor == "AI") {
                     require(batch.mutations.all { it.target.first in preferences.allowedModules }) { "管家没有操作此模块的权限" }
@@ -118,10 +127,14 @@ class RecordService @Inject constructor(
                             validateRecord(mutation.record, today())
                             require(mutation.evidence.isNotEmpty()) { "印象需要有效依据" }
                             val exclusions = dao.exclusions()
-                            require(exclusions.none { it.contentHash == memoryHash(mutation.record.content) }) { "这条印象已被遗忘，需要用户重新明确提供" }
+                            require(batch.actor == "用户" || exclusions.none { it.contentHash == memoryHash(mutation.record.content) }) { "这条印象已被遗忘，需要用户重新明确提供" }
                             val excludedSources = exclusions.flatMap { json.decodeFromString<List<MemoryEvidence>>(it.evidenceJson) }.map { it.sourceType to it.sourceId }.toSet()
                             require(mutation.evidence.none { (it.sourceType to it.sourceId) in excludedSources }) { "这些依据已被排除，不会立即重新建立印象" }
                             for (e in mutation.evidence) {
+                                if (e.sourceType == "manual") {
+                                    require(batch.actor == "用户" && e.module == "memory" && e.sourceVersion == 1L && e.sourceId.isNotBlank()) { "只有你主动提供的纠正才能作为直接依据" }
+                                    continue
+                                }
                                 if (batch.actor == "AI") require(e.sourceType == "message" || e.sourceType in preferences.allowedModules) { "印象依据包含未授权模块" }
                                 val source = dao.getRecord(e.sourceType, e.sourceId)
                                 require(source != null && source.meta.deletedAt == null && source.meta.version == e.sourceVersion) { "印象依据已失效" }
@@ -130,16 +143,19 @@ class RecordService @Inject constructor(
                             dao.clearEvidence(mutation.record.meta.id)
                             mutation.evidence.forEach { dao.put(it.copy(memoryId = mutation.record.meta.id)) }
                             action = if (old == null) "建立印象" else "纠正印象"
-                            mutation.record.copy(valid = true)
+                            mutation.record.copy(valid = true, reassertedExclusionIdsJson = json.encodeToString(
+                                if (batch.actor == "用户") exclusions.filter { it.contentHash == memoryHash(mutation.record.content) }.map { it.id } else emptyList<String>()))
                         }
                         is Mutation.Forget -> {
                             val memory = old as? Memory ?: error("印象已不存在")
                             dao.put(MemoryExclusion(UUID.randomUUID().toString(), memoryHash(memory.content), json.encodeToString(dao.evidence(memory.meta.id)), timestamp))
                             dao.clearEvidence(memory.meta.id)
+                            dao.clearFrozenActions()
                             action = "遗忘印象"
                             dao.unfinishedTurns().forEach { dao.put(it.copy(state = "cancelled", frozenActions = null, error = "已遗忘相关内容，旧请求不再继续")) }
                             memory.copy(content = "", valid = false, meta = memory.meta.copy(deletedAt = timestamp))
                         }
+                        is Mutation.Revert -> error("撤销不能与其他变化混在一起")
                     }
                     if (changed == null) continue
                     sequence++
@@ -175,34 +191,50 @@ class RecordService @Inject constructor(
                     if (forgetting) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = "已经忘记相关印象，并停止沿用旧上下文。原始账目、字条和聊天仍保留。", meta = message.meta.copy(updatedAt = now(), version = message.meta.version + 1))) }
                 } }
                 Receipt(receipt, events)
-            }
+            }.also { receipt -> if (receipt.events.any { it.action == "遗忘印象" }) privacy.erase(dao.exclusions()) }
         }
     }
 
-    suspend fun undo(batchId: String, eventId: String? = null, commandId: String = UUID.randomUUID().toString(), expectedEpoch: String): Receipt = withContext(Dispatchers.IO) {
+    suspend fun undo(batchId: String, eventId: String? = null, commandId: String = UUID.randomUUID().toString(), expectedEpoch: String,
+        actor: String = "用户", turnId: String? = null, generation: Long? = null, confirmationId: String? = null): Receipt = withContext(Dispatchers.IO) {
         gate.mutex.withLock {
             gate.checkWritable()
             db.withTransaction {
-                dao.batch(commandId)?.let { return@withTransaction Receipt(it, dao.batchEvents(it.id)) }
+                dao.batch(commandId)?.let { require(it.fingerprint == sha256("undo:$batchId:$eventId")) { "撤销编号已被不同内容使用" }; return@withTransaction Receipt(it, dao.batchEvents(it.id)) }
                 val state = dao.state()
                 check(state.epoch == expectedEpoch) { "数据代次已经改变，请重新核对" }
+                check(generation == null || generation == state.generation) { "操作已停止或权限已变化" }
+                turnId?.let { require(dao.turn(it)?.state !in setOf(null, "cancelled", "interrupted")) { "原任务已停止或确认已失效" } }
                 val source = dao.batch(batchId) ?: error("找不到原操作回执")
                 val candidates = dao.batchEvents(source.id).filter { !it.undone && (eventId == null || it.id == eventId) }
+                if (actor == "AI") {
+                    val allowed = settings.read().allowedModules
+                    require(dao.recentAiBatches().any { it.id == source.id }) { "管家只能撤销近期对话中可核对的操作卡，请在历史中处理更早记录" }
+                    require(confirmationId != null && candidates.all { it.targetType in allowed && it.targetType != "memory" }) { "撤销需要确认且管家必须获准操作全部相关模块；印象请使用明确的遗忘操作" }
+                }
                 val conflicts = candidates.filter {
                     val current = dao.getRecord(it.targetType, it.targetId)
                     val after = it.afterJson?.let { value -> json.decodeFromString<RecordSnapshot>(value).record }
-                    current == null || after == null || current.meta.version != it.afterVersion || !sameFields(current, after) || it.targetType == "memory"
+                    current == null || after == null || current.meta.version != it.afterVersion || !sameFields(current, after) || (it.targetType == "memory" && it.beforeJson != null)
                 }
                 if (conflicts.isNotEmpty()) throw RecordConflict(conflicts.map { it.summary })
                 var sequence = state.writeSerial
                 val events = mutableListOf<ChangeEvent>()
+                var privacyChanged = false
                 for (event in candidates) {
                     val current = dao.getRecord(event.targetType, event.targetId)!!
                     val beforeSnapshot = event.beforeJson?.let { json.decodeFromString<RecordSnapshot>(it) }
+                    val currentSnapshot = snapshot(current, beforeSnapshot?.progressDay, beforeSnapshot?.goalChanged == true)
                     var restored = beforeSnapshot?.record ?: current.withMeta(current.meta.copy(deletedAt = now()))
+                    if (current is Memory) {
+                        dao.put(MemoryExclusion(UUID.randomUUID().toString(), memoryHash(current.content), json.encodeToString(dao.evidence(current.meta.id)), now()))
+                        dao.clearEvidence(current.meta.id); dao.clearFrozenActions()
+                        restored = current.copy(content = "", valid = false, meta = current.meta.copy(deletedAt = now()))
+                    }
                     if (restored is Message && current is Message) restored = restored.copy(text = current.text)
                     val metadata = current.meta.copy(version = current.meta.version + 1, updatedAt = now(), updatedZone = clock.zone.id, deletedAt = restored.meta.deletedAt)
                     restored = restored.withMeta(metadata)
+                    privacyChanged = privacyChanged || current is Memory || current is Message || restored.meta.deletedAt != null
                     dao.putRecord(restored)
                     sequence++
                     if (restored is Plan) {
@@ -216,17 +248,20 @@ class RecordService @Inject constructor(
                     if (restored is Quota) dao.put(QuotaRevision(UUID.randomUUID().toString(), today().toString(), sequence, json.encodeToString<BusinessRecord>(restored), now()))
                     dao.invalidateEvidence(restored.kind, restored.meta.id)
                     dao.invalidateObservations(restored.kind)
-                    val undoEvent = ChangeEvent(UUID.randomUUID().toString(), commandId, "用户", restored.kind, restored.kind, restored.meta.id, "撤销" + event.action, event.summary,
-                        json.encodeToString(snapshot(current).redacted()), json.encodeToString(snapshot(restored).redacted()), current.meta.version, restored.meta.version, now(), zoneId = clock.zone.id, relatedEventId = event.id)
+                    val undoEvent = ChangeEvent(UUID.randomUUID().toString(), commandId, actor, restored.kind, restored.kind, restored.meta.id, "撤销" + event.action, event.summary,
+                        json.encodeToString(currentSnapshot.redacted()), json.encodeToString(snapshot(restored, beforeSnapshot?.progressDay, beforeSnapshot?.goalChanged == true).redacted()), current.meta.version, restored.meta.version, now(), zoneId = clock.zone.id, relatedEventId = event.id)
                     dao.put(undoEvent)
                     dao.put(event.copy(undone = true, undoEventId = undoEvent.id))
                     events += undoEvent
                 }
-                val receipt = ChangeBatch(commandId, sha256("undo:$batchId:$eventId"), null, null, "用户", state.epoch, now(), json.encodeToString(events.map { it.id }))
+                val receipt = ChangeBatch(commandId, sha256("undo:$batchId:$eventId"), turnId, confirmationId, actor, state.epoch, now(), json.encodeToString(events.map { it.id }))
                 dao.put(receipt)
-                dao.put(state.copy(writeSerial = sequence))
+                val invalidateRequest = privacyChanged && actor != "AI"
+                dao.put(state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0,
+                    contextCutoffAt = if (privacyChanged) now() else state.contextCutoffAt))
+                turnId?.let { id -> dao.turn(id)?.let { dao.put(it.copy(batchId = receipt.id, frozenActions = null, state = "replying", generation = state.generation + if (invalidateRequest) 1 else 0)) } }
                 Receipt(receipt, events)
-            }
+            }.also { receipt -> if (receipt.events.any { it.targetType == "memory" }) privacy.erase(dao.exclusions()) }
         }
     }
 
@@ -252,7 +287,11 @@ class RecordService @Inject constructor(
         }
     }
 
-    suspend fun dismissDraft(id: String, revision: Long) = withContext(Dispatchers.IO) { gate.mutex.withLock { dao.dismissDraft(id, revision) } }
+    suspend fun dismissDraft(id: String, revision: Long) = withContext(Dispatchers.IO) { gate.mutex.withLock {
+        gate.checkWritable()
+        val draft = dao.draft(id)
+        if (draft != null && draft.epoch == dao.state().epoch) dao.dismissDraft(id, revision)
+    } }
 
     private fun checkVersion(record: BusinessRecord?, expected: Long) {
         if ((record?.meta?.version ?: 0) != expected) throw RecordConflict(listOf(record?.label ?: "记录已不存在"))
@@ -262,7 +301,7 @@ class RecordService @Inject constructor(
 
     private fun sameFields(a: BusinessRecord, b: BusinessRecord): Boolean {
         fun normalized(record: BusinessRecord): BusinessRecord {
-            val value = if (record is Message) record.copy(text = "") else record
+            val value = when (record) { is Message -> record.copy(text = ""); is Memory -> record.copy(content = ""); else -> record }
             return value.withMeta(value.meta.copy(epoch = "", version = 0, createdAt = 0, updatedAt = 0, source = "", createdZone = "", updatedZone = ""))
         }
         return normalized(a) == normalized(b)

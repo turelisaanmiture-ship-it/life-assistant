@@ -40,6 +40,7 @@ data class BackupSnapshot(
     fun validate(json: Json, today: LocalDate) {
         require(formatVersion == 1) { "暂不支持这个备份版本" }
         require(createdAt >= 0 && sequence >= 0) { "备份元数据无效" }
+        validateSettings(settings)
         require(counts().values.sumOf { it.toLong() } <= 2_000_000) { "备份条目超过当前设备处理范围，尚未修改本地数据" }
         val records: List<BusinessRecord> = ledger + plans + notes + measurements + quotas + profiles + memories + messages
         records.forEach { record ->
@@ -58,7 +59,7 @@ data class BackupSnapshot(
         progress.forEach { require(it.planId in planIds && it.version > 0); LocalDate.parse(it.day) }
         planEvents.forEach { require(it.planId in planIds && it.state in setOf("active", "achieved", "ended")); LocalDate.parse(it.day) }
         drafts.forEach { require(it.revision >= 0 && it.body.length <= 2000 && it.title.length <= 50) }
-        quotaRevisions.forEach { LocalDate.parse(it.effectiveDate); require(json.decodeFromString<BusinessRecord>(it.quotaJson) is Quota) }
+        quotaRevisions.forEach { LocalDate.parse(it.effectiveDate); val rule = json.decodeFromString<BusinessRecord>(it.quotaJson); require(rule is Quota); validateRecord(rule, today) }
         val historyById = history.associateBy { it.id }
         batches.forEach { batch -> json.decodeFromString<List<String>>(batch.eventIdsJson).forEach { id -> require(historyById[id]?.batchId == batch.id) { "执行回执与操作历史不对应" } } }
         history.forEach { event ->
@@ -75,14 +76,14 @@ data class BackupSnapshot(
         val merged = (all + exclusions).groupBy { it.id }.map { (_, values) ->
             require(values.distinct().size == 1) { "遗忘标记身份冲突，未恢复数据" }; values.first()
         }
-        val hashes = merged.map { it.contentHash }.toSet()
         val excludedSources = merged.flatMap { json.decodeFromString<List<MemoryEvidence>>(it.evidenceJson) }.map { it.sourceType to it.sourceId }.toSet()
         val sources = (ledger + plans + notes + measurements + profiles + messages).associateBy { it.kind to it.meta.id }
         val cleaned = memories.map { memory ->
             val refs = evidence.filter { it.memoryId == memory.meta.id }
-            val forgotten = !includeMemories || memoryHash(memory.content) in hashes || refs.any { (it.sourceType to it.sourceId) in excludedSources }
+            val reasserted = json.decodeFromString<List<String>>(memory.reassertedExclusionIdsJson).toSet()
+            val forgotten = !includeMemories || merged.any { it.contentHash == memoryHash(memory.content) && it.id !in reasserted } || refs.any { (it.sourceType to it.sourceId) in excludedSources }
             if (forgotten) memory.copy(content = "", valid = false, meta = memory.meta.copy(deletedAt = memory.meta.deletedAt ?: now))
-            else memory.copy(valid = memory.valid && refs.isNotEmpty() && refs.all { e -> sources[e.sourceType to e.sourceId]?.let { it.meta.deletedAt == null && it.meta.version == e.sourceVersion } == true })
+            else memory.copy(valid = memory.valid && refs.isNotEmpty() && refs.all { e -> e.sourceType == "manual" || sources[e.sourceType to e.sourceId]?.let { it.meta.deletedAt == null && it.meta.version == e.sourceVersion } == true })
         }
         val erased = cleaned.filter { it.content.isBlank() }.map { it.meta.id }.toSet()
         val redactedHistory = history.map { event ->

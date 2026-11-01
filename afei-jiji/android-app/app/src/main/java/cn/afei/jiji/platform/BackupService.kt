@@ -32,13 +32,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 data class BackupPreview(val id: String, val createdAt: Long, val counts: Map<String, Int>)
+fun interface RestoreCheckpoints { fun reached(stage: String) }
 @Serializable private data class RestoreMarker(val id: String, val before: String, val after: String, val epoch: String, val settings: AppSettings)
 @Serializable private data class RestorePoint(val path: String, val epoch: String, val serial: Long, val settingsRevision: Long)
 
 @OptIn(ExperimentalSerializationApi::class)
 @Singleton
 class BackupService @Inject constructor(@ApplicationContext private val context: Context, private val db: AppDatabase,
-    private val settings: SettingsStore, private val gate: WriteGate, private val json: Json, private val clock: Clock) {
+    private val settings: SettingsStore, private val gate: WriteGate, private val json: Json, private val clock: Clock,
+    privacy: MemoryPrivacy, private val checkpoints: RestoreCheckpoints) {
     private val dao get() = db.dao()
     private val directory = File(context.noBackupFilesDir, "restore").apply { mkdirs() }
     private val markerFile = File(directory, "restore-marker.json")
@@ -46,6 +48,13 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
     private val _stage = MutableStateFlow<String?>(null)
     val stage = _stage.asStateFlow()
     private var candidate: Pair<String, BackupSnapshot>? = null
+    init { privacy.register { exclusions ->
+        candidate = null
+        directory.listFiles().orEmpty().filter { (it.name.startsWith("before-") || it.name.startsWith("after-")) && it.extension == "json" }.forEach { file ->
+            try { atomicWrite(file, read(file).applyExclusions(exclusions, json, clock.millis())) }
+            catch (error: Exception) { check(file.delete()) { "印象已遗忘，但旧副本清理未完成，请重开应用重试" } }
+        }
+    } }
 
     private fun write(file: File, snapshot: BackupSnapshot) { FileOutputStream(file).use { output -> json.encodeToStream(snapshot, output); output.fd.sync() } }
     private fun read(file: File): BackupSnapshot = file.inputStream().buffered().use { json.decodeFromStream(it) }
@@ -75,13 +84,13 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
     }
 
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
-        _stage.value = "正在准备一致性快照"
+        _stage.value = "正在准备一致性快照，可取消"
         try {
             val snapshot = capture().let { it.applyExclusions(it.exclusions, json, clock.millis()) }
             val archive = archive(snapshot)
             try {
-                _stage.value = "正在写入备份文件"
-                context.contentResolver.openOutputStream(uri, "wt")?.use { output -> archive.inputStream().use { it.copyTo(output) } } ?: error("无法写入所选位置")
+                _stage.value = "正在写入备份文件，可取消"
+                context.contentResolver.openOutputStream(uri, "wt")?.use { output -> archive.inputStream().use { copyCancellable(it, output) } } ?: error("无法写入所选位置")
                 context.contentResolver.openInputStream(uri)?.use { input -> validateArchive(input, decode = false) } ?: error("文件写入后无法核对，请保留当前数据并重试")
             } finally { archive.delete() }
         } finally { _stage.value = null }
@@ -102,7 +111,12 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
         } catch (e: Throwable) { output.delete(); throw e } finally { payload.delete() }
     }
 
-    private fun validateArchive(input: InputStream, decode: Boolean): BackupSnapshot? {
+    private suspend fun copyCancellable(input: InputStream, output: OutputStream) {
+        val buffer = ByteArray(64 * 1024)
+        while (true) { currentCoroutineContext().ensureActive(); val count = input.read(buffer); if (count < 0) break; output.write(buffer, 0, count) }
+    }
+
+    private suspend fun validateArchive(input: InputStream, decode: Boolean): BackupSnapshot? {
         val payload = File.createTempFile("validate-", ".json", context.cacheDir)
         try {
             var manifest: BackupManifest? = null
@@ -118,7 +132,7 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
                             var total = 0L
                             DigestOutputStream(payload.outputStream().buffered(), hash).use { output ->
                                 val buffer = ByteArray(64 * 1024)
-                                while (true) { val read = zip.read(buffer); if (read < 0) break; total += read; require(total <= 1024L * 1024 * 1024) { "备份超过当前设备处理范围，尚未修改本地数据" }; output.write(buffer, 0, read) }
+                                while (true) { currentCoroutineContext().ensureActive(); val read = zip.read(buffer); if (read < 0) break; total += read; require(total <= 1024L * 1024 * 1024) { "备份超过当前设备处理范围，尚未修改本地数据" }; output.write(buffer, 0, read) }
                             }
                             digest = hash.digest().joinToString("") { "%02x".format(it) }
                         }
@@ -143,6 +157,7 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
     }
 
     suspend fun preview(uri: Uri): BackupPreview = withContext(Dispatchers.IO) {
+        candidate = null
         _stage.value = "正在校验备份，可取消"
         try {
             val snapshot = context.contentResolver.openInputStream(uri)?.use { validateArchive(it, true) } ?: error("无法读取备份")
@@ -185,11 +200,14 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
         val beforeFile = File(directory, "before-$id.json")
         val afterFile = File(directory, "after-$id.json")
         write(beforeFile, cleanBefore); write(afterFile, merged)
+        checkpoints.reached("snapshots_written")
         val restoredSettings = merged.settings.copy(revision = before.settings.revision + 1, externalAiAcknowledged = false)
         val marker = RestoreMarker(id, beforeFile.name, afterFile.name, UUID.randomUUID().toString(), restoredSettings)
         atomicWrite(markerFile, marker)
+        checkpoints.reached("marker_written")
         _stage.value = "正在替换数据，请等待完成"
         replaceDatabase(merged, marker, state)
+        checkpoints.reached("database_replaced")
         finishRestore(marker)
     }
 
@@ -213,9 +231,12 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
 
     private suspend fun finishRestore(marker: RestoreMarker) {
         settings.replaceUnderBarrier(marker.settings)
+        checkpoints.reached("settings_replaced")
         val current = dao.state()
         atomicWrite(pointFile, RestorePoint(marker.before, current.epoch, current.writeSerial, marker.settings.revision))
+        checkpoints.reached("point_written")
         markerFile.delete(); File(directory, marker.after).delete()
+        directory.listFiles().orEmpty().filter { it.name.startsWith("before-") && it.extension == "json" && it.name != marker.before }.forEach { it.delete() }
     }
 
     suspend fun recoverBeforeOpening() = withContext(Dispatchers.IO) {
@@ -251,7 +272,10 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
 
     suspend fun exportRestorePoint(uri: Uri) = withContext(Dispatchers.IO) {
         val point = if (pointFile.exists()) pointFile.inputStream().use { json.decodeFromStream<RestorePoint>(it) } else error("没有恢复前副本")
-        val archive = archive(read(File(directory, point.path)))
-        try { context.contentResolver.openOutputStream(uri, "wt")?.use { output -> archive.inputStream().use { it.copyTo(output) } } ?: error("无法写入所选位置") } finally { archive.delete() }
+        val archive = archive(read(File(directory, point.path)).applyExclusions(dao.exclusions(), json, clock.millis()))
+        try {
+            context.contentResolver.openOutputStream(uri, "wt")?.use { output -> archive.inputStream().use { it.copyTo(output) } } ?: error("无法写入所选位置")
+            context.contentResolver.openInputStream(uri)?.use { validateArchive(it, false) } ?: error("写入后无法核对副本")
+        } finally { archive.delete() }
     }
 }

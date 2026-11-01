@@ -18,6 +18,8 @@ import javax.inject.Singleton
 
 @Module @InstallIn(SingletonComponent::class)
 object AppModule {
+    @Provides fun apiKeys(store: cn.afei.jiji.platform.SecretStore): cn.afei.jiji.platform.ApiKeyStore = store
+    @Provides fun restoreCheckpoints(): cn.afei.jiji.platform.RestoreCheckpoints = cn.afei.jiji.platform.RestoreCheckpoints { }
     @Provides @Singleton fun json(): Json = Json { encodeDefaults = true; classDiscriminator = "recordType" }
     @Provides @Singleton fun clock(): Clock = object : Clock() {
         override fun getZone(): java.time.ZoneId = java.time.ZoneId.systemDefault()

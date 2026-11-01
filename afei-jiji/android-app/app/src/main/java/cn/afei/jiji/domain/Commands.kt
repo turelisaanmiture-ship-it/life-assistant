@@ -14,6 +14,7 @@ sealed interface Mutation {
     @Serializable @SerialName("goal") data class Goal(val id: String, val state: String, override val expectedVersion: Long) : Mutation
     @Serializable @SerialName("remember") data class Remember(val record: Memory, val evidence: List<MemoryEvidence>, override val expectedVersion: Long) : Mutation
     @Serializable @SerialName("forget") data class Forget(val id: String, override val expectedVersion: Long) : Mutation
+    @Serializable @SerialName("revert") data class Revert(val batchId: String, val eventId: String? = null, override val expectedVersion: Long = 0) : Mutation
 }
 
 val Mutation.target: Pair<String, String> get() = when (this) {
@@ -24,6 +25,7 @@ val Mutation.target: Pair<String, String> get() = when (this) {
     is Mutation.Goal -> "plan" to id
     is Mutation.Remember -> "memory" to record.meta.id
     is Mutation.Forget -> "memory" to id
+    is Mutation.Revert -> "receipt" to batchId
 }
 
 @Serializable
@@ -35,6 +37,7 @@ data class MutationBatch(
     val turnId: String? = null,
     val confirmationId: String? = null,
     val generation: Long? = null,
+    val expectedSerial: Long? = null,
 )
 
 @Serializable

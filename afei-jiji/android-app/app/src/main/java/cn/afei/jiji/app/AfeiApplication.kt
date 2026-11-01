@@ -6,7 +6,9 @@ import cn.afei.jiji.data.local.AppDatabase
 import cn.afei.jiji.data.local.AppMeta
 import cn.afei.jiji.data.settings.SettingsStore
 import cn.afei.jiji.domain.WriteGate
+import cn.afei.jiji.domain.MemoryPrivacy
 import cn.afei.jiji.platform.BackupService
+import cn.afei.jiji.platform.ReminderCoordinator
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,8 @@ class AfeiApplication : Application() {
     @Inject lateinit var settings: SettingsStore
     @Inject lateinit var gate: WriteGate
     @Inject lateinit var backup: BackupService
+    @Inject lateinit var reminders: ReminderCoordinator
+    @Inject lateinit var privacy: MemoryPrivacy
     override fun onCreate() {
         super.onCreate()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -28,6 +32,7 @@ class AfeiApplication : Application() {
                 val dao = database.dao()
                 dao.initialize(AppMeta(epoch = UUID.randomUUID().toString()))
                 backup.recoverBeforeOpening()
+                privacy.erase(dao.exclusions())
                 settings.read()
                 database.withTransaction {
                     val state = dao.state()
@@ -35,6 +40,7 @@ class AfeiApplication : Application() {
                     dao.unfinishedTurns().forEach { dao.put(it.copy(state = "interrupted", error = "上次操作已中断，等待你主动继续；已提交内容保留原回执")) }
                 }
                 gate.ready()
+                reminders.start()
             }.onFailure { gate.fail("本地数据准备失败，请重试。已有记录不会被清除。") }
         }
     }

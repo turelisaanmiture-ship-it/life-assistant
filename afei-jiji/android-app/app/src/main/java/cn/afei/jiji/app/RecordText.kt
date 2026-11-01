@@ -1,0 +1,30 @@
+package cn.afei.jiji.app
+
+import cn.afei.jiji.data.local.*
+import cn.afei.jiji.domain.*
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+fun timeText(at: Long, zone: String = ZoneId.systemDefault().id): String = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone)).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+fun recordText(record: BusinessRecord): String = when (record) {
+    is LedgerEntry -> "${when (record.type) { LedgerType.EXPENSE -> "支出"; LedgerType.INCOME -> "收入"; LedgerType.REFUND -> "退款"; LedgerType.TRANSFER -> "转账" }} · ${record.category} ¥${Money.format(record.cents)}\n${record.note}\n${record.occurredDate} ${record.occurredTime ?: "时分未提供"}"
+    is Plan -> "${record.title}\n${when (record.kind) { PlanKind.DAY -> "日计划"; PlanKind.DAILY -> "每日计划"; PlanKind.WEEK -> "周目标"; PlanKind.MONTH -> "月目标" }} · ${record.startDate}${record.endDate?.let { "—$it" }.orEmpty()} ${record.clock ?: record.timeHint ?: "未指定时分"}"
+    is Note -> "${record.title}\n${record.body}"
+    is Measurement -> "${record.measuredAt.replace('T', ' ')}\n体重 ${record.weightGrams?.let { java.math.BigDecimal.valueOf(it, 3).stripTrailingZeros().toPlainString() + " kg" } ?: "未测"} · 体脂 ${record.fatBasisPoints?.let { java.math.BigDecimal.valueOf(it.toLong(), 2).stripTrailingZeros().toPlainString() + "%" } ?: "未测"}"
+    is Quota -> "${when (record.period) { "day" -> "每日"; "week" -> "每周"; else -> "每月" }}配额 ¥${Money.format(record.limitCents)}\n${record.categoriesJson} · 提醒${if (record.remind) "开" else "关"}"
+    is Profile -> "身高 ${record.heightMm?.let { java.math.BigDecimal.valueOf(it.toLong(), 1).toPlainString() + "cm" } ?: "未提供"}\n生日 ${record.birthday ?: "未提供"}"
+    is Memory -> record.content.ifBlank { "印象原文已遗忘" }
+    is Message -> record.text.ifBlank { "聊天正文不保留在操作快照中" }
+}
+
+fun mutationText(mutation: Mutation, current: BusinessRecord?): String = when (mutation) {
+    is Mutation.Put -> "${if (mutation.expectedVersion == 0L) "新增" else "修改"}：${recordText(mutation.record)}"
+    is Mutation.Delete -> "删除：${current?.let(::recordText) ?: mutation.id}"
+    is Mutation.Restore -> "恢复：${current?.label ?: mutation.id}"
+    is Mutation.Progress -> "${if (mutation.done) "完成" else "取消完成"} ${mutation.day}：${current?.label.orEmpty()}"
+    is Mutation.Goal -> "${when (mutation.state) { "achieved" -> "达成目标"; "ended" -> "结束目标"; else -> "撤回目标状态" }}：${current?.label.orEmpty()}"
+    is Mutation.Remember -> "保存印象：${mutation.record.content}"
+    is Mutation.Forget -> "遗忘印象：${current?.label.orEmpty()}"
+    is Mutation.Revert -> "撤销之前的${if (mutation.eventId == null) "整组剩余操作" else "一项操作"}"
+}

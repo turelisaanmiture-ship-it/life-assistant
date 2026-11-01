@@ -24,6 +24,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
             val assistant = Message(newMeta(state.epoch, "AI", now = timestamp + 1).copy(version = 1), "assistant", "", id)
             val turn = AiTurn(id, user.meta.id, assistant.meta.id, state.epoch, state.generation, LocalDate.now(clock).toString(), clock.zone.id, timestamp, "querying")
             dao.put(user); dao.put(assistant); dao.put(turn)
+            dao.put(state.copy(writeSerial = state.writeSerial + 1))
             turn
         }
     } }

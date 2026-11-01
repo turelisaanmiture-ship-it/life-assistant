@@ -1,6 +1,7 @@
 package cn.afei.jiji.app
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -22,9 +25,13 @@ import cn.afei.jiji.feature.ledger.LedgerScreen
 import cn.afei.jiji.feature.plans.PlansScreen
 import cn.afei.jiji.feature.health.HealthScreen
 import cn.afei.jiji.feature.notes.NoteEditorHost
+import cn.afei.jiji.feature.chat.ChatScreen
+import cn.afei.jiji.feature.account.AccountScreen
+import cn.afei.jiji.feature.account.AccountOverlays
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -38,17 +45,21 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val openRecord = MutableStateFlow<Pair<String, String>?>(null)
     @Inject lateinit var gate: WriteGate
     @Inject lateinit var ticker: DateTicker
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        readOpenIntent(intent)
         enableEdgeToEdge()
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { ticker.refresh(); delay(30_000) } } }
         setContent { AfeiTheme { val ready by gate.ready.collectAsStateWithLifecycle(); val error by gate.error.collectAsStateWithLifecycle()
             if (!ready) Box(Modifier.fillMaxSize().background(Paper).safeDrawingPadding()) { Text(error ?: "正在打开啊飞记记…", Modifier.padding(24.dp)) }
-            else MainNavigation()
+            else { val opening by openRecord.collectAsStateWithLifecycle(); MainNavigation(opening = opening, consumed = { openRecord.value = null; intent.removeExtra("openKind"); intent.removeExtra("openId") }) }
         } }
     }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); readOpenIntent(intent) }
+    private fun readOpenIntent(intent: Intent) { val kind = intent.getStringExtra("openKind"); val id = intent.getStringExtra("openId"); if (kind in setOf("plan", "quota") && id != null) openRecord.value = kind!! to id }
 }
 
 val Forest = Color(0xFF365F49)
@@ -65,19 +76,26 @@ val Soft = Color(0xFFEAF0E3)
             labelSmall = androidx.compose.ui.text.TextStyle(fontSize = 10.sp)), content = content)
 }
 
-@Composable fun MainNavigation(shell: ShellViewModel = hiltViewModel()) {
+@Composable fun MainNavigation(shell: ShellViewModel = hiltViewModel(), opening: Pair<String, String>? = null, consumed: () -> Unit = {},
+    ledger: LedgerViewModel = hiltViewModel(), plans: PlansViewModel = hiltViewModel(), notes: NotesViewModel = hiltViewModel(),
+    health: HealthViewModel = hiltViewModel(), chat: ChatViewModel = hiltViewModel(), account: AccountViewModel = hiltViewModel()) {
     val backStack = rememberNavBackStack(MainTab.AI)
-    val ledger: LedgerViewModel = hiltViewModel()
-    val plans: PlansViewModel = hiltViewModel()
-    val notes: NotesViewModel = hiltViewModel()
-    val health: HealthViewModel = hiltViewModel()
+    var accountPage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     LaunchedEffect(Unit) {
         val initial = shell.settingsStore.read().defaultPage
         val tab = MainTab.entries.firstOrNull { it.name.lowercase() == initial } ?: MainTab.AI
-        backStack.clear(); backStack.add(tab)
+        if (opening == null) { backStack.clear(); backStack.add(tab) }
     }
+    LaunchedEffect(opening) { opening?.let { (kind, id) ->
+        val record = shell.record(kind, id)
+        if (record?.meta?.deletedAt == null && record != null) {
+            backStack.clear(); backStack.add(if (kind == "plan") MainTab.PLAN else MainTab.LEDGER)
+            if (kind == "plan") plans.edit(record) else ledger.edit(record)
+        } else shell.notices.show("这条提醒对应的记录已经移除")
+        consumed()
+    } }
     LaunchedEffect(Unit) { shell.notices.events.collectLatest { notice ->
         val result = snackbar.showSnackbar(notice.text, actionLabel = notice.undo?.let { "撤销" }, withDismissAction = true)
         if (result == SnackbarResult.ActionPerformed) notice.undo?.let(shell::undo)
@@ -87,7 +105,7 @@ val Soft = Color(0xFFEAF0E3)
         Row(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
             MainTab.entries.forEach { tab ->
                 val selected = backStack.last() == tab
-                Column(Modifier.weight(1f).height(68.dp).clickable { backStack.clear(); backStack.add(tab) }.padding(top = 7.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).height(68.dp).semantics { contentDescription = "打开${tab.label}" }.clickable(role = androidx.compose.ui.semantics.Role.Tab) { backStack.clear(); backStack.add(tab) }.padding(top = 7.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     val icon = when (tab) { MainTab.LEDGER -> "ledger"; MainTab.PLAN -> "plan"; MainTab.AI -> "ai"; MainTab.HEALTH -> "health"; MainTab.ME -> "me" }
                     if (tab == MainTab.AI) Box(Modifier.size(34.dp).background(Forest, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) { SketchIcon(icon, Modifier.size(21.dp), Color.White) }
                     else Box(Modifier.height(34.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { SketchIcon(icon, Modifier.size(21.dp), if (selected) Forest else Muted) }
@@ -101,9 +119,11 @@ val Soft = Color(0xFFEAF0E3)
                 MainTab.LEDGER -> LedgerScreen(ledger)
                 MainTab.PLAN -> PlansScreen(plans, notes)
                 MainTab.HEALTH -> HealthScreen(health)
-                else -> Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) { PageHeader(key.label, "啊飞记记") }
+                MainTab.AI -> ChatScreen(chat, { accountPage = "memory" }, { notes.open(it) })
+                MainTab.ME -> AccountScreen(account) { accountPage = it }
             } } } })
     }
+    AccountOverlays(account, accountPage) { accountPage = null }
     NoteEditorHost(notes)
     }
 }

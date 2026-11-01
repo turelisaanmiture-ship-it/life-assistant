@@ -33,6 +33,7 @@ interface AppDao {
     @Query("SELECT * FROM transactions WHERE id=:id") suspend fun ledger(id: String): LedgerEntry?
     @Query("SELECT * FROM plans WHERE id=:id") suspend fun plan(id: String): Plan?
     @Query("SELECT * FROM notes WHERE id=:id") suspend fun note(id: String): Note?
+    @Query("SELECT * FROM notes WHERE id=:id") fun observeNote(id: String): Flow<Note?>
     @Query("SELECT * FROM measurements WHERE id=:id") suspend fun measurement(id: String): Measurement?
     @Query("SELECT * FROM quota WHERE id='quota'") suspend fun quota(): Quota?
     @Query("SELECT * FROM quota WHERE id='quota'") fun observeQuota(): Flow<Quota?>
@@ -54,6 +55,7 @@ interface AppDao {
     @Query("SELECT * FROM quota WHERE id IN (:ids)") suspend fun quotaByIds(ids: List<String>): List<Quota>
     @Query("SELECT * FROM ai_turns ORDER BY createdAt DESC LIMIT 1") fun observeLatestTurn(): Flow<AiTurn?>
     @Query("SELECT * FROM change_batches WHERE id=:id") suspend fun batch(id: String): ChangeBatch?
+    @Query("SELECT * FROM change_batches WHERE actor='AI' AND turnId IN (SELECT id FROM ai_turns ORDER BY createdAt DESC LIMIT 15) ORDER BY at DESC LIMIT 5") suspend fun recentAiBatches(): List<ChangeBatch>
     @Query("SELECT * FROM change_batches WHERE confirmationId=:id") suspend fun confirmedBatch(id: String): ChangeBatch?
     @Query("SELECT * FROM change_log WHERE id=:id") suspend fun event(id: String): ChangeEvent?
     @Query("SELECT * FROM change_log WHERE batchId=:id ORDER BY at,id") suspend fun batchEvents(id: String): List<ChangeEvent>
@@ -83,9 +85,9 @@ interface AppDao {
     @Query("SELECT * FROM plan_progress WHERE day=:day") fun observeProgress(day: String): Flow<List<PlanProgress>>
     @Query("SELECT * FROM plan_progress WHERE planId=:id ORDER BY day") suspend fun progress(id: String): List<PlanProgress>
     @Query("SELECT * FROM plan_progress WHERE planId=:id AND day=:day") suspend fun progress(id: String, day: String): PlanProgress?
-    @Query("SELECT * FROM plan_events WHERE day<=:day ORDER BY at,`order`") fun observePlanEvents(day: String): Flow<List<PlanEvent>>
-    @Query("SELECT * FROM plan_events WHERE planId=:id ORDER BY at,`order`") suspend fun planEvents(id: String): List<PlanEvent>
-    @Query("SELECT * FROM plan_events WHERE planId=:id AND day<=:day ORDER BY at DESC,`order` DESC LIMIT 1") suspend fun lastPlanEvent(id: String, day: String): PlanEvent?
+    @Query("SELECT * FROM plan_events WHERE day<=:day ORDER BY `order`,at") fun observePlanEvents(day: String): Flow<List<PlanEvent>>
+    @Query("SELECT * FROM plan_events WHERE planId=:id ORDER BY `order`,at") suspend fun planEvents(id: String): List<PlanEvent>
+    @Query("SELECT * FROM plan_events WHERE planId=:id AND day<=:day ORDER BY `order` DESC,at DESC LIMIT 1") suspend fun lastPlanEvent(id: String, day: String): PlanEvent?
 
     @Query("SELECT * FROM notes WHERE deletedAt IS NULL AND (title LIKE :query OR body LIKE :query) ORDER BY updatedAt DESC,id")
     fun notePages(query: String): PagingSource<Int, Note>
@@ -102,6 +104,7 @@ interface AppDao {
     @Query("SELECT * FROM messages WHERE deletedAt IS NULL ORDER BY createdAt DESC,id DESC") fun messagePages(): PagingSource<Int, Message>
     @Query("SELECT * FROM messages WHERE deletedAt IS NULL ORDER BY createdAt DESC,id DESC LIMIT :limit") suspend fun recentMessages(limit: Int = 30): List<Message>
     @Query("SELECT * FROM ai_turns WHERE state NOT IN ('done','cancelled','interrupted','error')") suspend fun unfinishedTurns(): List<AiTurn>
+    @Query("UPDATE ai_turns SET frozenActions=NULL WHERE frozenActions IS NOT NULL") suspend fun clearFrozenActions()
     @Query("SELECT * FROM memories WHERE valid=1 AND deletedAt IS NULL AND (windowEnd IS NULL OR windowEnd>=:day) ORDER BY updatedAt DESC LIMIT 50") suspend fun activeMemories(day: String): List<Memory>
     @Query("SELECT * FROM memories WHERE deletedAt IS NULL ORDER BY updatedAt DESC") fun observeMemories(): Flow<List<Memory>>
     @Query("SELECT * FROM memory_evidence WHERE memoryId=:id") suspend fun evidence(id: String): List<MemoryEvidence>
@@ -116,6 +119,8 @@ interface AppDao {
     fun trashPages(query: String): PagingSource<Int, TrashItem>
 
     @Query("SELECT * FROM reminder_outbox WHERE pending=1") suspend fun pendingReminders(): List<ReminderTask>
+    @Query("SELECT * FROM reminder_outbox WHERE delivered=0") suspend fun undeliveredReminders(): List<ReminderTask>
+    @Query("SELECT * FROM plans WHERE deletedAt IS NULL AND clock IS NOT NULL") suspend fun scheduledPlans(): List<Plan>
     @Query("SELECT * FROM reminder_outbox WHERE id=:id") suspend fun reminder(id: String): ReminderTask?
     @Query("UPDATE reminder_outbox SET pending=1,delivered=0 WHERE objectId=:id AND dueAt>:now") suspend fun invalidateReminder(id: String, now: Long)
     @Query("DELETE FROM reminder_outbox WHERE objectId=:id") suspend fun removeReminders(id: String)

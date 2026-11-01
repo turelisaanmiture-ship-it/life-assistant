@@ -41,7 +41,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not destination.exists():
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     partial = destination.with_name(destination.name + '.partial')
-                    with urllib.request.urlopen(ORIGINS[parts[0]] + parts[1], timeout=120) as response, partial.open('wb') as output:
+                    print('Fetching ' + path, flush=True)
+                    with urllib.request.urlopen(ORIGINS[parts[0]] + parts[1], timeout=45) as response, partial.open('wb') as output:
                         while chunk := response.read(1024 * 1024):
                             output.write(chunk)
                     partial.replace(destination)

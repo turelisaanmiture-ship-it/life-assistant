@@ -6,6 +6,8 @@ import java.math.RoundingMode
 import java.time.*
 import java.time.temporal.TemporalAdjusters
 import java.security.MessageDigest
+import cn.afei.jiji.data.settings.AppSettings
+import kotlinx.serialization.json.Json
 
 object Money {
     fun parse(text: String): Long {
@@ -53,7 +55,7 @@ data class PlanDay(val plan: Plan, val day: LocalDate, val progress: PlanProgres
 
 fun sortedPlans(plans: List<Plan>, progresses: List<PlanProgress>, events: List<PlanEvent>, day: LocalDate): List<PlanDay> {
     val progressByPlan = progresses.filter { it.day == day.toString() }.associateBy { it.planId }
-    val latestEvents = events.filter { it.day <= day.toString() }.groupBy { it.planId }.mapValues { (_, rows) -> rows.maxWith(compareBy({ it.at }, { it.order })) }
+    val latestEvents = events.filter { it.day <= day.toString() }.groupBy { it.planId }.mapValues { (_, rows) -> rows.maxWith(compareBy({ it.order }, { it.at })) }
     return plans.map { PlanDay(it, day, progressByPlan[it.meta.id], latestEvents[it.meta.id]) }.filter { it.visible }
         .sortedWith(compareBy<PlanDay> { it.done }.thenComparator { a, b ->
             if (a.done) a.order.compareTo(b.order)
@@ -63,7 +65,7 @@ fun sortedPlans(plans: List<Plan>, progresses: List<PlanProgress>, events: List<
 
 fun planNeedsAttention(plan: Plan, progress: List<PlanProgress>, events: List<PlanEvent>, today: LocalDate): Boolean {
     if (plan.meta.deletedAt != null || plan.endDate == null || LocalDate.parse(plan.endDate) >= today) return false
-    val last = events.filter { it.planId == plan.meta.id }.maxWithOrNull(compareBy({ it.at }, { it.order }))
+    val last = events.filter { it.planId == plan.meta.id }.maxWithOrNull(compareBy({ it.order }, { it.at }))
     if (last?.state in setOf("achieved", "ended")) return false
     return when (plan.kind) {
         PlanKind.DAILY -> false
@@ -74,6 +76,7 @@ fun planNeedsAttention(plan: Plan, progress: List<PlanProgress>, events: List<Pl
 
 fun validateRecord(record: BusinessRecord, today: LocalDate) {
     require(record.meta.id.isNotBlank() && record.meta.epoch.isNotBlank()) { "记录身份缺失" }
+    ZoneId.of(record.meta.createdZone); ZoneId.of(record.meta.updatedZone)
     when (record) {
         is LedgerEntry -> {
             require(record.cents in 1..999_999_999_999) { "请输入有效金额" }
@@ -97,13 +100,40 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
             require(record.weightGrams == null || record.weightGrams in 1..500_000)
             require(record.fatBasisPoints == null || record.fatBasisPoints in 1..10_000)
         }
-        is Quota -> { require(record.meta.id == "quota"); quotaRange(record.period, today); require(record.limitCents in 1..999_999_999_999) }
+        is Quota -> {
+            require(record.meta.id == "quota"); quotaRange(record.period, today); require(record.limitCents in 1..999_999_999_999)
+            val categories = Json.decodeFromString<List<String>>(record.categoriesJson)
+            require(categories.size <= 50 && categories.distinct().size == categories.size && categories.all { it.isNotBlank() && it.length <= 30 }) { "配额统计范围不正确" }
+        }
         is Profile -> {
             require(record.meta.id == "profile")
             require(record.heightMm == null || record.heightMm in 300..3000)
             record.birthday?.let { require(LocalDate.parse(it) <= today) { "出生日期不能在未来" } }
         }
-        is Memory -> require(record.content.isNotBlank() && record.content.length <= 500)
+        is Memory -> {
+            require(record.content.isNotBlank() && record.content.length <= 1000)
+            require(Json.decodeFromString<List<String>>(record.reassertedExclusionIdsJson).size <= 10_000)
+            if (record.kind == MemoryKind.OBSERVATION) {
+                val start = LocalDate.parse(record.windowStart ?: error("观察缺少开始日期"))
+                val end = LocalDate.parse(record.windowEnd ?: error("观察缺少结束日期"))
+                require(start <= end) { "观察窗口不正确" }
+            }
+        }
         is Message -> require(record.role in setOf("user", "assistant") && record.text.length <= 100_000)
+    }
+}
+
+fun validateSettings(value: AppSettings) {
+    require(value.revision >= 0 && value.defaultPage in setOf("ledger", "plan", "ai", "health", "me")) { "设置中的默认页面不正确" }
+    require(value.provider in setOf("deepseek", "custom") && value.apiBase.length <= 2048 && value.model.length <= 200)
+    val url = java.net.URI(value.apiBase)
+    require(url.scheme == "https" && !url.host.isNullOrBlank() && url.userInfo == null && url.query == null && url.fragment == null) { "设置中的服务地址不正确" }
+    require(value.personality.isNotBlank() && value.personality.length <= 2000 && value.chatDraft.length <= 5000)
+    require(value.allowedModules.all { it in setOf("ledger", "plan", "note", "measurement", "profile", "quota", "memory") }) { "设置中存在未知授权模块" }
+    LocalTime.parse(value.dndStart); LocalTime.parse(value.dndEnd)
+    value.browsedWeek?.let { require(monday(LocalDate.parse(it)).toString() == it) }
+    value.weekSelections.forEach { (week, selected) ->
+        val start = LocalDate.parse(week); val day = LocalDate.parse(selected)
+        require(monday(start) == start && day in start..start.plusDays(6)) { "周浏览设置不正确" }
     }
 }

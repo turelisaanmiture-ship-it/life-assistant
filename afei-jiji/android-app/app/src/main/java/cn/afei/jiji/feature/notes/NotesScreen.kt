@@ -58,7 +58,11 @@ import kotlinx.coroutines.launch
             if (frozen.isEmpty()) item(span = { GridItemSpan(2) }) { EmptyState(if (query.isBlank()) "想到什么，写张小字条吧。" else "没有找到相关字条。") }
             itemsIndexed(frozen, key = { _, note -> note.meta.id }) { index, note ->
                 if (editor == null && index >= frozen.size - 6 && index < rows.itemCount) rows[index]
-                Column(Modifier.fillMaxWidth().heightIn(min = 140.dp).onGloballyPositioned { positions[note.meta.id] = it.boundsInWindow() }
+                DisposableEffect(note.meta.id) { onDispose { vm.sourceBounds(note.meta.id, 0f, 0f, 0f, 0f) } }
+                Column(Modifier.fillMaxWidth().heightIn(min = 140.dp).onGloballyPositioned {
+                    val rect = it.boundsInWindow(); positions[note.meta.id] = rect
+                    vm.sourceBounds(note.meta.id, rect.left, rect.top, rect.width, rect.height)
+                }
                     .background(Color(note.color), RoundedCornerShape(15.dp)).clickable {
                         val r = positions[note.meta.id] ?: Rect.Zero
                         vm.open(note, r.left, r.top, r.width, r.height)
@@ -80,6 +84,7 @@ import kotlinx.coroutines.launch
     val busy by vm.busy.collectAsStateWithLifecycle()
     val conflict by vm.conflict.collectAsStateWithLifecycle()
     val currentVersion by vm.currentVersion.collectAsStateWithLifecycle()
+    val sourceAvailable by vm.sourceAvailable.collectAsStateWithLifecycle()
     val f = frame ?: return
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
@@ -89,6 +94,12 @@ import kotlinx.coroutines.launch
     val progress = remember(f.draft.id) { Animatable(0f) }
     var size by remember { mutableStateOf(IntSize(1, 1)) }
     val bodyFocus = remember { FocusRequester() }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, f.draft.id) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event -> if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) vm.persistDraft() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     val saving = "save-note" in busy || "delete-note" in busy
     fun close() {
         keyboard?.hide(); focus.clearFocus()
@@ -103,7 +114,7 @@ import kotlinx.coroutines.launch
         BackHandler(enabled = !saving) { if (imeVisible) { keyboard?.hide(); focus.clearFocus() } else close() }
         Box(Modifier.fillMaxSize().onSizeChanged { size = it }) {
             val p = progress.value
-            val hasSource = f.sourceWidth > 0 && f.sourceHeight > 0
+            val hasSource = sourceAvailable && f.sourceWidth > 0 && f.sourceHeight > 0
             Surface(Modifier.fillMaxSize().graphicsLayer {
                 transformOrigin = TransformOrigin(0f, 0f)
                 scaleX = if (hasSource) f.sourceWidth / size.width + (1f - f.sourceWidth / size.width) * p else .97f + .03f * p
@@ -130,7 +141,7 @@ import kotlinx.coroutines.launch
                     }
                     BasicTextField(f.draft.title, { vm.update(title = it) }, Modifier.fillMaxWidth().padding(vertical = 15.dp), textStyle = TextStyle(color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold), singleLine = false, cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.title.isEmpty()) Text("标题（可留空）", color = Muted, fontSize = 20.sp); inner() })
                     BasicTextField(f.draft.body, { vm.update(body = it) }, Modifier.fillMaxWidth().weight(1f).focusRequester(bodyFocus).verticalScroll(rememberScrollState()).padding(bottom = 20.dp), textStyle = TextStyle(color = Ink, fontSize = 14.sp, lineHeight = 24.sp), cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.body.isEmpty()) Text("写点什么…", color = Muted, fontSize = 14.sp); inner() })
-                    if (saving) Text("正在保存…", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 10.dp))
+                    Text(if (saving) "正在保存…" else "${f.draft.body.length} / 2000", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 10.dp))
                 }
             }
         }

@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -57,7 +59,7 @@ private val iconPaths = mapOf(
 @Composable fun PageHeader(title: String, subtitle: String, action: (() -> Unit)? = null, icon: String = "plus") {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleLarge); Text(subtitle, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp)) }
-        if (action != null) IconButton(onClick = action, modifier = Modifier.size(48.dp)) { Box(Modifier.size(34.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) { SketchIcon(icon, Modifier.size(18.dp)) } }
+        if (action != null) IconButton(onClick = action, modifier = Modifier.size(48.dp).semantics { contentDescription = if (icon == "plus") "添加$title" else "查看$title" }) { Box(Modifier.size(34.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) { SketchIcon(icon, Modifier.size(18.dp)) } }
     }
 }
 

@@ -127,6 +127,7 @@ data class Memory(
     val valid: Boolean = true,
     val windowStart: String? = null,
     val windowEnd: String? = null,
+    val reassertedExclusionIdsJson: String = "[]",
 ) : BusinessRecord
 
 @Serializable

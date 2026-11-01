@@ -31,18 +31,21 @@ data class UiNotice(val text: String, val undo: UndoRef? = null)
 open class FeatureModel(protected val service: RecordService, protected val notices: NoticeBus) : ViewModel() {
     protected val dao get() = service.db.dao()
     private val _busy = MutableStateFlow<Set<String>>(emptySet())
+    private val jobs = mutableMapOf<String, Job>()
     val busy = _busy.asStateFlow()
     val editor = MutableStateFlow<BusinessRecord?>(null)
     fun action(key: String, work: suspend () -> Unit) {
         if (key in _busy.value) return
         _busy.value += key
-        viewModelScope.launch {
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try { work() }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { notices.show(e.message ?: "保存没有成功，内容已保留，请重试") }
-            finally { _busy.value -= key }
+            finally { _busy.value -= key; jobs.remove(key) }
         }
+        jobs[key] = job; job.start()
     }
+    fun cancelAction(key: String) { jobs[key]?.cancel() }
     fun save(value: BusinessRecord) = action(value.meta.id) {
         val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), value.meta.epoch, listOf(Mutation.Put(value, value.meta.version))))
         editor.value = null
@@ -68,7 +71,7 @@ class LedgerViewModel @Inject constructor(service: RecordService, notices: Notic
     val totals = month.flatMapLatest { dao.observeTotals(it.atDay(1).toString(), it.atEndOfMonth().toString()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LedgerTotals(0, 0, 0, 0, 0))
     val rows = combine(month, filter) { m, f -> m to f }.flatMapLatest { (m, f) ->
-        Pager(PagingConfig(50, enablePlaceholders = false)) { dao.ledgerPages(f.from.ifBlank { m.atDay(1).toString() }, f.until.ifBlank { m.atEndOfMonth().toString() }, f.type, "%${f.query}%") }.flow
+        Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.ledgerPages(f.from.ifBlank { m.atDay(1).toString() }, f.until.ifBlank { m.atEndOfMonth().toString() }, f.type, "%${f.query}%") }.flow
     }.cachedIn(viewModelScope)
     val quota = combine(month, ticker.today, service.db.invalidationTracker.createFlow("transactions", "quota_revisions")) { m, today, _ -> m to today }
         .mapLatest { (m, today) -> monthCutoff(m, today)?.let { service.quotaStatus(it) } }
@@ -117,7 +120,7 @@ class PlansViewModel @Inject constructor(service: RecordService, notices: Notice
                 .filter { it.title.contains(q, true) || it.startDate.contains(q) || it.endDate.orEmpty().contains(q) }
                 .sortedWith(compareByDescending<Plan> { planNeedsAttention(it, progress, events, today) }.thenByDescending { it.endDate })
                 .map { plan ->
-                    val event = events.filter { it.planId == plan.meta.id }.maxWithOrNull(compareBy({ it.at }, { it.order }))
+                    val event = events.filter { it.planId == plan.meta.id }.maxWithOrNull(compareBy({ it.order }, { it.at }))
                     val state = when { event?.state == "achieved" -> "已达成"; event?.state == "ended" -> "已结束"; planNeedsAttention(plan, progress, events, today) -> "待处理"; plan.kind == PlanKind.DAILY -> "已自然结束"; else -> "已完成" }
                     plan to state
                 }
@@ -156,8 +159,11 @@ data class NoteEditing(val initial: Note?, val draft: NoteDraft, val sourceLeft:
 @HiltViewModel
 class NotesViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val clock: Clock) : FeatureModel(service, notices) {
     val query = MutableStateFlow("")
-    val notes = query.flatMapLatest { Pager(PagingConfig(50, enablePlaceholders = false)) { dao.notePages("%$it%") }.flow }.cachedIn(viewModelScope)
+    val notes = query.flatMapLatest { Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.notePages("%$it%") }.flow }.cachedIn(viewModelScope)
     val editing = MutableStateFlow<NoteEditing?>(null)
+    val sourceAvailable = editing.map { it?.initial?.meta?.id }.distinctUntilChanged().flatMapLatest { id ->
+        if (id == null) flowOf(false) else dao.observeNote(id).map { it != null && it.meta.deletedAt == null }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
     val closing = MutableStateFlow(false)
     val conflict = MutableStateFlow(false)
     val currentVersion = MutableStateFlow<Note?>(null)
@@ -176,14 +182,22 @@ class NotesViewModel @Inject constructor(service: RecordService, notices: Notice
         val current = editing.value ?: return
         if (closing.value) return
         val d = current.draft
-        editing.value = current.copy(draft = d.copy(title = title ?: d.title, body = body ?: d.body, titleAuto = if (title != null) title.isBlank() else d.titleAuto, revision = d.revision + 1, updatedAt = clock.millis()))
+        if ((body?.length ?: 0) > 2000 || (title?.length ?: 0) > 50) viewModelScope.launch { notices.show("字条正文最多2000字，标题最多50字；超出部分未写入") }
+        editing.value = current.copy(draft = d.copy(title = title?.take(50) ?: d.title, body = body?.take(2000) ?: d.body, titleAuto = if (title != null) title.isBlank() else d.titleAuto, revision = d.revision + 1, updatedAt = clock.millis()))
+    }
+    fun persistDraft() = action("persist-draft") { editing.value?.draft?.let { service.saveDraft(it) } }
+    fun sourceBounds(id: String, left: Float, top: Float, width: Float, height: Float) {
+        val old = editing.value ?: return
+        if (old.initial?.meta?.id == id && (old.sourceLeft != left || old.sourceTop != top || old.sourceWidth != width || old.sourceHeight != height))
+            editing.value = old.copy(sourceLeft = left, sourceTop = top, sourceWidth = width, sourceHeight = height)
     }
     fun close(saveAsNew: Boolean = false, keepOriginal: Boolean = false) = action("save-note") {
         val frame = editing.value ?: return@action
         val originalDraft = frame.draft
         val d = if (saveAsNew) originalDraft.copy(id = UUID.randomUUID().toString(), recordId = null, baseVersion = 0, epoch = service.epoch()) else originalDraft
-        check(service.saveDraft(d) || dao.draft(d.id)?.revision == d.revision) { "草稿保存失败，请保留输入并重试" }
-        if (keepOriginal) { closing.value = true; return@action }
+        if (keepOriginal) { if (d.epoch == service.epoch()) service.saveDraft(d); closing.value = true; return@action }
+        if (d.epoch != service.epoch()) { conflict.value = true; error("数据已恢复，当前输入仍保留；请核对后另存新字条") }
+        check(service.saveDraft(d) || dao.draft(d.id)?.let { it.epoch == d.epoch && !it.dismissed && it.revision == d.revision } == true) { "草稿保存失败，请保留输入并重试" }
         val body = d.body.trim()
         if (body.isEmpty()) {
             require(frame.initial == null && d.title.isBlank()) { "正文为空：可继续编辑，或选择保留原文并收起" }
@@ -227,7 +241,7 @@ class HealthViewModel @Inject constructor(service: RecordService, notices: Notic
         dao.observeMeasurements(if (days == 0) "0001-01-01" else day.minusDays((days - 1).toLong()).toString(), day.toString() + "T23:59:59.999999999")
     }.combine(metric) { records, metric -> records.filter { if (metric == "weight") it.weightGrams != null else it.fatBasisPoints != null } }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val history = Pager(PagingConfig(50, enablePlaceholders = false)) { dao.measurementPages() }.flow.cachedIn(viewModelScope)
+    val history = Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.measurementPages() }.flow.cachedIn(viewModelScope)
     fun newMeasurement() = action("new") { editor.value = Measurement(newMeta(service.epoch(), now = clock.millis()), LocalDateTime.now(clock).withSecond(0).withNano(0).toString(), clock.zone.id) }
     fun configureProfile() = action("profile") { editor.value = dao.profile() ?: Profile(newMeta(service.epoch(), id = "profile", now = clock.millis()), null, null) }
     fun select(index: Int) { points.value.getOrNull(index)?.let { selectedId.value = it.meta.id } }
@@ -235,6 +249,7 @@ class HealthViewModel @Inject constructor(service: RecordService, notices: Notic
 
 @HiltViewModel
 class ShellViewModel @Inject constructor(val settingsStore: SettingsStore, val notices: NoticeBus, private val records: RecordService) : ViewModel() {
+    suspend fun record(kind: String, id: String): BusinessRecord? = withContext(Dispatchers.IO) { records.db.dao().getRecord(kind, id) }
     val settings = settingsStore.flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), cn.afei.jiji.data.settings.AppSettings())
     fun undo(ref: UndoRef) { viewModelScope.launch { runCatching { records.undo(ref.batchId, ref.eventId, expectedEpoch = ref.epoch) }.onSuccess { notices.show("已撤销") }.onFailure { notices.show(it.message ?: "撤销没有成功") } } }
 }

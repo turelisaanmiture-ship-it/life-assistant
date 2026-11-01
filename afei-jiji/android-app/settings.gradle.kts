@@ -4,7 +4,12 @@ pluginManagement {
         val cache = System.getenv("AFEI_MAVEN_PROXY")
         if (cache != null) {
             require(cache.startsWith("http://127.0.0.1:"))
-            listOf("google", "central", "plugins").forEach { route -> maven { url = uri("$cache/$route"); isAllowInsecureProtocol = true } }
+            listOf("google", "central", "plugins").forEach { route -> maven {
+                url = uri("$cache/$route"); isAllowInsecureProtocol = true
+                if (route == "google") content {
+                    includeGroupByRegex("androidx\\..*"); includeGroupByRegex("com\\.android.*"); includeGroupByRegex("com\\.google\\.testing\\.platform.*")
+                }
+            } }
         } else { google(); mavenCentral(); gradlePluginPortal() }
     }
 }
@@ -14,7 +19,12 @@ dependencyResolutionManagement {
         val cache = System.getenv("AFEI_MAVEN_PROXY")
         if (cache != null) {
             require(cache.startsWith("http://127.0.0.1:"))
-            listOf("google", "central").forEach { route -> maven { url = uri("$cache/$route"); isAllowInsecureProtocol = true } }
+            listOf("google", "central").forEach { route -> maven {
+                url = uri("$cache/$route"); isAllowInsecureProtocol = true
+                if (route == "google") content {
+                    includeGroupByRegex("androidx\\..*"); includeGroupByRegex("com\\.android.*"); includeGroupByRegex("com\\.google\\.testing\\.platform.*")
+                }
+            } }
         } else { google(); mavenCentral() }
     }
 }

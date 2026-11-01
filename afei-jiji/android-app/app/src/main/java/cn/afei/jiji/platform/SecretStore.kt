@@ -26,8 +26,9 @@ fun normalizeApiBase(value: String): String {
 }
 
 @Serializable private data class BoundSecret(val address: String, val iv: String, val ciphertext: String)
+interface ApiKeyStore { fun read(address: String): String? }
 @Singleton
-class SecretStore @Inject constructor(@ApplicationContext context: Context, private val json: Json) {
+class SecretStore @Inject constructor(@ApplicationContext context: Context, private val json: Json) : ApiKeyStore {
     private val file = AtomicFile(File(context.noBackupFilesDir, "provider-key.json"))
     private val alias = "afei-jiji-api-key-v1"
     private fun key(): SecretKey {
@@ -46,7 +47,7 @@ class SecretStore @Inject constructor(@ApplicationContext context: Context, priv
         val output = file.startWrite()
         try { output.write(json.encodeToString(BoundSecret.serializer(), data).toByteArray()); file.finishWrite(output) } catch (e: Throwable) { file.failWrite(output); throw e }
     }
-    @Synchronized fun read(address: String): String? = runCatching {
+    @Synchronized override fun read(address: String): String? = runCatching {
         val base = normalizeApiBase(address)
         val data = file.openRead().use { json.decodeFromString<BoundSecret>(it.readBytes().decodeToString()) }
         if (data.address != base) return null

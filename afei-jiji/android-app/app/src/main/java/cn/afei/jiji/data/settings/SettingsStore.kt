@@ -56,7 +56,8 @@ class SettingsStore @Inject constructor(
             gate.checkWritable()
             val before = read()
             val next = transform(before).copy(revision = before.revision + 1)
-            if (before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality) {
+            cn.afei.jiji.domain.validateSettings(next)
+            if (before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality || before.externalAiAcknowledged != next.externalAiAcknowledged) {
                 val state = db.dao().state()
                 db.dao().put(state.copy(generation = state.generation + 1))
             }

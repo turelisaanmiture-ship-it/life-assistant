@@ -1,0 +1,106 @@
+package cn.afei.jiji.app
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.room.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.test.core.app.ApplicationProvider
+import cn.afei.jiji.ai.*
+import cn.afei.jiji.data.local.*
+import cn.afei.jiji.data.settings.*
+import cn.afei.jiji.domain.*
+import cn.afei.jiji.platform.*
+import kotlinx.coroutines.*
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.LooperMode
+import java.time.*
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "w393dp-h852dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
+class NativeUiTest {
+    @get:Rule val compose = createComposeRule()
+    private lateinit var db: AppDatabase
+    private lateinit var records: RecordService
+    private lateinit var engine: StewardEngine
+    private lateinit var ledger: LedgerViewModel
+    private lateinit var plans: PlansViewModel
+    private lateinit var notes: NotesViewModel
+    private lateinit var health: HealthViewModel
+    private lateinit var chat: ChatViewModel
+    private lateinit var account: AccountViewModel
+    private lateinit var shell: ShellViewModel
+    private val store = ViewModelStore()
+    @Before fun setup() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val json = Json { encodeDefaults = true; classDiscriminator = "recordType" }
+        val gate = WriteGate(); val privacy = MemoryPrivacy()
+        val clock = Clock.fixed(Instant.parse("2026-11-01T04:00:00Z"), ZoneId.of("Asia/Shanghai"))
+        db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
+        db.dao().initialize(AppMeta(epoch = "ui-test")); gate.ready()
+        val settings = SettingsStore(context, json, db, gate)
+        val service = RecordService(db, settings, gate, json, clock, privacy)
+        records = service
+        val notices = NoticeBus(); val ticker = DateTicker(clock)
+        val secret = SecretStore(context, json); val client = ChatClient(OkHttpClient(), json)
+        val backup = BackupService(context, db, settings, gate, json, clock, privacy, RestoreCheckpoints { })
+        engine = StewardEngine(ConversationStore(db, gate, clock), service, settings, secret, client, AiTools(service, json, clock), gate, json, clock)
+        ledger = LedgerViewModel(service, notices, ticker, clock); plans = PlansViewModel(service, notices, settings, clock, ticker)
+        notes = NotesViewModel(service, notices, clock); health = HealthViewModel(service, notices, ticker, clock)
+        chat = ChatViewModel(service, notices, engine, settings, json)
+        account = AccountViewModel(service, notices, settings, backup, secret, client, MemoryService(service, json, clock), json, clock, ticker)
+        shell = ShellViewModel(settings, notices, service)
+        listOf<ViewModel>(ledger, plans, notes, health, chat, account, shell).forEachIndexed { i, model -> store.put(i.toString(), model) }
+    }
+    @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; engine.close(); delay(50); db.close() }
+    private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
+
+    @Test fun fiveNativeTabsOpenWithAnEmptyFirstInstall() {
+        launch()
+        compose.onNodeWithText("今天想记点什么？").assertIsDisplayed()
+        compose.onNodeWithContentDescription("打开记账").performClick()
+        compose.onNodeWithText("本月支出").assertIsDisplayed()
+        compose.onNodeWithContentDescription("打开计划").performClick()
+        compose.onNodeWithText("过往计划").assertIsDisplayed()
+        compose.onNodeWithContentDescription("打开健康").performClick()
+        compose.onNodeWithText("身高未填写").assertIsDisplayed()
+        compose.onNodeWithContentDescription("打开我的").performClick()
+        compose.onNodeWithText("AI 服务接入").assertIsDisplayed()
+        assertTrue(runBlocking { db.dao().allLedger().isEmpty() && db.dao().allMeasurements().isEmpty() && db.dao().allNotes().isEmpty() })
+    }
+
+    @Test fun nativeLedgerFormSavesExactCentsAndKeepsUnknownOccurrenceTimeEmpty() {
+        launch()
+        compose.onNodeWithContentDescription("打开记账").performClick()
+        compose.onNodeWithContentDescription("添加记账").performClick()
+        compose.onNodeWithText("金额（元）").performTextInput("0.10")
+        compose.onNodeWithText("备注").performTextInput("自动检查的记录")
+        compose.onNodeWithText("保存").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 10_000) { runBlocking { db.dao().allLedger().size == 1 } }
+        val record = runBlocking { db.dao().allLedger().single() }
+        assertEquals(10L, record.cents); assertNull(record.occurredTime)
+        compose.onNodeWithText("¥ 0.10").assertIsDisplayed()
+    }
+
+    @Test fun aDayPlanCompletesByTextWithoutEndingTheWholeWeeklyGoal() {
+        runBlocking {
+            records.execute(MutationBatch("plan-seed", "ui-test", listOf(Mutation.Put(Plan(newMeta("ui-test", id = "week"), "跑七公里", PlanKind.WEEK, "2026-11-01", "2026-11-07"), 0))))
+        }
+        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("跑七公里").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("跑七公里").performClick()
+        compose.waitUntil(10_000) { runBlocking { db.dao().progress("week", "2026-11-01")?.done == true } }
+        assertTrue(runBlocking { db.dao().planEvents("week").none { it.state == "achieved" } })
+    }
+}
