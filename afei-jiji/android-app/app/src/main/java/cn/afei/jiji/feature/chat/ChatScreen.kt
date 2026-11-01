@@ -61,10 +61,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
                     Text(if (user) "我 · ${timeText(message.meta.createdAt, message.meta.createdZone)}" else "管家 · ${timeText(message.meta.createdAt, message.meta.createdZone)}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(bottom = 6.dp))
                     val text = active?.text?.takeIf { it.isNotBlank() } ?: message.text
-                    Surface(color = if (user) Forest else Color.White, shape = RoundedCornerShape(16.dp, 16.dp, if (user) 4.dp else 16.dp, if (user) 16.dp else 4.dp),
+                    Surface(color = if (user) Color(0xFFE0EDDB) else Color.White, shape = RoundedCornerShape(16.dp, 16.dp, if (user) 4.dp else 16.dp, if (user) 16.dp else 4.dp),
                         modifier = Modifier.widthIn(max = 330.dp).combinedClickable(onClick = {}, onLongClick = { selected = message })) {
                         Text(text.ifBlank { active?.phase ?: when (turn?.state) { "interrupted" -> "上次请求已中断，等待你主动继续。"; "error" -> "这次回复没有完成。"; else -> "正在处理…" } },
-                            color = if (user) Color.White else Ink, fontSize = 12.sp, lineHeight = 21.sp, modifier = Modifier.padding(13.dp))
+                            color = Ink, fontSize = 12.sp, lineHeight = 21.sp, modifier = Modifier.padding(13.dp))
                     }
                     if (!user && turn != null) {
                         if (active != null) Text(active.phase, fontSize = 10.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))

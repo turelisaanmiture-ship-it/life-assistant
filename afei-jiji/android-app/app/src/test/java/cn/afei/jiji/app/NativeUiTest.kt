@@ -36,6 +36,7 @@ class NativeUiTest {
     private lateinit var db: AppDatabase
     private lateinit var records: RecordService
     private lateinit var engine: StewardEngine
+    private lateinit var conversations: ConversationStore
     private lateinit var ledger: LedgerViewModel
     private lateinit var plans: PlansViewModel
     private lateinit var notes: NotesViewModel
@@ -57,7 +58,8 @@ class NativeUiTest {
         val notices = NoticeBus(); val ticker = DateTicker(clock)
         val secret = SecretStore(context, json); val client = ChatClient(OkHttpClient(), json)
         val backup = BackupService(context, db, settings, gate, json, clock, privacy, RestoreCheckpoints { })
-        engine = StewardEngine(ConversationStore(db, gate, clock), service, settings, secret, client, AiTools(service, json, clock), gate, json, clock)
+        conversations = ConversationStore(db, gate, clock)
+        engine = StewardEngine(conversations, service, settings, secret, client, AiTools(service, json, clock), gate, json, clock)
         ledger = LedgerViewModel(service, notices, ticker, clock); plans = PlansViewModel(service, notices, settings, clock, ticker)
         notes = NotesViewModel(service, notices, clock); health = HealthViewModel(service, notices, ticker, clock)
         chat = ChatViewModel(service, notices, engine, settings, json)
@@ -68,6 +70,8 @@ class NativeUiTest {
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
     private fun capture(name: String) {
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
         val directory = File(System.getProperty("afei.ui.captureDirectory")); directory.mkdirs()
         File(directory, "$name.png").outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -102,6 +106,7 @@ class NativeUiTest {
         val record = runBlocking { db.dao().allLedger().single() }
         assertEquals(10L, record.cents); assertNull(record.occurredTime)
         compose.onNodeWithText("¥ 0.10").assertIsDisplayed()
+        capture("06-ledger-saved")
     }
 
     @Test fun aDayPlanCompletesByTextWithoutEndingTheWholeWeeklyGoal() {
@@ -113,6 +118,7 @@ class NativeUiTest {
         compose.onNodeWithText("跑七公里").performClick()
         compose.waitUntil(10_000) { runBlocking { db.dao().progress("week", "2026-11-01")?.done == true } }
         assertTrue(runBlocking { db.dao().planEvents("week").none { it.state == "achieved" } })
+        capture("07-plan-completed-today")
     }
 
     @Test fun aNativeNoteSavesWhenCollapsedAndUnchangedReopenAddsNoHistory() {
@@ -121,14 +127,19 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("添加小字条").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("字条正文").fetchSemanticsNodes().size == 1 }
         compose.onNodeWithContentDescription("字条正文").performTextInput("第一行\n第二行")
+        compose.runOnIdle { assertEquals("第一行\n第二行", notes.editing.value!!.draft.body) }
         compose.onNodeWithContentDescription("收起字条").performClick()
-        try { compose.waitUntil(10_000) { runBlocking { db.dao().allNotes().size == 1 } } }
+        try { compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("收起字条").fetchSemanticsNodes().isEmpty() && runBlocking { db.dao().allNotes().size == 1 }
+        } }
         catch (failure: Throwable) {
-            val trees = compose.onAllNodes(isRoot()).fetchSemanticsNodes().indices.joinToString("\n") { compose.onAllNodes(isRoot())[it].printToString() }
+            val trees = runCatching { compose.onAllNodes(isRoot())[0].printToString() }.getOrDefault("Semantics tree unavailable")
             throw AssertionError("Note did not commit. editor=${notes.editing.value}; busy=${notes.busy.value}; closing=${notes.closing.value}\n$trees", failure)
         }
         val note = runBlocking { db.dao().allNotes().single() }
         assertEquals("第一行", note.title); assertEquals("第一行\n第二行", note.body)
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("收起字条").fetchSemanticsNodes().isEmpty() && notes.editing.value == null }
+        capture("08-note-grid")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("第一行").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("第一行").performClick()
         compose.onNodeWithContentDescription("收起字条").performClick()
@@ -146,7 +157,31 @@ class NativeUiTest {
         compose.waitUntil(10_000) { runBlocking { db.dao().allMeasurements().size == 1 } }
         val measurement = runBlocking { db.dao().allMeasurements().single() }
         assertEquals(71_200L, measurement.weightGrams); assertNull(measurement.fatBasisPoints)
-        compose.onNodeWithText("体脂").performClick()
+        compose.waitUntil(10_000) { health.editor.value == null }
+        capture("09-health-weight-only")
+        compose.onNodeWithContentDescription("查看体脂曲线").performClick()
         compose.onNodeWithText("还没有体脂测量点，记录后就能看到变化。").assertIsDisplayed()
+    }
+
+    @Test fun aChatReceiptShowsLaterManualChangesAndProtectsThemFromOldUndo() {
+        runBlocking {
+            val turn = conversations.create("记账，吃饭12元")
+            val entry = LedgerEntry(newMeta(turn.epoch, "AI", "chat-meal", turn.createdAt), LedgerType.EXPENSE, 1200, "伙食", "吃饭", "2026-11-01", zoneId = turn.zoneId)
+            records.execute(MutationBatch("auto:${turn.id}", turn.epoch, listOf(Mutation.Put(entry, 0)), "AI", turn.id, generation = turn.generation))
+            conversations.persist(db.dao().turn(turn.id)!!.copy(state = "done"), "这笔记好了。")
+        }
+        launch()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("伙食 ¥12.00", substring = true).fetchSemanticsNodes().size == 1 }
+        runBlocking {
+            val current = db.dao().ledger("chat-meal")!!
+            records.execute(MutationBatch("manual-correction", current.meta.epoch, listOf(Mutation.Put(current.copy(cents = 1500), current.meta.version))))
+        }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("伙食 ¥15.00", substring = true).fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithText("后来有更新，显示的是当前记录").assertIsDisplayed()
+        capture("10-chat-current-record")
+        compose.onNodeWithText("撤销").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("这些记录后来发生过变化", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1500L, runBlocking { db.dao().ledger("chat-meal")!!.cents })
+        assertEquals(2, runBlocking { db.dao().allHistory().size })
     }
 }

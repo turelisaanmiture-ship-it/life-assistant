@@ -99,6 +99,11 @@ interface AppDao {
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND measuredAt BETWEEN :from AND :until ORDER BY measuredAt,id")
     fun observeMeasurements(from: String, until: String): Flow<List<Measurement>>
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id LIMIT 1") fun observeLatestMeasurement(): Flow<Measurement?>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND weightGrams IS NOT NULL ORDER BY measuredAt,id LIMIT 1") fun observeFirstWeight(): Flow<Measurement?>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND weightGrams IS NOT NULL ORDER BY measuredAt DESC,id DESC LIMIT 1") fun observeLatestWeight(): Flow<Measurement?>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND fatBasisPoints IS NOT NULL ORDER BY measuredAt,id LIMIT 1") fun observeFirstFat(): Flow<Measurement?>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND fatBasisPoints IS NOT NULL ORDER BY measuredAt DESC,id DESC LIMIT 1") fun observeLatestFat(): Flow<Measurement?>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id DESC LIMIT 2") fun observeRecentMeasurements(): Flow<List<Measurement>>
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id") fun measurementPages(): PagingSource<Int, Measurement>
 
     @Query("SELECT * FROM messages WHERE deletedAt IS NULL ORDER BY createdAt DESC,id DESC") fun messagePages(): PagingSource<Int, Message>

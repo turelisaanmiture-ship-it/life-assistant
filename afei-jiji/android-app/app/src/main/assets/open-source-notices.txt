@@ -1,0 +1,812 @@
+啊飞记记 · 开源许可
+
+下列组件来自本版Release实际解析的运行依赖，不包含开发测试工具。
+工程骨架参考 Android Architecture Templates，固定提交 5467a8dcca30a81b4e31fda5863dd6c65836de0d，Apache-2.0。
+各组件的原作者保留其版权；本应用未复制调研中其他成品APP的业务代码。
+
+component: androidx.activity:activity:1.13.0
+Activity
+POM: https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.13.0/activity-1.13.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.activity:activity-compose:1.13.0
+Activity Compose
+POM: https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.13.0/activity-compose-1.13.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.activity:activity-ktx:1.13.0
+Activity Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/1.13.0/activity-ktx-1.13.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.annotation:annotation-experimental:1.5.0
+Experimental annotation
+POM: https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.5.0/annotation-experimental-1.5.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.annotation:annotation-jvm:1.10.0
+Annotation
+POM: https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.10.0/annotation-jvm-1.10.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.arch.core:core-common:2.2.0
+Android Arch-Common
+POM: https://dl.google.com/dl/android/maven2/androidx/arch/core/core-common/2.2.0/core-common-2.2.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.arch.core:core-runtime:2.2.0
+Android Arch-Runtime
+POM: https://dl.google.com/dl/android/maven2/androidx/arch/core/core-runtime/2.2.0/core-runtime-2.2.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.autofill:autofill:1.0.0
+AndroidX Autofill
+POM: https://dl.google.com/dl/android/maven2/androidx/autofill/autofill/1.0.0/autofill-1.0.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.collection:collection-jvm:1.6.0
+collections
+POM: https://dl.google.com/dl/android/maven2/androidx/collection/collection-jvm/1.6.0/collection-jvm-1.6.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.collection:collection-ktx:1.6.0
+Collections Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.6.0/collection-ktx-1.6.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.animation:animation-android:1.12.1
+Compose Animation
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-android/1.12.1/animation-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.animation:animation-core-android:1.12.1
+Compose Animation Core
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-core-android/1.12.1/animation-core-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.foundation:foundation-android:1.12.1
+Compose Foundation
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/1.12.1/foundation-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.foundation:foundation-layout-android:1.12.1
+Compose Layouts
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout-android/1.12.1/foundation-layout-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.material:material-ripple-android:1.12.1
+Compose Material Ripple
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/material/material-ripple-android/1.12.1/material-ripple-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.material3:material3-android:1.4.0
+Compose Material3 Components
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3-android/1.4.0/material3-android-1.4.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.runtime:runtime-android:1.12.1
+Compose Runtime
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-android/1.12.1/runtime-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.runtime:runtime-annotation-android:1.12.1
+Compose Runtime Annotation
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-annotation-android/1.12.1/runtime-annotation-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.runtime:runtime-retain-android:1.12.1
+Compose Runtime Retain
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-retain-android/1.12.1/runtime-retain-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.runtime:runtime-saveable-android:1.12.1
+Compose Saveable
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable-android/1.12.1/runtime-saveable-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.ui:ui-android:1.12.1
+Compose UI
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.12.1/ui-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.ui:ui-geometry-android:1.12.1
+Compose Geometry
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry-android/1.12.1/ui-geometry-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.ui:ui-graphics-android:1.12.1
+Compose Graphics
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics-android/1.12.1/ui-graphics-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.ui:ui-text-android:1.12.1
+Compose UI Text
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text-android/1.12.1/ui-text-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.ui:ui-tooling-preview-android:1.12.1
+Compose UI Preview Tooling
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-tooling-preview-android/1.12.1/ui-tooling-preview-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.ui:ui-unit-android:1.12.1
+Compose Unit
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit-android/1.12.1/ui-unit-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.compose.ui:ui-util-android:1.12.1
+Compose Util
+POM: https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util-android/1.12.1/ui-util-android-1.12.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.concurrent:concurrent-futures:1.1.0
+AndroidX Futures
+POM: https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.1.0/concurrent-futures-1.1.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.concurrent:concurrent-futures-ktx:1.1.0
+AndroidX Futures Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures-ktx/1.1.0/concurrent-futures-ktx-1.1.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.core:core:1.19.1
+Core
+POM: https://dl.google.com/dl/android/maven2/androidx/core/core/1.19.1/core-1.19.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.core:core-ktx:1.19.1
+Core Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.19.1/core-ktx-1.19.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.core:core-viewtree:1.0.0
+androidx.core:core-viewtree
+POM: https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.customview:customview:1.0.0
+Android Support Library Custom View
+POM: https://dl.google.com/dl/android/maven2/androidx/customview/customview/1.0.0/customview-1.0.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.customview:customview-poolingcontainer:1.0.0
+androidx.customview:poolingcontainer
+POM: https://dl.google.com/dl/android/maven2/androidx/customview/customview-poolingcontainer/1.0.0/customview-poolingcontainer-1.0.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.datastore:datastore-android:1.3.0
+DataStore
+POM: https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-android/1.3.0/datastore-android-1.3.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.datastore:datastore-core-android:1.3.0
+DataStore Core
+POM: https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-core-android/1.3.0/datastore-core-android-1.3.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.datastore:datastore-core-okio-jvm:1.3.0
+DataStore Core Okio
+POM: https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-core-okio-jvm/1.3.0/datastore-core-okio-jvm-1.3.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.datastore:datastore-preferences-android:1.3.0
+Preferences DataStore
+POM: https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences-android/1.3.0/datastore-preferences-android-1.3.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.datastore:datastore-preferences-core-android:1.3.0
+Preferences DataStore Core
+POM: https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences-core-android/1.3.0/datastore-preferences-core-android-1.3.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.datastore:datastore-preferences-external-protobuf:1.3.0
+Preferences External Protobuf
+POM: https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences-external-protobuf/1.3.0/datastore-preferences-external-protobuf-1.3.0.pom
+BSD-3-Clause — https://opensource.org/licenses/BSD-3-Clause
+
+component: androidx.datastore:datastore-preferences-proto:1.3.0
+Preferences DataStore Proto
+POM: https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences-proto/1.3.0/datastore-preferences-proto-1.3.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.emoji2:emoji2:1.4.0
+Emoji2
+POM: https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.4.0/emoji2-1.4.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.fragment:fragment:1.5.1
+Android Support Library fragment
+POM: https://dl.google.com/dl/android/maven2/androidx/fragment/fragment/1.5.1/fragment-1.5.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.graphics:graphics-path:1.0.1
+Android Graphics Path
+POM: https://dl.google.com/dl/android/maven2/androidx/graphics/graphics-path/1.0.1/graphics-path-1.0.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.hilt:hilt-lifecycle-viewmodel:1.4.0
+ViewModel Hilt Extension
+POM: https://dl.google.com/dl/android/maven2/androidx/hilt/hilt-lifecycle-viewmodel/1.4.0/hilt-lifecycle-viewmodel-1.4.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0
+ViewModel Compose Hilt Extension
+POM: https://dl.google.com/dl/android/maven2/androidx/hilt/hilt-lifecycle-viewmodel-compose/1.4.0/hilt-lifecycle-viewmodel-compose-1.4.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.interpolator:interpolator:1.0.0
+Android Support Library Interpolators
+POM: https://dl.google.com/dl/android/maven2/androidx/interpolator/interpolator/1.0.0/interpolator-1.0.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-common-java8:2.11.0
+Lifecycle-Common for Java 8
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-java8/2.11.0/lifecycle-common-java8-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-common-jvm:2.11.0
+Lifecycle-Common
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.11.0/lifecycle-common-jvm-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-livedata:2.11.0
+Lifecycle LiveData
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata/2.11.0/lifecycle-livedata-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-livedata-core:2.11.0
+Lifecycle LiveData Core
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.11.0/lifecycle-livedata-core-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-livedata-core-ktx:2.11.0
+LiveData Core Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core-ktx/2.11.0/lifecycle-livedata-core-ktx-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-livedata-ktx:2.11.0
+LiveData Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-ktx/2.11.0/lifecycle-livedata-ktx-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-process:2.11.0
+Lifecycle Process
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.11.0/lifecycle-process-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-runtime-android:2.11.0
+Lifecycle Runtime
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.11.0/lifecycle-runtime-android-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-runtime-compose-android:2.11.0
+Lifecycle Runtime Compose
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose-android/2.11.0/lifecycle-runtime-compose-android-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-runtime-ktx-android:2.11.0
+Lifecycle Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx-android/2.11.0/lifecycle-runtime-ktx-android-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-service:2.11.0
+Lifecycle Service
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-service/2.11.0/lifecycle-service-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-viewmodel:2.11.0
+Lifecycle ViewModel
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.11.0/lifecycle-viewmodel-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-viewmodel-android:2.11.0
+Lifecycle ViewModel
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-android/2.11.0/lifecycle-viewmodel-android-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-viewmodel-compose-android:2.11.0
+Lifecycle ViewModel Compose
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-compose-android/2.11.0/lifecycle-viewmodel-compose-android-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0
+Lifecycle ViewModel Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-ktx/2.11.0/lifecycle-viewmodel-ktx-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-viewmodel-navigation3-android:2.11.0
+Androidx Lifecycle Navigation3 ViewModel
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-navigation3-android/2.11.0/lifecycle-viewmodel-navigation3-android-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.11.0
+Lifecycle ViewModel with SavedState
+POM: https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate-android/2.11.0/lifecycle-viewmodel-savedstate-android-2.11.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.loader:loader:1.0.0
+Android Support Library loader
+POM: https://dl.google.com/dl/android/maven2/androidx/loader/loader/1.0.0/loader-1.0.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.navigation3:navigation3-runtime-android:1.2.0
+Androidx Navigation 3 Runtime
+POM: https://dl.google.com/dl/android/maven2/androidx/navigation3/navigation3-runtime-android/1.2.0/navigation3-runtime-android-1.2.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.navigation3:navigation3-ui-android:1.2.0
+Androidx Navigation 3 UI
+POM: https://dl.google.com/dl/android/maven2/androidx/navigation3/navigation3-ui-android/1.2.0/navigation3-ui-android-1.2.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.navigationevent:navigationevent-android:1.1.1
+Navigation Event
+POM: https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-android/1.1.1/navigationevent-android-1.1.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.navigationevent:navigationevent-compose-android:1.1.1
+NavigationEvent Compose
+POM: https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose-android/1.1.1/navigationevent-compose-android-1.1.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.paging:paging-common-android:3.5.3
+Paging-Common
+POM: https://dl.google.com/dl/android/maven2/androidx/paging/paging-common-android/3.5.3/paging-common-android-3.5.3.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.paging:paging-common-ktx:3.5.3
+Paging-Common Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/paging/paging-common-ktx/3.5.3/paging-common-ktx-3.5.3.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.paging:paging-compose-android:3.5.3
+Paging-Compose
+POM: https://dl.google.com/dl/android/maven2/androidx/paging/paging-compose-android/3.5.3/paging-compose-android-3.5.3.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.paging:paging-runtime:3.5.3
+Paging-Runtime
+POM: https://dl.google.com/dl/android/maven2/androidx/paging/paging-runtime/3.5.3/paging-runtime-3.5.3.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.profileinstaller:profileinstaller:1.4.0
+Profile Installer
+POM: https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.recyclerview:recyclerview:1.2.1
+Android Support RecyclerView
+POM: https://dl.google.com/dl/android/maven2/androidx/recyclerview/recyclerview/1.2.1/recyclerview-1.2.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.room:room-common-jvm:2.8.5
+Room-Common
+POM: https://dl.google.com/dl/android/maven2/androidx/room/room-common-jvm/2.8.5/room-common-jvm-2.8.5.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.room:room-ktx:2.8.5
+Room Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/room/room-ktx/2.8.5/room-ktx-2.8.5.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.room:room-paging-android:2.8.5
+Room Paging
+POM: https://dl.google.com/dl/android/maven2/androidx/room/room-paging-android/2.8.5/room-paging-android-2.8.5.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.room:room-runtime-android:2.8.5
+Room-Runtime
+POM: https://dl.google.com/dl/android/maven2/androidx/room/room-runtime-android/2.8.5/room-runtime-android-2.8.5.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.savedstate:savedstate-android:1.4.0
+Saved State
+POM: https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-android/1.4.0/savedstate-android-1.4.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.savedstate:savedstate-compose-android:1.4.0
+Saved State Compose
+POM: https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-compose-android/1.4.0/savedstate-compose-android-1.4.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.savedstate:savedstate-ktx:1.4.0
+SavedState Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-ktx/1.4.0/savedstate-ktx-1.4.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.sqlite:sqlite-android:2.7.1
+SQLite
+POM: https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite-android/2.7.1/sqlite-android-2.7.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.sqlite:sqlite-bundled-android:2.7.1
+SQLite Bundled Integration
+POM: https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite-bundled-android/2.7.1/sqlite-bundled-android-2.7.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.sqlite:sqlite-framework-android:2.7.1
+SQLite Framework Integration
+POM: https://dl.google.com/dl/android/maven2/androidx/sqlite/sqlite-framework-android/2.7.1/sqlite-framework-android-2.7.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.startup:startup-runtime:1.1.1
+Android App Startup Runtime
+POM: https://dl.google.com/dl/android/maven2/androidx/startup/startup-runtime/1.1.1/startup-runtime-1.1.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.tracing:tracing-android:2.0.1
+Tracing
+POM: https://dl.google.com/dl/android/maven2/androidx/tracing/tracing-android/2.0.1/tracing-android-2.0.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.tracing:tracing-ktx:2.0.1
+Tracing Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/tracing/tracing-ktx/2.0.1/tracing-ktx-2.0.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.versionedparcelable:versionedparcelable:1.1.1
+VersionedParcelable
+POM: https://dl.google.com/dl/android/maven2/androidx/versionedparcelable/versionedparcelable/1.1.1/versionedparcelable-1.1.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.viewpager:viewpager:1.0.0
+Android Support Library View Pager
+POM: https://dl.google.com/dl/android/maven2/androidx/viewpager/viewpager/1.0.0/viewpager-1.0.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.window:window:1.5.0
+WindowManager
+POM: https://dl.google.com/dl/android/maven2/androidx/window/window/1.5.0/window-1.5.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.window:window-core-android:1.5.0
+WindowManager Core
+POM: https://dl.google.com/dl/android/maven2/androidx/window/window-core-android/1.5.0/window-core-android-1.5.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.work:work-runtime:2.12.0
+WorkManager Runtime
+POM: https://dl.google.com/dl/android/maven2/androidx/work/work-runtime/2.12.0/work-runtime-2.12.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: androidx.work:work-runtime-ktx:2.12.0
+WorkManager Kotlin Extensions
+POM: https://dl.google.com/dl/android/maven2/androidx/work/work-runtime-ktx/2.12.0/work-runtime-ktx-2.12.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: com.google.code.findbugs:jsr305:3.0.2
+FindBugs-jsr305
+POM: https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: com.google.dagger:dagger:2.60.1
+Dagger
+POM: https://repo.maven.apache.org/maven2/com/google/dagger/dagger/2.60.1/dagger-2.60.1.pom
+Apache 2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: com.google.dagger:dagger-lint-aar:2.60.1
+Dagger Lint Rules AAR Distribution
+POM: https://repo.maven.apache.org/maven2/com/google/dagger/dagger-lint-aar/2.60.1/dagger-lint-aar-2.60.1.pom
+Apache 2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: com.google.dagger:hilt-android:2.60.1
+Hilt Android
+POM: https://repo.maven.apache.org/maven2/com/google/dagger/hilt-android/2.60.1/hilt-android-2.60.1.pom
+Apache 2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: com.google.dagger:hilt-core:2.60.1
+Hilt Core
+POM: https://repo.maven.apache.org/maven2/com/google/dagger/hilt-core/2.60.1/hilt-core-2.60.1.pom
+Apache 2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: com.google.guava:listenablefuture:1.0
+Guava ListenableFuture only
+POM: https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/1.0/listenablefuture-1.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: com.squareup.okhttp3:okhttp:4.12.0
+okhttp
+POM: https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: com.squareup.okio:okio-jvm:3.17.0
+okio
+POM: https://repo.maven.apache.org/maven2/com/squareup/okio/okio-jvm/3.17.0/okio-jvm-3.17.0.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: jakarta.inject:jakarta.inject-api:2.0.1
+Jakarta Dependency Injection
+POM: https://repo.maven.apache.org/maven2/jakarta/inject/jakarta.inject-api/2.0.1/jakarta.inject-api-2.0.1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: javax.inject:javax.inject:1
+javax.inject
+POM: https://repo.maven.apache.org/maven2/javax/inject/javax.inject/1/javax.inject-1.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains:annotations:23.0.0
+JetBrains Java Annotations
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom
+The Apache Software License, Version 2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains.kotlin:kotlin-stdlib:2.4.20
+Kotlin Stdlib
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.pom
+Apache-2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.21
+Kotlin Stdlib Jdk7
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.8.21/kotlin-stdlib-jdk7-1.8.21.pom
+The Apache License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.21
+Kotlin Stdlib Jdk8
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.8.21/kotlin-stdlib-jdk8-1.8.21.pom
+The Apache License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains.kotlinx:atomicfu-jvm:0.28.0
+atomicfu
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/atomicfu-jvm/0.28.0/atomicfu-jvm-0.28.0.pom
+Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0
+kotlinx-coroutines-android
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.11.0/kotlinx-coroutines-android-1.11.0.pom
+Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0
+kotlinx-coroutines-core
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.pom
+Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.9.0
+kotlinx-serialization-core
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.9.0/kotlinx-serialization-core-jvm-1.9.0.pom
+Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.9.0
+kotlinx-serialization-json
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.9.0/kotlinx-serialization-json-jvm-1.9.0.pom
+Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jspecify:jspecify:1.0.0
+JSpecify annotations
+POM: https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom
+The Apache License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
+SQLite bundled native engine: SQLite is in the public domain.
+https://www.sqlite.org/copyright.html
+
+AndroidX DataStore shaded Protocol Buffers: BSD-3-Clause
+Full license copied unchanged from the published 1.3.0 JAR META-INF/androidx/datastore/datastore-preferences-external-protobuf/LICENSE.txt
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of the copyright holder nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Apache License 2.0 — full license text
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+

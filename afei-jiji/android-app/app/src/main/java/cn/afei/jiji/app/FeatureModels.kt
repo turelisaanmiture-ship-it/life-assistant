@@ -228,6 +228,7 @@ class NotesViewModel @Inject constructor(service: RecordService, notices: Notice
 }
 
 data class HealthSeries(val metric: String, val records: List<Measurement>)
+data class HealthOverview(val firstWeight: Measurement? = null, val latestWeight: Measurement? = null, val firstFat: Measurement? = null, val latestFat: Measurement? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -236,7 +237,9 @@ class HealthViewModel @Inject constructor(service: RecordService, notices: Notic
     val range = MutableStateFlow(30)
     val selectedId = MutableStateFlow<String?>(null)
     val profile = dao.observeProfile().map { it?.takeIf { p -> p.meta.deletedAt == null } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-    val latest = dao.observeLatestMeasurement().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val overview = combine(dao.observeFirstWeight(), dao.observeLatestWeight(), dao.observeFirstFat(), dao.observeLatestFat()) { fw, lw, ff, lf -> HealthOverview(fw, lw, ff, lf) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HealthOverview())
+    val recent = dao.observeRecentMeasurements().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val today = ticker.today
     val series = combine(range, ticker.today) { days, day -> days to day }.flatMapLatest { (days, day) ->
         dao.observeMeasurements(if (days == 0) "0001-01-01" else day.minusDays((days - 1).toLong()).toString(), day.toString() + "T23:59:59.999999999")

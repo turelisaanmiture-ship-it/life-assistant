@@ -24,4 +24,8 @@ private fun BroadcastReceiver.dispatch(context: Context, task: String?) {
     }
 }
 class ReminderReceiver : BroadcastReceiver() { override fun onReceive(context: Context, intent: Intent) = dispatch(context, intent.getStringExtra("task")) }
-class ReconcileReceiver : BroadcastReceiver() { override fun onReceive(context: Context, intent: Intent) = dispatch(context, null) }
+class ReconcileReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) dispatch(context, null)
+    }
+}

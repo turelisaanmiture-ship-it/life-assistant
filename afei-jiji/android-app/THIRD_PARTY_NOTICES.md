@@ -10,4 +10,8 @@
 
 本项目未复制 RikkaHub、Cashew、Ivy Wallet 或 Quillpad 的业务代码。
 
-直接依赖的固定版本见 `gradle/libs.versions.toml`。交付前还需根据最终依赖解析结果汇总第三方许可与构建清单；此文件不声称该项已完成。
+直接依赖的固定版本见 `gradle/libs.versions.toml`。Release运行依赖、版本及各制品SHA-256记录在 `licenses/release-runtime.tsv`，对应的官方POM地址、开发者和许可声明见 `licenses/runtime-dependencies.json`。当前共114个制品；测试和构建工具不计入APK运行组件。
+
+`tools/build_notices.py`根据实际解析清单读取Google Maven或Maven Central发布的POM；Apache-2.0全文及DataStore内嵌Protocol Buffers制品中原样提取的BSD-3-Clause全文随包保存。SQLite原生引擎为公共领域，AndroidX驱动按其Apache-2.0许可。
+
+打包后的许可内容位于 `app/src/main/assets/open-source-notices.txt`，可从“我的”底部“版本 · 开源许可”查看。Release构建校验实际运行依赖和许可清单一致，改变依赖后应重新生成清单，不能沿用旧版本声明。

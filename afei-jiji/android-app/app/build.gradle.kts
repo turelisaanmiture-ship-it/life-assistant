@@ -37,7 +37,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0-dev"
+        versionName = "1.0.0-rc1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -49,6 +49,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -62,19 +63,30 @@ android {
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+fun runtimeInventoryLines(): List<String> = configurations.getByName("releaseRuntimeClasspath").resolvedConfiguration.resolvedArtifacts.map { artifact ->
+    val id = artifact.moduleVersion.id
+    val hash = MessageDigest.getInstance("SHA-256").digest(artifact.file.readBytes()).joinToString("") { "%02x".format(it) }
+    listOf(id.group, id.name, id.version, artifact.file.name, hash).joinToString("\t")
+}.distinct().sorted()
 tasks.register("writeDependencyInventory") {
     val inventory = layout.buildDirectory.file("reports/dependencies/release-runtime.tsv")
     outputs.file(inventory)
     outputs.upToDateWhen { false }
     doLast {
-        val rows = configurations.getByName("releaseRuntimeClasspath").resolvedConfiguration.resolvedArtifacts.map { artifact ->
-            val id = artifact.moduleVersion.id
-            val hash = MessageDigest.getInstance("SHA-256").digest(artifact.file.readBytes()).joinToString("") { "%02x".format(it) }
-            listOf(id.group, id.name, id.version, artifact.file.name, hash).joinToString("\t")
-        }.distinct().sorted()
+        val rows = runtimeInventoryLines()
         inventory.get().asFile.apply { parentFile.mkdirs(); writeText("group\tartifact\tversion\tfile\tsha256\n" + rows.joinToString("\n") + "\n") }
     }
 }
+val verifyDependencyNotices = tasks.register("verifyDependencyNotices") {
+    doLast {
+        val expected = rootProject.file("licenses/release-runtime.tsv").readLines().drop(1).filter(String::isNotBlank).toSet()
+        val actual = runtimeInventoryLines().toSet()
+        check(expected == actual) { "Release runtime dependencies changed. Generate the inventory and run tools/build_notices.py before packaging." }
+        val packaged = file("src/main/assets/open-source-notices.txt").readLines().filter { it.startsWith("component: ") }.map { it.removePrefix("component: ") }.toSet()
+        check(packaged == actual.map { it.split('\t').take(3).joinToString(":") }.toSet()) { "Packaged notices do not match the release inventory" }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyDependencyNotices) }
 dependencies {
     add(hostSqlite.name, "androidx.sqlite:sqlite-bundled-jvm:${libs.versions.sqlite.get()}@jar")
     implementation(platform(libs.androidx.compose.bom))
@@ -102,6 +114,7 @@ dependencies {
     implementation(libs.androidx.paging.compose)
     implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

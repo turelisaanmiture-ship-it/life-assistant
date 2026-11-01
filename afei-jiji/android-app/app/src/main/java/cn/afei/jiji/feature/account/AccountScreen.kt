@@ -23,6 +23,9 @@ import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.AppSettings
 import cn.afei.jiji.platform.BackupPreview
+import cn.afei.jiji.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 @Composable fun SettingRow(icon: String, title: String, value: String = "", onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
@@ -36,8 +39,9 @@ import java.time.LocalDate
 @Composable fun AccountScreen(vm: AccountViewModel, onOpen: (String) -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val key by vm.hasKey.collectAsStateWithLifecycle()
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> vm.updateSettings { it.copy(notifications = granted) } }
-    fun toggleNotifications() { if (s.notifications) vm.updateSettings { it.copy(notifications = false) } else if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.updateSettings { it.copy(notifications = true) } }
+    var permissionEpoch by rememberSaveable { mutableStateOf<String?>(null) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> permissionEpoch?.let { epoch -> vm.updateSettings(epoch) { it.copy(notifications = granted) } }; permissionEpoch = null }
+    fun toggleNotifications() { if (s.notifications) vm.updateSettings { it.copy(notifications = false) } else if (Build.VERSION.SDK_INT >= 33) { permissionEpoch = vm.currentEpoch(); if (permissionEpoch != null) permission.launch(Manifest.permission.POST_NOTIFICATIONS) } else vm.updateSettings { it.copy(notifications = true) } }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         PageHeader("我的", "让这里用起来，更像你自己的")
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 22.dp)) {
@@ -70,6 +74,7 @@ import java.time.LocalDate
                 Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { SketchIcon("plan", Modifier.size(17.dp)); Column(Modifier.padding(start = 13.dp)) { Text("日期显示到分钟", fontSize = 11.sp); Text("记录发生时间和实际操作时间分别保留", fontSize = 9.sp, color = Muted, modifier = Modifier.padding(top = 5.dp)) } }
             }
             Text("个人使用 · 本地记录", color = Muted, fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp))
+            TextButton(onClick = { onOpen("licenses") }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("版本 ${BuildConfig.VERSION_NAME} · 开源许可", color = Muted, fontSize = 9.sp) }
         }
     }
 }
@@ -101,6 +106,14 @@ import java.time.LocalDate
         "memory" -> MemorySheet(vm, close)
         "history" -> HistorySheet(vm, close)
         "trash" -> TrashSheet(vm, close)
+        "licenses" -> {
+            val context = LocalContext.current
+            val text by produceState<String?>(null) { value = withContext(Dispatchers.IO) { runCatching { context.assets.open("open-source-notices.txt").bufferedReader().use { it.readText() } }.getOrDefault("许可文件未能读取，请重新打开。") } }
+            AppSheet("版本与开源许可", close) {
+                Text("啊飞记记 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", fontSize = 13.sp)
+                Text(text ?: "正在读取许可…", fontSize = 10.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 15.dp))
+            }
+        }
         "persona" -> {
             var value by rememberSaveable { mutableStateOf(s.personality) }
             AppSheet("管家的性格", close) { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {

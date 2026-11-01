@@ -28,11 +28,14 @@ def main():
     parser.add_argument('--certificate', type=Path, default=ROOT / 'android-app/signing-certificate.pem')
     parser.add_argument('--create-key', action='store_true', help='Only for the first delivery; refuses to replace an existing identity')
     args = parser.parse_args()
-    assert args.input.is_file() and args.apksigner.is_file(), 'Release APK and apksigner.jar are required'
-    assert args.input.resolve() != args.output.resolve(), 'Do not overwrite the unsigned input'
+    if not args.input.is_file() or not args.apksigner.is_file():
+        parser.error('Release APK and apksigner.jar are required')
+    if args.input.resolve() == args.output.resolve():
+        parser.error('Do not overwrite the unsigned input')
     alias = 'afei-jiji'
     if args.create_key:
-        assert not args.keystore.exists() and not args.password_file.exists() and not args.certificate.exists(), 'A signing identity already exists; restore its private backup instead of generating another'
+        if args.keystore.exists() or args.password_file.exists() or args.certificate.exists():
+            parser.error('A signing identity already exists; restore its private backup instead of generating another')
         args.keystore.parent.mkdir(parents=True, exist_ok=True)
         args.password_file.parent.mkdir(parents=True, exist_ok=True)
         descriptor = os.open(args.password_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -40,7 +43,8 @@ def main():
             output.write(secrets.token_urlsafe(48) + '\n')
         run(['keytool', '-genkeypair', '-noprompt', '-storetype', 'PKCS12', '-keystore', str(args.keystore), '-storepass:file', str(args.password_file), '-keypass:file', str(args.password_file), '-alias', alias, '-keyalg', 'RSA', '-keysize', '3072', '-validity', '36500', '-dname', 'CN=afei-jiji'])
         args.keystore.chmod(0o600)
-    assert args.keystore.is_file() and args.password_file.is_file(), 'Restore the original signing backup first'
+    if not args.keystore.is_file() or not args.password_file.is_file():
+        parser.error('Restore the original signing backup first')
     with tempfile.TemporaryDirectory(prefix='afei-sign-') as temporary:
         certificate = Path(temporary) / 'certificate.der'
         run(['keytool', '-exportcert', '-keystore', str(args.keystore), '-storepass:file', str(args.password_file), '-alias', alias, '-file', str(certificate)])
@@ -48,13 +52,17 @@ def main():
     if args.create_key:
         args.certificate.parent.mkdir(parents=True, exist_ok=True)
         args.certificate.write_text(ssl.DER_cert_to_PEM_cert(der))
-    assert args.certificate.is_file() and ssl.PEM_cert_to_DER_cert(args.certificate.read_text()) == der, 'The private key does not match this app signing identity'
+    if not args.certificate.is_file() or ssl.PEM_cert_to_DER_cert(args.certificate.read_text()) != der:
+        parser.error('The private key does not match this app signing identity')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     run(['java', '-jar', str(args.apksigner), 'sign', '--ks', str(args.keystore), '--ks-key-alias', alias, '--ks-pass', 'file:' + str(args.password_file), '--key-pass', 'file:' + str(args.password_file), '--v1-signing-enabled', 'false', '--v4-signing-enabled', 'false', '--out', str(args.output), str(args.input)])
     verification = run(['java', '-jar', str(args.apksigner), 'verify', '--verbose', '--print-certs', str(args.output)])
     certificate_sha = hashlib.sha256(der).hexdigest()
-    assert certificate_sha in verification.lower(), 'Signed APK certificate differs from the archived identity'
-    metadata = {'applicationId': 'cn.afei.jiji', 'file': args.output.name, 'bytes': args.output.stat().st_size, 'sha256': hashlib.file_digest(args.output.open('rb'), 'sha256').hexdigest(), 'certificateSha256': certificate_sha, 'verification': verification.strip()}
+    if certificate_sha not in verification.lower():
+        raise RuntimeError('Signed APK certificate differs from the archived identity')
+    with args.output.open('rb') as apk:
+        apk_sha = hashlib.file_digest(apk, 'sha256').hexdigest()
+    metadata = {'applicationId': 'cn.afei.jiji', 'file': args.output.name, 'bytes': args.output.stat().st_size, 'sha256': apk_sha, 'certificateSha256': certificate_sha, 'verification': verification.strip()}
     args.output.with_suffix('.verification.json').write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n')
     print(json.dumps({key: value for key, value in metadata.items() if key != 'verification'}, ensure_ascii=False))
 
