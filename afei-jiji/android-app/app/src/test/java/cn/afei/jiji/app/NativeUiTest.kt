@@ -143,7 +143,7 @@ class NativeUiTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("第一行").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("第一行").performClick()
         compose.onNodeWithContentDescription("收起字条").performClick()
-        compose.waitUntil(10_000) { notes.editing.value == null }
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("收起字条").fetchSemanticsNodes().isEmpty() && notes.editing.value == null }
         assertEquals(1L, runBlocking { db.dao().allNotes().single().meta.version })
         assertEquals(1, runBlocking { db.dao().allHistory().count { it.targetType == "note" } })
     }
@@ -157,7 +157,7 @@ class NativeUiTest {
         compose.waitUntil(10_000) { runBlocking { db.dao().allMeasurements().size == 1 } }
         val measurement = runBlocking { db.dao().allMeasurements().single() }
         assertEquals(71_200L, measurement.weightGrams); assertNull(measurement.fatBasisPoints)
-        compose.waitUntil(10_000) { health.editor.value == null }
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("测量体重").fetchSemanticsNodes().isEmpty() && health.editor.value == null }
         capture("09-health-weight-only")
         compose.onNodeWithContentDescription("查看体脂曲线").performClick()
         compose.onNodeWithText("还没有体脂测量点，记录后就能看到变化。").assertIsDisplayed()

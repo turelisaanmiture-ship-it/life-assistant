@@ -39,8 +39,10 @@ jobs:
       - name: Prepare pinned Android tools
         id: tools
         run: python3 tools/bootstrap_android.py
-      - name: Compile, run automatic checks and assemble
-        run: bash tools/gradle.sh :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleDebug :app:writeDependencyInventory :app:assembleRelease --continue --console=plain --stacktrace
+      - name: Compile and run automatic checks
+        run: bash tools/gradle.sh :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:writeDependencyInventory --continue --console=plain --stacktrace
+      - name: Assemble release after checks pass
+        run: bash tools/gradle.sh :app:assembleRelease :app:assembleDebug --console=plain --stacktrace
       - name: Save verification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

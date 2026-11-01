@@ -44,13 +44,13 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         }
     } } }
 
-    private suspend fun config(): Pair<AppSettings, ApiConfig> {
+    private suspend fun config(): Pair<AppSettings, ApiConfig> = withContext(Dispatchers.IO) {
         val s = settings.read()
         check(s.externalAiAcknowledged) { "请先在“我的”配置 AI 服务并确认外发范围" }
         val base = normalizeApiBase(s.apiBase)
         check(s.model.isNotBlank()) { "请选择或填写服务商提供的模型名称" }
         val key = secrets.read(base) ?: error("请为当前服务地址填写密钥")
-        return s to ApiConfig(base, s.model, key, s.provider == "deepseek")
+        s to ApiConfig(base, s.model, key, s.provider == "deepseek")
     }
 
     suspend fun send(text: String) = launchMutex.withLock {

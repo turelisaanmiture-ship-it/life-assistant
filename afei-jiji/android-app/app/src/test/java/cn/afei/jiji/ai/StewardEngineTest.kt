@@ -47,7 +47,12 @@ class StewardEngineTest {
         val http = OkHttpClient.Builder().addInterceptor { chain -> val request = chain.request(); val (status, body) = reply(request, count.incrementAndGet())
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(status).message("controlled-test").body(body.toResponseBody("text/event-stream".toMediaType())).build()
         }.build()
-        val value = StewardEngine(ConversationStore(db, gate, clock), records, settings, object : ApiKeyStore { override fun read(address: String) = "test-only-placeholder" }, ChatClient(http, json), AiTools(records, json, clock), gate, json, clock)
+        val value = StewardEngine(ConversationStore(db, gate, clock), records, settings, object : ApiKeyStore {
+            override fun read(address: String): String {
+                assertNotEquals("Secret storage must not be accessed on the UI thread", android.os.Looper.getMainLooper(), android.os.Looper.myLooper())
+                return "test-only-placeholder"
+            }
+        }, ChatClient(http, json), AiTools(records, json, clock), gate, json, clock)
         engine = value
         return value to count
     }
