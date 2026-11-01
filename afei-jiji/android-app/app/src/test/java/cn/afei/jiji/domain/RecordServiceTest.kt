@@ -165,7 +165,7 @@ class RecordServiceTest {
         service.execute(batch(Mutation.Put(expense("lunch", 2000), 0), Mutation.Put(expense("bus", 200), 0)))
         val page = db.dao().ledgerPages("2026-11-01", "2026-11-30", "", "%20.00%")
         val result = page.load(androidx.paging.PagingSource.LoadParams.Refresh(key = null, loadSize = 50, placeholdersEnabled = false))
-        val rows = (result as androidx.paging.PagingSource.LoadResult.Page).data
+        val rows = (result as androidx.paging.PagingSource.LoadResult.Page<Int, LedgerEntry>).data
         assertEquals(listOf("lunch"), rows.map { it.meta.id })
         assertEquals(2000L, rows.single().cents)
     }

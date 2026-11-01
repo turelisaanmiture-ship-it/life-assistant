@@ -63,7 +63,7 @@ class NativeUiTest {
         shell = ShellViewModel(settings, notices, service)
         listOf<ViewModel>(ledger, plans, notes, health, chat, account, shell).forEachIndexed { i, model -> store.put(i.toString(), model) }
     }
-    @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; engine.close(); delay(50); db.close() }
+    @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
 
     @Test fun fiveNativeTabsOpenWithAnEmptyFirstInstall() {

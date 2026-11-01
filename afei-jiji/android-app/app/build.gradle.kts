@@ -10,6 +10,20 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
 }
+// Android's JNI binary cannot be loaded by the Linux JVM running Robolectric.
+// Extract the matching vendor-built JVM binary without adding duplicate driver classes.
+val hostSqlite by configurations.creating { isTransitive = false }
+val hostSqliteDirectory = layout.buildDirectory.dir("host-sqlite")
+val extractHostSqlite by tasks.registering(Sync::class) {
+    from(provider { zipTree(hostSqlite.singleFile) }) { include("natives/linux_x64/libsqliteJni.so"); eachFile { path = name } }
+    includeEmptyDirs = false
+    into(hostSqliteDirectory)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(extractHostSqlite)
+    systemProperty("androidx.sqlite.driver.bundled.path", hostSqliteDirectory.get().asFile.absolutePath)
+    systemProperty("androidx.sqlite.driver.bundled.name", "libsqliteJni.so")
+}
 android {
     namespace = "cn.afei.jiji"
     compileSdk = 37
@@ -44,6 +58,7 @@ android {
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 dependencies {
+    add(hostSqlite.name, "androidx.sqlite:sqlite-bundled-jvm:${libs.versions.sqlite.get()}@jar")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
