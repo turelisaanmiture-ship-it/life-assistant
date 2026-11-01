@@ -1,9 +1,9 @@
 package cn.afei.jiji.app
 
 import android.app.Application
-import androidx.room.withTransaction
 import cn.afei.jiji.data.local.AppDatabase
 import cn.afei.jiji.data.local.AppMeta
+import cn.afei.jiji.data.local.writeTransaction
 import cn.afei.jiji.data.settings.SettingsStore
 import cn.afei.jiji.domain.WriteGate
 import cn.afei.jiji.domain.MemoryPrivacy
@@ -34,7 +34,7 @@ class AfeiApplication : Application() {
                 backup.recoverBeforeOpening()
                 privacy.erase(dao.exclusions())
                 settings.read()
-                database.withTransaction {
+                database.writeTransaction {
                     val state = dao.state()
                     dao.put(state.copy(generation = state.generation + 1))
                     dao.unfinishedTurns().forEach { dao.put(it.copy(state = "interrupted", error = "上次操作已中断，等待你主动继续；已提交内容保留原回执")) }

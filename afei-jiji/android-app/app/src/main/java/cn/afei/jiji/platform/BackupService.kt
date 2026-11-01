@@ -5,7 +5,6 @@ import android.net.Uri
 import android.util.AtomicFile
 import androidx.room.deferredTransaction
 import androidx.room.useReaderConnection
-import androidx.room.withTransaction
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.*
 import cn.afei.jiji.domain.*
@@ -211,7 +210,7 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
         finishRestore(marker)
     }
 
-    private suspend fun replaceDatabase(value: BackupSnapshot, marker: RestoreMarker, before: AppMeta) = db.withTransaction {
+    private suspend fun replaceDatabase(value: BackupSnapshot, marker: RestoreMarker, before: AppMeta) = db.writeTransaction {
         dao.clearLedger(); dao.clearPlans(); dao.clearProgress(); dao.clearPlanEvents(); dao.clearNotes(); dao.clearDrafts()
         dao.clearMeasurements(); dao.clearQuota(); dao.clearQuotaRevisions(); dao.clearProfiles(); dao.clearMemories(); dao.clearAllEvidence()
         dao.clearMessages(); dao.clearTurns(); dao.clearBatches(); dao.clearHistory(); dao.clearReminders()

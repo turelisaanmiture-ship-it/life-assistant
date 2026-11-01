@@ -1,6 +1,5 @@
 package cn.afei.jiji.ai
 
-import androidx.room.withTransaction
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.domain.WriteGate
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +15,7 @@ import javax.inject.Singleton
 class ConversationStore @Inject constructor(val db: AppDatabase, private val gate: WriteGate, private val clock: Clock) {
     suspend fun create(text: String): AiTurn = withContext(Dispatchers.IO) { gate.mutex.withLock {
         gate.checkWritable()
-        db.withTransaction {
+        db.writeTransaction {
             val dao = db.dao(); val state = dao.state()
             dao.unfinishedTurns().filter { it.state == "awaiting_confirmation" }.forEach { dao.put(it.copy(state = "cancelled", frozenActions = null, error = "已有新的用户消息，旧确认已失效")) }
             val id = UUID.randomUUID().toString(); val timestamp = clock.millis()
@@ -31,11 +30,11 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
 
     suspend fun persist(turn: AiTurn, text: String? = null): Boolean = withContext(Dispatchers.IO) { gate.mutex.withLock {
         gate.checkWritable()
-        db.withTransaction {
+        db.writeTransaction {
             val dao = db.dao(); val state = dao.state()
-            if (state.epoch != turn.epoch || state.generation != turn.generation) return@withTransaction false
-            val current = dao.turn(turn.id) ?: return@withTransaction false
-            if (current.state == "cancelled") return@withTransaction false
+            if (state.epoch != turn.epoch || state.generation != turn.generation) return@writeTransaction false
+            val current = dao.turn(turn.id) ?: return@writeTransaction false
+            if (current.state == "cancelled") return@writeTransaction false
             dao.put(turn)
             if (text != null) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = text, meta = message.meta.copy(updatedAt = clock.millis(), updatedZone = clock.zone.id, version = message.meta.version + 1))) }
             true
@@ -44,10 +43,10 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
 
     suspend fun stop(id: String, text: String?) = withContext(Dispatchers.IO) { gate.mutex.withLock {
         if (!gate.ready.value || gate.restoring.value) return@withLock
-        db.withTransaction {
-            val dao = db.dao(); val turn = dao.turn(id) ?: return@withTransaction
+        db.writeTransaction {
+            val dao = db.dao(); val turn = dao.turn(id) ?: return@writeTransaction
             val state = dao.state()
-            if (turn.epoch != state.epoch) return@withTransaction
+            if (turn.epoch != state.epoch) return@writeTransaction
             val receipt = dao.batch(turn.batchId ?: "auto:$id") ?: dao.confirmedBatch(id)
             dao.put(state.copy(generation = state.generation + 1))
             dao.put(turn.copy(state = if (receipt == null) "cancelled" else "done", frozenActions = null, batchId = receipt?.id, error = null))

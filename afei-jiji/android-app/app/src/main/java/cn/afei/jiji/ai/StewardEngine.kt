@@ -1,6 +1,5 @@
 package cn.afei.jiji.ai
 
-import androidx.room.withTransaction
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.*
 import cn.afei.jiji.domain.*

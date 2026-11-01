@@ -1,6 +1,5 @@
 package cn.afei.jiji.domain
 
-import androidx.room.withTransaction
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +33,7 @@ class RecordService @Inject constructor(
         gate.mutex.withLock {
             gate.checkWritable()
             val preferences = settings.read()
-            db.withTransaction {
+            db.writeTransaction {
                 require(batch.mutations.size in 1..20) { "一次最多处理20项操作" }
                 require(batch.actor in setOf("用户", "AI")) { "未知操作来源" }
                 val state = dao.state()
@@ -42,11 +41,11 @@ class RecordService @Inject constructor(
                 val fingerprint = sha256(json.encodeToString(batch.mutations))
                 dao.batch(batch.id)?.let {
                     require(it.fingerprint == fingerprint) { "操作编号已被不同内容使用" }
-                    return@withTransaction Receipt(it, dao.batchEvents(it.id))
+                    return@writeTransaction Receipt(it, dao.batchEvents(it.id))
                 }
                 batch.confirmationId?.let { id -> dao.confirmedBatch(id)?.let { old ->
                     require(old.fingerprint == fingerprint) { "确认内容已变化" }
-                    return@withTransaction Receipt(old, dao.batchEvents(old.id))
+                    return@writeTransaction Receipt(old, dao.batchEvents(old.id))
                 } }
                 check(batch.expectedSerial == null || batch.expectedSerial == state.writeSerial) { "依据刚刚发生变化，请重新整理" }
                 check(batch.generation == null || batch.generation == state.generation) { "操作已停止或权限已变化" }
@@ -205,10 +204,10 @@ class RecordService @Inject constructor(
         actor: String = "用户", turnId: String? = null, generation: Long? = null, confirmationId: String? = null): Receipt = withContext(Dispatchers.IO) {
         gate.mutex.withLock {
             gate.checkWritable()
-            db.withTransaction {
+            db.writeTransaction {
                 val state = dao.state()
                 check(state.epoch == expectedEpoch) { "数据代次已经改变，请重新核对" }
-                dao.batch(commandId)?.let { require(it.fingerprint == sha256("undo:$batchId:$eventId")) { "撤销编号已被不同内容使用" }; return@withTransaction Receipt(it, dao.batchEvents(it.id)) }
+                dao.batch(commandId)?.let { require(it.fingerprint == sha256("undo:$batchId:$eventId")) { "撤销编号已被不同内容使用" }; return@writeTransaction Receipt(it, dao.batchEvents(it.id)) }
                 check(generation == null || generation == state.generation) { "操作已停止或权限已变化" }
                 turnId?.let { require(dao.turn(it)?.state !in setOf(null, "cancelled", "interrupted")) { "原任务已停止或确认已失效" } }
                 val source = dao.batch(batchId) ?: error("找不到原操作回执")
@@ -283,10 +282,10 @@ class RecordService @Inject constructor(
     suspend fun saveDraft(value: NoteDraft): Boolean = withContext(Dispatchers.IO) {
         gate.mutex.withLock {
             gate.checkWritable()
-            db.withTransaction {
-                if (dao.state().epoch != value.epoch) return@withTransaction false
+            db.writeTransaction {
+                if (dao.state().epoch != value.epoch) return@writeTransaction false
                 val old = dao.draft(value.id)
-                if (old?.dismissed == true || (old != null && old.revision >= value.revision)) return@withTransaction false
+                if (old?.dismissed == true || (old != null && old.revision >= value.revision)) return@writeTransaction false
                 dao.put(value)
                 true
             }

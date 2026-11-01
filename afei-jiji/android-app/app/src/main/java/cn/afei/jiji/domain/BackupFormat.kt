@@ -44,6 +44,9 @@ data class BackupSnapshot(
         require(counts().values.sumOf { it.toLong() } <= 2_000_000) { "备份条目超过当前设备处理范围，尚未修改本地数据" }
         val records: List<BusinessRecord> = ledger + plans + notes + measurements + quotas + profiles + memories + messages
         records.forEach { record ->
+            require(record.meta.id.isNotBlank() && record.meta.epoch.isNotBlank()) { "记录身份缺失" }
+            java.time.ZoneId.of(record.meta.createdZone); java.time.ZoneId.of(record.meta.updatedZone)
+            require(record.meta.deletedAt == null || record.meta.deletedAt >= 0) { "删除时刻无效" }
             if (record !is Memory || record.meta.deletedAt == null || record.content.isNotBlank()) validateRecord(record, today)
             require(record.meta.version > 0 && record.meta.createdAt >= 0 && record.meta.updatedAt >= 0) { "记录版本或时刻无效" }
         }
@@ -56,6 +59,12 @@ data class BackupSnapshot(
         unique(evidence.map { it.memoryId + ":" + it.sourceType + ":" + it.sourceId }, "记忆依据")
         unique(reminders.map { it.id }, "提醒任务")
         val planIds = plans.map { it.meta.id }.toSet()
+        val memoryIds = memories.map { it.meta.id }.toSet()
+        evidence.forEach { require(it.memoryId in memoryIds && it.sourceId.isNotBlank() && it.sourceVersion > 0) { "印象依据身份不正确" } }
+        exclusions.forEach { exclusion ->
+            require(exclusion.id.isNotBlank() && exclusion.at >= 0 && Regex("[0-9a-f]{64}").matches(exclusion.contentHash)) { "遗忘约束不正确" }
+            json.decodeFromString<List<MemoryEvidence>>(exclusion.evidenceJson)
+        }
         progress.forEach { require(it.planId in planIds && it.version > 0); LocalDate.parse(it.day) }
         planEvents.forEach { require(it.planId in planIds && it.state in setOf("active", "achieved", "ended")); LocalDate.parse(it.day) }
         drafts.forEach { require(it.revision >= 0 && it.body.length <= 2000 && it.title.length <= 50) }
@@ -77,7 +86,7 @@ data class BackupSnapshot(
             require(values.distinct().size == 1) { "遗忘标记身份冲突，未恢复数据" }; values.first()
         }
         val excludedSources = merged.flatMap { json.decodeFromString<List<MemoryEvidence>>(it.evidenceJson) }.map { it.sourceType to it.sourceId }.toSet()
-        val sources = (ledger + plans + notes + measurements + profiles + messages).associateBy { it.kind to it.meta.id }
+        val sources = (ledger + plans + notes + measurements + quotas + profiles + messages).associateBy { it.kind to it.meta.id }
         val cleaned = memories.map { memory ->
             val refs = evidence.filter { it.memoryId == memory.meta.id }
             val reasserted = json.decodeFromString<List<String>>(memory.reassertedExclusionIdsJson).toSet()

@@ -11,6 +11,18 @@ class BackupFormatTest {
     private val json = Json { encodeDefaults = true; classDiscriminator = "recordType" }
     private fun empty() = BackupSnapshot(createdAt = 1, sequence = 0, settings = AppSettings(), ledger = emptyList(), plans = emptyList(), progress = emptyList(), planEvents = emptyList(), notes = emptyList(), drafts = emptyList(), measurements = emptyList(), quotas = emptyList(), quotaRevisions = emptyList(), profiles = emptyList(), memories = emptyList(), evidence = emptyList(), exclusions = emptyList(), messages = emptyList(), turns = emptyList(), batches = emptyList(), history = emptyList(), reminders = emptyList())
     @Test fun emptyBackupIsAValidFirstInstallation() { empty().validate(json, LocalDate.parse("2026-11-01")) }
+    @Test fun erasedMemoryStillNeedsAValidIdentity() {
+        val memory = Memory(newMeta("epoch", id = "", now = 1).copy(version = 1, deletedAt = 2), "", MemoryKind.FACT, valid = false)
+        assertTrue(runCatching { empty().copy(memories = listOf(memory)).validate(json, LocalDate.now()) }.isFailure)
+    }
+    @Test fun malformedForgetConstraintIsRejectedBeforeRestorePreview() {
+        val exclusion = MemoryExclusion("forget", memoryHash("一条印象"), "not-json", 1)
+        assertTrue(runCatching { empty().copy(exclusions = listOf(exclusion)).validate(json, LocalDate.now()) }.isFailure)
+    }
+    @Test fun orphanMemoryEvidenceCannotPassValidation() {
+        val evidence = MemoryEvidence("missing", "manual", "attestation", 1, "memory")
+        assertTrue(runCatching { empty().copy(evidence = listOf(evidence)).validate(json, LocalDate.now()) }.isFailure)
+    }
     @Test fun futureVersionAndOrphanProgressAreRejected() {
         assertTrue(runCatching { empty().copy(formatVersion = 2).validate(json, LocalDate.now()) }.isFailure)
         assertTrue(runCatching { empty().copy(progress = listOf(PlanProgress("missing", "2026-11-01", true, 1, 1, 1))).validate(json, LocalDate.now()) }.isFailure)

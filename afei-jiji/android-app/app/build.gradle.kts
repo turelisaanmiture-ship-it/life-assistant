@@ -21,6 +21,8 @@ val extractHostSqlite by tasks.registering(Sync::class) {
 }
 tasks.withType<Test>().configureEach {
     dependsOn(extractHostSqlite)
+    // Each Robolectric test class owns a classloader; JNI libraries cannot be shared across them.
+    forkEvery = 1
     systemProperty("androidx.sqlite.driver.bundled.path", hostSqliteDirectory.get().asFile.absolutePath)
     systemProperty("androidx.sqlite.driver.bundled.name", "libsqliteJni.so")
 }
