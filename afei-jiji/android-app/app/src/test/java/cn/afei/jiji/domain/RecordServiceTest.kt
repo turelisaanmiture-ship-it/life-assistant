@@ -209,11 +209,47 @@ class RecordServiceTest {
     @Test fun observationsInvalidateOnNewEvidenceAndAssistantRepliesCannotProveFacts() = runBlocking {
         service.execute(batch(Mutation.Put(expense("a", 200), 0)))
         val memory = Memory(newMeta(epoch, id = "observation", now = clock.millis()), "这个窗口记了一笔", MemoryKind.OBSERVATION, windowStart = "2026-11-01", windowEnd = "2026-11-01")
-        service.execute(batch(Mutation.Remember(memory, listOf(MemoryEvidence("observation", "ledger", "a", 1, "ledger")), 0)))
+        service.execute(batch(Mutation.Remember(memory, listOf(MemoryEvidence("observation", "ledger", "a", 1, "ledger")), 0, db.dao().state().writeSerial)))
         service.execute(batch(Mutation.Put(expense("b", 200), 0)))
         assertFalse(db.dao().memory("observation")!!.valid)
         service.execute(batch(Mutation.Put(Message(newMeta(epoch, id = "assistant", now = clock.millis()), "assistant", "你喜欢跑步", null), 0)))
         val fake = Memory(newMeta(epoch, id = "fake", now = clock.millis()), "喜欢跑步", MemoryKind.FACT)
         assertTrue(runCatching { service.execute(batch(Mutation.Remember(fake, listOf(MemoryEvidence("fake", "message", "assistant", 1, "message")), 0))) }.isFailure)
+    }
+
+    @Test fun aNewRecordAfterAQueryPreventsSavingAnAlreadyStaleObservation() = runBlocking {
+        service.execute(batch(Mutation.Put(expense("a", 200), 0)))
+        val serial = db.dao().state().writeSerial
+        service.execute(batch(Mutation.Put(expense("b", 200), 0)))
+        val observation = Memory(newMeta(epoch, id = "stale", now = clock.millis()), "今天只有一笔记录", MemoryKind.OBSERVATION, windowStart = "2026-11-01", windowEnd = "2026-11-01")
+        val command = Mutation.Remember(observation, listOf(MemoryEvidence("stale", "ledger", "a", 1, "ledger")), 0, serial)
+        assertTrue(runCatching { service.execute(batch(command)) }.isFailure)
+        assertNull(db.dao().memory("stale"))
+    }
+
+    @Test fun aFreshUserInstructionCanReassertAForgottenFactWithoutDependingOnClockOrder() = runBlocking {
+        val memory = Memory(newMeta(epoch, id = "old", now = clock.millis()), "习惯早起", MemoryKind.FACT)
+        service.execute(batch(Mutation.Remember(memory, listOf(MemoryEvidence("old", "manual", "old-source", 1, "memory")), 0)))
+        service.execute(batch(Mutation.Forget("old", 1)))
+        val conversations = cn.afei.jiji.ai.ConversationStore(db, gate, clock)
+        val turn = conversations.create("请重新记住我习惯早起")
+        val renewed = memory.copy(meta = newMeta(epoch, id = "renewed", now = clock.millis()))
+        service.execute(MutationBatch("reassert", epoch, listOf(Mutation.Remember(renewed, listOf(MemoryEvidence("renewed", "message", turn.userMessageId, 1, "message")), 0)), "AI", turn.id, generation = turn.generation))
+        val saved = db.dao().memory("renewed")!!
+        assertEquals("习惯早起", saved.content)
+        assertEquals(db.dao().exclusions().map { it.id }, json.decodeFromString<List<String>>(saved.reassertedExclusionIdsJson))
+        assertEquals(clock.millis(), saved.meta.updatedAt)
+    }
+
+    @Test fun explicitlyDiscardingAStaleDraftWorksWithoutErasingAnImportedNewDraft() = runBlocking {
+        val old = NoteDraft("draft", null, 0, epoch, "", "旧输入", true, 0xFFF2EDDC, 2, clock.millis())
+        service.saveDraft(old)
+        db.dao().put(db.dao().state().copy(epoch = "restored"))
+        service.discardDraft(old, "restored")
+        assertTrue(db.dao().draft(old.id)!!.dismissed)
+        db.dao().put(old.copy(epoch = "restored", body = "恢复后的另一份输入", revision = 1))
+        service.discardDraft(old, "restored")
+        assertFalse(db.dao().draft(old.id)!!.dismissed)
+        assertEquals("恢复后的另一份输入", db.dao().draft(old.id)!!.body)
     }
 }

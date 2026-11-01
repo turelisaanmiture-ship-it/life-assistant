@@ -127,8 +127,19 @@ class RecordService @Inject constructor(
                             check(mutation.record.meta.epoch == state.epoch) { "印象内容属于恢复前的数据" }
                             validateRecord(mutation.record, today())
                             require(mutation.evidence.isNotEmpty()) { "印象需要有效依据" }
+                            if (mutation.record.kind == MemoryKind.OBSERVATION) {
+                                require(batch.expectedSerial == state.writeSerial || mutation.basedOnSerial == state.writeSerial) { "观察依据在查询后发生变化，请重新统计" }
+                                require(mutation.evidence.any { it.sourceType in setOf("ledger", "plan", "note", "measurement", "quota", "profile") }) { "记录观察需要真实业务依据，不能只凭聊天推断" }
+                                val modules = mutation.evidence.map { it.module }.toSet()
+                                require(batch.mutations.none { it !is Mutation.Remember && it.target.first in modules }) { "先保存本轮记录，再按新的完整窗口整理观察" }
+                            }
                             val exclusions = dao.exclusions()
-                            require(batch.actor == "用户" || exclusions.none { it.contentHash == memoryHash(mutation.record.content) }) { "这条印象已被遗忘，需要用户重新明确提供" }
+                            val prior = exclusions.filter { it.contentHash == memoryHash(mutation.record.content) }
+                            val trustedMessage = batch.turnId?.let { dao.turn(it)?.userMessageId }?.let { dao.message(it) }
+                            val renewed = batch.actor == "用户" || (trustedMessage?.role == "user" &&
+                                mutation.evidence.any { it.sourceType == "message" && it.sourceId == trustedMessage.meta.id } &&
+                                Regex("重新记住|再记住|请记住|记住我|现在记住").containsMatchIn(trustedMessage.text))
+                            require(prior.isEmpty() || renewed) { "这条印象已被遗忘，需要用户重新明确提供" }
                             val excludedSources = exclusions.flatMap { json.decodeFromString<List<MemoryEvidence>>(it.evidenceJson) }.map { it.sourceType to it.sourceId }.toSet()
                             require(mutation.evidence.none { (it.sourceType to it.sourceId) in excludedSources }) { "这些依据已被排除，不会立即重新建立印象" }
                             for (e in mutation.evidence) {
@@ -145,7 +156,7 @@ class RecordService @Inject constructor(
                             mutation.evidence.forEach { dao.put(it.copy(memoryId = mutation.record.meta.id)) }
                             action = if (old == null) "建立印象" else "纠正印象"
                             mutation.record.copy(valid = true, reassertedExclusionIdsJson = json.encodeToString(
-                                if (batch.actor == "用户") exclusions.filter { it.contentHash == memoryHash(mutation.record.content) }.map { it.id } else emptyList<String>()))
+                                if (renewed) prior.map { it.id } else emptyList<String>()))
                         }
                         is Mutation.Forget -> {
                             val memory = old as? Memory ?: error("印象已不存在")
@@ -296,6 +307,13 @@ class RecordService @Inject constructor(
         gate.checkWritable()
         val draft = dao.draft(id)
         if (draft != null && draft.epoch == dao.state().epoch) dao.dismissDraft(id, revision)
+    } }
+
+    suspend fun discardDraft(value: NoteDraft, expectedEpoch: String) = withContext(Dispatchers.IO) { gate.mutex.withLock {
+        gate.checkWritable()
+        check(dao.state().epoch == expectedEpoch) { "数据刚刚恢复，请重新核对草稿" }
+        val saved = dao.draft(value.id)
+        if (saved?.epoch == value.epoch && saved.revision <= value.revision) dao.dismissDraft(value.id, value.revision)
     } }
 
     private fun checkVersion(record: BusinessRecord?, expected: Long) {

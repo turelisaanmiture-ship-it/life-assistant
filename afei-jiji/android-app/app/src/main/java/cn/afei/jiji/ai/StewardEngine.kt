@@ -230,6 +230,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         measurement: measured_at(YYYY-MM-DDTHH:mm), weight(kg，可空), fat(百分比，可空)。过去测量未给时分时先问，不把缺测当0。
         profile: height(cm), birthday(YYYY-MM-DD)，不根据年龄捏造生日。quota: period(day/week/month), amount, categories(空数组表示全部支出), remind(只影响提醒)。
         印象须有用户消息或有效业务记录作为依据。事实、行为观察和未确认推测分开；单次吃过某物不能证明长期习惯。观察要有统计窗口，助手自己的话不是证据。已遗忘依据不重新归纳。别劝了就收住，不擅自修改通知设置。不凭单次体脂读数判断超标。
+        记录观察必须传query_records返回的read_serial作为based_on_serial，并提供业务记录依据；查询后有新记录则重查。不要把本轮新写入和基于旧窗口的观察混在同一批。用户明确说重新记住时，使用本次新消息作为依据。
         当前有效印象（带类别，不能冒充用户明确事实）：${memories.take(12).joinToString("\n") { "${it.kind}: ${it.content}" }}
     """.trimIndent()
 

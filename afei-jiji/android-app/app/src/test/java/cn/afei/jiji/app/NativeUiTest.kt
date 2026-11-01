@@ -108,7 +108,8 @@ class NativeUiTest {
         launch(); compose.onNodeWithContentDescription("打开计划").performClick()
         compose.onNodeWithText("小字条").performClick()
         compose.onNodeWithContentDescription("添加小字条").performClick()
-        compose.onAllNodes(hasSetTextAction())[1].performTextInput("第一行\n第二行")
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("字条正文").fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithContentDescription("字条正文").performTextInput("第一行\n第二行")
         compose.onNodeWithContentDescription("收起字条").performClick()
         compose.waitUntil(10_000) { runBlocking { db.dao().allNotes().size == 1 } }
         val note = runBlocking { db.dao().allNotes().single() }
@@ -124,7 +125,7 @@ class NativeUiTest {
     @Test fun weightOnlyEntryDoesNotCreateAFakeBodyFatPoint() {
         launch(); compose.onNodeWithContentDescription("打开健康").performClick()
         compose.onNodeWithContentDescription("添加健康").performClick()
-        compose.onNodeWithText("体重（kg，可留空）").performTextInput("71.2")
+        compose.onNodeWithContentDescription("测量体重").performScrollTo().performTextInput("71.2")
         compose.onNodeWithText("保存").performScrollTo().performClick()
         compose.waitUntil(10_000) { runBlocking { db.dao().allMeasurements().size == 1 } }
         val measurement = runBlocking { db.dao().allMeasurements().single() }

@@ -12,7 +12,7 @@ sealed interface Mutation {
     @Serializable @SerialName("restore") data class Restore(val kind: String, val id: String, override val expectedVersion: Long) : Mutation
     @Serializable @SerialName("progress") data class Progress(val id: String, val day: String, val done: Boolean, override val expectedVersion: Long) : Mutation
     @Serializable @SerialName("goal") data class Goal(val id: String, val state: String, override val expectedVersion: Long) : Mutation
-    @Serializable @SerialName("remember") data class Remember(val record: Memory, val evidence: List<MemoryEvidence>, override val expectedVersion: Long) : Mutation
+    @Serializable @SerialName("remember") data class Remember(val record: Memory, val evidence: List<MemoryEvidence>, override val expectedVersion: Long, val basedOnSerial: Long? = null) : Mutation
     @Serializable @SerialName("forget") data class Forget(val id: String, override val expectedVersion: Long) : Mutation
     @Serializable @SerialName("revert") data class Revert(val batchId: String, val eventId: String? = null, override val expectedVersion: Long = 0) : Mutation
 }

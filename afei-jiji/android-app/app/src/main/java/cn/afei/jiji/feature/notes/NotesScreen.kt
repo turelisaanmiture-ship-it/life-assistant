@@ -93,6 +93,7 @@ import kotlinx.coroutines.launch
     val scope = rememberCoroutineScope()
     var menu by remember(f.draft.id) { mutableStateOf(false) }
     var confirmDelete by remember(f.draft.id) { mutableStateOf(false) }
+    var confirmDiscard by remember(f.draft.id) { mutableStateOf(false) }
     val progress = remember(f.draft.id) { Animatable(0f) }
     var size by remember { mutableStateOf(IntSize(1, 1)) }
     val bodyFocus = remember { FocusRequester() }
@@ -133,6 +134,7 @@ import kotlinx.coroutines.launch
                         Box { IconButton(onClick = { menu = true }, enabled = !saving) { SketchIcon("more") }
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem(text = { Text(if (f.initial == null) "放弃这张" else "删除字条") }, onClick = { menu = false; confirmDelete = true })
+                                if (f.initial != null) DropdownMenuItem(text = { Text("放弃本次编辑") }, onClick = { menu = false; confirmDiscard = true })
                                 if (f.initial != null && f.draft.body.isBlank()) DropdownMenuItem(text = { Text("保留原文并收起") }, onClick = { menu = false; vm.close(keepOriginal = true) })
                             }
                         }
@@ -141,13 +143,14 @@ import kotlinx.coroutines.launch
                         Text("原字条已变化，输入仍保留。可查看当前版本，或另存新字条。", color = Forest, fontSize = 11.sp)
                         Row { TextButton(onClick = vm::showCurrent) { Text("查看新版", fontSize = 10.sp) }; TextButton(onClick = { vm.close(saveAsNew = true) }) { Text("另存新字条", fontSize = 10.sp) } }
                     }
-                    BasicTextField(f.draft.title, { vm.update(title = it) }, Modifier.fillMaxWidth().padding(vertical = 15.dp), textStyle = TextStyle(color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold), singleLine = false, cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.title.isEmpty()) Text("标题（可留空）", color = Muted, fontSize = 20.sp); inner() })
-                    BasicTextField(f.draft.body, { vm.update(body = it) }, Modifier.fillMaxWidth().weight(1f).focusRequester(bodyFocus).verticalScroll(rememberScrollState()).padding(bottom = 20.dp), textStyle = TextStyle(color = Ink, fontSize = 14.sp, lineHeight = 24.sp), cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.body.isEmpty()) Text("写点什么…", color = Muted, fontSize = 14.sp); inner() })
+                    BasicTextField(f.draft.title, { vm.update(title = it) }, Modifier.fillMaxWidth().semantics { contentDescription = "字条标题" }.padding(vertical = 15.dp), textStyle = TextStyle(color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold), singleLine = false, cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.title.isEmpty()) Text("标题（可留空）", color = Muted, fontSize = 20.sp); inner() })
+                    BasicTextField(f.draft.body, { vm.update(body = it) }, Modifier.fillMaxWidth().weight(1f).semantics { contentDescription = "字条正文" }.focusRequester(bodyFocus).verticalScroll(rememberScrollState()).padding(bottom = 20.dp), textStyle = TextStyle(color = Ink, fontSize = 14.sp, lineHeight = 24.sp), cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.body.isEmpty()) Text("写点什么…", color = Muted, fontSize = 14.sp); inner() })
                     Text(if (saving) "正在保存…" else "${f.draft.body.length} / 2000", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 10.dp))
                 }
             }
         }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text(if (f.initial == null) "放弃这张字条？" else "删除这张字条？") }, text = { Text(if (f.initial == null) "这张草稿不会保存。" else "删除后可从回收站恢复。") }, confirmButton = { TextButton(onClick = { confirmDelete = false; if (f.initial == null) vm.discard() else vm.deleteNote() }) { Text("确认") } }, dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("取消") } })
+    if (confirmDiscard) AlertDialog(onDismissRequest = { confirmDiscard = false }, title = { Text("放弃本次编辑？") }, text = { Text("清理当前草稿，保留数据库中的原字条。") }, confirmButton = { TextButton(onClick = { confirmDiscard = false; vm.discard() }) { Text("确认放弃") } }, dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("继续编辑") } })
     currentVersion?.let { latest -> AlertDialog(onDismissRequest = { vm.currentVersion.value = null }, title = { Text(latest.title) }, text = { Text(latest.body, modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) }, confirmButton = { TextButton(onClick = { vm.currentVersion.value = null }) { Text("返回草稿") } }) }
 }

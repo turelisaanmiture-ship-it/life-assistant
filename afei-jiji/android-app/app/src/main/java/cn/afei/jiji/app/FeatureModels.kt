@@ -195,7 +195,7 @@ class NotesViewModel @Inject constructor(service: RecordService, notices: Notice
         val frame = editing.value ?: return@action
         val originalDraft = frame.draft
         val d = if (saveAsNew) originalDraft.copy(id = UUID.randomUUID().toString(), recordId = null, baseVersion = 0, epoch = service.epoch()) else originalDraft
-        if (keepOriginal) { if (d.epoch == service.epoch()) service.dismissDraft(d.id, d.revision); closing.value = true; return@action }
+        if (keepOriginal) { service.discardDraft(d, service.epoch()); closing.value = true; return@action }
         if (d.epoch != service.epoch()) { conflict.value = true; error("数据已恢复，当前输入仍保留；请核对后另存新字条") }
         check(service.saveDraft(d) || dao.draft(d.id)?.let { it.epoch == d.epoch && !it.dismissed && it.revision == d.revision } == true) { "草稿保存失败，请保留输入并重试" }
         val body = d.body.trim()
@@ -214,7 +214,7 @@ class NotesViewModel @Inject constructor(service: RecordService, notices: Notice
             notices.show("字条已保存")
         } catch (e: RecordConflict) { conflict.value = true; throw e }
     }
-    fun discard() = action("discard-note") { editing.value?.let { service.dismissDraft(it.draft.id, it.draft.revision) }; closing.value = true }
+    fun discard() = action("discard-note") { editing.value?.let { service.discardDraft(it.draft, service.epoch()) }; closing.value = true }
     fun showCurrent() = action("current-note") { currentVersion.value = editing.value?.initial?.meta?.id?.let { dao.note(it) }?.takeIf { it.meta.deletedAt == null }; if (currentVersion.value == null) notices.show("原字条已移除，当前输入仍可另存") }
     fun deleteNote() = action("delete-note") {
         val frame = editing.value ?: return@action

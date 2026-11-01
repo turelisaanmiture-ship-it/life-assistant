@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,8 +98,8 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     var time by rememberSaveable(record.meta.id) { mutableStateOf(initial.toLocalTime().toString().take(5)) }
     var weight by rememberSaveable(record.meta.id) { mutableStateOf(record.weightGrams?.let { BigDecimal.valueOf(it, 3).stripTrailingZeros().toPlainString() }.orEmpty()) }
     var fat by rememberSaveable(record.meta.id) { mutableStateOf(record.fatBasisPoints?.let { BigDecimal.valueOf(it.toLong(), 2).stripTrailingZeros().toPlainString() }.orEmpty()) }
-    Field("体重（kg，可留空）", weight, { weight = it }, keyboardType = KeyboardType.Decimal)
-    Field("体脂（%，可留空）", fat, { fat = it }, keyboardType = KeyboardType.Decimal)
+    Field("体重（kg，可留空）", weight, { weight = it }, modifier = Modifier.semantics { contentDescription = "测量体重" }, keyboardType = KeyboardType.Decimal)
+    Field("体脂（%，可留空）", fat, { fat = it }, modifier = Modifier.semantics { contentDescription = "测量体脂" }, keyboardType = KeyboardType.Decimal)
     DateField("测量日期", date, { date = it })
     TimeField("测量时分", time, { time = it })
     Text("体重和体脂可分别记录，未测量的项目保持空白。", color = Muted, fontSize = 10.sp)
