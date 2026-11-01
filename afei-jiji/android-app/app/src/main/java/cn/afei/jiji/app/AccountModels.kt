@@ -45,7 +45,11 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
     private var previewJob: Job? = null
     init { viewModelScope.launch { settingsStore.flow.collect { s -> hasKey.value = withContext(Dispatchers.IO) { secrets.configured(s.apiBase) } } } }
 
-    fun updateSettings(transform: (AppSettings) -> AppSettings) = action("settings") { settingsStore.update(transform) }
+    private val dataEpoch = dao.observeState().filterNotNull().map { it.epoch }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        val epoch = dataEpoch.value
+        action("settings") { settingsStore.update(expectedEpoch = epoch, transform = transform) }
+    }
     fun searchHistory(filter: HistoryFilter) = action("history-filter") {
         val from = filter.from.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
         val until = filter.until.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
