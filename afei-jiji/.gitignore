@@ -1,0 +1,23 @@
+# Android and Gradle
+.gradle/
+.kotlin/
+**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local tools
+.idea/
+*.iml
+.DS_Store
+
+# Credentials and signing
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+secrets.properties
+keystore.properties
+

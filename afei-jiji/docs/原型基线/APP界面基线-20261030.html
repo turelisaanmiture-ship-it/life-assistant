@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日常 · APP 界面构思预览</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;color:#24352d;background:#eef1eb;font-synthesis:none}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit}button:disabled{cursor:default;opacity:.45}button,input,select,textarea,a{ -webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:3px solid #b19450;outline-offset:3px}button{border:0;background:none}svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}.preview-bar{max-width:1080px;margin:0 auto;padding:22px 25px 0;display:flex;align-items:center;justify-content:space-between;gap:16px}.preview-brand{font-size:14px;font-weight:650;display:flex;align-items:center;gap:9px}.preview-brand b{background:#2e5946;color:#fff;border-radius:9px;padding:5px 8px;font-size:12px}.preview-bar a{font-size:12px;color:#687c6f;text-decoration:none}.layout{max-width:1000px;margin:22px auto 36px;display:grid;grid-template-columns:minmax(0,450px) 290px;align-items:center;justify-content:center;gap:70px;padding:0 20px}.phone{--bg:#f8f9f5;--card:#fff;--ink:#26372e;--muted:#89928a;--line:#edf0e9;--green:#365f49;--soft:#edf3e8;--user:#e0eddb;color:var(--ink);width:100%;max-width:416px;height:min(855px,calc(100dvh - 115px));min-height:670px;justify-self:center;background:var(--bg);border:7px solid #303c34;border-radius:45px;box-shadow:0 25px 65px #284b3420,0 2px 4px #0002;overflow:hidden;display:flex;flex-direction:column;position:relative}.statusbar{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:9px 25px 0;font-size:12px;font-weight:650}.status-right{display:flex;align-items:center;gap:5px}.status-right svg{height:15px;width:18px}.battery{height:9px;width:21px;border:1px solid currentColor;border-radius:3px;position:relative;padding:1px}.battery:before{content:"";display:block;width:90%;height:100%;background:currentColor;border-radius:1px}.battery:after{content:"";position:absolute;right:-3px;top:2px;width:2px;height:3px;background:currentColor}.viewport{min-height:0;flex:1;position:relative}.screen{height:100%;display:none;flex-direction:column}.screen.active{display:flex}.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 22px 15px;flex:none}.page-head h1{font-size:24px;letter-spacing:-.8px;margin:0;font-weight:700}.page-head small{font-size:11px;color:var(--muted);display:block;margin-top:5px}.round-button{height:36px;width:36px;display:grid;place-items:center;border-radius:50%;background:var(--card);border:1px solid var(--line)}.round-button svg{width:19px;height:19px}.scroll{min-height:0;flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#d5ddcf transparent;padding:0 20px 22px}.section-title{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px;font-size:14px;font-weight:650}.section-title small,.muted{font-size:11px;color:var(--muted);font-weight:400}.pill{padding:6px 10px;border-radius:20px;background:var(--soft);color:var(--green);font-size:11px;display:inline-flex;align-items:center;gap:5px}.pill svg{width:13px;height:13px}.button{padding:11px 14px;border-radius:13px;background:var(--green);color:white;font-size:13px;display:flex;align-items:center;justify-content:center;gap:7px}.button svg{height:17px;width:17px}.button.soft{background:var(--soft);color:var(--green)}.button.full{width:100%}.text-button{font-size:11px;color:var(--green);padding:5px 0}.tabs{display:flex;gap:5px;background:#edf0e9;padding:4px;border-radius:12px;margin-bottom:18px}.tabs button{flex:1;padding:8px 5px;border-radius:9px;font-size:12px;color:#879285}.tabs button.active{background:white;color:var(--green);box-shadow:0 2px 4px #00000005;font-weight:600}.bottom-nav{height:77px;flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:9px 8px 10px;position:relative;z-index:3}.bottom-nav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;color:#96a095;font-size:10px;position:relative;padding:0}.bottom-nav button svg{height:21px;width:21px}.bottom-nav button.active{color:var(--green);font-weight:650}.bottom-nav button.center{gap:4px}.ai-disc{background:#e6eee0;border:4px solid var(--bg);width:49px;height:49px;border-radius:18px;display:grid;place-items:center;margin-top:-21px;color:var(--green);transition:background .2s,transform .2s}.center.active .ai-disc{background:var(--green);color:#fff;transform:translateY(-2px)}.ai-disc svg{width:25px!important;height:25px!important}.bottom-safe{height:9px;position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;align-items:center;pointer-events:none}.bottom-safe:after{content:"";height:3px;width:98px;border-radius:5px;background:#27382e}.chat-head{padding:16px 20px 13px}.assistant-title{display:flex;gap:11px;align-items:center}.avatar{height:40px;width:40px;background:#e2edd9;border-radius:15px;display:grid;place-items:center;color:var(--green);position:relative}.avatar svg{width:25px;height:25px}.avatar:after{content:"";position:absolute;right:-1px;bottom:0;background:#7eac74;border:2px solid var(--bg);height:9px;width:9px;border-radius:50%}.assistant-title h1{font-size:20px;letter-spacing:0}.assistant-title small{font-size:10px;color:#9aa38f;margin-top:4px}.chat-scroll{padding:8px 18px 12px}.chat-date{text-align:center;font-size:10px;color:#a3aa9d;margin:4px 0 19px}.bubble-line{display:flex;margin:0 0 17px;gap:8px}.bubble-line.user{justify-content:flex-end}.bubble-avatar{height:26px;width:26px;background:#e9efdf;display:grid;place-items:center;flex:none;border-radius:10px;margin-top:2px;color:var(--green)}.bubble-avatar svg{width:17px;height:17px}.bubble{max-width:86%;padding:13px 15px;background:var(--card);border:1px solid #edf0e8;border-radius:3px 18px 18px 18px;font-size:13px;line-height:1.8}.user .bubble{background:var(--user);border:0;border-radius:18px 3px 18px 18px}.chat-card{background:var(--card);border:1px solid #e1e9db;border-radius:17px;width:calc(100% - 34px);margin:-4px auto 18px;overflow:hidden;box-shadow:0 4px 10px #294d3310}.card-top{padding:13px 14px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:10px;gap:4px}.saved-label{display:flex;align-items:center;gap:5px;color:#688c59;white-space:nowrap}.saved-label svg{height:12px;width:12px}.card-top time{font-size:9px;color:#939d8b}.expense-row{display:flex;align-items:center;gap:10px;padding:14px 14px 13px}.expense-icon{height:35px;width:35px;display:grid;place-items:center;background:#f7f0e0;color:#b18b50;border-radius:12px;font-size:17px;flex:none}.expense-main{flex:1;min-width:0}.expense-main strong{font-size:12px;display:block;font-weight:600}.expense-main small{font-size:10px;color:var(--muted);display:block;margin-top:4px}.expense-amount{font-size:20px;letter-spacing:-.7px;font-weight:600}.card-actions{display:flex;border-top:1px solid var(--line)}.card-actions button{flex:1;font-size:11px;padding:11px;color:#6d7c68}.card-actions button+button{border-left:1px solid var(--line)}.card-actions button:hover{background:var(--soft)}.retracted{padding:13px 14px;font-size:11px;color:#9aa294;background:#f5f6f2}.quick-prompts{display:flex;gap:6px;overflow:auto;scrollbar-width:none;padding:5px 18px 10px;flex:none}.quick-prompts button{flex:none;font-size:10px;border:1px solid #e0e6d9;border-radius:20px;padding:7px 10px;background:#f9fbf6;color:#768370}.composer{display:flex;align-items:flex-end;gap:8px;padding:0 17px 15px;flex:none}.input-shell{display:flex;flex:1;border:1px solid #e1e7d9;background:white;border-radius:17px;padding:5px 6px 5px 12px;align-items:flex-end}.composer textarea{width:100%;border:0;outline:0;resize:none;background:none;font-size:12px;line-height:1.5;padding:7px 0;max-height:95px;color:#344632}.composer textarea::placeholder{color:#afb6a7}.send{height:33px;width:33px;background:var(--green);color:white;border-radius:12px;display:grid;place-items:center;flex:none;margin-left:6px}.send svg{height:17px;width:17px}.ledger-summary{background:var(--green);color:#fff;border-radius:21px;padding:21px;position:relative;overflow:hidden}.ledger-summary:after{content:"";position:absolute;right:-30px;top:-40px;width:170px;height:170px;border:1px solid #ffffff12;border-radius:50%;box-shadow:0 0 0 26px #ffffff05,0 0 0 52px #ffffff04;pointer-events:none}.ledger-summary .caption{font-size:11px;color:#d0dec9}.big-number{font-size:36px;letter-spacing:-1px;margin:9px 0 18px;font-weight:500}.big-number span{font-size:20px;margin-right:5px}.summary-bottom{display:flex;gap:28px;font-size:11px;color:#c5d6bd}.summary-bottom strong{font-size:13px;color:#f4f8ef;font-weight:500;margin-left:7px}.filter-row{display:flex;gap:13px;align-items:center;margin:19px 0 6px}.filter-row button{font-size:12px;padding:5px 1px;color:#9aa191}.filter-row button.active{color:var(--green);font-weight:650;border-bottom:2px solid var(--green)}.filter-row span{margin-left:auto;font-size:10px;color:var(--muted)}.day-heading{font-size:10px;color:#929c8a;margin:20px 0 8px;display:flex;justify-content:space-between}.record-list{background:var(--card);border-radius:17px;padding:1px 13px}.record-row{width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:14px 0}.record-row+.record-row{border-top:1px solid var(--line)}.record-row .expense-icon{height:33px;width:33px;font-size:15px}.record-money{font-size:15px;font-weight:550}.record-money.income{color:#749767}.ledger-add{margin-top:22px}.week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 -1px 15px}.week-day{border-radius:13px;padding:9px 2px;text-align:center;color:#a3aa9b;font-size:10px}.week-day strong{display:block;font-size:14px;margin-top:8px;color:#66755f;font-weight:550}.week-day.today{background:var(--green);color:#d3dfc8}.week-day.today strong{color:white}.welcome-line{font-size:20px;letter-spacing:-.6px;font-weight:650;margin:5px 0 5px}.small-copy{font-size:11px;color:#a0a793;line-height:1.7}.task{display:flex;align-items:flex-start;gap:11px;padding:16px 13px;border-bottom:1px solid var(--line)}.task:last-child{border-bottom:0}.check{width:19px;height:19px;border:1.4px solid #cdd8c1;border-radius:7px;display:grid;place-items:center;flex:none;margin-top:1px;padding:0}.check.done{background:#8ea880;border-color:#8ea880;color:white}.check svg{height:13px;width:13px}.task-title{font-size:12px;margin:0 0 6px;line-height:1.5}.done-text{text-decoration:line-through;color:#a3aa9b}.task-meta{font-size:9px;color:#a2aa98;display:flex;align-items:center;gap:5px;flex-wrap:wrap}.task-meta .linked{background:#f0f4e9;color:#8a9b7e;padding:2px 5px;border-radius:4px}.task-content{flex:1}.reschedule{font-size:10px;color:#ad955c;flex:none;padding:1px 0}.overdue{background:#faf5e9;border-radius:15px;margin-top:9px}.overdue .task-meta{color:#b59e6a}.goal-card{background:var(--card);border-radius:17px;padding:18px;margin-bottom:12px}.goal-card h3{font-size:14px;margin:9px 0 8px}.goal-card p{font-size:10px;color:#a1a894;line-height:1.6}.progress-track{height:5px;background:#edf1e7;border-radius:4px;overflow:hidden;margin-top:15px}.progress-track div{height:100%;border-radius:4px;background:#98b486}.progress-caption{display:flex;justify-content:space-between;font-size:10px;margin-top:9px;color:#a0aa93}.note-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.note-card{background:#f2eddc;border-radius:15px;padding:16px;text-align:left;min-height:160px}.note-card:nth-child(2n){background:#eaf0e2}.note-card h3{font-size:13px;margin:0 0 11px}.note-card p{white-space:pre-wrap;line-height:1.8;font-size:11px;color:#7e806c;margin:0}.note-card small{display:block;font-size:9px;color:#a6a590;margin-top:18px}.health-overview{display:grid;grid-template-columns:1fr 1fr;gap:12px}.health-metric{background:var(--card);border:1px solid transparent;border-radius:19px;padding:16px;text-align:left}.health-metric.active{background:#eaf0e1;border-color:#d7e2c9}.metric-label{display:flex;align-items:center;gap:5px;font-size:11px;color:#869575}.metric-label svg{width:15px;height:15px}.metric-number{font-size:31px;letter-spacing:-1px;margin:12px 0 4px;font-weight:550}.metric-number small{font-size:11px;font-weight:400;margin-left:4px;letter-spacing:0;color:#9aa28e}.metric-change{font-size:9px;color:#92a37f}.chart-card{background:var(--card);border-radius:19px;margin-top:15px;padding:17px 16px 9px}.chart-title{font-size:12px;display:flex;justify-content:space-between}.chart-title span{font-size:9px;color:#a6ad9d}.chart{width:100%;height:145px;margin-top:10px;display:block;overflow:visible}.chart text{font-size:9px;fill:#aab39f;stroke:none}.health-basic{display:flex;justify-content:space-around;background:var(--card);border-radius:17px;padding:15px 8px}.health-basic span{font-size:10px;color:#a1a993;display:block;margin-bottom:7px}.health-basic strong{font-size:17px;font-weight:550}.health-basic small{font-size:10px;color:#9aa78d;margin-left:3px}.health-basic>div+div{border-left:1px solid var(--line);padding-left:30px}.profile{display:flex;align-items:center;gap:13px;padding:9px 0 15px}.profile-avatar{width:54px;height:54px;border-radius:20px;display:grid;place-items:center;background:#e8efdf;color:#79916a}.profile-avatar svg{height:28px;width:28px}.profile h2{font-size:19px;margin:0 0 6px}.profile p{font-size:11px;color:#a0a893;margin:0}.settings-group{background:var(--card);border-radius:18px;overflow:hidden}.setting{display:flex;align-items:center;width:100%;padding:16px 15px;text-align:left;gap:11px}.setting+.setting{border-top:1px solid var(--line)}.setting>svg{height:18px;width:18px;color:#8d9c81}.setting-text{flex:1;font-size:12px}.setting small{font-size:10px;color:#a0aa94;margin-left:auto;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chevron{height:13px!important;width:13px!important;color:#bac2b1!important}.switch{width:34px;height:20px;border-radius:11px;background:#d9ded3;padding:2px;display:flex;align-items:center;transition:background .2s}.switch:before{content:"";width:16px;height:16px;border-radius:50%;background:white;box-shadow:0 1px 3px #0001;transition:transform .2s}.switch.on{background:#86a879}.switch.on:before{transform:translateX(14px)}.local-note{display:flex;align-items:center;justify-content:center;gap:5px;font-size:10px;color:#a7b19b;margin-top:24px}.local-note svg{height:12px;width:12px}.notes-panel h2{font-size:30px;line-height:1.5;letter-spacing:-1px;margin:0 0 18px;font-weight:650}.notes-panel>p{font-size:13px;color:#85907d;line-height:1.9;margin:0 0 27px}.design-note{display:flex;gap:12px;margin:20px 0}.design-note>span{font-size:10px;line-height:23px;width:23px;height:23px;border-radius:50%;background:#dde6d4;text-align:center;flex:none;color:#6a805c}.design-note h3{margin:0 0 7px;font-size:13px;font-weight:600}.design-note p{font-size:12px;color:#8d9685;line-height:1.8;margin:0}.preview-disclaimer{font-size:11px!important;border-top:1px solid #dbe2d5;padding-top:19px;margin-top:24px!important;color:#a0a896!important}.notes-panel .eyebrow{font-size:10px;letter-spacing:3px;color:#8c9c7b;margin-bottom:14px;display:block}.toast{position:absolute;bottom:92px;left:50%;transform:translateX(-50%) translateY(8px);background:#273e2eea;color:white;border-radius:12px;padding:11px 15px;font-size:11px;z-index:15;max-width:86%;text-align:center;opacity:0;pointer-events:none;transition:.2s;line-height:1.7;white-space:pre-line}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}.sheet-overlay{position:absolute;inset:0;background:#172d2166;z-index:20;display:flex;align-items:flex-end;padding-top:55px;backdrop-filter:blur(2px)}.sheet-overlay[hidden]{display:none}.sheet{background:var(--bg);width:100%;max-height:100%;border-radius:27px 27px 0 0;overflow:auto;padding:11px 22px 24px;box-shadow:0 -10px 40px #14321b10;scrollbar-width:thin}.sheet-handle{height:4px;width:32px;background:#d7dfce;border-radius:4px;margin:0 auto 14px}.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.sheet-head h2{font-size:18px;margin:0;letter-spacing:-.4px}.sheet-head button{width:29px;height:29px;border-radius:50%;background:#e9eee2;display:grid;place-items:center}.sheet-head svg{width:14px;height:14px}.sheet-description{font-size:11px;line-height:1.8;color:#96a087;margin:0 0 18px}.form-field{display:block;margin:13px 0;font-size:11px;color:#839477}.form-field input,.form-field select,.form-field textarea{display:block;width:100%;margin-top:7px;padding:12px;border:1px solid #dfe6d6;border-radius:11px;background:var(--card);color:var(--ink);font-size:13px;outline-color:#8da77c;min-height:42px}.form-field textarea{min-height:100px;resize:vertical;line-height:1.7}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form-field .hint{font-size:9px;color:#a0ac94;display:block;margin-top:6px}.sheet-submit{margin-top:20px;width:100%}.memory-row{background:var(--card);border-radius:13px;margin:9px 0;padding:13px;display:flex;align-items:center;gap:9px;font-size:12px;line-height:1.7}.memory-row span{flex:1}.memory-row button{font-size:10px;color:#a3ad95;white-space:nowrap}.empty{text-align:center;color:#a8b29c;font-size:12px;padding:40px 12px;line-height:1.9}.small-badge{font-size:9px;background:#f2eedf;color:#b49a62;padding:4px 7px;border-radius:6px}.sheet-secondary{margin-top:10px;font-size:11px;color:#8c9a7e;width:100%;padding:9px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:820px){.layout{gap:30px;grid-template-columns:minmax(0,430px) 230px}.notes-panel h2{font-size:24px}}@media(max-width:690px){.preview-bar{padding:16px 18px 0}.layout{display:flex;flex-direction:column;margin-top:16px;padding:0 12px;gap:30px}.phone{height:calc(100dvh - 85px);max-height:880px;min-height:650px;max-width:416px;border-width:5px;border-radius:36px}.notes-panel{max-width:380px;margin:0 14px}.notes-panel h2{font-size:25px}.preview-bar a{font-size:11px}}@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.record-row>svg{height:17px;width:17px;color:#a6b09b;margin-left:1px}.record-more{height:32px;width:32px;display:grid;place-items:center;flex:none;color:#95a189;border-radius:10px}.record-more:hover{background:#e9efdf}.record-more svg{height:18px;width:18px}.task-edit{display:block;text-align:left;padding:0;min-height:23px;width:100%}.task-edit .task-title{display:block;margin:0 0 5px}.task-right{display:flex;flex-direction:column;align-items:center;gap:3px}.edit-hint{font-size:10px;color:#a0ab94;margin:0 0 10px;line-height:1.6}.goal-top{display:flex;align-items:center;justify-content:space-between}.goal-name{display:block;font-size:14px;font-weight:600;padding:10px 0;text-align:left;line-height:1.6}.goal-tasks{margin-top:-4px;margin-bottom:22px}.other-date{margin:0;padding:12px 13px 0}.button.danger{background:#f7eae5;color:#ad6456;margin-top:12px;border:1px solid #efd9d0}.delete-name{font-size:16px;line-height:1.7;overflow-wrap:anywhere}.toast{z-index:40}.trash-item{display:flex;align-items:center;gap:12px;padding:15px;background:white;border-radius:13px;margin:9px 0}.trash-item>div{flex:1;min-width:0}.trash-item strong{font-size:12px;font-weight:600;display:block;line-height:1.6;overflow-wrap:anywhere}.trash-item small{font-size:9px;color:#98a08e;display:block;margin-top:7px}.restore{background:#edf3e6;color:#658056;padding:9px 12px;border-radius:9px;font-size:11px}.memory-edit{width:100%;text-align:left}.memory-edit svg{height:16px;width:16px;color:#98a98b}.audit-actors{display:flex;gap:5px;margin-bottom:5px}.audit-actors button{flex:1;border-radius:8px;font-size:10px;padding:9px 3px;background:#eef1e8;color:#91a07f}.audit-actors button.active{background:#365f49;color:white}.audit-filters{background:white;padding:13px;border-radius:15px}.audit-filters .form-field{margin:9px 0}.audit-filters input,.audit-filters select{font-size:11px;padding:9px;min-height:36px;min-width:0}.audit-filters details{font-size:10px;color:#8d9b7e;margin-top:9px}.audit-filters summary{cursor:pointer;padding:4px 0}.audit-filter-buttons{display:flex;gap:17px;margin-top:12px;align-items:center}.audit-filter-buttons .button{padding:8px 18px;font-size:11px}.audit-item{display:block;width:100%;background:white;padding:14px;border-radius:14px;text-align:left;margin:10px 0;border:1px solid #e7edde}.audit-top{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:12px}.audit-top time{font-size:9px;color:#a0a995}.actor-badge{font-size:9px;color:#83947b;background:#f0f3eb;border-radius:6px;padding:4px 7px}.actor-badge.ai{background:#e3edda;color:#64874c}.audit-item>strong{font-size:12px;display:block;font-weight:600}.audit-item>p{font-size:11px;color:#8a967f;margin:7px 0 12px;line-height:1.7;overflow-wrap:anywhere}.audit-foot{display:flex;justify-content:space-between;font-size:9px;color:#a3ac98}.audit-detail-meta{padding:16px;background:white;border-radius:13px;margin-top:12px}.audit-detail-meta strong{font-size:14px}.audit-detail-meta p{font-size:11px;color:#8b9a7c;line-height:1.9;margin:7px 0 0}.diff-item{padding:12px;background:white;margin:7px 0;border-radius:10px}.diff-item>div{font-size:10px;color:#a0ab93;margin-bottom:7px}.diff-item p{font-size:12px;margin:0;display:flex;flex-wrap:wrap;gap:7px;line-height:1.8;overflow-wrap:anywhere;white-space:pre-wrap}.diff-item .before{color:#a89d8d}.diff-arrow{color:#9baf8b}.chat-message-menu{display:block;margin:4px -3px -7px auto;color:#a1ac95;padding:0 5px;font-size:17px;line-height:17px;min-width:24px;min-height:20px}.batch-undo{display:block;font-size:10px;color:#8e9f7e;margin:-7px 0 17px auto;padding:5px 10px;border:1px solid #dfe8d4;border-radius:8px}.goal-name:hover,.task-edit:hover{color:#6d8b5b}
+.history-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 13px}.history-heading strong{font-size:14px;font-weight:600}.history-heading strong small{font-size:10px;color:#a1ac94;font-weight:400;margin-left:9px}.history-heading>span{font-size:9px;color:#a3ae96}.history-search{border:1px solid #e0e7d9;border-radius:12px;margin:0 0 15px;overflow:hidden;background:#f9fbf7}.history-search>summary{list-style:none;display:flex;align-items:center;gap:7px;padding:11px 12px;cursor:pointer;font-size:11px;color:#7b8f6e}.history-search>summary::-webkit-details-marker{display:none}.history-search>summary:after{content:'⌄';font-size:15px;margin-left:auto;color:#99aa8b}.history-search[open]>summary:after{transform:rotate(180deg)}.history-search>summary svg{width:15px;height:15px}.history-search>summary small{font-size:9px;background:#e8efdf;border-radius:5px;padding:3px 6px;margin-left:3px}.history-search[open]>summary{border-bottom:1px solid #e6ecdf}.history-search>form{background:white;padding:4px 12px 13px}.history-search .form-field{margin:9px 0;font-size:10px}.history-search .form-field input,.history-search .form-field select{font-size:11px;min-height:35px;padding:8px 9px;margin-top:5px;min-width:0}.history-search .form-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.history-time{font-size:10px;color:#8e9c7f;margin-top:10px}.history-time>summary{cursor:pointer;padding:3px 0}.history-list{background:white;border-radius:15px;overflow:hidden}.history-record{display:block;text-align:left;padding:14px;width:100%;border-bottom:1px solid #edf1e8;background:white}.history-record:last-child{border-bottom:0}.history-record:hover{background:#fafcf7}.history-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9px;color:#a0ac94;margin-bottom:9px}.history-meta span{font-size:9px;color:#8e9f80}.history-name{display:flex;align-items:center;justify-content:space-between;gap:8px}.history-name strong{font-size:12px;font-weight:600}.history-name svg{height:12px;width:12px;color:#bac4b0}.history-record p{font-size:11px;line-height:1.7;color:#85977a;margin:6px 0 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.plan-calendar-head{display:flex;align-items:center;gap:8px;margin:0 0 8px}.plan-calendar-head .round-button{width:28px;height:28px;font-size:20px;color:#7d9270}.plan-date-picker{position:relative;flex:1;font-size:13px;font-weight:600;text-align:center;overflow:hidden}.plan-date-picker input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.week-day{position:relative}.week-day i{display:block;height:3px;width:3px;background:#a2b48f;border-radius:50%;margin:6px auto -4px}.week-day.today i{background:#eff8e7}.plan-day-heading{margin-top:18px}.plan-kind{padding:2px 5px;border-radius:4px;font-size:9px;white-space:nowrap;background:#eef1e7;color:#8c9c7d}.kind-daily{background:#e6efdd;color:#7c9b62}.kind-week{background:#f3ecd9;color:#ab9256}.kind-month{background:#e8eaf2;color:#9098b2}.plan-completed-at{font-size:9px;color:#9baa8a;margin-top:6px;line-height:1.7}.completed-plans,.overdue-plans{margin-top:17px;font-size:12px}.completed-plans>summary,.overdue-plans>summary{cursor:pointer;padding:10px 1px;color:#809271}.completed-plans>summary>span,.overdue-plans>summary>span{font-size:9px;color:#a4af97;margin-left:6px}.completed-plans .record-list{margin-top:5px}.plan-postpone{font-size:10px;color:#a58f5a;display:block;margin-left:auto;padding:2px 14px 14px}.plan-type-hint{font-size:10px;color:#91a17f;line-height:1.8;margin:0 0 7px}.plan-row .check:disabled{opacity:.45}.plan-row .task-meta{row-gap:5px}
+</style>
+<style id="quota-preview-style">.quota-panel{margin:18px 0 5px}.quota-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.quota-heading>strong{font-size:13px;font-weight:600}.quota-heading .text-button{display:flex;align-items:center;gap:3px;font-size:10px}.quota-heading svg{height:13px;width:13px}.quota-card{background:#fff;border:1px solid #e2e9da;border-radius:16px;padding:14px;margin-bottom:9px}.quota-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.quota-card-head>div>strong{font-size:12px;font-weight:600;display:block}.quota-card-head>div>span{font-size:9px;color:#a0aa94;display:block;margin-top:5px}.quota-adjust{font-size:10px;color:#7c926b;padding:6px 0 6px 10px}.quota-card-numbers{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:15px 0 10px}.quota-card-numbers>span{font-size:10px;color:#a0aa94}.quota-card-numbers b{font-size:17px;font-weight:600;color:#445c38;margin-left:3px}.quota-card-numbers small{font-size:10px;color:#a0aa94;font-weight:400}.quota-card-numbers>strong{font-size:12px;font-weight:600;color:#76955e;white-space:nowrap}.quota-progress{height:5px;background:#eff3e8;border-radius:6px;overflow:hidden}.quota-progress>i{height:100%;display:block;background:#92ad7c;border-radius:6px}.quota-card.over{background:#fffaf5;border-color:#f0dfca}.quota-card.over .quota-card-numbers>strong{color:#b57a50}.quota-card.over .quota-progress>i{background:#cc9c72}.quota-card.near .quota-card-numbers>strong{color:#ad985c}.quota-card.near .quota-progress>i{background:#c2b580}.quota-card.paused{opacity:.62}.quota-card.paused .quota-card-numbers>strong{color:#99a58d}.quota-foot{display:flex;align-items:center;justify-content:space-between;font-size:9px;color:#a7af9c;margin-top:9px;gap:8px}.quota-foot>span:first-child{max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quota-explain{font-size:9px;line-height:1.8;color:#a3ac98;margin:7px 2px 0}.quota-empty{display:block;width:100%;text-align:left;font-size:11px;line-height:1.8;color:#8ca07b;background:#eff4e8;border-radius:13px;padding:15px}.quota-category-group{margin:12px 0}.quota-category-group[hidden]{display:none}.quota-field-label{display:block;font-size:10px;color:#879c76;margin-bottom:9px}.quota-category-options{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.quota-category-options label{cursor:pointer;position:relative}.quota-category-options input{position:absolute;opacity:0;width:1px;height:1px}.quota-category-options span{display:block;text-align:center;border:1px solid #e1e9d9;background:white;padding:8px 4px;border-radius:9px;font-size:11px;color:#8c9f7c}.quota-category-options input:checked+span{background:#e9f0e1;color:#5b7946;border-color:#b7cba5}.quota-category-options input:focus-visible+span{outline:2px solid #b19450;outline-offset:2px}.quota-water-option{display:flex;align-items:flex-start;gap:7px;font-size:10px;color:#96a58a;line-height:1.7;margin-top:12px}.quota-water-option input{margin:3px 0 0;accent-color:#789963}
+
+.ledger-summary{padding:17px 20px}.big-number{font-size:31px;margin:7px 0 12px}.summary-bottom{gap:20px}.quota-panel{margin-top:14px}.quota-card{padding:13px}.quota-heading{margin-bottom:9px}</style>
+<style id="health-chart-interaction-style">
+.health-latest-label{font-size:9px;color:#a0aa95;margin:0 0 9px}.interactive-health-card{padding:16px 14px 13px}.health-range-tabs{display:flex;gap:5px;margin-top:13px;background:#f1f4ec;padding:3px;border-radius:10px}.health-range-tabs button{font-size:10px;color:#95a387;flex:1;padding:7px 4px;border-radius:7px}.health-range-tabs button.active{background:white;color:#6f8b59;box-shadow:0 1px 4px #243b2207}.health-window-bar{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:8px 0 5px}.health-window-bar>span{font-size:9px;color:#a5ae9b;white-space:nowrap}.health-window-arrow{width:27px;height:27px;display:grid;place-items:center;color:#91a37e;font-size:19px;line-height:1}.health-chart-readout{min-height:86px;padding:8px 3px 3px}.health-readout-top{display:flex;align-items:center;justify-content:space-between;gap:6px}.health-readout-top time{font-size:10px;color:#94a383}.health-readout-top .text-button{font-size:9px}.health-readout-value{display:flex;gap:5px;align-items:baseline;margin-top:3px}.health-readout-value strong{font-size:27px;font-weight:550;letter-spacing:-.7px;color:#516f3e}.health-readout-value span{font-size:11px;color:#9ca991}.health-chart-readout p{font-size:9px;color:#a0ad93;margin:3px 0 0;line-height:1.8}.health-interactive-chart{display:block;width:100%;height:auto;aspect-ratio:320/162;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair;overflow:visible;outline-offset:3px}.health-interactive-chart .health-axis-label{font:8px system-ui,"Microsoft YaHei",sans-serif;fill:#a7b19d;stroke:none}.health-chart-navigation{display:flex;align-items:center;justify-content:space-between;margin:1px 3px 7px}.health-chart-navigation>button{width:30px;height:28px;font-size:18px;color:#8e9f7e;border-radius:8px;background:#f3f6ee}.health-chart-navigation>span{font-size:9px;color:#a9b29f}.health-chart-navigation b{font-size:9px;color:#9ca98e;font-weight:400;margin-left:8px}.health-range-stats{border-top:1px solid #edf1e6;display:grid;grid-template-columns:repeat(3,1fr);padding-top:12px;margin-top:4px}.health-range-stats span{font-size:9px;color:#a3ae97;line-height:1.6}.health-range-stats strong{display:block;font-size:11px;font-weight:500;color:#8c9e7b;margin-top:5px}.health-range-stats span+span{padding-left:13px;border-left:1px solid #edf1e6}.health-chart-empty{min-height:145px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:11px;color:#a6b09b}.health-chart-empty .text-button{font-size:10px}
+</style>
+<style id="ledger-overview-style">.ledger-overview{position:relative;isolation:isolate;overflow:hidden;border-radius:23px;background:linear-gradient(135deg,#315d47,#436b50);padding:17px 19px 13px;color:#f6f8ed;box-shadow:0 9px 22px #365b4014}.ledger-overview:before{content:"";position:absolute;width:190px;height:190px;right:-75px;top:-84px;border:1px solid #ffffff0b;border-radius:50%;box-shadow:0 0 0 23px #ffffff05;z-index:-1}.overview-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:10px;color:#c1d2b6}.overview-manage{display:flex;align-items:center;gap:4px;color:#c4d5b9;font-size:9px;padding:5px 0 5px 10px;min-height:25px}.overview-manage svg{width:11px;height:11px;stroke-width:1.5}.overview-main{display:flex;justify-content:space-between;align-items:center;height:53px;position:relative}.overview-amount{display:flex;align-items:baseline;font-size:36px;letter-spacing:-1.3px;font-weight:550;line-height:1.1}.overview-amount>span{font-size:19px;letter-spacing:0;font-weight:400;margin-right:5px;color:#dce7d3}.overview-doodle{width:66px;height:52px;fill:none;stroke:#c4d4ad;stroke-width:1.15;opacity:.57;margin-right:3px;transform:rotate(-7deg)}.overview-meta{display:flex;align-items:center;gap:12px;color:#bacdb0;font-size:10px;margin-top:7px}.overview-meta strong{color:#e6efdb;font-size:12px;font-weight:500;margin-left:4px;letter-spacing:-.15px}.overview-meta-dot{height:2px;width:2px;border-radius:50%;background:#8eae7d;flex:none}.overview-quota{border-top:1px solid #cfdfbc26;margin-top:15px;padding-top:12px}.overview-quota-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.overview-quota-head>div{display:flex;align-items:center;gap:7px;min-width:0}.overview-period{font-size:8px;color:#c2d3b5;background:#ffffff0d;white-space:nowrap;padding:4px 6px;border-radius:5px}.overview-quota-head strong{font-size:11px;font-weight:500;color:#e0e9d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.overview-adjust{font-size:9px;color:#bdcfb0;display:flex;align-items:center;gap:2px;padding:5px 0 5px 7px;white-space:nowrap}.overview-adjust svg{width:10px;height:10px;stroke-width:1.4}.overview-quota-values{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:9px 0 10px}.overview-quota-values>span{font-size:9px;color:#afc4a2;white-space:nowrap}.overview-quota-values b{font-size:16px;font-weight:550;color:#edf4e2;letter-spacing:-.4px;margin-left:3px}.overview-quota-values small{font-size:9px;color:#99b58b}.overview-status{font-size:11px;font-weight:600;color:#d5e4be;white-space:nowrap;letter-spacing:-.1px}.quota-over .overview-status{color:#edc89e}.quota-near .overview-status{color:#e5d4a1}.quota-paused .overview-status{color:#b2c3a4}.overview-meter{height:5px;background:#ffffff15;position:relative;overflow:hidden;border-radius:5px}.overview-meter>i{display:block;height:100%;border-radius:5px;background:#bad09c;transition:width .25s}.quota-over .overview-meter>i{background:#d4b187}.quota-near .overview-meter>i{background:#d0c18f}.quota-paused .overview-meter>i{background:#8fa184}.overview-meter-ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 2px),#355c4360 calc(10% - 2px),#355c4360 10%);pointer-events:none}.overview-quota-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;min-height:23px;color:#a7bf99;font-size:8px}.overview-quota-foot>span{max-width:67%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.overview-switch{display:flex;align-items:center;gap:5px;font-size:8px;color:#b5cba5}.overview-switch>button{height:23px;min-width:23px;border-radius:7px;font-size:15px;color:#c3d7b2;display:grid;place-items:center;padding:0}.overview-switch>button:hover{background:#ffffff0c}.overview-add{margin-left:5px;border:1px solid #c2d4b526!important}.overview-add svg{width:11px;height:11px}.overview-empty{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 0 5px}.overview-empty strong{font-size:11px;color:#dce7cf;font-weight:500}.overview-empty span{display:block;font-size:9px;color:#a9c19a;margin-top:6px}.overview-empty button{display:flex;align-items:center;gap:3px;font-size:10px;padding:9px 10px;border-radius:9px;background:#dce9cb;color:#47663b;white-space:nowrap}.overview-empty svg{width:12px;height:12px}.quota-manager-sub{display:block!important;font-size:9px!important;margin:5px 0 0!important;max-width:100%!important;color:#a4af97!important}.ledger-overview button:focus-visible{outline-color:#e5cf97;outline-width:2px}@media(max-width:360px){.ledger-overview{padding:15px}.overview-meta{gap:8px}.overview-quota-head strong{max-width:120px}.overview-quota-values b{font-size:15px}.overview-status{font-size:10px}}@media(prefers-reduced-motion:reduce){.overview-meter>i{transition:none}}
+</style>
+<style id="plan-simple-style">
+.plan-calendar-head{margin-bottom:12px}
+.plan-day-heading{margin-top:20px;margin-bottom:12px;gap:10px}
+.plan-history-link{display:flex;align-items:center;gap:5px;min-height:32px;padding:3px 0 3px 8px;font-size:10px;font-weight:400;color:#98a18f;white-space:nowrap}
+.plan-history-link>span{font-size:16px;line-height:1;margin-left:2px;color:#a7af9f}
+.plan-attention-dot{width:5px;height:5px;flex:none;border-radius:50%;background:#c29b64}
+.plan-unified-list{padding:0 15px;border-radius:19px;overflow:hidden}
+.plan-unified-list .plan-row{padding:15px 0;gap:11px;min-height:77px}
+.plan-row .task-content{min-width:0;flex:1}
+.plan-row .check{margin-top:5px}
+.plan-title-line{display:flex;align-items:flex-start;gap:7px;min-height:28px}
+.plan-title-line .task-edit{display:block;flex:1;min-width:0;text-align:left;padding:2px 0 3px;line-height:1.55;overflow-wrap:anywhere}
+.plan-title-line .task-title{font-size:12px;margin:0;font-weight:450}
+.plan-title-line .record-more{flex:none;width:25px;min-height:27px;padding:0;display:grid;place-items:center;color:#a3ae97}
+.plan-title-line .record-more svg{width:17px;height:17px}
+.plan-detail-line{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap;min-height:25px}
+.plan-detail-line .task-meta{font-size:9px;gap:6px;line-height:1.8;color:#a1aa99}
+.plan-detail-line .plan-kind{font-size:8px;padding:1px 5px}
+.plan-achieve{font-size:9px;line-height:1.5;font-weight:400;padding:5px 0 5px 8px;min-height:28px;min-width:56px;color:#819775;white-space:nowrap;margin-left:auto}
+.plan-achieve:hover{color:var(--green)}
+.plan-checked .task-title{color:#a4ad9b}
+.plan-checked .task-meta{color:#b0b8a8}
+.plan-checked .plan-kind{opacity:.75}
+.plan-checked .check.done{background:#99af89;border-color:#99af89}
+.plan-checked .plan-achieve{color:#8d9f81}
+.plan-ended-label{font-size:9px;color:#9aab8c;padding:5px 0;white-space:nowrap;margin-left:auto}
+.plan-goal-mark{opacity:.72}
+.plan-add{margin-top:18px;border-radius:13px}
+.plan-unified-list .empty{padding:30px 8px;font-size:11px}
+.plan-past-list{display:flex;flex-direction:column;gap:9px}
+.plan-past-item{background:white;border:1px solid #e8eddf;border-radius:14px;padding:14px}
+.plan-past-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.plan-past-heading .task-edit{text-align:left;font-size:12px;line-height:1.7;min-width:0;padding:0;overflow-wrap:anywhere}
+.plan-past-status{font-size:9px;color:#9aa98b;white-space:nowrap;line-height:2.2;flex:none}
+.needs-attention .plan-past-status{color:#b09568}
+.plan-past-item p{font-size:9px;line-height:1.8;color:#a0ab95;margin:7px 0 0}
+.plan-past-item time{display:block;font-size:9px;line-height:1.8;color:#a7b19d;margin-top:4px}
+.plan-past-actions{display:flex;gap:18px;justify-content:flex-end;margin-top:7px;flex-wrap:wrap}
+.plan-past-actions button{font-size:10px;color:#839974;padding:5px 0;min-height:27px}
+.plan-past-actions button:last-child{color:#9aa58f}
+.plan-detail-status{font-size:10px;line-height:1.9;color:#92a380;margin:0 0 4px}
+@media(max-width:360px){.plan-unified-list{padding:0 12px}.plan-detail-line{gap:2px 7px}.plan-achieve{padding-left:3px}.plan-title-line .task-title{font-size:12px}}
+
+</style>
+<style id="experience-0">
+.ledger-period-bar{display:flex;align-items:center;gap:8px;margin:0 0 12px;min-height:28px}
+.ledger-period-arrow{width:28px;height:28px;display:grid;place-items:center;font-size:20px;color:#536b4b;border-radius:10px;flex:none}
+.ledger-month-picker{position:relative;display:grid;place-items:center;min-height:28px;flex:1;font-size:13px;font-weight:600;color:#374e35;overflow:hidden;border-radius:12px}
+.ledger-month-picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.ledger-this-month{min-height:28px;padding:0 8px}
+.ledger-filter-row{gap:13px;margin-top:19px;margin-bottom:6px}
+.ledger-filter-row>button{font-size:12px}
+.ledger-search-button{margin-left:auto;display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 1px!important;color:#5d7055!important;font-weight:400}
+.ledger-search-button svg{width:13px;height:13px}
+.ledger-search-button i{width:5px;height:5px;background:#b58c56;border-radius:50%}
+.ledger-search-panel{background:#fff;border:1px solid #dce4d3;border-radius:15px;padding:5px 14px 13px;margin:4px 0 12px}
+.ledger-search-panel[hidden]{display:none}
+.ledger-search-panel .form-field{font-size:10px;color:#596b51;margin:10px 0}
+.ledger-search-panel input,.ledger-search-panel select{font-size:11px;min-height:35px;padding:8px 9px}
+.ledger-search-actions{display:flex;align-items:center;gap:16px;margin-top:13px}
+.ledger-search-actions .button{font-size:11px;padding:8px 18px}
+.ledger-search-actions .text-button{padding:5px}
+.ledger-result-count{font-size:10px;color:#68785e;margin:12px 0}
+.record-money{font-variant-numeric:tabular-nums}
+.record-money.expense-neutral,.expense-amount.expense-neutral{color:#65715f}
+.record-money.expense-refund,.expense-amount.expense-refund{color:#6b7955}
+.expense-icon svg{width:19px;height:19px;stroke-width:1.55;fill:none}
+.overview-heading{color:#d7e4cc}
+.overview-aux{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:9px;color:#d8e6ca;margin-top:7px;line-height:1.7}
+.overview-aux>span{margin-left:auto;font-size:8px;color:#cbdcbb}
+.overview-quota-head{gap:8px}
+.overview-quota-head>div{gap:7px;flex:1}
+.overview-quota-head strong{font-size:11px;color:#f1f5e8}
+.overview-adjust{font-size:9px;color:#dce8ce;padding-left:7px;justify-content:flex-end}
+.overview-quota-summary{min-width:0}
+.overview-quota-head .overview-quota-period{font-size:9px;color:#c5d7b8;font-weight:400;white-space:nowrap}
+.overview-quota-settings{flex:none;min-height:25px;white-space:nowrap}
+.overview-quota-unset{font-size:10px;color:#d1e0c4;line-height:1.7;margin:6px 0 0}
+.overview-quota-values>span{font-size:9px;color:#d5e4c7}
+.overview-quota-values b{font-size:16px;color:#f5f9ee}
+.overview-quota-values small{font-size:9px;color:#d5e3c8}
+.overview-status{font-size:11px}
+.quota-settings-form .form-grid .form-field{margin-top:4px}
+.quota-settings-form .quota-category-group{margin:-3px 0 12px}
+.quota-settings-form .quota-category-options span{font-size:11px;color:#657b56}
+.quota-settings-form .quota-category-options input:checked+span{color:#4f6f3d}
+.quota-reminder-setting{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;font-size:11px;color:#536c43;cursor:pointer;margin-top:16px}
+.quota-reminder-setting>input{position:absolute;right:0;width:34px;height:20px;opacity:0;cursor:pointer}
+.quota-reminder-setting>.switch{flex:none}
+.quota-reminder-setting>input:checked+.switch{background:#86a879}
+.quota-reminder-setting>input:checked+.switch:before{transform:translateX(14px)}
+.quota-reminder-setting>input:focus-visible+.switch{outline:2px solid #8c713b;outline-offset:3px}
+.quota-delete-link{display:block;margin:12px auto 0;padding:7px 12px;font-size:10px;color:#976d58}
+@media(max-width:380px){.ledger-filter-row{gap:10px}.overview-quota-head strong{font-size:11px}.overview-quota-values{gap:5px}.overview-status{font-size:11px}}
+
+</style>
+<style id="experience-1">
+.health-metric-date{display:block;margin:6px 0 0;color:#63745b;font-size:9px;line-height:1.6;font-weight:400}
+.health-overview .metric-change{margin-top:5px}
+.health-chart-statistics{border-top:1px solid #e3e9da;margin-top:8px;color:#607053}
+.health-chart-statistics>summary{cursor:pointer;font-size:10px;padding:9px 2px;line-height:1.6}
+.health-chart-statistics .health-range-stats{margin-top:0;padding-top:0;border-top:0;padding-bottom:8px}
+.health-record-secondary{display:block;font-size:10px;line-height:1.6;color:#62745b;font-weight:400;margin-top:3px}
+.health-field-error{font-size:10px;line-height:1.7;color:#a34437;margin:0 1px 5px}
+.health-field-error[hidden]{display:none}
+.health-chart-navigation>#health-chart-position{font-size:9px;color:#62745b}
+.health-interactive-chart .health-axis-label{fill:#66775d}
+.health-window-bar>span{color:#62745b}
+.health-readout-top time,.health-chart-readout p{color:#62745b}
+.health-range-stats span{color:#62745b}
+.health-range-stats strong{color:#425d35}
+
+</style>
+<style id="experience-2">
+/* 保留改进版布局，字号与卡片尺寸跟随简洁版。 */
+.record-search{margin:0 0 15px;font-size:11px;color:var(--green)}
+.record-search>summary{display:flex;align-items:center;gap:7px;cursor:pointer;min-height:32px;list-style:none;width:max-content;margin-left:auto;padding:4px 0 4px 12px}
+.record-search>summary::-webkit-details-marker{display:none}
+.record-search>summary::after{content:'⌄';font-size:14px;color:#6f8068}
+.record-search[open]>summary::after{content:'⌃'}
+.record-search form{display:flex;align-items:center;gap:7px;padding:12px;background:white;border:1px solid #dce4d6;border-radius:13px;flex-wrap:wrap}
+.record-search input{min-width:100px;flex:1;border:0;outline-offset:4px;background:transparent;color:var(--ink);font-size:11px;min-height:35px;width:100%}
+.record-search form>button{font-size:11px;min-height:32px;padding:7px 10px;color:var(--green);border-radius:9px;background:#edf3e7}
+.record-search form>button[type=button]{background:transparent;color:#687960}
+.search-active-dot{width:5px;height:5px;border-radius:50%;background:var(--green);display:inline-block}
+.search-result-copy{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-2px 1px 14px;font-size:10px;color:#64745c;line-height:1.7;overflow-wrap:anywhere}
+.search-result-copy button{font-size:11px;min-height:28px;flex:none;padding:4px 0 4px 10px;color:var(--green)}
+.note-grid{align-items:start}
+.note-card{min-height:160px;padding:16px;display:flex;flex-direction:column;gap:0;overflow:hidden}
+.note-card h3{font-size:13px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.note-card p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:11px;line-height:1.8;margin:0 0 14px;white-space:pre-wrap}
+.note-card small{display:block;font-size:9px;line-height:1.6;margin-top:auto;color:#637158}
+.note-body-field{margin-top:4px}
+.note-body-field textarea{min-height:180px}
+.note-title-option{color:#66775e;font-size:11px;margin:10px 0 5px}
+.note-title-option>summary{min-height:32px;line-height:1.6;cursor:pointer;padding:9px 0}
+.note-title-option .form-field{margin-top:4px}
+.field-error{font-size:10px;color:#a65b40;line-height:1.7;margin:-5px 0 12px}
+.field-error[hidden]{display:none}
+.plan-row .check[aria-disabled=true]{opacity:.5;cursor:help}
+.plan-closed-mark{border-color:#b8c3b0!important;background:#eef1e8!important;color:#77876a!important;font-weight:600}
+.plan-past-search{margin-bottom:12px}
+@media(max-width:360px){.note-grid{grid-template-columns:1fr}.note-card{min-height:145px}.note-card p{-webkit-line-clamp:3}}
+@media(prefers-reduced-motion:reduce){.plan-row{transform:none!important}}
+
+/* 月份严格处于左右箭头中间。 */
+.plan-calendar-head{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;align-items:center}
+.plan-date-picker{width:100%;min-width:0;text-align:center}
+.plan-row{position:relative;background:var(--card)}
+.plan-toggle{cursor:pointer}.plan-toggle:active{opacity:.72}
+
+/* 整张字条铺满手机，保留原纸色；编辑区域没有额外白框。 */
+.note-editor{position:absolute;inset:0;z-index:35;display:flex;flex-direction:column;overflow:hidden;transform-origin:0 0;color:var(--ink);isolation:isolate}
+.note-editor-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 17px 10px;flex:none}
+.note-editor-toolbar>span{font-size:10px;color:#707b5c}
+.note-editor-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#506344;flex:none}
+.note-editor-icon:hover{background:#ffffff38}.note-editor-icon svg{height:18px;width:18px}
+#note-editor-close svg{transform:rotate(180deg)}
+.note-editor-menu{position:absolute;right:20px;top:55px;z-index:2;padding:6px;border-radius:10px;background:#fffdf4;box-shadow:0 5px 20px #38453222}
+.note-editor-menu[hidden]{display:none}.note-editor-menu button{padding:9px 12px;color:#965d49;font-size:11px}
+.note-editor-paper{padding:16px 25px 24px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0}
+.note-editor-paper input,.note-editor-paper textarea{display:block;width:100%;border:0;outline:none;background:transparent;border-radius:0;padding:0;color:inherit;resize:none;box-shadow:none;font-family:inherit}
+.note-editor-paper input{font-size:19px;font-weight:650;line-height:1.5;flex:none}
+.note-editor-paper textarea{font-size:13px;line-height:1.9;flex:1;min-height:90px;overflow-y:auto;scrollbar-width:thin;white-space:pre-wrap}
+.note-editor-paper input::placeholder,.note-editor-paper textarea::placeholder{color:#8f987e;font-weight:400}
+.note-editor-paper time{font-size:9px;color:#718061;flex:none}
+.note-editor-error{font-size:10px;line-height:1.7;margin:0;color:#9b4c36}.note-editor-error[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.note-editor{transform:none!important}}
+
+</style>
+<style id="experience-3">
+/* 原有绿色与米白风格下的统一体验层。
+   2026-10-30：视觉尺寸恢复为计划简洁版，保留改进版功能、布局、颜色和反馈。
+   不再用全局最小按钮尺寸撑大卡片；小勾选框的命中区向外延伸，不占布局空间。 */
+.phone{--muted:#63725f;--line:#e2e8dc;--bg:#f8f9f5}
+button,a,input,select,textarea{touch-action:manipulation}
+button{transition:background-color .12s,color .12s,opacity .12s}
+button:active{filter:brightness(.94)}
+button:focus-visible{outline:2px solid #8c713b;outline-offset:2px}
+.page-head{padding-bottom:15px}.page-head small{font-size:11px;color:#64725f;line-height:normal}
+.scroll{padding-bottom:22px}.section-title{font-size:14px}.section-title small{font-size:11px;color:#60705d}
+.round-button{width:36px;height:36px}.tabs button{font-size:12px}
+.bottom-nav button{font-size:10px;color:#63715e}.bottom-nav button.active{color:#31573d}
+.bottom-nav button svg{width:21px;height:21px}.bottom-nav{height:77px}
+.bubble{font-size:13px;line-height:1.8}.bubble-line{margin-bottom:17px}
+.chat-date{font-size:10px;color:#62705c}.card-top time{font-size:9px;color:#62705c}.card-top{font-size:10px;padding:13px 14px 10px;flex-wrap:wrap}
+.saved-label{color:#4c7040}.card-ledger-link{font-size:10px;padding:0;gap:5px}
+.expense-main strong{font-size:12px}.expense-main small,.expense-record-date{font-size:10px;color:#63715e;display:block;margin-top:4px}.expense-main small{line-height:normal}.expense-record-date{line-height:1.6}
+.expense-amount{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}.expense-icon svg{height:19px;width:19px}
+.card-actions button{font-size:11px;padding:11px}.modified-label{font-size:9px;font-style:normal;margin-left:6px;color:#6c745a}
+.chat-message-menu{min-width:24px;min-height:20px;font-size:17px;margin:4px -3px -7px auto}
+.quick-prompts button{font-size:10px}.quick-prompts{padding-bottom:10px}
+.composer textarea{font-size:12px;line-height:1.5;max-height:95px;overflow-y:auto}
+.input-shell{border-radius:17px;padding:5px 6px 5px 12px}.send{width:33px;height:33px}
+.chat-working{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px;padding:9px 12px;border:1px solid #dfe8d7;border-radius:13px;background:#f0f5ea;font-size:11px;color:#4f6844}
+.chat-working button{min-height:28px;padding:0 8px;color:#365f49;font-size:11px}
+.record-money{font-size:15px;font-variant-numeric:tabular-nums}.day-heading{font-size:10px;color:#62715c}
+.filter-row button{font-size:12px}.filter-row span{font-size:10px;color:#61705c}
+.plan-unified-list .plan-row{padding:15px 0;gap:11px;min-height:77px}
+.check{width:19px;height:19px;position:relative;border:0;background:transparent;border-radius:7px;margin-top:5px!important}
+.check:before{content:'';position:absolute;box-sizing:border-box;width:19px;height:19px;border:1.4px solid #829673;border-radius:7px;left:0;top:0;background:white}
+.check:after{content:'';position:absolute;inset:-5px}
+.check.done{background:transparent!important;border:0}.check.done:before{background:#71905f;border-color:#71905f}.check svg{position:relative;z-index:1;width:13px;height:13px;color:white}
+.plan-title-line .task-title{font-size:12px}.plan-title-line .record-more{width:25px;min-height:27px}
+.plan-title-line .task-edit{padding:2px 0 3px}.plan-detail-line{gap:5px 10px}
+.plan-detail-line .task-meta{font-size:9px;color:#65735c}.plan-detail-line .plan-kind{font-size:8px;color:#52693f}
+.plan-achieve{font-size:9px;min-height:28px;min-width:56px;color:#506d40;padding-right:0}
+.plan-checked .plan-achieve{color:#587448}.plan-checked .task-title{color:#6d7a63}.plan-checked .task-meta{color:#6a775f}
+.plan-history-link{font-size:10px;min-height:32px;color:#5b7050}.plan-ended-label{font-size:9px;color:#5b714c}
+.plan-past-heading .task-edit{font-size:12px}.plan-past-status,.plan-past-item p,.plan-past-item time{font-size:9px;color:#607251}.plan-past-actions button{font-size:10px;min-height:27px}
+.plan-kind{background:#eaf0e3!important;color:#4f683e!important}.plan-type-hint{font-size:10px;color:#596f4a}.week-day{font-size:10px}.week-day strong{font-size:14px}
+.note-card h3{font-size:13px}.note-card p{font-size:11px;color:#5c6b50;overflow-wrap:anywhere}.note-card small{font-size:9px;color:#677459}
+.chart-title{font-size:12px}.chart-title span,.health-window-bar>span,.health-chart-readout p,.health-chart-navigation>span,.health-chart-navigation b{font-size:9px;color:#60704f}
+.health-readout-top time{font-size:10px;color:#5b704b}.health-readout-top .text-button,.health-latest-label{font-size:9px;color:#5b704b}
+.health-range-tabs button{font-size:10px;color:#5c714d}.health-window-arrow,.health-chart-navigation>button{color:#577043}
+.health-interactive-chart .health-axis-label{fill:#627451;font-size:8px}.measure-row{font-size:12px}.measure-row small{font-size:10px}.chart-card{padding-top:17px}
+.setting{font-size:12px}.setting small{font-size:10px;color:#5f7053;max-width:48%;text-align:right;overflow-wrap:anywhere}.setting>svg{color:#617650}
+.setting-info{display:flex;gap:11px;padding:16px 15px;align-items:center;font-size:12px}.setting-info>svg{width:18px;color:#617650}.setting-info small{display:block;margin-top:6px;font-size:10px;color:#607054;line-height:1.6}
+.local-note{color:#607352;font-size:10px}.text-button{font-size:11px;display:inline-flex;align-items:center}
+.button{font-size:13px}.sheet-secondary{font-size:11px}.sheet-head{gap:9px}.sheet-head h2{flex:1;font-size:18px}
+.sheet-head button{height:29px;width:29px;min-width:29px}.sheet-back[hidden]{display:none}.sheet-back{font-size:20px;color:#365f49}
+.sheet-overlay{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;scroll-padding-bottom:24px}.sheet-enter{animation:sheet-enter .2s ease-out}
+@keyframes sheet-enter{from{transform:translateY(24px);opacity:.3}to{transform:translateY(0);opacity:1}}
+.form-field{font-size:11px;color:#536c43}.form-field input,.form-field select,.form-field textarea{font-size:13px;scroll-margin:20px}.form-field input,.form-field select{min-height:42px}.form-field textarea{min-height:100px}.form-field.note-body-field textarea{min-height:180px}
+.form-field .hint{font-size:9px;color:#617154;line-height:1.8}.sheet-description{font-size:11px;color:#617154;line-height:1.8}.form-grid{gap:10px}.field-error,.health-field-error{font-size:10px;color:#a04d32}
+.api-advanced summary,details>summary{cursor:pointer;font-size:11px;color:#526b42;align-content:center}
+.api-demo-links{display:flex;justify-content:space-between;gap:12px;margin-top:8px}.restore-preview{padding:14px;border-radius:14px;background:white;font-size:11px;line-height:1.8}.restore-memory{display:flex;align-items:center;gap:8px;min-height:32px}
+#toast{display:flex;align-items:center;gap:12px;font-size:11px;white-space:pre-line;min-width:180px}.toast.has-action{pointer-events:auto}#toast button{min-height:28px;flex:none;color:#e1edbd;font-size:11px;font-weight:600;padding:0 4px}
+.history-record{padding:14px}.history-record p{font-size:11px;color:#5b6c4e}.history-meta{font-size:9px;color:#637450}.history-name strong{font-size:12px}
+.history-search .form-field{font-size:10px}.history-search .form-field input,.history-search .form-field select{font-size:11px;min-height:35px}
+.history-heading>span{font-size:9px;color:#647655}.history-heading strong small{font-size:10px;color:#647655}.trash-item strong{font-size:12px}.trash-item small{font-size:9px;color:#617351}.restore{font-size:11px}
+.diff-item p{font-size:12px}.diff-item>div{font-size:10px;color:#647553}.audit-detail-meta p{font-size:11px;color:#647553}.retracted{font-size:11px;color:#627054}
+.overview-heading,.overview-meta{font-size:10px}.overview-manage{font-size:9px}.overview-quota-head strong{font-size:11px}
+.overview-period,.overview-quota-foot,.overview-switch{font-size:8px;color:#d8e5c8}.overview-adjust,.overview-quota-values>span,.overview-quota-values small{font-size:9px;color:#d8e5c8}
+.overview-status{font-size:11px}.overview-quota-values{flex-wrap:wrap;gap:8px}.overview-quota-head{flex-wrap:wrap}.overview-quota-head strong{white-space:normal}.overview-meta{flex-wrap:wrap;gap:12px}
+.overview-quota-foot{gap:6px}.overview-quota-foot>span{max-width:67%;white-space:normal;line-height:1.5}.overview-add{margin-left:5px}.overview-quota-head>div{flex-wrap:wrap}
+@media(max-width:690px){.phone{min-height:650px;height:calc(100dvh - 85px)}.layout{margin-top:16px}.notes-panel{display:none}}
+@media(max-width:360px){.scroll{padding-left:14px;padding-right:14px}.sheet{padding-left:16px;padding-right:16px}.chat-card{width:100%}.plan-unified-list{padding:0 12px}.plan-achieve{font-size:9px}.plan-detail-line{gap:2px 7px}.overview-meta{gap:8px}.overview-quota-values b{font-size:15px}.overview-status{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.setting-text{font-size:12px}.metric-label{font-size:11px;color:#5b7149}.metric-change{font-size:9px;color:#5b7149}.health-range-stats span{font-size:9px}.health-range-stats strong{font-size:11px}.empty{font-size:12px;color:#627254}.small-copy{font-size:11px;color:#617452}.quota-manager-sub{font-size:9px!important;color:#5b704b!important}.plan-type-hint{line-height:1.8}
+.overview-date-picker{display:inline-flex;align-items:center}.quota-category-options span{align-content:center}.plan-closed-mark:before{background:#e7ede0;border-color:#89967f}.plan-closed-mark{z-index:0}.plan-closed-mark:before{z-index:-1}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><defs>
+<symbol id="i-ledger" viewBox="0 0 24 24"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2Z"/><path d="M3 16h16M7 4v12m3-8h5m-5 4h3"/></symbol>
+<symbol id="i-plan" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4"/></symbol>
+<symbol id="i-ai" viewBox="0 0 24 24"><path d="M4 13c0-5 4-8 8-8s8 3 8 8c0 4-3 7-8 7H6l-3 1 1-4a8 8 0 0 1 0-4Z"/><path d="m12 1 1 3m-1 5v2m-4 2h1m6 0h1m-7 3c1.5 1.3 4.5 1.3 6 0"/></symbol>
+<symbol id="i-health" viewBox="0 0 24 24"><path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1C0 9 5 16 12 21c7-5 12-12 8-16Z"/><path d="M4 12h4l2-4 3 8 2-4h5"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="m8 5 7 7-7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="m12 19 0-14m-5 5 5-5 5 5"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c-4-9 5-14 15-15 0 12-5 18-14 15Zm0 2 10-12"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="10" cy="18" r="2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="9" r="5"/><path d="m12 13 8 8m-5-5 3-3m0 6 3-3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 16h14l-2-3V9a5 5 0 0 0-10 0v4l-2 3Zm5 4h4"/></symbol>
+<symbol id="i-backup" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 8c5-4 13-4 18 0M6 12c4-3 8-3 12 0m-9 4c2-1 4-1 6 0"/><circle cx="12" cy="20" r=".7" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-weight" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="4"/><path d="M8 7a6 6 0 0 1 8 0l-4 5-4-5Zm4 0v2"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h14v13l-5 5H5V3Zm9 18v-5h5M8 8h8m-8 4h6"/></symbol>
+</defs></svg>
+<header class="preview-bar"><div class="preview-brand"><b>日常</b> 界面构思 · 体验改进版</div><a href="界面草图画板.html" target="_blank" rel="noopener">回到画板 ↗</a></header>
+<main class="layout">
+<div class="phone" id="phone">
+ <div class="statusbar"><span>18:42</span><div class="status-right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19v-3m5 3v-7m5 7V8m5 11V4" stroke-width="2.5"/></svg><svg aria-hidden="true"><use href="#i-wifi"/></svg><span class="battery"></span></div></div>
+ <div class="viewport">
+  <section class="screen" id="page-ledger" aria-label="记账页"><header class="page-head"><div><h1>记账</h1><small>2026年10月 · 把每一笔记清楚</small></div><button class="round-button" data-action="new-expense" aria-label="新增一笔"><svg><use href="#i-plus"/></svg></button></header><div class="scroll" id="ledger-content"></div></section>
+  <section class="screen" id="page-plan" aria-label="计划和小字条"><header class="page-head"><div><h1 id="plan-title">计划</h1><small>一件一件来，慢慢也会完成</small></div><button class="round-button" data-action="new-plan-or-note" aria-label="新增计划或小字条"><svg><use href="#i-plus"/></svg></button></header><div class="scroll"><div class="tabs"><button data-action="plan-mode" data-value="plans" class="active" id="plans-tab">计划</button><button data-action="plan-mode" data-value="notes" id="notes-tab">小字条</button></div><div id="plan-content"></div></div></section>
+  <section class="screen active" id="page-ai" aria-label="AI管家聊天页"><header class="page-head chat-head"><div class="assistant-title"><span class="avatar"><svg><use href="#i-ai"/></svg></span><div><h1>AI 管家</h1><small>懂你一点，再懂你一点</small></div></div><button class="round-button" data-action="memory" aria-label="查看管家的记忆"><svg><use href="#i-more"/></svg></button></header><div class="scroll chat-scroll" id="chat-content"></div><div class="quick-prompts"><button data-action="prompt" data-text="公交2元，吃饭12元">试试：一句话记两笔</button><button data-action="prompt" data-text="今天就想吃，别念我了">今天别念我了</button><button data-action="prompt" data-text="明天晚上8点跑步">帮我记个计划</button></div><form class="composer" id="chat-form"><div class="input-shell"><label class="sr-only" for="chat-input">和管家说点什么</label><textarea id="chat-input" rows="1" placeholder="记一笔、说件事，或者随便聊聊…"></textarea><button class="send" type="submit" aria-label="发送消息"><svg><use href="#i-send"/></svg></button></div></form></section>
+  <section class="screen" id="page-health" aria-label="健康记录"><header class="page-head"><div><h1>健康</h1><small>留意变化，也照顾好自己</small></div><button class="round-button" data-action="measurement" aria-label="新增测量记录"><svg><use href="#i-plus"/></svg></button></header><div class="scroll" id="health-content"></div></section>
+  <section class="screen" id="page-me" aria-label="我的设置"><header class="page-head"><div><h1>我的</h1><small>让这里用起来，更像你自己的</small></div></header><div class="scroll" id="me-content"></div></section>
+ </div>
+ <nav class="bottom-nav" aria-label="主导航"><button data-page="ledger"><svg><use href="#i-ledger"/></svg><span>记账</span></button><button data-page="plan"><svg><use href="#i-plan"/></svg><span>计划</span></button><button data-page="ai" class="center active"><span class="ai-disc"><svg><use href="#i-ai"/></svg></span><span>AI 管家</span></button><button data-page="health"><svg><use href="#i-health"/></svg><span>健康</span></button><button data-page="me"><svg><use href="#i-person"/></svg><span>我的</span></button></nav><div class="bottom-safe"></div>
+ <div class="toast" role="status" aria-live="polite" id="toast"></div>
+ <div class="sheet-overlay" id="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-handle"></div><div class="sheet-head"><button class="sheet-back" id="sheet-back" data-action="sheet-back" aria-label="返回上一层" hidden>‹</button><h2 id="sheet-title"></h2><button id="sheet-close" data-action="close-sheet" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div><div id="sheet-content"></div></section></div>
+</div>
+<aside class="notes-panel"><span class="eyebrow">把日子，慢慢记好</span><h2>一开口，<br>生活就有了着落。</h2><p>按你的草图，把管家放在正中间。<br>聊天是主场，其他栏目随手就能到。</p><div class="design-note"><span>01</span><div><h3>底部五个固定入口</h3><p>记账 · 计划 · AI 管家 · 健康 · 我的<br>管家居中，“我的”放在最右边。</p></div></div><div class="design-note"><span>02</span><div><h3>说话有性格，办事有结果</h3><p>记账卡片跟在聊天里。试试修改或撤销，再到记账页看看变化。</p></div></div><div class="design-note"><span>03</span><div><h3>小字条，也有清楚的位置</h3><p>字条点开同色铺满，收起保存。计划点文字完成当天，“达成目标”结束整项。翻周后选日期再看安排。</p></div></div><div class="design-note"><span>04</span><div><h3>改得明白，也能找回来</h3><p>点记录可修改、删除。“我的”里有历史操控账本和回收站，查看前后变化，恢复误删内容。</p></div></div><div class="design-note"><span>05</span><div><h3>花到哪了，一眼就知道</h3><p>收支与配额合成一张主卡，收入、笔数和额度状态一眼可见。配额设置集中一个入口，需要时再打开。</p></div></div><p class="preview-disclaimer">交互预览 · 全部为示例数据。<br>可以新增、修改、删除、恢复和查操作历史，刷新后还原。聊天只演示少量例句；API 配置仅展示界面，不发送请求或保存密钥。支持等待、停止和失败重试示例；没有真实联网。</p></aside>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s),icon=n=>`<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=x=>x==null?null:structuredClone(x),TODAY=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),STAMP=TODAY+' 12:18';
+const stores={expense:'expenses',task:'tasks',goal:'goals',note:'notes',measurement:'measures',message:'messages',quota:'quotas'};
+const modules={expense:'记账',task:'计划',goal:'计划',note:'小字条',measurement:'健康',message:'聊天',quota:'配额'};
+let quotaNoticePause=0;
+// 记账体验优化；替换主文件旧 renderLedger，其他函数在同一 IIFE 中使用。
+let ledgerMonth=TODAY.slice(0,7),ledgerQuotaDate=TODAY;
+let ledgerQuery={text:'',from:'',to:''},ledgerSearchOpen=false;
+const ledgerMonthOK=value=>/^\d{4}-\d{2}$/.test(value||'')&&Number(value.slice(5))>=1&&Number(value.slice(5))<=12;
+// 健康表单与数据校验。缺测保留为 null，不换算为 0。
+// 独立的纸张编辑层，从卡片展开；不再使用底部表单。
+let noteEditor=null,noteDrafts=new Map();
+// GLOBALS
+let sheetStack=[],sheetKey='',sheetInitial='',sheetSubmitting=false,sheetDrafts=new Map(),toastAction=null;
+let restoreCandidate=null,restorePoint=null,trashQuery='',chatRequest=null,chatRequestSerial=0;
+// FUNCTIONS
+
+let serial=100,page='ai',ledgerFilter='all',planMode='plans',period='day',healthMetric='weight',toastTimer,sheetReturnFocus;
+const emptyAuditFilters=()=>({module:'全部',kind:'全部',query:'',from:'',to:'',batch:''});
+let auditFilters=emptyAuditFilters();
+const uid=p=>p+Date.now().toString(36)+(serial++).toString(36);
+const now=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
+const state={
+ expenses:[{id:'e1',type:'支出',category:'伙食',note:'炸鸡',amount:20,time:STAMP,source:'AI'},{id:'e2',type:'支出',category:'交通',note:'公交',amount:2,time:TODAY+' 08:16',source:'用户'},{id:'e3',type:'支出',category:'伙食',note:'早餐',amount:8,time:TODAY+' 08:25',source:'用户'},{id:'e4',type:'支出',category:'伙食',note:'晚饭',amount:16,time:'2026-10-28 19:30',source:'用户'},{id:'e5',type:'收入',category:'其他',note:'示例收入',amount:200,time:'2026-10-27 15:00',source:'用户'}],
+ goals:[{id:'g-read',title:'本月读完一本书',period:'month',source:'用户'},{id:'g-move',title:'本周多动一动',period:'week',source:'用户'}],
+ tasks:[{id:'p1',title:'晚饭后走一走',time:TODAY+' 20:30',goalId:'g-move',done:false,source:'用户'},{id:'p2',title:'读20页书',time:TODAY+' 21:00',goalId:'g-read',done:false,source:'用户'},{id:'p3',title:'整理上周的账',time:'2026-10-28 19:00',goalId:'',done:false,source:'用户'},{id:'p4',title:'读完第一章',time:'2026-10-27 21:00',goalId:'g-read',done:true,source:'用户'},{id:'p5',title:'周末去跑步',time:'2026-10-31 08:00',goalId:'g-move',done:false,source:'用户'}],
+ notes:[{id:'n1',title:'下次采购',body:'牛奶\n纸巾\n一盒鸡蛋',time:TODAY+' 09:10',source:'用户'},{id:'n2',title:'周末的小想法',body:'天气好的话，出去散散步。\n顺便找家喜欢的小店坐一会儿。',time:'2026-10-28 19:00',source:'用户'}],
+ measures:[{id:'h1',time:'2026-10-19 08:00',weight:72.6,fat:24.1},{id:'h2',time:'2026-10-21 08:05',weight:72.4,fat:23.8},{id:'h3',time:'2026-10-23 07:50',weight:72.7,fat:23.9},{id:'h4',time:'2026-10-25 08:12',weight:71.9,fat:23.4},{id:'h5',time:'2026-10-27 08:02',weight:71.6,fat:23.1},{id:'h6',time:TODAY+' 08:10',weight:71.2,fat:22.8}].map(m=>({...m,source:'用户'})),
+ messages:[{id:'msg1',role:'user',text:'记账，今天吃了炸鸡花了20，真好吃啊。'},{id:'msg2',role:'ai',text:'哟，炸鸡安排上了。你前面还说要控制饮食呢，吃得开心归开心，我还是得念你两句。',expenses:['e1'],batch:'seed-e1'}],
+ memories:[{id:'m1',text:'最近想让饮食和作息规律一点'},{id:'m2',text:'喜欢直接点说话，能接受小小的吐槽'},{id:'m3',text:'说“别念我了”的时候，希望先收住'}],
+ prefs:{notifications:false,defaultPage:'ai',quietStart:'22:00',quietEnd:'08:00',persona:'像熟悉我的朋友，说话直一点，可以开玩笑、吐槽，也懂得让我喘口气。我说别念了，就先收住。'},
+ height:173,birthday:'1998-05-11',apiLabel:'未配置',history:[],trash:[],quotas:[{id:'q-food',name:'伙食（含饮水）',period:'day',limitCents:2500,categories:['伙食','饮水'],includeWater:true,allCategories:false,enabled:true,updatedAt:TODAY+' 00:00:00'}]
+};
+function normalizeAudit(log){
+ const original=log.originalAction||log.action;
+ const action=({新增:'添加',添加:'添加',修改:'修改',删除:'删除',撤销:'删除',恢复:'添加',延期:'修改',完成:'修改',标为未完成:'修改',解除关联:'修改',恢复关联:'修改',忘记:'删除',导入:'修改'})[original];
+ if(!action||log.result!=='成功'||!['记账','计划','小字条','健康','记忆','聊天','配额','数据'].includes(log.module))return null;
+ if(log.module==='数据'&&original!=='导入')return null;
+ if(log.changed===false)return null;
+ const keys=[...new Set([...Object.keys(log.before||{}),...Object.keys(log.after||{})])].filter(k=>!['id','source','detachedBy'].includes(k));
+ if(log.before&&log.after&&keys.length&&!keys.some(k=>JSON.stringify(log.before[k])!==JSON.stringify(log.after[k])))return null;
+ const reason=({恢复:'从回收站恢复',撤销:'撤销新增',延期:'延期',完成:'标为完成',标为未完成:'改为未完成',解除关联:'解除目标关联',恢复关联:'恢复目标关联',忘记:'忘记记忆',导入:'从备份恢复数据'})[original];
+ const summary=reason&&!log.reason?reason+'：'+log.summary:log.summary;
+ return {...log,action,originalAction:original,reason:reason||'',summary};
+}
+function audit({actor='用户',module,action,summary,targetType='',targetId='',before=null,after=null,batch=uid('b'),result='成功',at=now(),seed=false,changed}){
+ const safe=value=>module==='聊天'&&value?.text!=null?{characters:value.text.length}:clone(value);
+ const event=normalizeAudit({id:uid('l'),at,actor,module,action,summary,targetType,targetId,before:safe(before),after:safe(after),batch,result,seed,changed});if(event)state.history.push(event);return event;
+}
+const find=(type,id)=>state[stores[type]].find(r=>r.id===id);
+const label=r=>r?.note||r?.title||r?.name||(r&&(healthHasValue(r,'weight')||healthHasValue(r,'fat'))?healthRecordLabel(r):r?.role?(r.role==='ai'?'管家':'用户')+'的一段对话':'记录');
+function save(type,fields,id,actor='用户',batch=uid('b')){
+ const existing=id?find(type,id):null;
+ const quotaBefore=type==='expense'?quotaCapture([existing,{...existing,...fields}]):null;if(id&&!existing){toast('这条记录已不存在，请重新查看');return null;}
+ if(type==='task')fields=normalizePlanRecord({...existing,...fields});
+ const before=clone(existing),record={...existing,...fields,id:existing?.id||uid(type),source:existing?.source||actor};delete record.detachedBy;
+ if(existing){Object.assign(existing,record);delete existing.detachedBy;}else state[stores[type]].push(record);
+ audit({actor,module:modules[type],action:existing?'修改':'新增',summary:label(record),targetType:type,targetId:record.id,before,after:record,batch});if(!quotaNoticePause&&typeof quotaCheck==='function')queueMicrotask(()=>quotaCheck(quotaBefore));return record;
+}
+function archive(type,id,actor='用户',reason='删除',batch=uid('b')){
+ const record=find(type,id);if(!record)return false;
+ const quotaBefore=type==='expense'?quotaCapture([record]):null;
+ const item={id:uid('trash'),type,record:clone(record),reason,actor,deletedAt:now(),related:[],index:state[stores[type]].findIndex(r=>r.id===id)};
+ if(type==='goal')for(const task of state.tasks.filter(t=>t.goalId===id)){const before=clone(task);item.related.push({id:task.id});task.goalId='';task.detachedBy=item.id;audit({actor,module:'计划',action:'解除关联',summary:task.title,targetType:'task',targetId:task.id,before,after:task,batch});}
+ state[stores[type]]=state[stores[type]].filter(r=>r.id!==id);state.trash.push(item);
+ audit({actor,module:modules[type],action:reason,summary:label(record),targetType:type,targetId:id,before:record,batch});if(!quotaNoticePause&&typeof quotaCheck==='function')quotaCheck(quotaBefore);return true;
+}
+function restore(id,options={}){
+ const item=state.trash.find(t=>t.id===id);if(!item)return;if(find(item.type,item.record.id)){toast('同一记录已存在，没有重复恢复');return;}
+ const before=quotaCapture([item.record]);const record=clone(item.record);if(item.type==='task')Object.assign(record,normalizePlanRecord(record));
+ if(item.type==='message')state.messages.splice(Math.min(item.index??state.messages.length,state.messages.length),0,record);else state[stores[item.type]].push(record);
+ state.trash=state.trash.filter(t=>t.id!==id);audit({module:modules[item.type],action:'恢复',summary:label(record),targetType:item.type,targetId:record.id,after:record});renderAll();if(!options.quiet)trashSheet();toast('已恢复，原记录时间保留',{label:'查看记录',action:()=>locateRecord(item.type,record.id)});if(!quotaNoticePause)quotaCheck(before);
+}
+for(const [type,store] of Object.entries(stores))if(type!=='message')for(const r of state[store]||[])audit({actor:r.source||'用户',module:modules[type],action:'新增',summary:label(r),targetType:type,targetId:r.id,after:r,at:(r.time||TODAY+' 07:00')+':00',batch:r.id==='e1'?'seed-e1':'seed-'+r.id,seed:true});
+function toast(text,options={}){
+ clearTimeout(toastTimer);toastAction=typeof options.action==='function'?options.action:null;
+ $('#toast').innerHTML=`<span>${esc(text)}</span>${toastAction?`<button data-action="toast-action">${esc(options.label||'撤销')}</button>`:''}`;$('#toast').classList.add('show');$('#toast').classList.toggle('has-action',!!toastAction);
+ toastTimer=setTimeout(()=>{$('#toast').classList.remove('show');toastAction=null;},toastAction?8000:3500);
+}
+function openSheet(title,html,options={}){
+ const key=options.key||title+':'+(html.includes('id="sheet-form"')?(html.match(/data-id="([^"]+)"/)?.[1]||''):''),wasHidden=$('#overlay').hidden;
+ let scroll=0;
+ if(wasHidden){sheetReturnFocus=document.activeElement;sheetStack=[];}
+ else if(sheetKey===key){scroll=$('.sheet').scrollTop;}
+ else {if(!sheetSubmitting)keepDraft();const previous=sheetStack.findIndex(f=>f.key===key);if(previous>=0){scroll=sheetStack[previous].scroll;sheetStack=sheetStack.slice(0,previous);}else sheetStack.push(captureFrame());}
+ sheetKey=key;$('#sheet-title').textContent=title;$('#sheet-content').innerHTML=html;$('#overlay').hidden=false;
+ sheetInitial=JSON.stringify(formValues());if(sheetDrafts.has(key)&&!sheetSubmitting){restoreDraft(sheetDrafts.get(key));toast('已接着上次未保存的内容填写');}
+ $('.sheet').scrollTop=scroll;sheetNavigation();
+ if(wasHidden){$('.sheet').classList.add('sheet-enter');setTimeout(()=>$('.sheet').classList.remove('sheet-enter'),240);}
+ setTimeout(()=>$('#sheet-close')?.focus(),0);
+}
+function closeSheet(discard=false){
+ if($('#overlay').hidden)return;
+ if(discard||sheetSubmitting)sheetDrafts.delete(sheetKey);else keepDraft();
+ if(sheetStack.length){const frame=sheetStack.pop();sheetKey=frame.key;sheetInitial=frame.initial;$('#sheet-title').textContent=frame.title;$('#sheet-content').replaceChildren(...frame.nodes);$('.sheet').scrollTop=frame.scroll;sheetNavigation();if(discard||sheetSubmitting)refreshSourceSheet(frame);return;}
+ $('#overlay').hidden=true;$('#sheet-content').innerHTML='';sheetKey='';sheetNavigation();sheetReturnFocus?.focus?.();
+}
+function go(dest){page=dest;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='page-'+dest));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===dest));renderAll();}
+const money=v=>Number(v).toFixed(2),isIncome=e=>e.type==='收入'||e.type==='退款';
+const categoryIcon=c=>({'伙食':'🍽','饮水':'💧','交通':'↗','购物':'▱','生活':'⌂','其他':'＋'})[c]||'·';
+const total=type=>state.expenses.filter(e=>e.type===type&&e.time.slice(0,7)===TODAY.slice(0,7)).reduce((n,e)=>n+e.amount,0);
+const getGoal=id=>state.goals.find(g=>g.id===id);
+function renderLedger(){
+ const oldMeter=$('#ledger-content .overview-meter>i'),oldCard=$('#ledger-content .ledger-overview'),previous=oldMeter&&oldCard?{width:oldMeter.style.width,key:oldCard.dataset.meterKey}:null;
+ const matches=e=>ledgerFilter==='all'||e.type===({out:'支出',in:'收入',refund:'退款',transfer:'转账'})[ledgerFilter];
+ const queryText=ledgerQuery.text.trim().toLowerCase(),activeQuery=!!queryText||!!ledgerQuery.from||!!ledgerQuery.to;
+ const rows=ledgerMonthRows().filter(e=>matches(e)&&(!ledgerQuery.from||e.time.slice(0,10)>=ledgerQuery.from)&&(!ledgerQuery.to||e.time.slice(0,10)<=ledgerQuery.to)&&(!queryText||[e.note,e.category,e.type,e.amount,e.time].join(' ').toLowerCase().includes(queryText))).sort((a,b)=>b.time.localeCompare(a.time));
+ const groups={};for(const e of rows)(groups[e.time.slice(0,10)]??=[]).push(e);
+ const monthStart=ledgerMonth+'-01',monthEnd=quotaWindow('month',monthStart).end;
+ const caption=$('#page-ledger .page-head small');if(caption)caption.textContent='收支记清楚，花费心里有数';
+ $('#ledger-content').innerHTML=`<div class="ledger-period-bar"><button class="ledger-period-arrow" data-action="ledger-month-prev" aria-label="上个月">‹</button><label class="ledger-month-picker"><span>${ledgerMonthLabel()}</span><input id="ledger-month-input" type="month" value="${ledgerMonth}" aria-label="选择账本月份"></label><button class="ledger-period-arrow" data-action="ledger-month-next" aria-label="下个月">›</button>${ledgerMonth!==TODAY.slice(0,7)?'<button class="text-button ledger-this-month" data-action="ledger-month-today">本月</button>':''}</div>${ledgerOverviewHTML()}<div class="filter-row ledger-filter-row"><button data-action="filter" data-value="all" class="${ledgerFilter==='all'?'active':''}">全部</button><button data-action="filter" data-value="out" class="${ledgerFilter==='out'?'active':''}">支出</button><button data-action="filter" data-value="in" class="${ledgerFilter==='in'?'active':''}">收入</button><button class="ledger-search-button ${activeQuery||['refund','transfer'].includes(ledgerFilter)?'has-filter':''}" data-action="ledger-search-toggle" aria-expanded="${ledgerSearchOpen}" aria-controls="ledger-search-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>查找${activeQuery||['refund','transfer'].includes(ledgerFilter)?'<i></i>':''}</button></div><div id="ledger-search-panel" class="ledger-search-panel" ${ledgerSearchOpen?'':'hidden'}><form id="ledger-query-form"><label class="form-field">内容或金额<input type="search" name="query" value="${esc(ledgerQuery.text)}" placeholder="例如：早餐、交通、20" aria-label="查找记账内容或金额"></label><div class="form-grid"><label class="form-field">类型<select name="type">${[['all','全部'],['out','支出'],['in','收入'],['refund','退款'],['transfer','转账']].map(([v,n])=>`<option value="${v}" ${ledgerFilter===v?'selected':''}>${n}</option>`).join('')}</select></label><label class="form-field">日期<input type="date" name="from" value="${ledgerQuery.from}" min="${monthStart}" max="${monthEnd}" aria-label="起始日期"></label></div><label class="form-field">截至日期<input type="date" name="to" value="${ledgerQuery.to}" min="${monthStart}" max="${monthEnd}"></label><div class="ledger-search-actions"><button type="submit" class="button soft">查找</button><button type="button" class="text-button" data-action="ledger-search-clear">清除条件</button></div></form></div>${activeQuery||['refund','transfer'].includes(ledgerFilter)?`<p class="ledger-result-count">${rows.length} 笔符合条件 · ${ledgerMonthLabel()}</p>`:''}${Object.entries(groups).map(([date,list])=>`<div class="day-heading"><span>${date===TODAY?'今天 · ':''}${date.replaceAll('-','.')}</span><span>${list.length} 笔</span></div><div class="record-list">${list.map(e=>`<button class="record-row" data-action="edit-expense" data-id="${e.id}"><span class="expense-icon">${ledgerCategoryIcon(e.category)}</span><span class="expense-main"><strong>${esc(e.note||e.category)}</strong><small>${esc(e.type)} · ${esc(e.category)} · ${e.time.slice(11)}</small></span><span class="record-money ${expenseTone(e)}">${expenseAmountText(e)}</span>${icon('more')}</button>`).join('')}</div>`).join('')||`<div class="empty">${ledgerMonthRows().length?'没有找到符合条件的记录。':'这个月还没有记录。'}<br>${ledgerMonthRows().length?'<button class="text-button" data-action="ledger-search-clear">清除条件</button>':'可以手动记一笔，或让管家帮忙。'}</div>`}<button class="button soft full ledger-add" data-action="new-expense">${icon('plus')}手动记一笔</button>`;
+ $('#ledger-month-input')?.addEventListener('change',event=>ledgerSetMonth(event.currentTarget.value));
+ $('#ledger-query-form')?.addEventListener('submit',event=>{
+  event.preventDefault();const f=new FormData(event.currentTarget),from=f.get('from')||'',to=f.get('to')||'';
+  if(from&&to&&from>to){toast('开始日期不能晚于截至日期');return;}
+  if((from&&from.slice(0,7)!==ledgerMonth)||(to&&to.slice(0,7)!==ledgerMonth)){toast('请在当前月份内选择日期，跨月请先切换月份');return;}
+  ledgerQuery={text:String(f.get('query')||'').trim(),from,to};ledgerFilter=['all','out','in','refund','transfer'].includes(f.get('type'))?f.get('type'):'all';ledgerSearchOpen=false;renderLedger();
+ });
+ ledgerBindQuotaDate();
+ const meter=$('#ledger-content .overview-meter>i'),card=$('#ledger-content .ledger-overview');
+ if(previous&&meter&&card&&previous.key===card.dataset.meterKey&&previous.width!==meter.style.width&&typeof meter.animate==='function'&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches))meter.animate([{width:previous.width},{width:meter.style.width}],{duration:210,easing:'ease-out'});
+}
+const planKinds={day:'日计划',daily:'每日计划',week:'周计划',month:'月计划'};
+let selectedPlanDate=TODAY,planWeekStart=planMonday(TODAY);
+const planWeekSelections=new Map();
+let noteQuery='',noteSearchOpen=false,planHistoryQuery='',planHistorySearchOpen=false;
+const planDateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!Number.isNaN(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+const planStampOK=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)&&planDateOK(s.slice(0,10));
+const planIsGoal=t=>t.kind==='week'||t.kind==='month';
+function addPlanDays(day,n){const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function planMonday(day){return addPlanDays(day,-((new Date(day+'T00:00:00Z').getUTCDay()+6)%7));}
+function planSelectDate(day){if(!planDateOK(day))return;selectedPlanDate=day;planWeekStart=planMonday(day);planWeekSelections.set(planWeekStart,day);}
+function planShiftWeek(offset){
+ const currentWeek=planDateOK(selectedPlanDate)?planMonday(selectedPlanDate):planWeekStart;
+ if(planDateOK(selectedPlanDate))planWeekSelections.set(currentWeek,selectedPlanDate);
+ planWeekStart=addPlanDays(currentWeek,offset*7);
+ const remembered=planWeekSelections.get(planWeekStart);
+ selectedPlanDate=planDateOK(remembered)&&planMonday(remembered)===planWeekStart?remembered:'';
+ renderPlans();
+}
+function planDefaultEnd(kind,start){if(kind==='day')return start;if(kind==='daily')return '';if(kind==='week')return addPlanDays(start,6);const d=new Date(start+'T00:00:00Z');return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).toISOString().slice(0,10);}
+function normalizePlanRecord(input){
+ const t=clone(input),legacy=t.planVersion!==2,kind=planKinds[t.kind]?t.kind:'day',start=planDateOK(t.startDate)?t.startDate:(t.time||TODAY).slice(0,10),clock=/^\d{2}:\d{2}$/.test(t.clock||'')?t.clock:(t.time?.slice(11,16)||'20:00');
+ t.kind=kind;t.startDate=planDateOK(start)?start:TODAY;t.endDate=kind==='day'?t.startDate:(t.endDate===null||t.endDate===''?(kind==='daily'?'':planDefaultEnd(kind,t.startDate)):planDateOK(t.endDate)?t.endDate:planDefaultEnd(kind,t.startDate));
+ t.clock=clock;t.time=t.startDate+' '+clock;t.goalId='';t.done=!!t.done;
+ t.dailyDone=t.dailyDone&&typeof t.dailyDone==='object'&&!Array.isArray(t.dailyDone)?Object.fromEntries(Object.entries(t.dailyDone).filter(([d,at])=>planDateOK(d)&&planStampOK(at))):{};
+ t.dailyOrder=t.dailyOrder&&typeof t.dailyOrder==='object'&&!Array.isArray(t.dailyOrder)?Object.fromEntries(Object.entries(t.dailyOrder).filter(([day,rank])=>planDateOK(day)&&Number.isSafeInteger(rank)&&rank>0)):{};
+ t.completionHistory=Array.isArray(t.completionHistory)?t.completionHistory.filter(e=>e&&typeof e.done==='boolean'&&planStampOK(e.at)):[];
+ t.closureHistory=Array.isArray(t.closureHistory)?t.closureHistory.filter(e=>e&&typeof e.closed==='boolean'&&planStampOK(e.at)):[];
+ t.rangeHistory=Array.isArray(t.rangeHistory)?t.rangeHistory:[];
+ if(t.done&&!planStampOK(t.completedAt))t.completedAt=t.time+':00';
+ if(t.done&&!t.completionHistory.length)t.completionHistory.push({done:true,at:t.completedAt});
+ if(legacy&&t.done&&!planIsGoal(t)){const d=kind==='day'?t.startDate:t.completedAt.slice(0,10);if(!t.dailyDone[d])t.dailyDone[d]=t.completedAt;}
+ if(kind==='day'){t.done=!!t.dailyDone[t.startDate];t.completedAt=t.dailyDone[t.startDate]||null;}
+ else if(kind==='daily'){t.done=false;t.completedAt=null;}
+ if(!planStampOK(t.closedAt))t.closedAt=null;
+ if(t.closedAt&&!t.closureHistory.length)t.closureHistory.push({closed:true,at:t.closedAt});
+ t.planVersion=2;return t;
+}
+function normalizePlanState(s){
+ s.tasks=s.tasks.map(normalizePlanRecord);
+ for(const g of s.goals||[])if(!s.tasks.some(t=>t.id===g.id)){const kind=g.period==='month'?'month':'week',start=kind==='month'?TODAY.slice(0,7)+'-01':addPlanDays(TODAY,-((new Date(TODAY+'T00:00:00Z').getUTCDay()+6)%7));s.tasks.push(normalizePlanRecord({...g,kind,startDate:start,endDate:planDefaultEnd(kind,start),clock:'20:00',done:false}));}
+ for(const h of s.history||[])if(h.targetType==='goal')h.targetType='task';
+ for(const item of s.trash||[])if(item.type==='task')item.record=normalizePlanRecord(item.record);else if(item.type==='goal'){item.type='task';item.record=normalizePlanRecord({...item.record,kind:item.record.period==='month'?'month':'week',startDate:TODAY,done:false});item.related=[];}
+ s.goals=[];
+}
+function initPlanDemo(){
+ state.goals=[];
+ state.tasks=[
+  {id:'p1',title:'晚饭后走一走',kind:'daily',startDate:'2026-10-28',endDate:'2026-11-04',clock:'20:30',dailyDone:{'2026-10-28':'2026-10-28 21:05:00'}},
+  {id:'p2',title:'读20页书',kind:'day',startDate:TODAY,clock:'21:00'},
+  {id:'p3',title:'整理上周的账',kind:'day',startDate:'2026-10-28',clock:'19:00'},
+  {id:'p4',title:'读完第一章',kind:'day',startDate:'2026-10-27',clock:'21:00',done:true,completedAt:'2026-10-27 21:18:00'},
+  {id:'p5',title:'本周累计跑步7公里',kind:'week',startDate:'2026-10-28',endDate:'2026-11-04',clock:'19:30',dailyDone:{'2026-10-28':'2026-10-28 19:45:00',[TODAY]:TODAY+' 08:20:00'}},
+  {id:'p6',title:'整理本月的生活记录',kind:'month',startDate:'2026-10-01',endDate:'2026-10-31',clock:'19:00'},
+  {id:'p7',title:'整理完相册',kind:'week',startDate:'2026-10-26',endDate:'2026-11-01',clock:'20:00',done:true,completedAt:'2026-10-28 20:18:00'}
+ ].map(t=>normalizePlanRecord({...t,source:'用户'}));
+ state.history=state.history.filter(h=>h.module!=='计划');
+ for(const t of state.tasks)audit({actor:'用户',module:'计划',action:'新增',summary:t.title,targetType:'task',targetId:t.id,after:t,at:t.startDate+' 07:00:00',batch:'seed-'+t.id,seed:true});
+}
+initPlanDemo();
+function planInRange(t,day){return day>=t.startDate&&(!t.endDate||day<=t.endDate);}
+function planGoalState(t,day=TODAY){
+ if(!planIsGoal(t))return {done:false,at:''};
+ const last=t.completionHistory.filter(e=>e.at.slice(0,10)<=day).sort((a,b)=>a.at.localeCompare(b.at)).at(-1);
+ return last?{done:last.done,at:last.done?last.at:''}:{done:false,at:''};
+}
+function planClosureState(t,day=TODAY){const last=t.closureHistory.filter(e=>e.at.slice(0,10)<=day).sort((a,b)=>a.at.localeCompare(b.at)).at(-1);return last?{closed:last.closed,at:last.closed?last.at:''}:{closed:false,at:''};}
+function planCompletion(t,day){const at=t.dailyDone[day]||'';return {done:!!at,at};}
+function planHasOldCompletion(t,day){return !!t.dailyDone[day]||(planIsGoal(t)&&t.completionHistory.some(e=>e.done&&e.at.slice(0,10)===day));}
+function planVisible(t,day){
+ const goal=planGoalState(t,day),closed=planClosureState(t,day);
+ if(goal.done&&goal.at.slice(0,10)<day||closed.closed&&closed.at.slice(0,10)<day)return false;
+ return planInRange(t,day)||planHasOldCompletion(t,day);
+}
+function planRangeText(t){return t.kind==='day'?t.startDate:(t.startDate+' — '+(t.endDate||'持续'));}
+function planCardDate(t){return planInRange(t,TODAY)?TODAY:t.startDate;}
+function planRowDone(t,day){return planCompletion(t,day).done||planGoalState(t,day).done||planClosureState(t,day).closed;}
+function planNextOrder(day){return Math.max(0,...state.tasks.map(t=>Number(t.dailyOrder?.[day])||0))+1;}
+function planCompareRows(a,b,day){
+ const aDone=planRowDone(a,day),bDone=planRowDone(b,day);
+ if(aDone!==bDone)return Number(aDone)-Number(bDone);
+ if(aDone){
+  const rank=(a.dailyOrder?.[day]||0)-(b.dailyOrder?.[day]||0);if(rank)return rank;
+  const stamp=t=>[planCompletion(t,day).at,planGoalState(t,day).at,planClosureState(t,day).at].filter(Boolean).sort().at(-1)||'';
+  const time=stamp(a).localeCompare(stamp(b));if(time)return time;
+ }
+ return a.clock.localeCompare(b.clock)||a.id.localeCompare(b.id);
+}
+function planNeedsAttention(t){return !!t.endDate&&t.endDate<TODAY&&!planClosureState(t).closed&&(planIsGoal(t)?!planGoalState(t).done:t.kind==='day'?!planCompletion(t,t.startDate).done:false);}
+function planCapturePositions(){
+ return new Map([...document.querySelectorAll('.plan-unified-list .plan-row')].map(node=>[node.dataset.planId,node.getBoundingClientRect().top]));
+}
+function planAnimatePositions(previous){
+ if(!previous?.size||typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ for(const node of document.querySelectorAll('.plan-unified-list .plan-row')){
+  const oldTop=previous.get(node.dataset.planId);if(oldTop==null||typeof node.animate!=='function')continue;
+  const offset=oldTop-node.getBoundingClientRect().top;if(Math.abs(offset)<1)continue;
+  node.animate([{transform:`translateY(${offset}px)`,zIndex:offset<0?2:1},{transform:'translateY(0)',zIndex:offset<0?2:1}],{duration:260,easing:'cubic-bezier(.2,.7,.3,1)'});
+ }
+}
+function noteListHTML(){
+ const query=noteQuery.trim().toLocaleLowerCase(),notes=[...state.notes].filter(n=>!query||(n.title+'\n'+n.body).toLocaleLowerCase().includes(query)).sort((a,b)=>b.time.localeCompare(a.time));
+ return `<details class="record-search note-search" id="note-search" ${noteSearchOpen?'open':''}><summary>查找${query?'<span class="search-active-dot" aria-label="已筛选"></span>':''}</summary><form id="note-search-form"><label class="sr-only" for="note-query">查找小字条</label><input id="note-query" name="query" type="search" value="${esc(noteQuery)}" placeholder="查找标题或内容"><button type="submit">查找</button>${query?'<button type="button" data-action="clear-note-search">清除</button>':''}</form></details>${query?`<div class="search-result-copy">“${esc(noteQuery)}”的查找结果<button data-action="clear-note-search">清除</button></div>`:''}<div class="note-grid">${notes.map((n,index)=>`<button style="background-color:${notePaperColor(n,index)}" class="note-card" data-action="edit-note" data-id="${n.id}"><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p><small>${esc(n.time)}</small></button>`).join('')}</div>${notes.length?'':`<div class="empty">${query?'没有找到相关字条，换个词试试。':'想到什么，写张小字条吧。'}</div>`}<button class="button soft full ledger-add" data-action="new-note">${icon('plus')}写张小字条</button>`;
+}
+function bindNoteSearch(){
+ const details=$('#note-search');details?.addEventListener('toggle',()=>{noteSearchOpen=details.open;});
+ $('#note-search-form')?.addEventListener('submit',event=>{event.preventDefault();noteQuery=String(new FormData(event.currentTarget).get('query')||'').trim();noteSearchOpen=false;renderPlans();});
+}
+function taskHTML(input,day=selectedPlanDate){
+ const t=normalizePlanRecord(input),c=planCompletion(t,day),goal=planGoalState(t,day),closed=planClosureState(t,day),ended=goal.done||closed.closed;
+ const future=day>TODAY&&t.kind!=='day',disabled=future||ended||(!planInRange(t,day)&&!c.done),isGoal=planIsGoal(t);
+ const meta=isGoal?'截止 '+t.endDate.slice(5).replace('-','/'):t.clock;
+ const goalButton=isGoal&&!ended&&!planGoalState(t).done&&!planClosureState(t).closed&&day>=TODAY;
+ const titleAction=ended?'edit-task':future?'plan-future-hint':'toggle-task';
+ const titleLabel=ended?'查看':future?'这一天还没到，点击查看说明：':c.done?'取消完成':'完成';
+ return `<div class="task plan-row ${c.done||ended?'plan-checked':''}" data-plan-id="${t.id}"><div class="task-content"><div class="plan-title-line"><button class="task-edit plan-toggle" data-action="${titleAction}" data-id="${t.id}" data-date="${day}" ${disabled&&!future&&!ended?'disabled':''} ${!ended?`aria-pressed="${c.done}"`:''} aria-label="${titleLabel}${esc(t.title)}"><span class="task-title ${c.done||ended?'done-text':''}">${esc(t.title)}</span></button><button class="record-more" data-action="edit-task" data-id="${t.id}" aria-label="修改或删除${esc(t.title)}">${icon('more')}</button></div><div class="plan-detail-line"><div class="task-meta"><span class="plan-kind kind-${t.kind}">${planKinds[t.kind]}</span><span>${esc(meta)}</span></div>${goalButton?`<button class="plan-achieve" data-action="achieve-plan" data-id="${t.id}">达成目标</button>`:goal.done?'<span class="plan-ended-label">已达成</span>':closed.closed?'<span class="plan-ended-label">已结束</span>':''}</div></div></div>`;
+}
+function renderPlans(){
+ $('#plans-tab').classList.toggle('active',planMode==='plans');$('#notes-tab').classList.toggle('active',planMode==='notes');$('#plan-title').textContent=planMode==='notes'?'小字条':'计划';
+ if(planMode==='notes'){$('#plan-content').innerHTML=noteListHTML();bindNoteSearch();return;}
+ const day=planDateOK(selectedPlanDate)?selectedPlanDate:'';
+ if(day){planWeekStart=planMonday(day);planWeekSelections.set(planWeekStart,day);}
+ const monday=planWeekStart,monthDate=day||monday;
+ const visible=day?state.tasks.filter(t=>planVisible(t,day)).sort((a,b)=>planCompareRows(a,b,day)):[];
+ const attention=state.tasks.some(planNeedsAttention);
+ $('#plan-content').innerHTML=`<div class="plan-calendar-head"><button class="round-button" data-action="plan-week-prev" aria-label="前一周">‹</button><label class="plan-date-picker"><span>${monthDate.slice(0,4)}年${Number(monthDate.slice(5,7))}月</span><input id="plan-jump-date" type="date" value="${day}" aria-label="选择日期"></label><button class="round-button" data-action="plan-week-next" aria-label="后一周">›</button></div><div class="week-strip">${['一','二','三','四','五','六','日'].map((w,i)=>{const d=addPlanDays(monday,i);return `<button class="week-day ${d===day?'today':''}" data-action="select-plan-date" data-date="${d}" aria-label="${d}">${d.endsWith('-01')?Number(d.slice(5,7))+'月':w}<strong>${Number(d.slice(8))}</strong>${d===TODAY?'<i></i>':''}</button>`;}).join('')}</div><div class="section-title plan-day-heading"><span>${day?(day===TODAY?'今天':Number(day.slice(5,7))+'月'+Number(day.slice(8))+'日')+'的安排':''}</span><button class="plan-history-link" data-action="plan-history" aria-label="过往计划${attention?'，有到期未处理的计划':''}">过往计划${attention?'<i class="plan-attention-dot" aria-hidden="true"></i>':''}<span aria-hidden="true">›</span></button></div>${day?`<div class="record-list plan-unified-list">${visible.map(t=>taskHTML(t,day)).join('')||'<div class="empty">这天没有安排。</div>'}</div>`:''}<button class="button soft full ledger-add plan-add" data-action="new-task">${icon('plus')}添加计划</button>`;
+ const jump=$('#plan-jump-date');jump?.addEventListener('change',()=>{if(planDateOK(jump.value)){planSelectDate(jump.value);renderPlans();}});
+}
+function togglePlan(id,day=selectedPlanDate,fromHistory=false){
+ const t=find('task',id);if(!t||!planDateOK(day))return;const c=planCompletion(t,day);
+ if(t.kind!=='day'&&day>TODAY){toast('到当天再标记完成');return;}
+ if(planGoalState(t,day).done||planClosureState(t,day).closed){toast('这项目标已经结束，可在过往计划中恢复');return;}
+ if(!planInRange(t,day)&&!c.done){toast('这一天不在计划范围内');return;}
+ const positions=planCapturePositions(),before=clone(t),at=now();
+ t.dailyOrder??={};if(c.done){delete t.dailyDone[day];delete t.dailyOrder[day];}else{t.dailyDone[day]=at;t.dailyOrder[day]=planNextOrder(day);}
+ if(t.kind==='day'&&day===t.startDate){t.done=!c.done;t.completedAt=t.done?at:null;t.completionHistory.push({done:t.done,at});}
+ audit({module:'计划',action:'修改',summary:(c.done?'取消完成：':'已完成：')+t.title+' · '+day,targetType:'task',targetId:id,before,after:t});
+ renderAll();planAnimatePositions(positions);if(fromHistory)planHistorySheet();toast((c.done?'已取消完成':'已完成')+t.title);
+}
+const isPlanRepeated=t=>t.kind==='daily'||planIsGoal(t);
+function achievePlan(id,fromHistory=false){
+ const t=find('task',id);if(!t||!planIsGoal(t))return;
+ if(planGoalState(t).done)return;if(t.startDate>TODAY){toast('计划还没开始，可先调整开始日期');return;}
+ if(planClosureState(t).closed){toast('先恢复这项计划，再记录达成');return;}
+ const positions=planCapturePositions(),before=clone(t),at=now();t.done=true;t.completedAt=at;t.completionHistory.push({done:true,at});
+ t.dailyOrder??={};if(!t.dailyDone[TODAY])t.dailyOrder[TODAY]=planNextOrder(TODAY);
+ audit({module:'计划',action:'修改',summary:'达成目标：'+t.title,targetType:'task',targetId:id,before,after:t});renderAll();planAnimatePositions(positions);
+ const revision=t.completionHistory.length;
+ if(fromHistory)planHistorySheet();toast('目标已达成，真棒！',{label:'撤销',action:()=>{
+  const current=find('task',id);if(!current||current.completedAt!==at||current.completionHistory.length!==revision){toast('这项计划后来已有变化，请在过往计划中查看');return;}
+  reopenPlan(id,fromHistory,true);
+ }});
+}
+function reopenPlan(id,fromHistory=false,silent=false){
+ const t=find('task',id);if(!t)return;const goal=planGoalState(t),closed=planClosureState(t);if(!goal.done&&!closed.closed)return;
+ const before=clone(t),at=now();if(goal.done){t.done=false;t.completedAt=null;t.completionHistory.push({done:false,at});}if(closed.closed){t.closedAt=null;t.closureHistory.push({closed:false,at});}
+ audit({module:'计划',action:'修改',summary:goal.done?'撤回达成：'+t.title:'恢复计划：'+t.title,targetType:'task',targetId:id,before,after:t});renderAll();
+ if(fromHistory)planHistorySheet();else if(!silent)taskForm(id);toast('已恢复计划，过去的完成记录保留');
+}
+function closePastPlan(id){
+ const t=find('task',id);if(!t||!planNeedsAttention(t))return;const before=clone(t),at=now();t.closedAt=at;t.closureHistory.push({closed:true,at});
+ const revision=t.closureHistory.length;
+ audit({module:'计划',action:'修改',summary:'结束计划（未达成）：'+t.title,targetType:'task',targetId:id,before,after:t});renderAll();planHistorySheet();toast('计划已结束，记录仍保留',{label:'撤销',action:()=>{
+  const current=find('task',id);if(!current||current.closedAt!==at||current.closureHistory.length!==revision){toast('这项计划后来已有变化，请在过往计划中查看');return;}
+  reopenPlan(id,true,true);
+ }});
+}
+function planHistorySheet(){
+ const query=planHistoryQuery.trim().toLocaleLowerCase();
+ const past=state.tasks.filter(t=>planNeedsAttention(t)||planGoalState(t).done||planClosureState(t).closed||(t.endDate&&t.endDate<TODAY)).filter(t=>!query||(t.title+' '+planKinds[t.kind]+' '+planRangeText(t)+' '+(planNeedsAttention(t)?'到期未完成':planGoalState(t).done?'目标已达成':planClosureState(t).closed?'已结束':t.kind==='day'&&planCompletion(t,t.startDate).done?'已完成':'已结束')).toLocaleLowerCase().includes(query)).sort((a,b)=>Number(planNeedsAttention(b))-Number(planNeedsAttention(a))||String(planGoalState(b).at||planClosureState(b).at||b.endDate).localeCompare(String(planGoalState(a).at||planClosureState(a).at||a.endDate)));
+ openSheet('过往计划',`<details class="record-search plan-past-search" id="plan-history-search" ${planHistorySearchOpen?'open':''}><summary>查找${query?'<span class="search-active-dot" aria-label="已筛选"></span>':''}</summary><form id="plan-history-search-form"><label class="sr-only" for="plan-history-query">查找过往计划</label><input id="plan-history-query" name="query" type="search" value="${esc(planHistoryQuery)}" placeholder="查找名称、日期或状态"><button type="submit">查找</button>${query?'<button type="button" data-action="clear-plan-history-search">清除</button>':''}</form></details>${query?`<div class="search-result-copy">“${esc(planHistoryQuery)}”的查找结果<button data-action="clear-plan-history-search">清除</button></div>`:''}<div class="plan-past-list">${past.map(t=>{
+  const pending=planNeedsAttention(t),goal=planGoalState(t),closed=planClosureState(t),dayDone=t.kind==='day'&&planCompletion(t,t.startDate).done;
+  const status=pending?'到期未完成':goal.done?'目标已达成':closed.closed?'已结束':dayDone?'已完成':'已结束';
+  const stamp=goal.at||closed.at||(dayDone?planCompletion(t,t.startDate).at:'');
+  return `<div class="plan-past-item ${pending?'needs-attention':''}"><div class="plan-past-heading"><button class="task-edit" data-action="edit-task" data-id="${t.id}">${esc(t.title)}</button><span class="plan-past-status">${status}</span></div><p>${planKinds[t.kind]} · ${esc(planRangeText(t))}</p>${stamp?`<time>${esc(stamp.slice(0,16))}</time>`:''}<div class="plan-past-actions">${pending?`<button data-action="reschedule" data-id="${t.id}">改期</button>${planIsGoal(t)?`<button data-action="achieve-plan" data-id="${t.id}" data-from-history="true">达成目标</button>`:''}<button data-action="close-past-plan" data-id="${t.id}">结束</button>`:goal.done?`<button data-action="reopen-plan" data-id="${t.id}" data-from-history="true">撤回达成</button>`:closed.closed?`<button data-action="reopen-plan" data-id="${t.id}" data-from-history="true">恢复计划</button>`:dayDone?`<button data-action="toggle-task" data-id="${t.id}" data-date="${t.startDate}" data-from-history="true">撤回完成</button>`:`<button data-action="edit-task" data-id="${t.id}">查看记录</button>`}</div></div>`;
+ }).join('')||`<div class="empty">${query?'没有找到相关计划，换个词试试。':'还没有过往计划。'}</div>`}</div>`,{key:'plan-history'});
+ const details=$('#plan-history-search');details?.addEventListener('toggle',()=>{planHistorySearchOpen=details.open;});
+ $('#plan-history-search-form')?.addEventListener('submit',event=>{event.preventDefault();planHistoryQuery=String(new FormData(event.currentTarget).get('query')||'').trim();planHistorySearchOpen=false;planHistorySheet();});
+}
+function taskForm(id){
+ const existing=id?find('task',id):null;if(id&&!existing){toast('这项计划已移除');return;}
+ const suggestedDate=planDateOK(selectedPlanDate)?selectedPlanDate:planWeekStart;
+ const t=existing||normalizePlanRecord({kind:'day',startDate:suggestedDate,clock:'20:00',title:''}),goal=planGoalState(t),closed=planClosureState(t);
+ const status=goal.done?`<p class="plan-detail-status">目标已达成 · ${esc(goal.at.slice(0,16))}</p><button class="sheet-secondary" data-action="reopen-plan" data-id="${t.id}">撤回达成</button>`:closed.closed?`<p class="plan-detail-status">计划已结束 · ${esc(closed.at.slice(0,16))}</p><button class="sheet-secondary" data-action="reopen-plan" data-id="${t.id}">恢复计划</button>`:'';
+ openSheet(existing?'修改计划':'添加计划',status+formWrap(`${field('想做什么','title',t.title,'text','required maxlength="80"')}<p class="field-error" id="plan-title-error" role="alert" hidden></p><label class="form-field">计划类型<select id="plan-kind-input" name="kind">${Object.entries(planKinds).map(([k,v])=>`<option value="${k}" ${k===t.kind?'selected':''}>${v}</option>`).join('')}</select></label><p class="plan-type-hint" id="plan-type-hint"></p><div class="form-grid">${field('开始日期','startDate',t.startDate,'date','id="plan-start-input" required')}<label class="form-field" id="plan-end-field">结束日期<input id="plan-end-input" name="endDate" type="date" value="${t.endDate||''}"></label></div><p class="field-error" id="plan-date-error" role="alert" hidden></p>${field('安排时间','clock',t.clock,'time')}`,existing?'保存修改':'加入计划')+deleteButton('task',id),{key:'task:'+(id||'new:'+suggestedDate)});
+ const kind=$('#plan-kind-input'),start=$('#plan-start-input'),end=$('#plan-end-input');
+ const refresh=(preset=false)=>{const k=kind.value;$('#plan-end-field').hidden=k==='day';end.required=k==='week'||k==='month';end.min=start.value;if(preset)end.value=planDefaultEnd(k,start.value);if(k==='day')end.value=start.value;$('#plan-type-hint').textContent=({day:'只安排一天，例如“明天买纸巾”。',daily:'每天重复，例如“晚饭后走一走”；结束日期可留空。',week:'例如“本周累计跑步7公里”。点文字完成当天，达成目标结束整项。',month:'例如“本月整理完相册”。点文字完成当天，达成目标结束整项。'})[k];};
+ kind.addEventListener('change',()=>refresh(true));start.addEventListener('change',()=>{if(kind.value==='day')end.value=start.value;else if(end.value&&end.value<start.value)end.value=planDefaultEnd(kind.value,start.value);refresh();});refresh();
+ bindForm(f=>{const kind=f.get('kind'),start=f.get('startDate'),end=kind==='day'?start:f.get('endDate'),title=String(f.get('title')||'').trim();
+ const titleError=$('#plan-title-error'),dateError=$('#plan-date-error');titleError.hidden=true;dateError.hidden=true;
+ if(!title){titleError.textContent='写下想做的事情，不能只填空格。';titleError.hidden=false;$('#sheet-form [name="title"]')?.focus();return;}
+ if(!planKinds[kind]||!planDateOK(start)||((kind==='week'||kind==='month')&&!planDateOK(end))||(end&&(!planDateOK(end)||end<start))){dateError.textContent='请填写有效日期，结束日期不能早于开始日期。';dateError.hidden=false;start&&$('#plan-end-input')?.focus();return;}
+ const history=clone(t.rangeHistory),changedType=existing&&kind!==t.kind;
+ if(existing&&(start!==t.startDate||end!==t.endDate||changedType))history.push({kind:t.kind,startDate:t.startDate,endDate:t.endDate,title:t.title,done:t.done,completedAt:t.completedAt,completionHistory:clone(t.completionHistory),at:now()});
+ const goalMeaningChanged=changedType&&planIsGoal(t)!==planIsGoal({kind});
+ save('task',{title,kind,startDate:start,endDate:end||'',clock:f.get('clock')||'20:00',rangeHistory:history,...(goalMeaningChanged?{done:false,completedAt:null,completionHistory:[]}:{} )},id);if(!planDateOK(selectedPlanDate))planSelectDate(start);closeSheet(true);renderAll();toast('计划已更新，过去的完成记录保留');});
+}
+function reschedule(id){taskForm(id);}
+function handlePlanAction(action,b){
+ const id=b.dataset.id,fromHistory=b.dataset.fromHistory==='true';
+ if(action==='select-plan-date'){planSelectDate(b.dataset.date);renderPlans();}
+ else if(action==='plan-week-prev')planShiftWeek(-1);
+ else if(action==='plan-week-next')planShiftWeek(1);
+ else if(action==='plan-today'){planSelectDate(TODAY);renderPlans();}
+ else if(action==='plan-future-hint'){toast('这一天还没到，可以回到今天记录完成。',{label:'回到今天',action:()=>{planSelectDate(TODAY);renderPlans();}});}
+ else if(action==='clear-note-search'){noteQuery='';noteSearchOpen=false;renderPlans();}
+ else if(action==='clear-plan-history-search'){planHistoryQuery='';planHistorySearchOpen=false;planHistorySheet();}
+ else if(action==='plan-history')planHistorySheet();
+ else if(action==='achieve-plan')achievePlan(id,fromHistory);
+ else if(action==='reopen-plan')reopenPlan(id,fromHistory);
+ else if(action==='close-past-plan')closePastPlan(id);
+ else if(action==='toggle-task')togglePlan(id,b.dataset.date||selectedPlanDate,fromHistory);
+ else if(action==='edit-task'||action==='edit-goal')taskForm(id);
+ else if(action==='new-task')taskForm();
+ else if(action==='new-plan-or-note'){planMode==='notes'?noteForm():taskForm();}
+ else if(action==='reschedule')reschedule(id);
+ else return false;return true;
+}
+
+function expenseCard(ids,i){const rows=ids.map(id=>find('expense',id)).filter(Boolean),times=new Set(rows.map(e=>e.time));return `<div class="chat-card"><div class="card-top"><button class="saved-label card-ledger-link" data-page="ledger">${icon('check')}${rows.length?'已记账':'已移除'} ›</button>${times.size===1?`<time>${esc(rows[0].time)}</time>`:''}</div>${ids.map(id=>{const e=find('expense',id);return e?`<div class="expense-row"><span class="expense-icon">${ledgerCategoryIcon(e.category)}</span><span class="expense-main"><strong>${esc(e.category)}${expenseModified(id)?'<em class="modified-label">已修改</em>':''}</strong><small>${esc(e.note)} · ${esc(e.type)}</small>${times.size>1?`<time class="expense-record-date">${esc(e.time)}</time>`:''}</span><span class="expense-amount ${expenseTone(e)}">${expenseAmountText(e)}</span></div><div class="card-actions"><button data-action="edit-expense" data-id="${e.id}">修改</button><button data-action="undo-expense" data-id="${e.id}">撤销这笔</button></div>`:`<div class="retracted">${esc(missingText('expense',id))}</div>`;}).join('')}${rows.length>1?`<div class="card-actions"><button data-action="undo-batch" data-message="${i}">撤销本次账目</button></div>`:''}</div>`;}
+function renderChat(){
+ const box=$('#chat-content'),oldTop=box.scrollTop;
+ box.innerHTML=(state.messages.length?'<div class="chat-date">示例对话</div>':'<div class="empty">说件事，或者先手动记一笔。</div>')+state.messages.map((m,i)=>`<div class="bubble-line ${m.role==='user'?'user':''}">${m.role==='ai'?`<span class="bubble-avatar">${icon('ai')}</span>`:''}<div class="bubble"><div>${esc(m.text)}</div><button class="chat-message-menu" data-action="chat-message-menu" data-id="${m.id}" aria-label="管理这段对话">···</button></div></div>${m.expenses?expenseCard(m.expenses,i):''}${m.task?`<div class="chat-card"><div class="card-top"><span class="saved-label">${icon('plan')}已加入计划</span></div>${find('task',m.task)?taskHTML(find('task',m.task),planCardDate(find('task',m.task))):'<div class="retracted">计划已移除</div>'}<div class="card-actions"><button data-page="plan">查看计划</button><button data-action="undo-task" data-id="${m.task}">撤销计划</button></div></div>`:''}${m.task&&m.expenses?`<button class="batch-undo" data-action="undo-interaction" data-message="${i}">撤销这次记账和计划</button>`:''}`).join('')+(chatRequest&&!chatRequest.done?`<div class="chat-working" role="status"><span>${chatRequest.failed?'本次没有新增记录，可以重试。':'管家正在整理这句话…'}</span><button data-action="${chatRequest.failed?'chat-retry':'chat-stop'}">${chatRequest.failed?'重试':'停止'}</button></div>`:'');
+ box.scrollTop=oldTop;
+}
+function scrollChat(){requestAnimationFrame(()=>{$('#chat-content').scrollTop=$('#chat-content').scrollHeight;});}
+const orderedMeasures=()=>[...state.measures].sort((a,b)=>a.time.localeCompare(b.time));
+let healthRange='30',healthWindowEnd=TODAY,healthSelectedId=null,healthSelectedMoment=null;
+let healthChartModel={data:[],points:[]};
+const healthMoment=m=>Date.parse(m.time.replace(' ','T')+(m.time.length===16?':00':'')+'Z');
+function healthShiftDay(day,n){const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function healthBounds(){if(healthRange==='all')return {start:'',end:''};return {start:healthShiftDay(healthWindowEnd,-Number(healthRange)+1),end:healthWindowEnd};}
+function healthWindowData(){const b=healthBounds();return orderedMeasures().filter(m=>healthHasValue(m,healthMetric)&&(!b.start||(m.time.slice(0,10)>=b.start&&m.time.slice(0,10)<=b.end)));}
+function healthChooseValid(data){
+ let selected=data.find(m=>m.id===healthSelectedId);
+ if(!selected&&data.length){selected=Number.isFinite(healthSelectedMoment)?data.reduce((best,m)=>Math.abs(healthMoment(m)-healthSelectedMoment)<Math.abs(healthMoment(best)-healthSelectedMoment)?m:best,data[0]):data.at(-1);}
+ healthSelectedId=selected?.id||null;if(selected)healthSelectedMoment=healthMoment(selected);return selected;
+}
+function healthReadout(data,selected){
+ if(!selected)return {date:'这段时间没有'+(healthMetric==='weight'?'体重':'体脂')+'测量',value:'—',unit:healthMetric==='weight'?'kg':'%',note:'可以换个时间范围，或添加一次测量。',index:-1};
+ const index=data.findIndex(m=>m.id===selected.id),previous=data[index-1],delta=previous?selected[healthMetric]-previous[healthMetric]:null;
+ const otherKey=healthMetric==='weight'?'fat':'weight',otherName=otherKey==='fat'?'体脂':'体重';
+ const other=healthHasValue(selected,otherKey)?otherName+' '+selected[otherKey].toFixed(1)+(otherKey==='fat'?'%':' kg'):otherName+'未测';
+ return {date:selected.time,value:selected[healthMetric].toFixed(1),unit:healthMetric==='weight'?'kg':'%',note:other+(delta===null?' · 本区间首次':` · 较上次 ${delta>0?'+':''}${delta.toFixed(1)}${healthMetric==='weight'?' kg':' 个百分点'}`),index};
+}
+function chartHTML(){
+ const data=healthWindowData(),selected=healthChooseValid(data),r=healthReadout(data,selected),b=healthBounds(),label=healthRange==='all'?(data.length?data[0].time.slice(0,10)+' — '+data.at(-1).time.slice(0,10):'全部记录'):b.start+' — '+b.end;
+ const vals=data.map(m=>m[healthMetric]),span=data.length?Math.max(...vals)-Math.min(...vals):0,pad=Math.max(healthMetric==='weight'?.3:.2,span*.18),min=data.length?Math.min(...vals)-pad:0,max=data.length?Math.max(...vals)+pad:1;
+ const times=data.map(healthMoment),tmin=times[0],tmax=times.at(-1);
+ const points=data.map((m,i)=>({id:m.id,x:data.length===1?165:tmax===tmin?34+i*264/(data.length-1):34+(times[i]-tmin)/(tmax-tmin)*264,y:123-(m[healthMetric]-min)/(max-min)*96}));
+ healthChartModel={data,points};const chosen=points[r.index],line=points.map(p=>p.x+','+p.y).join(' '),net=data.length>1?data.at(-1)[healthMetric]-data[0][healthMetric]:0;
+ return `<div class="health-range-tabs" aria-label="曲线时间范围">${[['7','近7天'],['30','近30天'],['all','全部']].map(([v,name])=>`<button data-action="health-range" data-value="${v}" aria-pressed="${healthRange===v}" class="${healthRange===v?'active':''}">${name}</button>`).join('')}</div><div class="health-window-bar"><button class="health-window-arrow" data-action="health-window-prev" ${healthRange==='all'?'disabled':''} aria-label="前一个时间段">‹</button><span>${esc(label)}</span><button class="health-window-arrow" data-action="health-window-next" ${healthRange==='all'||healthWindowEnd>=TODAY?'disabled':''} aria-label="后一个时间段">›</button></div><div class="health-chart-readout" aria-live="polite"><div class="health-readout-top"><time id="health-selected-date">${esc(r.date)}</time><button class="text-button" data-action="health-open-selected" ${!selected?'disabled':''}>查看记录</button></div><div class="health-readout-value"><strong id="health-selected-value">${r.value}</strong><span id="health-selected-unit">${r.unit}</span></div><p id="health-selected-note">${esc(r.note)}</p></div>${data.length?`<svg id="health-interactive-chart" class="health-interactive-chart" viewBox="0 0 320 162" tabindex="0" role="slider" aria-label="${healthMetric==='weight'?'体重':'体脂'}曲线，左右拖动或使用方向键查看测量" aria-valuemin="0" aria-valuemax="${data.length-1}" aria-valuenow="${r.index}" aria-valuetext="${esc(r.date+'，'+r.value+r.unit)}"><defs><linearGradient id="health-range-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#a8c68f" stop-opacity=".28"/><stop offset="100%" stop-color="#a8c68f" stop-opacity=".01"/></linearGradient></defs>${[27,75,123].map((y,i)=>`<path d="M34 ${y}H298" stroke="#e7ecdf" stroke-width="1"/><text x="26" y="${y+3}" text-anchor="end" class="health-axis-label">${(max-(max-min)*i/2).toFixed(1)}</text>`).join('')}${points.length>1?`<polygon points="${points[0].x},132 ${line} ${points.at(-1).x},132" fill="url(#health-range-fill)" stroke="none"/><polyline points="${line}" fill="none" stroke="#7f9f68" stroke-width="2.5"/>`:''}${points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="#7d9c66" stroke="white" stroke-width="2"/>`).join('')}<line id="health-chart-cursor" x1="${chosen.x}" x2="${chosen.x}" y1="18" y2="135" stroke="#98ac88" stroke-width="1" stroke-dasharray="3 4"/><circle id="health-chart-halo" cx="${chosen.x}" cy="${chosen.y}" r="10" fill="#a9c494" fill-opacity=".22" stroke="none"/><circle id="health-chart-active" cx="${chosen.x}" cy="${chosen.y}" r="5" fill="#668a4f" stroke="white" stroke-width="2.5"/><text x="34" y="153" class="health-axis-label">${data[0].time.slice(5,10).replace('-','/')}</text><text x="298" y="153" text-anchor="end" class="health-axis-label">${data.at(-1).time.slice(5,10).replace('-','/')}</text></svg><div class="health-chart-navigation"><button id="health-node-prev" data-action="health-node-prev" aria-label="上一条测量" ${r.index<=0?'disabled':''}>‹</button><span id="health-chart-position" aria-label="第${r.index+1}条，共${data.length}条">${r.index+1} / ${data.length}</span><button id="health-node-next" data-action="health-node-next" aria-label="下一条测量" ${r.index>=data.length-1?'disabled':''}>›</button></div><details class="health-chart-statistics"><summary>区间统计</summary><div class="health-range-stats"><span>最低<strong>${Math.min(...vals).toFixed(1)} ${r.unit}</strong></span><span>最高<strong>${Math.max(...vals).toFixed(1)} ${r.unit}</strong></span><span>区间变化<strong>${net>0?'+':''}${net.toFixed(1)} ${healthMetric==='weight'?'kg':'百分点'}</strong></span></div></details>`:'<div class="health-chart-empty">还没有这一项的测量记录。<button class="text-button" data-action="health-range" data-value="all">显示全部记录</button></div>'}`;
+}
+function selectHealthPoint(id){
+ const index=healthChartModel.data.findIndex(m=>m.id===id);if(index<0)return;const record=healthChartModel.data[index];healthSelectedId=id;healthSelectedMoment=healthMoment(record);paintHealthSelection();
+}
+function paintHealthSelection(){
+ const {data,points}=healthChartModel,index=data.findIndex(m=>m.id===healthSelectedId);if(index<0)return;const r=healthReadout(data,data[index]),p=points[index];
+ $('#health-selected-date').textContent=r.date;$('#health-selected-value').textContent=r.value;$('#health-selected-unit').textContent=r.unit;$('#health-selected-note').textContent=r.note;
+ const chart=$('#health-interactive-chart');chart?.setAttribute('aria-valuenow',String(index));chart?.setAttribute('aria-valuetext',r.date+'，'+r.value+r.unit);
+ $('#health-chart-cursor')?.setAttribute('x1',String(p.x));$('#health-chart-cursor')?.setAttribute('x2',String(p.x));
+ for(const selector of ['#health-chart-active','#health-chart-halo']){$(selector)?.setAttribute('cx',String(p.x));$(selector)?.setAttribute('cy',String(p.y));}
+ const position=$('#health-chart-position');if(position){position.textContent=(index+1)+' / '+data.length;position.setAttribute('aria-label','第'+(index+1)+'条，共'+data.length+'条');}
+ $('#health-node-prev').disabled=index===0;$('#health-node-next').disabled=index===data.length-1;
+}
+function selectHealthAt(clientX,clientY){
+ const chart=$('#health-interactive-chart'),model=healthChartModel;if(!chart||!model.points.length)return;
+ const rect=chart.getBoundingClientRect();if(!rect.width)return;
+ const x=Math.max(34,Math.min(298,(clientX-rect.left)*320/rect.width)),y=(clientY-rect.top)*162/Math.max(1,rect.height);
+ const score=p=>Math.abs(p.x-x)+Math.min(24,Math.abs(p.y-y))*.1;
+ const best=model.points.reduce((a,b)=>score(b)<score(a)?b:a);selectHealthPoint(best.id);
+}
+function stepHealthPoint(delta){const index=healthChartModel.data.findIndex(m=>m.id===healthSelectedId),next=Math.max(0,Math.min(healthChartModel.data.length-1,index+delta));const m=healthChartModel.data[next];if(m)selectHealthPoint(m.id);}
+function bindHealthChart(){
+ const chart=$('#health-interactive-chart');if(!chart||!healthChartModel.data.length)return;let gesture=null;
+ chart.addEventListener('pointerdown',e=>{
+  if(e.isPrimary===false||gesture||(e.pointerType==='mouse'&&e.button!==0))return;
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,horizontal:e.pointerType==='mouse',vertical:false};
+  if(e.pointerType==='mouse'){e.preventDefault();chart.setPointerCapture?.(e.pointerId);selectHealthAt(e.clientX,e.clientY);}
+ });
+ chart.addEventListener('pointermove',e=>{
+  if(!gesture){if(e.pointerType==='mouse')selectHealthAt(e.clientX,e.clientY);return;}
+  if(e.pointerId!==gesture.id||gesture.vertical)return;
+  const dx=Math.abs(e.clientX-gesture.x),dy=Math.abs(e.clientY-gesture.y);
+  if(!gesture.horizontal){if(dy>7&&dy>=dx){gesture.vertical=true;return;}if(dx>7&&dx>dy){gesture.horizontal=true;chart.setPointerCapture?.(e.pointerId);}}
+  if(gesture.horizontal){if(e.cancelable)e.preventDefault();selectHealthAt(e.clientX,e.clientY);}
+ });
+ const finish=e=>{
+  if(gesture?.id!==e.pointerId)return;
+  if(e.type==='pointerup'&&!gesture.horizontal&&!gesture.vertical&&Math.max(Math.abs(e.clientX-gesture.x),Math.abs(e.clientY-gesture.y))<=7)selectHealthAt(e.clientX,e.clientY);
+  try{if(chart.hasPointerCapture?.(e.pointerId))chart.releasePointerCapture(e.pointerId);}catch{}
+  gesture=null;
+ };
+ chart.addEventListener('pointerup',finish);chart.addEventListener('pointercancel',finish);chart.addEventListener('lostpointercapture',()=>{gesture=null;});
+ chart.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();stepHealthPoint(e.key==='ArrowLeft'?-1:1);}else if(e.key==='Home'||e.key==='End'){e.preventDefault();const m=e.key==='Home'?healthChartModel.data[0]:healthChartModel.data.at(-1);if(m)selectHealthPoint(m.id);}});
+}
+function measureRow(m){
+ const weight=healthHasValue(m,'weight'),fat=healthHasValue(m,'fat'),main=weight?'体重 '+m.weight.toFixed(1)+' kg':'体脂 '+m.fat.toFixed(1)+'%',other=weight?(fat?'体脂 '+m.fat.toFixed(1)+'%':'体脂未测'):'体重未测';
+ return `<button class="record-row" data-action="edit-measurement" data-id="${m.id}"><span class="expense-main"><strong>${main}<span class="health-record-secondary">${other}</span></strong><small>${esc(m.time)}</small></span>${icon('more')}</button>`;
+}
+function renderHealth(){
+ const rows=orderedMeasures();
+ $('#health-content').innerHTML=`<div class="health-overview">${[['weight','体重','kg','weight'],['fat','体脂率','%','health']].map(([key,title,unit,symbol])=>{
+  const measured=rows.filter(m=>healthHasValue(m,key)),last=measured.at(-1),first=measured[0],delta=last?last[key]-first[key]:null;
+  return `<button class="health-metric ${healthMetric===key?'active':''}" data-action="health-metric" data-value="${key}" aria-pressed="${healthMetric===key}"><span class="metric-label">${icon(symbol)}${title}</span><div class="metric-number">${last?last[key].toFixed(1):'—'}<small>${unit}</small></div><time class="health-metric-date">${last?esc(last.time):'还没有测量'}</time><div class="metric-change">${last?'较首次 '+(delta>0?'+':'')+delta.toFixed(1)+(key==='fat'?' 个百分点':' kg'):'没测的可以留空'}</div></button>`;
+ }).join('')}</div><div class="chart-card interactive-health-card"><div class="chart-title">${healthMetric==='weight'?'体重':'体脂'}变化</div>${chartHTML()}</div><div class="section-title">基本资料<button class="text-button" data-action="basic-health">修改资料</button></div><div class="health-basic"><div><span>身高</span><strong>${state.height}<small>cm</small></strong></div><div><span>年龄</span><strong>${age()}<small>岁</small></strong></div></div><div class="section-title">最近记录<button class="text-button" data-action="measure-history">查看全部</button></div><div class="record-list">${rows.slice(-2).reverse().map(measureRow).join('')||'<div class="empty">还没有测量记录。</div>'}</div><button class="button soft full ledger-add" data-action="measurement">${icon('plus')}记一次测量</button>`;
+ bindHealthChart();
+}
+function handleHealthChartAction(action,b){
+ if(action==='health-range'){if(!['7','30','all'].includes(b.dataset.value))return true;healthRange=b.dataset.value;healthWindowEnd=TODAY;renderHealth();}
+ else if(action==='health-window-prev'){if(healthRange==='all')return true;healthWindowEnd=healthShiftDay(healthWindowEnd,-Number(healthRange));renderHealth();}
+ else if(action==='health-window-next'){if(healthRange==='all')return true;const next=healthShiftDay(healthWindowEnd,Number(healthRange));healthWindowEnd=next>TODAY?TODAY:next;renderHealth();}
+ else if(action==='health-node-prev')stepHealthPoint(-1);
+ else if(action==='health-node-next')stepHealthPoint(1);
+ else if(action==='health-open-selected'){if(healthSelectedId)measurementForm(healthSelectedId);}
+ else return false;return true;
+}
+
+function age(){const birth=new Date(state.birthday+'T00:00:00'),at=new Date(TODAY+'T00:00:00');return at.getFullYear()-birth.getFullYear()-((at.getMonth()<birth.getMonth()||(at.getMonth()===birth.getMonth()&&at.getDate()<birth.getDate()))?1:0);}
+function setting(name,title,value,action,extra=''){return `<button class="setting" data-action="${action}">${icon(name)}<span class="setting-text">${title}</span>${extra||`<small>${esc(value)}</small>${icon('arrow').replace('<svg ','<svg class="chevron" ')}`}</button>`;}
+function renderMe(){const persona=state.prefs.personaCustom?'已自定义':'熟人式 · 直率';$('#me-content').innerHTML=`<div class="profile"><div class="profile-avatar">${icon('person')}</div><div><h2>我的日常</h2><p>记录在这里，习惯由你决定。</p></div></div><div class="section-title">管家与 AI</div><div class="settings-group">${setting('key','AI 服务接入',state.apiLabel,'api')}${setting('ai','管家的性格',persona,'persona')}${setting('leaf','它记得的我',state.memories.length+' 条印象','memory')}</div><div class="section-title">使用习惯</div><div class="settings-group">${setting('bell','后台通知','','notifications',`<span class="switch ${state.prefs.notifications?'on':''}" role="switch" aria-checked="${state.prefs.notifications}"></span>`)}${setting('clock','免打扰时段',state.prefs.quietStart+' — '+state.prefs.quietEnd,'quiet')}${setting('settings','默认打开的页面',({ai:'AI 管家',ledger:'记账',plan:'计划',health:'健康'})[state.prefs.defaultPage],'default-page')}</div><div class="section-title">记录与追溯</div><div class="settings-group">${setting('clock','历史操控账本','添加、修改、删除','audit')}${setting('backup','回收站',state.trash.length+' 条可恢复','trash')}</div><div class="section-title">数据与备份</div><div class="settings-group">${setting('backup','导出本地备份','记录、聊天和记忆','export')}${setting('backup','恢复备份','先查看，再恢复','import')}${restorePoint?setting('backup','恢复前的副本','可下载保存','download-restore-point'):''}<div class="setting-info">${icon('clock')}<span>日期显示到分钟<small>记录时间与实际操作时间分别保留</small></span></div></div><div class="local-note">${icon('lock')}个人使用 · 本地记录</div>`;}
+function renderAll(){renderLedger();renderPlans();renderChat();renderHealth();renderMe();}
+function field(label,name,value,type='text',extra=''){return `<label class="form-field">${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;}
+function formWrap(fields,label='保存修改'){return `<form id="sheet-form">${fields}<button class="button sheet-submit" type="submit">${label}</button></form>`;}
+function bindForm(handler){$('#sheet-form').addEventListener('submit',e=>{e.preventDefault();sheetSubmitting=true;try{handler(new FormData(e.currentTarget));}finally{sheetSubmitting=false;}});}
+const deleteButton=(type,id)=>id?`<button class="button danger full" data-action="delete-record" data-type="${type}" data-id="${id}">删除这${type==='expense'?'笔记录':type==='goal'?'个目标':type==='note'?'张字条':type==='measurement'?'次测量':'个计划'}</button>`:'';
+function expenseForm(id){const existing=id?find('expense',id):null;if(id&&!existing){toast('这笔记录已移除');return;}const e=existing||{type:'支出',category:'伙食',amount:'',note:'',time:ledgerQuotaDate+' 18:30'};openSheet(existing?'修改记账记录':'手动记一笔',formWrap(`<div class="form-grid"><label class="form-field">类型<select name="type">${['支出','收入','退款','转账'].map(v=>`<option ${v===e.type?'selected':''}>${v}</option>`).join('')}</select></label><label class="form-field">分类<select name="category">${['伙食','饮水','交通','购物','生活','其他'].map(v=>`<option ${v===e.category?'selected':''}>${v}</option>`).join('')}</select></label></div>${field('金额（元）','amount',e.amount,'number','min="0.01" max="99999999" step="0.01" required')}${field('记的是什么','note',e.note,'text','required maxlength="80"')}${field('消费 / 收入发生时间','time',e.time.replace(' ','T'),'datetime-local','required')}`,existing?'保存修改':'记下这笔')+deleteButton('expense',id));bindForm(f=>{const amount=Number(f.get('amount'));if(!Number.isFinite(amount)||amount<=0){toast('请填写正确金额');return;}save('expense',{type:f.get('type'),category:f.get('category'),amount,note:f.get('note').trim(),time:f.get('time').replace('T',' ')},id);closeSheet();renderAll();toast(existing?'记账和聊天卡片已同步更新':'已加入示例记账');});}
+function noteForm(id){
+ if(noteEditor)return;
+ const existing=id?find('note',id):null;
+ if(id&&!existing){toast('这张字条已移除');return;}
+ const card=page==='plan'&&planMode==='notes'?noteSourceCard(id):null;
+ const source=card||$('#plan-content [data-action="new-note"]')||$('#page-plan .round-button');
+ const index=card?[...document.querySelectorAll('.note-card')].indexOf(card):0;
+ const color=card&&typeof getComputedStyle==='function'?getComputedStyle(card).backgroundColor:notePaperColor(existing,index);
+ const key=id||'new',draft=noteDrafts.get(key),editor=document.createElement('section');
+ const initial={title:existing?.title||'',body:existing?.body||'',titleAuto:existing?existing.titleAuto===true:true};
+ editor.id='note-editor';editor.className='note-editor';editor.setAttribute('role','dialog');editor.setAttribute('aria-modal','true');editor.setAttribute('aria-label',existing?'编辑小字条':'写张小字条');editor.style.backgroundColor=color;
+ editor.innerHTML=`<div class="note-editor-toolbar"><button id="note-editor-close" class="note-editor-icon" data-action="note-close" aria-label="收起字条并保存">${icon('arrow')}</button><span id="note-editor-state">收起即保存</span><button id="note-editor-menu" class="note-editor-icon" data-action="note-menu" aria-label="字条更多操作" aria-expanded="false">${icon('more')}</button></div><div class="note-editor-menu" id="note-editor-options" hidden><button id="note-editor-delete" data-action="note-delete">${existing?'删除字条':'放弃这张'}</button></div><div class="note-editor-paper"><input id="note-editor-title" aria-label="字条标题" maxlength="50" placeholder="标题（可不填）" value="${esc(draft?.title??initial.title)}"><textarea id="note-editor-body" aria-label="字条正文" maxlength="2000" placeholder="想到什么，就写在这里…">${esc(draft?.body??initial.body)}</textarea><p id="note-editor-error" class="note-editor-error" role="alert" hidden></p><time>${esc(existing?.time||now().slice(0,16))}</time></div>`;
+ const background=[...document.querySelectorAll('.viewport,.bottom-nav,#overlay')].map(node=>({node,inert:node.inert}));
+ noteEditor={id,key,initial,color,source,sourceRect:source?.getBoundingClientRect(),returnFocus:document.activeElement,background,phase:'opening',autoTitle:draft?.titleAuto??initial.titleAuto,deleteArmed:false};
+ $('.phone').appendChild(editor);for(const item of background)item.node.inert=true;
+ if(card)card.style.visibility='hidden';
+ const title=$('#note-editor-title'),body=$('#note-editor-body');
+ editor.addEventListener('compositionstart',()=>{if(noteEditor)noteEditor.composing=true;});
+ editor.addEventListener('compositionend',()=>{const frame=noteEditor;if(!frame)return;frame.composing=false;noteKeepDraft();if(frame.pendingCompositionClose){frame.pendingCompositionClose=false;queueMicrotask(()=>closeNoteEditor());}});
+ title.addEventListener('input',()=>{if(!noteEditor)return;noteEditor.autoTitle=!title.value.trim();noteKeepDraft();});
+ body.addEventListener('input',()=>{if(!noteEditor)return;if(noteEditor.autoTitle)title.value=body.value.split(/\r?\n/).map(line=>line.trim()).find(Boolean)?.slice(0,50)||'';noteKeepDraft();});
+ editor.addEventListener('keydown',noteEditorKey);
+ const frame=noteEditor;
+ noteAnimatePaper(editor,frame.sourceRect,true,()=>{if(noteEditor!==frame)return;frame.phase='open';if(frame.pendingClose){closeNoteEditor();return;}if(!existing)body.focus();else $('#note-editor-close')?.focus();});
+}
+function measurementForm(id){
+ const m=id?find('measurement',id):null;if(id&&!m){toast('这次测量已移除');return;}
+ const metricField=(title,name,value,min,max)=>`<div>${field(title,name,value,'number',`min="${min}" max="${max}" step="0.1" inputmode="decimal" aria-describedby="health-${name}-error"`)}<p class="health-field-error" id="health-${name}-error" aria-live="polite" hidden></p></div>`;
+ openSheet(m?'修改测量记录':'记录一次测量',formWrap(`<p class="sheet-description">体重、体脂任选一项，没测的留空。</p><div class="form-grid">${metricField('体重（kg）','weight',m?.weight??'',0.1,500)}${metricField('体脂率（%）','fat',m?.fat??'',0.1,100)}</div>${field('测量时间','time',(m?.time||TODAY+' 08:00').replace(' ','T'),'datetime-local','required aria-describedby="health-time-error"')}<p class="health-field-error" id="health-time-error" aria-live="polite" hidden></p>`,m?'保存修改':'记下这次测量')+deleteButton('measurement',id));
+ const showError=(name,text)=>{
+  const input=$('#sheet-form [name="'+name+'"]'),error=$('#health-'+name+'-error');
+  if(input)input.setAttribute('aria-invalid','true');if(error){error.hidden=false;error.textContent=text;}input?.focus();
+ };
+ bindForm(f=>{
+  for(const name of ['weight','fat','time']){const error=$('#health-'+name+'-error');if(error){error.hidden=true;error.textContent='';}$('#sheet-form [name="'+name+'"]')?.removeAttribute('aria-invalid');}
+  const weightText=String(f.get('weight')||'').trim(),fatText=String(f.get('fat')||'').trim();
+  const weight=weightText===''?null:Number(weightText),fat=fatText===''?null:Number(fatText),record={weight,fat};
+  if(weight===null&&fat===null){showError('weight','至少填一项，体重或体脂都可以。');return;}
+  if(weight!==null&&!healthHasValue(record,'weight')){showError('weight','体重请填写大于0、且不超过500的数值。');return;}
+  if(fat!==null&&!healthHasValue(record,'fat')){showError('fat','体脂请填写大于0、且不超过100的数值。');return;}
+  const time=String(f.get('time')||'').replace('T',' '),parsed=Date.parse(time.replace(' ','T')+':00Z');
+  if(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(time)||!Number.isFinite(parsed)||new Date(parsed).toISOString().slice(0,16).replace('T',' ')!==time){showError('time','请选择正确的测量日期和时间。');return;}
+  const saved=save('measurement',{weight,fat,time},id);if(!saved)return;
+  if(!healthHasValue(saved,healthMetric))healthMetric=healthHasValue(saved,'weight')?'weight':'fat';
+  healthSelectedId=saved.id;healthSelectedMoment=healthMoment(saved);
+  const bounds=healthBounds();if(healthRange!=='all'&&(time.slice(0,10)<bounds.start||time.slice(0,10)>bounds.end))healthWindowEnd=time.slice(0,10);
+  closeSheet();renderAll();toast(m?'测量已更新':'测量已保存');
+ });
+}
+function deleteConfirm(type,id){const r=find(type,id);if(!r)return;const copy=type==='task'&&r.kind!=='day'?'删除整条计划，所有日期上的显示一并移除。':type==='message'?'只删除这段对话，已记的账和计划保留。':type==='measurement'?'最新测量和曲线会同步更新。':'对应列表与聊天卡片会同步更新。';openSheet('删除前确认',`<p class="delete-name">${esc(label(r))}</p><p class="sheet-description">${copy}<br>删除后可从回收站恢复。</p><button class="button danger full" data-action="confirm-delete" data-type="${type}" data-id="${id}">确认删除</button><button class="sheet-secondary" data-action="sheet-back">先保留</button>`,{key:'delete:'+type+':'+id});}
+function chatMessageMenu(id){const m=find('message',id);if(!m)return;openSheet('这段对话',`<p class="sheet-description">${esc(m.text)}</p><button class="button danger full" data-action="delete-record" data-type="message" data-id="${id}">删除这段对话</button><p class="sheet-description" style="margin-top:12px">聊天与业务记录分别管理，删对话不会把账目或计划一起删除。</p>`);}
+function editRecord(type,id){({expense:expenseForm,task:taskForm,goal:taskForm,note:noteForm,measurement:measurementForm,message:chatMessageMenu,quota:quotaForm})[type]?.(id);}
+function trashSheet(){const list=state.trash.slice().reverse().filter(t=>!trashQuery||[label(t.record),modules[t.type],t.deletedAt].join(' ').includes(trashQuery));openSheet('回收站',`<details class="record-search"><summary>查找</summary><form id="trash-search"><input name="query" type="search" aria-label="查找已删除记录" value="${esc(trashQuery)}" placeholder="名称、内容或日期"><button>查找</button></form></details>${list.map(t=>`<div class="trash-item"><div><strong>${esc(label(t.record))}</strong><small>${modules[t.type]} · ${esc(t.deletedAt)}</small></div><button class="restore" data-action="restore" data-id="${t.id}">恢复</button></div>`).join('')||'<div class="empty">没有匹配的已删除记录。</div>'}`,{key:'trash'});$('#trash-search')?.addEventListener('submit',e=>{e.preventDefault();trashQuery=String(new FormData(e.currentTarget).get('query')||'').trim();trashSheet();});}
+const auditLabels={amount:'金额',note:'说明',category:'分类',type:'收支类型',time:'记录发生时间',title:'名称',body:'内容',weight:'体重（kg）',fat:'体脂（%）',done:'完成状态',goalId:'关联目标',period:'周期',kind:'计划类型',startDate:'开始日期',endDate:'结束日期',clock:'安排时间',completedAt:'实际完成或达成时间',closedAt:'结束时间',completionHistory:'达成与撤回记录',closureHistory:'结束与恢复记录',dailyDone:'每日完成情况',height:'身高（cm）',birthday:'生日',notifications:'后台通知',quietStart:'免打扰开始',quietEnd:'免打扰结束',defaultPage:'默认页',persona:'性格设定',provider:'服务商',model:'模型',name:'名称',limitCents:'消费限额',categories:'包含分类',includeWater:'饮水识别',allCategories:'全部分类',enabled:'配额提醒',items:'条目数',characters:'字数',status:'状态'};
+function valueText(key,v){if(v==null)return '无';if(key==='kind')return planKinds[v]||v;if(key==='dailyDone')return Object.entries(v).map(([day,at])=>day+' 完成于 '+at).join('；')||'尚无完成记录';if(key==='completionHistory')return v.map(e=>e.at+' '+(e.done?'标为完成或达成':'撤回完成或达成')).join('；')||'暂无记录';if(key==='closureHistory')return v.map(e=>e.at+' '+(e.closed?'结束计划':'恢复计划')).join('；')||'暂无记录';if(key==='done')return v?'已完成':'未完成';if(key==='notifications')return v?'开启':'关闭';if(key==='goalId')return v?(getGoal(v)?.title||'原关联目标'):'独立计划';if(key==='period')return ({day:'每日',week:'每周',month:'每月'})[v]||v;if(key==='limitCents')return '¥'+money(v/100);if(key==='categories')return v.join('、');if(['includeWater','allCategories','enabled'].includes(key))return v?'是':'否';if(key==='defaultPage')return ({ai:'AI管家',ledger:'记账',plan:'计划',health:'健康'})[v]||v;return typeof v==='object'?JSON.stringify(v):String(v);}
+function diffHTML(log){const keys=[...new Set([...Object.keys(log.before||{}),...Object.keys(log.after||{})])].filter(k=>auditLabels[k]);const changed=keys.filter(k=>JSON.stringify(log.before?.[k])!==JSON.stringify(log.after?.[k]));return changed.length?changed.map(k=>`<div class="diff-item"><div>${auditLabels[k]}</div><p><span class="before">${esc(valueText(k,log.before?.[k]))}</span><span class="diff-arrow">→</span><span>${esc(valueText(k,log.after?.[k]))}</span></p></div>`).join(''):'<p class="sheet-description">这次操作没有修改业务记录。</p>';}
+function auditMatches(log){const f=auditFilters,values=r=>Object.entries(r||{}).filter(([k])=>!['time','id','source','detachedBy'].includes(k)).map(([,v])=>typeof v==='object'?JSON.stringify(v):String(v)).join(' '),search=[log.summary,log.module,log.action,log.originalAction,log.actor,log.actor==='用户'?'手动':'',values(log.before),values(log.after)].join(' ').toLowerCase();return(f.module==='全部'||log.module===f.module)&&(f.kind==='全部'||log.action===f.kind)&&(!f.query||search.includes(f.query.trim().toLowerCase()))&&(!f.from||log.at>=f.from.replace('T',' ')+':00')&&(!f.to||log.at<=f.to.replace('T',' ')+':59')&&(!f.batch||log.batch===f.batch);}
+function auditSheet(){
+ const f=auditFilters,rows=state.history.filter(auditMatches).slice().sort((a,b)=>b.at.localeCompare(a.at)),filtered=f.module!=='全部'||f.kind!=='全部'||f.query||f.from||f.to||f.batch;
+ openSheet('历史操控账本',`<div class="history-heading"><strong>${f.batch?'同次数据改动':'操作记录'}<small>${rows.length} 条</small></strong>${filtered?'<button class="text-button" data-action="audit-reset">清除条件</button>':'<span>仅添加、修改、删除</span>'}</div><details class="history-search" id="history-search"><summary>${icon('settings')}<span>查找 / 筛选</span>${filtered?'<small>已筛选</small>':''}</summary><form id="audit-filter-form">${field('查找','query',f.query,'search','placeholder="名称、内容或金额"')}<div class="form-grid"><label class="form-field">栏目<select name="module">${['全部','记账','计划','小字条','健康','记忆','聊天','配额','数据'].map(m=>`<option ${f.module===m?'selected':''}>${m}</option>`).join('')}</select></label><label class="form-field">类型<select name="kind">${['全部','添加','修改','删除'].map(k=>`<option ${f.kind===k?'selected':''}>${k}</option>`).join('')}</select></label></div><details class="history-time"><summary>时间范围（可选）</summary><div class="form-grid">${field('开始','from',f.from,'datetime-local')}${field('结束','to',f.to,'datetime-local')}</div></details><div class="audit-filter-buttons"><button class="button soft" type="submit">查找</button><button class="text-button" type="button" data-action="audit-reset">清除</button></div></form></details><div class="history-list">${rows.map(l=>`<button class="history-record" data-action="audit-detail" data-id="${l.id}"><div class="history-meta"><time>${esc(l.at)}</time><span>${l.actor==='AI'?'AI · 演示':l.actor==='用户'?'手动':esc(l.actor)}</span></div><div class="history-name"><strong>${esc(l.module)} · ${esc(l.action)}</strong>${icon('arrow')}</div><p>${esc(l.summary)}</p></button>`).join('')||'<div class="empty">没有找到匹配的数据改动。</div>'}</div>`);
+ $('#audit-filter-form').addEventListener('submit',e=>{e.preventDefault();const d=new FormData(e.currentTarget);if(d.get('from')&&d.get('to')&&d.get('from')>d.get('to')){toast('开始时间不能晚于结束时间');return;}Object.assign(auditFilters,Object.fromEntries(['module','kind','query','from','to'].map(k=>[k,(d.get(k)||'').trim()])));auditSheet();});
+}
+function auditDetail(id){const log=state.history.find(l=>l.id===id);if(!log)return;const live=stores[log.targetType]&&find(log.targetType,log.targetId),deleted=state.trash.find(t=>t.type===log.targetType&&t.record.id===log.targetId),groupCount=state.history.filter(l=>l.batch===log.batch).length;openSheet('操作详情',`<button class="text-button" data-action="audit">‹ 返回账本</button><div class="audit-detail-meta"><strong>${esc(log.module)} · ${esc(log.action)}</strong><p>${esc(log.at)}<br>${log.actor==='AI'?'AI 管家（演示）':log.actor==='用户'?'用户手动':log.actor} · ${esc(log.result)}</p></div><p class="delete-name">${esc(log.summary)}</p><div class="section-title">操作前 → 操作后</div>${diffHTML(log)}${groupCount>1?`<button class="button soft full ledger-add" data-action="audit-group" data-value="${log.batch}">查看这次操作的 ${groupCount} 条记录</button>`:''}${live?`<button class="button full ledger-add" data-action="locate-record" data-type="${log.targetType}" data-id="${log.targetId}">查看对应记录</button>`:deleted?'<button class="button soft full ledger-add" data-action="trash">记录已移除，去回收站</button>':''}<p class="sheet-description" style="margin-top:15px">日志时间是实际操作时间，记录里的日期是事情发生时间。两者分别保留。</p>`);}
+function memorySheet(){openSheet('它记得的我','<p class="sheet-description">点开可纠正印象，也能让它忘记。忘记操作的日志只保留动作，不留原文。</p>'+state.memories.map(m=>`<button class="memory-row memory-edit" data-action="edit-memory" data-id="${m.id}"><span>${esc(m.text)}</span>${icon('more')}</button>`).join('')+'<button class="button soft full ledger-add" data-action="add-memory">告诉它一件事</button>');}
+function memoryForm(id){const m=id?state.memories.find(m=>m.id===id):null;openSheet(m?'纠正这条印象':'告诉管家一件事',formWrap(`<label class="form-field">希望它记住什么<textarea name="text" required maxlength="200">${esc(m?.text||'')}</textarea></label>`)+(m?`<button class="button danger full" data-action="forget-memory" data-id="${id}">让管家忘记这条印象</button>`:''));bindForm(f=>{if(m&&m.text===f.get('text').trim()){memorySheet();return;}if(m)m.text=f.get('text').trim();else state.memories.push({id:uid('m'),text:f.get('text').trim()});audit({module:'记忆',action:m?'修改':'新增',summary:m?'纠正一条习惯印象（内容不记入日志）':'告诉管家一件事（内容不记入日志）',after:{items:state.memories.length}});renderMe();memorySheet();});}
+function apiSheet(){openSheet('AI 服务接入',`<p class="sheet-description">选择服务商后，高级参数已预填。本页只预览配置与交互，不发送请求；请勿填真实密钥。</p>`+formWrap(`<label class="form-field">服务商<select id="api-provider" name="provider"><option>DeepSeek</option><option>自定义服务</option></select></label>${field('服务商给你的密钥','key','','password','autocomplete="off" placeholder="示例预览，无需真实密钥"')}<details class="api-advanced"><summary>高级参数</summary>${field('接口地址','url','https://api.deepseek.com','url')}${field('模型名称','model','deepseek-flash')}</details><details><summary>发给 AI 的内容</summary><p class="sheet-description">正式版将发送本次聊天和完成任务所需的相关记录，范围可控制。这份预览不发送任何数据。</p></details>`,'预览配置效果')+`<div class="api-demo-links"><button class="text-button" data-action="demo-chat-failure">体验失败与重试</button><button class="text-button" data-action="clear-api">移除示例配置</button></div>`,{key:'api'});$('#api-provider')?.addEventListener('change',e=>{const form=$('#sheet-form');if(e.target.value==='自定义服务'){form.elements.url.value='';form.elements.model.value='';}else{form.elements.url.value='https://api.deepseek.com';form.elements.model.value='deepseek-flash';}});bindForm(f=>{state.apiLabel=f.get('provider')+' · 配置示例';closeSheet(true);renderMe();toast('配置效果已更新，预览未连接真实服务');});}
+function exportBackup(){downloadSnapshot(state,'日常-示例备份-'+now().slice(0,16).replaceAll(':','-').replace(' ','-')+'.json');toast('已导出完整备份，不含接口密钥');}
+function validateBackup(data){if(data.format!=='daily-life-preview-v2'||!data.demo||!data.state)throw Error();const s=data.state;if(!Array.isArray(s.quotas))s.quotas=clone(state.quotas);for(const k of ['expenses','tasks','goals','notes','measures','messages','memories','history','trash'])if(!Array.isArray(s[k])||false)throw Error();if(!s.prefs||typeof s.height!=='number'||!/^\d{4}-\d{2}-\d{2}$/.test(s.birthday))throw Error();for(const [type,store] of Object.entries(stores)){const ids=new Set();for(const r of s[store]){if(typeof r.id!=='string'||!/^[a-zA-Z0-9_-]+$/.test(r.id)||ids.has(r.id))throw Error();ids.add(r.id);if(['expense','task','note','measurement'].includes(type)&&!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(r.time))throw Error();if(type==='expense'&&(!Number.isFinite(r.amount)||r.amount<=0||typeof r.note!=='string'||!['收入','支出','退款','转账'].includes(r.type)))throw Error();if(['task','goal','note'].includes(type)&&typeof r.title!=='string')throw Error();if(type==='task'&&(typeof r.done!=='boolean'||typeof r.goalId!=='string'))throw Error();if(type==='task'&&r.kind){if(!planKinds[r.kind]||!planDateOK(r.startDate)||(r.endDate&&(!planDateOK(r.endDate)||r.endDate<r.startDate))||((r.kind==='week'||r.kind==='month')&&!r.endDate)||!r.dailyDone||typeof r.dailyDone!=='object'||!Array.isArray(r.completionHistory))throw Error();if(!Object.entries(r.dailyDone).every(([d,at])=>planDateOK(d)&&typeof at==='string'&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(at)))throw Error();if(!r.completionHistory.every(e=>typeof e.done==='boolean'&&typeof e.at==='string'))throw Error();}if(type==='task'&&r.closureHistory!==undefined&&(!Array.isArray(r.closureHistory)||!r.closureHistory.every(e=>e&&typeof e.closed==='boolean'&&planStampOK(e.at))))throw Error();if(type==='task'&&r.closedAt!=null&&!planStampOK(r.closedAt))throw Error();if(type==='goal'&&!['week','month'].includes(r.period))throw Error();if(type==='quota'&&(typeof r.name!=='string'||!['day','week','month'].includes(r.period)||!Number.isSafeInteger(r.limitCents)||r.limitCents<0||!Array.isArray(r.categories)))throw Error();if(type==='note'&&typeof r.body!=='string')throw Error();if(type==='measurement'&&!isValidMeasurement(r))throw Error();}}if(!s.messages.every(m=>typeof m.text==='string'&&['ai','user'].includes(m.role)&&(!m.expenses||(Array.isArray(m.expenses)&&m.expenses.every(id=>typeof id==='string'&&/^[a-zA-Z0-9_-]+$/.test(id))))&&(!m.task||(typeof m.task==='string'&&/^[a-zA-Z0-9_-]+$/.test(m.task)))))throw Error();if(!s.memories.every(m=>typeof m.id==='string'&&typeof m.text==='string'))throw Error();if(!s.history.every(l=>typeof l.id==='string'&&/^[a-zA-Z0-9_-]+$/.test(l.id)&&typeof l.at==='string'&&typeof l.summary==='string'&&['用户','AI','系统'].includes(l.actor)&&typeof l.batch==='string'&&/^[a-zA-Z0-9_-]+$/.test(l.batch)&&(!l.targetType||stores[l.targetType])&&(!l.targetId||/^[a-zA-Z0-9_-]+$/.test(l.targetId))))throw Error();if(!s.trash.every(t=>typeof t.id==='string'&&/^[a-zA-Z0-9_-]+$/.test(t.id)&&stores[t.type]&&t.record&&typeof t.record.id==='string'&&/^[a-zA-Z0-9_-]+$/.test(t.record.id)&&Array.isArray(t.related)))throw Error();return s;}
+function importBackup(){openSheet('恢复本地备份',`<p class="sheet-description">先查看备份内容，再决定恢复；恢复前会保留当前副本。</p><label class="form-field">选择备份文件<input id="backup-file" type="file" accept=".json,application/json"></label><button class="button full" id="restore-backup">查看备份内容</button>`,{key:'import'});$('#restore-backup').onclick=async()=>{const file=$('#backup-file').files[0];if(!file){toast('先选择一份备份');return;}const button=$('#restore-backup');button.disabled=true;button.textContent='正在读取…';try{const data=JSON.parse(await file.text()),candidate=validateBackup(data);normalizePlanState(candidate);restoreCandidate={state:clone(candidate),createdAt:data.createdAt||'旧版备份，未标时间'};openSheet('确认恢复',`<div class="restore-preview"><p>备份时间：${esc(restoreCandidate.createdAt)}</p><p>记账 ${candidate.expenses.length} 笔 · 计划 ${candidate.tasks.length} 项</p><p>字条 ${candidate.notes.length} 张 · 测量 ${candidate.measures.length} 次</p><p>聊天 ${candidate.messages.length} 条</p><label class="restore-memory"><input id="restore-memories" type="checkbox" checked>同时恢复管家记忆（${candidate.memories.length}条）</label></div><p class="sheet-description">将替换当前记录、聊天和设置。当前副本会先保留，可撤回或下载。</p><button class="button full" data-action="commit-restore">恢复这份备份</button>`,{key:'restore-preview'});}catch{toast('这份备份格式不正确，当前数据未改变');}finally{button.disabled=false;button.textContent='查看备份内容';}};}
+function sendChat(text){text=String(text||'').trim();if(!text)return;if(chatRequest&&!chatRequest.done&&!chatRequest.failed){toast('管家正在处理，可以先点停止');return;}chatRequest={id:++chatRequestSerial,text,done:false,failed:false,timer:null};const request=chatRequest;$('#chat-input').value='';autoSizeChat();state.messages.push({id:uid('msg'),role:'user',text});renderChat();scrollChat();request.timer=setTimeout(()=>{if(request!==chatRequest||request.done)return;if(request.text.includes('模拟失败')&&!request.retried){request.failed=true;renderChat();return;}request.done=true;commitDemoChat(request.text,true);},650);}
+function undoBatch(index,includeTask,confirmed=false){
+ const m=state.messages[index];if(!m)return;const targets=(m.expenses||[]).map(id=>({type:'expense',id}));if(includeTask&&m.task)targets.push({type:'task',id:m.task});
+ const changed=targets.some(t=>state.history.some(h=>h.targetType===t.type&&h.targetId===t.id&&h.action==='修改'));
+ if(changed&&!confirmed){openSheet('撤销本次记录',`<p class="sheet-description">其中有记录后来修改过。撤销将移除它们当前的版本，可从回收站恢复。</p><button class="button full" data-action="confirm-batch-undo" data-message="${index}" data-include-task="${includeTask}">撤销这些当前记录</button>`,{key:'undo-batch:'+index});return;}
+ const records=targets.map(t=>find(t.type,t.id)).filter(Boolean),before=quotaCapture(records),ids=[];quotaNoticePause++;
+ for(const t of targets){if(archive(t.type,t.id,'用户','撤销'))ids.push(state.trash.at(-1).id);}
+ quotaNoticePause--;closeAllSheets(true);renderAll();
+ toast('本次记录已撤销',{label:'恢复本次',action:()=>{const q=quotaCapture(records);quotaNoticePause++;for(const id of ids)restore(id,{quiet:true});quotaNoticePause--;renderAll();toast('本次记录已恢复');quotaCheck(q);}});quotaCheck(before);
+}
+document.addEventListener('click',event=>{
+ const nav=event.target.closest('[data-page]');if(nav){go(nav.dataset.page);return;}const b=event.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id,value=b.dataset.value,type=b.dataset.type;
+ if(improvedAction(a,b))return;
+ if(ledgerAction(a,b))return;
+ if(handlePlanAction(a,b))return;
+ if(handleHealthChartAction(a,b))return;
+ if(ledgerCardAction(a))return;
+ if(typeof quotaAction==='function'&&quotaAction(a,b))return;
+ if(a==='close-sheet')closeSheet();else if(a==='new-expense')expenseForm();else if(a==='edit-expense')expenseForm(id);else if(a==='filter'){ledgerFilter=value;renderLedger();}
+ else if(a==='delete-record')deleteConfirm(type,id);else if(a==='cancel-delete'){audit({module:modules[type],action:'删除',summary:'保留了 '+label(find(type,id)),targetType:type,targetId:id,result:'已取消'});editRecord(type,id);}else if(a==='confirm-delete'){archive(type,id);closeSheet();renderAll();toast('已移到回收站，可恢复');}
+ else if(a==='undo-expense'){archive('expense',id,'用户','撤销');renderAll();toast('这笔记录已撤销');}else if(a==='undo-batch')undoBatch(Number(b.dataset.message),false);else if(a==='undo-interaction')undoBatch(Number(b.dataset.message),true);else if(a==='undo-task'){archive('task',id,'用户','撤销');renderAll();toast('计划已撤销');}
+ else if(a==='chat-message-menu')chatMessageMenu(id);else if(a==='plan-mode'){planMode=value;renderPlans();}else if(a==='period'){period=value;renderPlans();}else if(a==='new-plan-or-note'){if(planMode==='notes')noteForm();else taskForm();}else if(a==='new-task')taskForm();else if(a==='edit-task')taskForm(id);else if(a==='edit-goal')taskForm(id);else if(a==='new-note')noteForm();else if(a==='edit-note')noteForm(id);else if(a==='reschedule')reschedule(id);
+ else if(a==='toggle-task'){const t=find('task',id);if(t){const before=clone(t);t.done=!t.done;delete t.detachedBy;audit({module:'计划',action:t.done?'完成':'标为未完成',summary:t.title,targetType:'task',targetId:id,before,after:t});renderAll();}}
+ else if(a==='health-metric'){healthMetric=value;renderHealth();}else if(a==='measurement')measurementForm();else if(a==='edit-measurement')measurementForm(id);else if(a==='measure-history'){audit({module:'健康',action:'查看',summary:'查看全部测量历史'});openSheet('测量历史','<p class="sheet-description">点任意记录可修改或删除。</p><div class="record-list">'+(orderedMeasures().reverse().map(measureRow).join('')||'<div class="empty">暂无测量记录</div>')+'</div>');}
+ else if(a==='basic-health'){openSheet('基本资料',formWrap(`${field('身高（cm）','height',state.height,'number','min="30" max="260" step="0.1" required')}${field('出生日期','birthday',state.birthday,'date',`max="${TODAY}" required`)}`));bindForm(f=>{const birthdayChanged=f.get('birthday')!==state.birthday;const before={height:state.height,birthday:'已设置'};state.height=Number(f.get('height'));state.birthday=f.get('birthday');audit({module:'健康',action:'修改',summary:'修改基本资料（生日不在日志显示原文）',before,after:{height:state.height,birthday:birthdayChanged?'已更新（内容不记入日志）':'已设置'}});closeSheet();renderAll();toast('资料已更新');});}
+ else if(a==='memory'){audit({module:'记忆',action:'查看',summary:'查看管家记忆列表'});memorySheet();}else if(a==='edit-memory')memoryForm(id);else if(a==='add-memory')memoryForm();else if(a==='forget-memory'){openSheet('让管家忘记',`<p class="sheet-description">移除这条示例印象。操作账本只记录“忘记了一条印象”，不保存原文；该内容不会进入回收站。</p><button class="button danger full" data-action="confirm-forget" data-id="${id}">确认忘记</button><button class="sheet-secondary" data-action="memory">先保留</button>`);}else if(a==='confirm-forget'){const index=state.memories.findIndex(m=>m.id===id);if(index>=0){state.memories.splice(index,1);audit({module:'记忆',action:'忘记',summary:'忘记一条习惯印象（原文不保留）',after:{items:state.memories.length}});}renderMe();memorySheet();toast('这条示例印象已移除');}
+ else if(a==='audit')auditSheet();else if(a==='audit-reset'){auditFilters=emptyAuditFilters();auditSheet();}else if(a==='audit-detail')auditDetail(id);else if(a==='audit-group'){auditFilters={...emptyAuditFilters(),batch:value};auditSheet();}else if(a==='trash')trashSheet();else if(a==='restore')restore(id);else if(a==='locate-record'){closeSheet();go(({expense:'ledger',task:'plan',goal:'plan',note:'plan',measurement:'health',message:'ai',quota:'ledger'})[type]);if(type==='note'){planMode='notes';renderPlans();}editRecord(type,id);}
+ else if(a==='persona'){openSheet('管家的性格',formWrap(`<p class="sheet-description">用自己的话描述你希望怎样相处。</p><label class="form-field">说话方式与分寸<textarea name="persona" required maxlength="1000">${esc(state.prefs.persona)}</textarea></label>`,'保存设定'));bindForm(f=>{state.prefs.persona=f.get('persona').trim();state.prefs.personaCustom=true;renderMe();audit({module:'设置',action:'设置变更',summary:'修改管家性格设定（日志不复制设定原文）',after:{status:'设定已更新'}});closeSheet();toast('设定已保存到本次预览，示例回复暂不改变');});}
+ else if(a==='notifications'){const before={notifications:state.prefs.notifications};state.prefs.notifications=!state.prefs.notifications;audit({module:'设置',action:'设置变更',summary:'调整后台通知开关',before,after:{notifications:state.prefs.notifications}});renderMe();toast('开关效果已更新，预览不发送真实通知');}
+ else if(a==='quiet'){openSheet('免打扰时段',formWrap(`<div class="form-grid">${field('开始时间','start',state.prefs.quietStart,'time','required')}${field('结束时间','end',state.prefs.quietEnd,'time','required')}</div>`));bindForm(f=>{const before={quietStart:state.prefs.quietStart,quietEnd:state.prefs.quietEnd};state.prefs.quietStart=f.get('start');state.prefs.quietEnd=f.get('end');audit({module:'设置',action:'设置变更',summary:'修改免打扰时段',before,after:{quietStart:state.prefs.quietStart,quietEnd:state.prefs.quietEnd}});closeSheet();renderMe();toast('时段已更新');});}
+ else if(a==='default-page'){openSheet('默认打开的页面',formWrap(`<label class="form-field">每次打开先看到<select name="page">${Object.entries({ai:'AI 管家',ledger:'记账',plan:'计划',health:'健康'}).map(([v,n])=>`<option value="${v}" ${v===state.prefs.defaultPage?'selected':''}>${n}</option>`).join('')}</select></label>`,'保存并看看效果'));bindForm(f=>{const before={defaultPage:state.prefs.defaultPage};state.prefs.defaultPage=f.get('page');audit({module:'设置',action:'设置变更',summary:'修改默认页面',before,after:{defaultPage:state.prefs.defaultPage}});closeSheet();go(state.prefs.defaultPage);});}
+ else if(a==='clear-api'){openSheet('移除服务配置','<p class="sheet-description">只移除服务配置，记账、计划和聊天等记录保持保留。预览没有保存真实接口密钥。</p><button class="button danger full" data-action="confirm-clear-api">确认移除</button>');}else if(a==='confirm-clear-api'){const before={status:state.apiLabel};state.apiLabel='未配置';audit({module:'设置',action:'设置变更',summary:'移除AI服务示例配置',before,after:{status:'未配置'}});closeSheet();renderMe();toast('示例服务配置已移除');}else if(a==='api')apiSheet();else if(a==='date-info')toast('业务记录保留发生时间，操作账本记录实际操作时间');else if(a==='export')exportBackup();else if(a==='import')importBackup();else if(a==='prompt')sendChat(b.dataset.text);
+});
+$('#chat-input').addEventListener('input',autoSizeChat);
+$('#chat-form').addEventListener('submit',e=>{e.preventDefault();sendChat($('#chat-input').value);});$('#chat-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendChat(e.currentTarget.value);}});$('#overlay').addEventListener('click',e=>{if(e.target===$('#overlay'))closeAllSheets();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#overlay').hidden)closeSheet();});
+// 内嵌在主预览 IIFE 内，最后一次 renderAll() 之前。
+if(!Array.isArray(state.quotas))state.quotas=[{id:'q-food',name:'伙食（含饮水）',period:'day',limitCents:2500,categories:['伙食','饮水'],includeWater:true,allCategories:false,enabled:true,updatedAt:TODAY+' 00:00:00'}];
+const quotaPeriods={day:'每日',week:'每周',month:'每月'};
+const quotaCategories=['伙食','饮水','交通','购物','生活','其他'];
+function quotaMoneyCents(value){
+ const text=String(value).trim();
+ if(!/^\d{1,8}(?:\.\d{1,2})?$/.test(text))return null;
+ const [whole,fraction='']=text.split('.');
+ const cents=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+ return Number.isSafeInteger(cents)?cents:null;
+}
+function quotaDate(date){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date)))return null;
+ const [year,month,day]=date.split('-').map(Number),d=new Date(Date.UTC(year,month-1,day));
+ return d.toISOString().slice(0,10)===date?d:null;
+}
+const quotaISO=date=>date.toISOString().slice(0,10);
+function quotaWindow(period,date=TODAY){
+ const ref=quotaDate(date)||quotaDate(TODAY),start=new Date(ref),end=new Date(ref);
+ if(period==='week'){start.setUTCDate(ref.getUTCDate()-(ref.getUTCDay()+6)%7);end.setTime(start.getTime());end.setUTCDate(start.getUTCDate()+6);}
+ else if(period==='month'){start.setUTCDate(1);end.setUTCMonth(ref.getUTCMonth()+1,0);}
+ return {start:quotaISO(start),end:quotaISO(end)};
+}
+function quotaIsWater(note){
+ const text=String(note||'').trim();
+ if(/洗发水|香水|花露水|洗衣|洗手|水杯|水壶|水电|水费|浇水|护肤/.test(text))return false;
+ return /矿泉水|饮用水|瓶装水|纯净水/.test(text)||/^买(?:了)?(?:(?:\d+|一|两|三)(?:瓶|桶|杯))?水(?:[，。！!\s]|$)/.test(text)||/^(?:\d+|一|两|三)瓶水(?:[，。！!\s]|$)/.test(text);
+}
+function quotaMatches(quota,expense){
+ if(expense.type!=='支出')return false;
+ if(quota.allCategories)return true;
+ if((quota.categories||[]).includes(expense.category))return true;
+ return !!quota.includeWater&&(expense.category==='饮水'||quotaIsWater(expense.note));
+}
+function quotaCalculate(quota,date=TODAY,expenses=state.expenses){
+ const range=quotaWindow(quota.period,date);let usedCents=0,count=0;
+ for(const expense of expenses){
+  const day=String(expense.time||'').slice(0,10);
+  if(day<range.start||day>range.end||!quotaMatches(quota,expense))continue;
+  const cents=quotaMoneyCents(expense.amount);
+  if(cents==null||cents<=0)continue;
+  usedCents+=cents;count++;
+ }
+ const limitCents=Number(quota.limitCents)||0;
+ return {id:quota.id,name:quota.name,period:quota.period,...range,limitCents,usedCents,count,remainingCents:Math.max(0,limitCents-usedCents),overCents:Math.max(0,usedCents-limitCents),enabled:quota.enabled!==false};
+}
+function quotaTotal(quota,date=TODAY){return quotaCalculate(quota,date,state.expenses);}
+function quotaTotals(date=TODAY){
+ const totals={};for(const quota of state.quotas||[])totals[quota.id]=quotaTotal(quota,date);return totals;
+}
+function quotaCapture(recordsOrDates=[]){
+ const values=Array.isArray(recordsOrDates)?recordsOrDates:[recordsOrDates];
+ const dates=[...new Set(values.map(value=>typeof value==='string'?value.slice(0,10):String(value?.time||'').slice(0,10)).filter(day=>!!quotaDate(day)))];
+ if(!dates.length)dates.push(TODAY);
+ const windows={};for(const date of dates)for(const quota of state.quotas||[]){const total=quotaTotal(quota,date);const key=quota.id+'|'+total.start+'|'+total.end;if(!windows[key])windows[key]={date,total};}
+ return {kind:'quota-dated-v1',windows,dates,checked:false};
+}
+function quotaDateLabel(date){return date===TODAY?'今天':(date.slice(0,4)===TODAY.slice(0,4)?Number(date.slice(5,7))+'月'+Number(date.slice(8))+'日':date);}
+function quotaPeriodLabel(total){return total.period==='day'?quotaDateLabel(total.start):total.start.slice(5).replace('-','/')+'—'+total.end.slice(5).replace('-','/');}
+function quotaCheck(beforeTotals){
+ if(!beforeTotals)return [];
+ let entries;
+ if(beforeTotals.kind==='quota-dated-v1'){if(beforeTotals.checked)return [];beforeTotals.checked=true;entries=Object.values(beforeTotals.windows);}
+ else entries=Object.values(beforeTotals).filter(item=>item&&item.id).map(total=>({date:TODAY,total}));
+ const notices=[],changedDates=[],changedQuotaIds=[];
+ for(const entry of entries){
+  const before=entry.total,quota=(state.quotas||[]).find(item=>item.id===before.id);if(!quota)continue;
+  const current=quotaTotal(quota,entry.date);if(!current.enabled||before.start!==current.start||before.end!==current.end)continue;
+  if(before.usedCents===current.usedCents&&before.limitCents===current.limitCents&&before.enabled===current.enabled)continue;
+  const context=quotaPeriodLabel(current)+' · '+current.name;
+  if(current.overCents>0){notices.push(context+'：超出 ¥'+money(current.overCents/100));changedDates.push(entry.date);changedQuotaIds.push(quota.id);}
+  else if(before.overCents>0){notices.push(context+'：已回到配额内，还可花 ¥'+money(current.remainingCents/100));changedDates.push(entry.date);changedQuotaIds.push(quota.id);}
+ }
+ if(notices.length){const date=changedDates[0];toast(notices.slice(0,2).join('\n')+(notices.length>2?'\n还有 '+(notices.length-2)+' 项配额变化':''),{label:'查看',action:()=>{if(typeof ledgerQuotaDate!=='undefined')ledgerQuotaDate=date;if(typeof ledgerMonth!=='undefined')ledgerMonth=date.slice(0,7);if(typeof selectLedgerQuota==='function')selectLedgerQuota(changedQuotaIds[0]);go('ledger');ledgerQuotaManager();}});}
+ return notices;
+}
+function quotaScopeText(q){return q.allCategories?'全部支出':[...(q.categories||[]),...(q.includeWater&&!(q.categories||[]).includes('饮水')?['饮水']:[])].join('、')||'未选分类';}
+function quotaPanelHTML(){
+ const quotas=state.quotas||[];
+ return `<section class="quota-panel"><div class="quota-heading"><strong>消费配额</strong><button class="text-button" data-action="quota-new">${icon('plus')}添加</button></div>${quotas.length?quotas.map(q=>{
+ const t=quotaTotal(q),ratio=t.limitCents?Math.min(100,t.usedCents/t.limitCents*100):(t.usedCents?100:0),near=!t.overCents&&t.limitCents>0&&t.usedCents/t.limitCents>=.8;
+ const status=!t.enabled?'已暂停':t.overCents?`超出 ¥${money(t.overCents/100)}`:t.remainingCents===0?'额度已用完':`还可花 ¥${money(t.remainingCents/100)}`;
+ const scope=quotaScopeText(q),range=q.period==='day'?'今天':`${t.start.slice(5).replace('-','/')}—${t.end.slice(5).replace('-','/')}`;
+ return `<article class="quota-card ${!t.enabled?'paused':t.overCents?'over':near?'near':''}"><div class="quota-card-head"><div><strong>${esc(q.name)}</strong><span>${quotaPeriods[q.period]||'每日'} · ${range}</span></div><button class="quota-adjust" data-action="quota-edit" data-id="${q.id}" aria-label="调整${esc(q.name)}">调整</button></div><div class="quota-card-numbers"><span>已花 <b>¥${money(t.usedCents/100)}</b> <small>/ ¥${money(t.limitCents/100)}</small></span><strong>${status}</strong></div><div class="quota-progress" role="img" aria-label="配额已使用${Math.round(ratio)}%"><i style="width:${ratio}%"></i></div><div class="quota-foot"><span>${esc(scope)}</span><span>${t.count} 笔支出</span></div></article>`;
+ }).join(''):'<button class="quota-empty" data-action="quota-new">设一个配额，每次记账都知道还剩多少。</button>'}<p class="quota-explain">按支出发生日期统计；退款、转账暂不抵扣。剩余额度不等于已存下的钱。</p></section>`;
+}
+function quotaLog(action,before,after,summary){
+ if(typeof audit==='function')audit({module:'配额',action,summary,targetType:'quota',targetId:after?.id||before?.id||'',before,after});
+}
+function quotaForm(id){
+ const existing=id?(state.quotas||[]).find(q=>q.id===id):null;
+ if(id&&!existing){toast('这项配额已移除');return;}
+ const q=existing||{name:'',period:'day',limitCents:2500,categories:['伙食','饮水'],allCategories:false,includeWater:true,enabled:true};
+ const categoriesShown=[...new Set([...(q.categories||[]),...(q.includeWater?['饮水']:[])])];
+ openSheet('配额',formWrap(`<div class="quota-settings-form"><div class="form-grid"><label class="form-field">周期<select name="period">${Object.entries(quotaPeriods).map(([v,n])=>`<option value="${v}" ${q.period===v?'selected':''}>${n}</option>`).join('')}</select></label>${field('限额（元）','limit',money(q.limitCents/100),'number','min="0" max="99999999" step="0.01" required')}</div><div class="quota-scope-setting"><label class="form-field">统计范围<select name="scope" id="quota-scope"><option value="categories" ${!q.allCategories?'selected':''}>选择分类</option><option value="all" ${q.allCategories?'selected':''}>全部支出</option></select></label><div id="quota-category-group" class="quota-category-group" ${q.allCategories?'hidden':''}><div class="quota-category-options">${quotaCategories.map(c=>`<label><input type="checkbox" name="categories" value="${c}" ${categoriesShown.includes(c)?'checked':''}><span>${c}</span></label>`).join('')}</div></div></div><label class="quota-reminder-setting"><span>启用提醒</span><input type="checkbox" name="enabled" role="switch" ${q.enabled!==false?'checked':''}><i class="switch" aria-hidden="true"></i></label></div>`,'保存')+(existing?`<button class="quota-delete-link" data-action="quota-delete" data-id="${q.id}">删除配额</button>`:''),{key:'quota:'+(id||'new')});
+ $('#quota-scope').addEventListener('change',e=>{$('#quota-category-group').hidden=e.currentTarget.value==='all';});
+ bindForm(f=>{
+  const amount=quotaMoneyCents(f.get('limit')),allCategories=f.get('scope')==='all';
+  const categories=[...new Set((typeof f.getAll==='function'?f.getAll('categories'):[]).filter(c=>quotaCategories.includes(c)))];
+  const includeWater=categories.includes('饮水');
+  const name=allCategories?'全部支出':categories.length===2&&categories.includes('伙食')&&includeWater?'伙食（含饮水）':categories.join('、');
+  if(amount==null){toast('限额请保留最多两位小数');return;}
+  if(!allCategories&&!categories.length){toast('至少选择一种消费分类');return;}
+  const before=existing?structuredClone(existing):null;
+  const updated={id:existing?.id||uid('q'),name,period:Object.hasOwn(quotaPeriods,f.get('period'))?f.get('period'):'day',limitCents:amount,categories,includeWater,allCategories,enabled:f.get('enabled')!=null,updatedAt:now()};
+  const comparable=item=>JSON.stringify({name:item.name,period:item.period,limitCents:item.limitCents,categories:[...(item.categories||[])].sort(),includeWater:!!item.includeWater,allCategories:!!item.allCategories,enabled:item.enabled!==false});
+  if(existing&&comparable(existing)===comparable(updated)){closeSheet(true);renderAll();toast('配额没有变化');return;}
+  if(existing)Object.assign(existing,updated);else state.quotas.push(updated);
+  if(typeof selectLedgerQuota==='function')selectLedgerQuota(updated.id);
+  quotaLog(existing?'修改':'新增',before,updated,name);
+  closeSheet(true);renderAll();
+  const t=quotaTotal(updated);
+  toast(t.enabled&&t.overCents>0?`${name}：本周期已超出 ¥${money(t.overCents/100)}`:'配额已更新，记账后会实时计算');
+ });
+}
+function quotaAction(action,b){
+ if(action==='quota-new'){quotaForm();return true;}
+ if(action==='quota-edit'){quotaForm(b.dataset.id);return true;}
+ if(action==='quota-delete'){
+  const q=(state.quotas||[]).find(q=>q.id===b.dataset.id);if(!q)return true;
+  openSheet('删除消费配额',`<p class="delete-name">${esc(q.name)}</p><p class="sheet-description">只移除这项限额和提醒，原有记账记录全部保留。</p><button class="button danger full" data-action="quota-confirm-delete" data-id="${q.id}">确认删除配额</button><button class="sheet-secondary" data-action="quota-edit" data-id="${q.id}">先保留</button>`);return true;
+ }
+ if(action==='quota-confirm-delete'){
+  const q=(state.quotas||[]).find(q=>q.id===b.dataset.id);if(!q)return true;
+  if(typeof archive==='function'&&typeof stores!=='undefined'&&stores.quota==='quotas')archive('quota',q.id);
+  else{state.quotas=state.quotas.filter(item=>item.id!==q.id);quotaLog('删除',q,null,q.name);}
+  if(typeof closeAllSheets==='function')closeAllSheets(true);else closeSheet(true);renderAll();toast('配额已删除，原有账目保留');return true;
+ }
+ return false;
+}
+
+let ledgerSelectedQuotaId=null;
+function ledgerActiveQuota(){const list=state.quotas||[];let selected=list.find(q=>q.id===ledgerSelectedQuotaId);if(!selected)selected=list.find(q=>q.enabled!==false)||list[0];ledgerSelectedQuotaId=selected?.id||null;return selected;}
+function selectLedgerQuota(id){if((state.quotas||[]).some(q=>q.id===id))ledgerSelectedQuotaId=id;}
+function ledgerQuotaDateText(q,t){
+ const date=typeof ledgerQuotaDate==='undefined'?TODAY:ledgerQuotaDate,period=quotaPeriods[q.period]||'每日';
+ if(date===TODAY)return period;
+ const range=q.period==='day'?date.slice(5).replace('-','/'):t.start.slice(5).replace('-','/')+'—'+t.end.slice(5).replace('-','/');
+ return period+' · '+range;
+}
+function ledgerOverviewHTML(){
+ const viewDate=typeof ledgerQuotaDate==='undefined'?TODAY:ledgerQuotaDate;
+ const quota=ledgerActiveQuota(),q=quota?quotaTotal(quota,viewDate):null;
+ const usedRatio=q&&q.limitCents?Math.min(100,q.usedCents/q.limitCents*100):q?.usedCents?100:0;
+ const status=!q?'':!q.enabled?'提醒已暂停':q.overCents?`超出 ¥${money(q.overCents/100)}`:q.remainingCents?`还可花 ¥${money(q.remainingCents/100)}`:'额度刚好用完';
+ const rows=typeof ledgerMonthRows==='function'?ledgerMonthRows():state.expenses.filter(e=>e.time.slice(0,7)===TODAY.slice(0,7));
+ const totalFor=type=>rows.filter(e=>e.type===type).reduce((sum,e)=>sum+Number(e.amount),0),refund=totalFor('退款'),transfers=rows.filter(e=>e.type==='转账').length;
+ const monthTitle=typeof ledgerMonth!=='undefined'&&ledgerMonth!==TODAY.slice(0,7)?Number(ledgerMonth.slice(5))+'月支出':'本月支出';
+ return `<section data-meter-key="${quota?.id||'none'}|${viewDate}" class="ledger-overview ${q&&!q.enabled?'quota-paused':q?.overCents?'quota-over':q?.limitCents&&q.usedCents/q.limitCents>=.8?'quota-near':''}" aria-label="所选月份收支与消费配额"><div class="overview-heading"><span>${monthTitle}</span></div><div class="overview-main"><div class="overview-amount"><span>¥</span>${money(totalFor('支出'))}</div><svg class="overview-doodle" viewBox="0 0 80 62" aria-hidden="true"><ellipse cx="48" cy="45" rx="19" ry="6"/><path d="M29 39v6c0 8 38 8 38 0v-6M29 32v6c0 8 38 8 38 0v-6"/><ellipse cx="48" cy="31" rx="19" ry="6"/><path d="M22 25c-9-10-4-19 10-22 4 13 0 22-10 22Zm-8 7L29 12m30-3 0 7m-4-4h8"/></svg></div><div class="overview-meta"><span>收入 <strong>¥${money(totalFor('收入'))}</strong></span><span class="overview-meta-dot"></span><span><strong>${rows.length}</strong> 笔记录</span></div>${refund||transfers?`<div class="overview-aux">${refund?'退款 ¥'+money(refund):''}${refund&&transfers?' · ':''}${transfers?'转账 '+transfers+' 笔':''}<span>单独列示</span></div>`:''}<div class="overview-quota"><div class="overview-quota-head"><div class="overview-quota-summary"><strong>${quota?esc(quota.name):'消费配额'}</strong>${quota&&viewDate!==TODAY?`<span class="overview-quota-period">${esc(ledgerQuotaDateText(quota,q))}</span>`:''}</div><button class="overview-adjust overview-quota-settings" data-action="${quota?'quota-edit':'quota-new'}" ${quota?`data-id="${quota.id}"`:''} aria-label="${quota?'设置'+esc(quota.name):'设置消费配额'}">配额 ${icon('arrow')}</button></div>${quota?`<div class="overview-quota-values"><span>已花 <b>¥${money(q.usedCents/100)}</b><small> / ¥${money(q.limitCents/100)}</small></span><strong class="overview-status">${status}</strong></div><div class="overview-meter" role="img" aria-label="${esc(quota.name)}，${viewDate}所在周期，已花${money(q.usedCents/100)}元，额度${money(q.limitCents/100)}元，${esc(status)}"><i style="width:${usedRatio}%"></i><span class="overview-meter-ticks"></span></div>`:'<p class="overview-quota-unset">未设置</p>'}</div></section>`;
+}
+function ledgerQuotaManager(){
+ quotaForm(ledgerActiveQuota()?.id);
+}
+function ledgerCardAction(action){
+ if(action==='ledger-quota-manage'){ledgerQuotaManager();return true;}
+ if(action==='quota-view-today'){ledgerQuotaDate=TODAY;renderLedger();ledgerQuotaManager();return true;}
+ if(action==='ledger-quota-prev'||action==='ledger-quota-next'){
+  const list=state.quotas||[];if(!list.length)return true;const current=ledgerActiveQuota(),index=list.findIndex(q=>q.id===current.id),next=(index+(action==='ledger-quota-next'?1:-1)+list.length)%list.length;
+  ledgerSelectedQuotaId=list[next].id;renderLedger();return true;
+ }
+ return false;
+}
+
+function commitDemoChat(text){text=text.trim();if(!text)return;const quotaBefore=quotaCapture([TODAY]);quotaNoticePause++;const batch=uid('b');$('#chat-input').value='';const found=[],pattern=/(矿泉水|饮用水|买水|公交|地铁|打车|吃饭|午饭|晚饭|早餐|炸鸡|咖啡|买菜|跑鞋)(?:花了?|用了?|[，,：:\s])*?(\d+(?:\.\d{1,2})?)/g;let match,task;
+ while((match=pattern.exec(text))){const amount=Number(match[2]);if(amount>0&&amount<1e8){const category=['矿泉水','饮用水','买水'].includes(match[1])?'饮水':['公交','地铁','打车'].includes(match[1])?'交通':match[1]==='跑鞋'?'购物':'伙食',r=save('expense',{type:'支出',category,note:match[1],amount,time:TODAY+' 18:42'},null,'AI',batch);found.push(r.id);}}
+ if(/跑步/.test(text)&&/明天/.test(text))task=save('task',{title:'跑步',time:addPlanDays(TODAY,1)+' 20:00',goalId:getGoal('g-move')?'g-move':'',done:false},null,'AI',batch);
+ let reply;if(found.length&&task)reply='账和明天的跑步都安排上了。我分开给你列出来，要改哪项就点哪项。';else if(found.length)reply=found.length>1?'行，这几笔我分开记了。今天也有好好把日子交代给我嘛。':'好，这笔收到了。吃得开心，账也要记清楚。';else if(/别念|就想吃|只许一次/.test(text))reply='好吧好吧，只许一次，不然下次不劝你了。';else if(task)reply='行，明天晚上8点。到时候可别又说沙发把你留住了。';else reply='这份页面预览还没接入真正的 AI。可以试试“公交2元，吃饭12元”，看看聊天和卡片怎样配合。';
+ state.messages.push({id:uid('msg'),role:'ai',text:reply,...(found.length?{expenses:found}:{}),...(task?{task:task.id}:{}),batch});audit({actor:'AI',module:'聊天',action:'聊天回复',summary:found.length||task?'已根据示例规则执行，结果见同组操作':'仅对话，未修改业务记录',after:{items:found.length+(task?1:0)},batch});quotaNoticePause--;renderAll();scrollChat();quotaCheck(quotaBefore);
+}
+
+function ledgerMonthLabel(value=ledgerMonth){return value.slice(0,4)+'年'+Number(value.slice(5))+'月';}
+
+function ledgerMonthRows(){return state.expenses.filter(e=>String(e.time).slice(0,7)===ledgerMonth);}
+
+function ledgerTotal(type){return ledgerMonthRows().filter(e=>e.type===type).reduce((sum,e)=>sum+Number(e.amount),0);}
+
+function expenseAmountText(e){return (e.type==='转账'?'¥':e.type==='支出'?'−':'+')+money(e.amount);}
+
+function expenseTone(e){return e.type==='转账'?'expense-neutral':e.type==='退款'?'expense-refund':e.type==='收入'?'income':'';}
+
+function ledgerCategoryIcon(category){
+ const paths={
+  '伙食':'<path d="M6 3v6m-2-6v4c0 2 4 2 4 0V3M6 9v12M16 3v18m0-18c-4 4-4 10 0 10"/>',
+  '饮水':'<path d="M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"/><path d="M8 15a4 4 0 0 0 4 4"/>',
+  '交通':'<rect x="5" y="4" width="14" height="14" rx="3"/><path d="M5 10h14M8 18v3m8-3v3M8 14h1m6 0h1"/>',
+  '购物':'<path d="M5 7h14l-1 14H6L5 7Zm4 0V5a3 3 0 0 1 6 0v2"/>',
+  '生活':'<path d="m3 11 9-8 9 8M6 9v12h12V9m-8 12v-7h4v7"/>',
+  '其他':'<path d="M12 5v14M5 12h14"/>'
+ };
+ return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[category]||paths['其他']}</svg>`;
+}
+
+function ledgerSetMonth(value){
+ if(!ledgerMonthOK(value))return;
+ ledgerMonth=value;
+ if(ledgerQuotaDate.slice(0,7)!==value){ledgerQuotaDate=value===TODAY.slice(0,7)?TODAY:quotaWindow('month',value+'-01').end;}
+ ledgerQuery={text:'',from:'',to:''};ledgerSearchOpen=false;renderLedger();
+}
+
+function ledgerShiftMonth(offset){const d=new Date(ledgerMonth+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+offset);ledgerSetMonth(d.toISOString().slice(0,7));}
+
+function ledgerBindQuotaDate(){
+ const input=$('#ledger-quota-date');if(input)input.addEventListener('change',()=>{
+  if(!quotaDate(input.value))return;ledgerQuotaDate=input.value;if(ledgerMonth!==input.value.slice(0,7)){ledgerMonth=input.value.slice(0,7);ledgerQuery={text:'',from:'',to:''};}renderLedger();
+ });
+ const managerInput=$('#quota-manager-date');if(managerInput)managerInput.addEventListener('change',()=>{
+  if(!quotaDate(managerInput.value))return;ledgerQuotaDate=managerInput.value;if(ledgerMonth!==managerInput.value.slice(0,7)){ledgerMonth=managerInput.value.slice(0,7);ledgerQuery={text:'',from:'',to:''};}renderLedger();ledgerQuotaManager();
+ });
+}
+
+function ledgerAction(action,b){
+ if(action==='ledger-month-prev')ledgerShiftMonth(-1);
+ else if(action==='ledger-month-next')ledgerShiftMonth(1);
+ else if(action==='ledger-month-today')ledgerSetMonth(TODAY.slice(0,7));
+ else if(action==='ledger-search-toggle'){ledgerSearchOpen=!ledgerSearchOpen;renderLedger();if(ledgerSearchOpen)$('#ledger-query-form input[name="query"]')?.focus();}
+ else if(action==='ledger-search-clear'){ledgerQuery={text:'',from:'',to:''};ledgerFilter='all';ledgerSearchOpen=false;renderLedger();}
+ else if(action==='quota-notice-open'){const date=b?.dataset?.date;if(quotaDate(date)){ledgerQuotaDate=date;if(date.slice(0,7)!==ledgerMonth)ledgerMonth=date.slice(0,7);}go('ledger');ledgerQuotaManager();}
+ else return false;return true;
+}
+
+function healthHasValue(record,key){
+ const value=record?.[key];
+ return Number.isFinite(value)&&value>0&&value<=(key==='weight'?500:100);
+}
+
+function isValidMeasurement(record){
+ return !!record&&(healthHasValue(record,'weight')||healthHasValue(record,'fat'))&&['weight','fat'].every(key=>record[key]==null||healthHasValue(record,key));
+}
+
+function healthRecordLabel(record){
+ return [healthHasValue(record,'weight')?'体重 '+record.weight.toFixed(1)+' kg':'',healthHasValue(record,'fat')?'体脂 '+record.fat.toFixed(1)+'%':''].filter(Boolean).join(' · ')||'测量记录';
+}
+
+function notePaperColor(note,index=0){
+ const color=String(note?.paperColor||'');
+ if(/^(?:#[0-9a-f]{6}|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\))$/i.test(color))return color;
+ return index%2?'#eaf0e2':'#f2eddc';
+}
+
+function noteSourceCard(id){return [...document.querySelectorAll('.note-card')].find(node=>node.dataset.id===id)||null;}
+
+function noteKeepDraft(){
+ if(!noteEditor)return;
+ noteDrafts.set(noteEditor.key,{title:$('#note-editor-title').value,body:$('#note-editor-body').value,titleAuto:noteEditor.autoTitle});
+ const error=$('#note-editor-error');if(error)error.hidden=true;
+}
+
+function noteEditorKey(event){
+ if(event.isComposing)return;
+ if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeNoteEditor();return;}
+ if(event.key!=='Tab')return;
+ const nodes=[...$('#note-editor').querySelectorAll('button,input,textarea')].filter(node=>!node.disabled&&!node.closest('[hidden]'));
+ const index=nodes.indexOf(document.activeElement),next=event.shiftKey?index<=0?nodes.at(-1):null:index===nodes.length-1?nodes[0]:null;
+ if(next){event.preventDefault();next.focus();}
+}
+
+function noteAnimatePaper(editor,sourceRect,opening,finish){
+ const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const target=editor.getBoundingClientRect(),valid=sourceRect?.width>0&&sourceRect?.height>0&&target.width>0&&target.height>0;
+ if(reduced||typeof editor.animate!=='function'){finish();return;}
+ const small=valid?{transform:`translate(${sourceRect.left-target.left}px,${sourceRect.top-target.top}px) scale(${sourceRect.width/target.width},${sourceRect.height/target.height})`,borderRadius:'15px',opacity:1}:{transform:'scale(.97)',borderRadius:'15px',opacity:0};
+ const large={transform:'translate(0,0) scale(1)',borderRadius:'0px',opacity:1};
+ const frames=opening?[small,large]:[large,small];
+ const animation=editor.animate(frames,{duration:opening?270:230,easing:'cubic-bezier(.22,.75,.25,1)',fill:'both'});
+ const done=()=>{animation.cancel?.();finish();};
+ if(animation.finished?.then)animation.finished.then(done,()=>{});else done();
+}
+
+function closeNoteEditor(options={}){
+ const frame=noteEditor;if(!frame||frame.phase==='closing')return false;
+ if(frame.phase==='opening'){frame.pendingClose=true;return false;}
+ if(frame.composing&&!options.discard){frame.pendingCompositionClose=true;document.activeElement?.blur?.();return false;}
+ const editor=$('#note-editor');document.activeElement?.blur?.();
+ const body=$('#note-editor-body').value.trim(),typedTitle=$('#note-editor-title').value.trim();
+ let saved=false;
+ if(!options.discard){
+  const error=$('#note-editor-error');
+  if(!body&&(frame.id||typedTitle)){
+   noteKeepDraft();error.textContent=frame.id?'正文为空，原字条还在。可继续写，或从更多里删除。':'先写一点内容，或从更多里放弃这张。';error.hidden=false;$('#note-editor-body').focus();return false;
+  }
+  if(body.length>2000||typedTitle.length>50){noteKeepDraft();error.textContent='正文最多2000字，标题最多50字。';error.hidden=false;return false;}
+  if(body){
+   const firstLine=body.split(/\r?\n/).map(line=>line.trim()).find(Boolean)||body;
+   const titleAuto=frame.autoTitle||!typedTitle,title=titleAuto?firstLine.slice(0,50):typedTitle;
+   if(!frame.id||title!==frame.initial.title||body!==frame.initial.body||titleAuto!==frame.initial.titleAuto){
+    const existing=frame.id?find('note',frame.id):null;
+    if(frame.id&&!existing){toast('原字条已移除，草稿仍保留');noteKeepDraft();return false;}
+    const record=save('note',{title,body,titleAuto,paperColor:frame.color,time:existing?.time||now().slice(0,16)},frame.id);
+    if(!record)return false;frame.savedId=record.id;saved=true;
+   }
+  }
+ }
+ noteDrafts.delete(frame.key);frame.phase='closing';
+ // 缩回尚未重绘的源卡，完成后再刷新，防止列表重排改变动画位置。
+ const rect=frame.source?.isConnected?frame.source.getBoundingClientRect():null;
+ noteAnimatePaper(editor,rect,false,()=>{
+  if(noteEditor!==frame)return;
+  editor.remove();if(frame.source)frame.source.style.visibility='';
+  for(const item of frame.background)item.node.inert=item.inert;
+  noteEditor=null;const scroll=$('#plan-content')?.scrollTop||0;renderAll();if($('#plan-content'))$('#plan-content').scrollTop=scroll;
+  const focus=page==='plan'&&planMode==='notes'?noteSourceCard(frame.savedId||frame.id)||$('#plan-content [data-action="new-note"]'):frame.returnFocus;
+  focus?.focus?.({preventScroll:true});if(saved)toast(frame.id?'字条已更新':'字条已保存');
+ });return true;
+}
+
+function noteDeleteEditor(){
+ const frame=noteEditor;if(!frame||frame.phase!=='open')return;
+ if(!frame.deleteArmed){frame.deleteArmed=true;$('#note-editor-delete').textContent=frame.id?'确认删除':'确认放弃';return;}
+ if(!frame.id){closeNoteEditor({discard:true});return;}
+ if(!archive('note',frame.id))return;
+ const trashId=state.trash.at(-1)?.id;
+ closeNoteEditor({discard:true});
+ toast('字条已移到回收站',{label:'撤销',action:()=>{if(trashId)restore(trashId,{quiet:true});}});
+}
+
+function noteAction(action){
+ if(action==='note-close')closeNoteEditor();
+ else if(action==='note-menu'){
+  if(!noteEditor||noteEditor.phase!=='open')return true;
+  const menu=$('#note-editor-options');menu.hidden=!menu.hidden;$('#note-editor-menu').setAttribute('aria-expanded',String(!menu.hidden));noteEditor.deleteArmed=false;$('#note-editor-delete').textContent=noteEditor.id?'删除字条':'放弃这张';
+ }
+ else if(action==='note-delete')noteDeleteEditor();
+ else return false;return true;
+}
+
+function formValues(){const form=$('#sheet-form');return form?[...form.elements].filter(e=>e.name&&!/key|token|password/i.test(e.name)&&e.type!=='password').map(e=>({name:e.name,type:e.type,value:e.value,checked:e.checked})):[];}
+
+function captureFrame(){return {key:sheetKey,title:$('#sheet-title').textContent,nodes:[...$('#sheet-content').childNodes],scroll:$('.sheet').scrollTop,initial:sheetInitial};}
+
+function keepDraft(){const values=formValues();if(values.length&&JSON.stringify(values)!==sheetInitial)sheetDrafts.set(sheetKey,values);}
+
+function restoreDraft(values){const form=$('#sheet-form');if(!form)return;for(const saved of values||[]){const fields=[...form.elements].filter(e=>e.name===saved.name);for(const e of fields){if(e.type==='checkbox'||e.type==='radio'){if(e.value===saved.value)e.checked=saved.checked;}else e.value=saved.value;}}}
+
+function sheetNavigation(){const back=$('#sheet-back');if(back)back.hidden=!sheetStack.length;document.querySelectorAll('.viewport,.bottom-nav').forEach(e=>e.inert=!$('#overlay').hidden);}
+
+function closeAllSheets(discard=false){if(!discard)keepDraft();else sheetDrafts.delete(sheetKey);sheetStack=[];$('#overlay').hidden=true;$('#sheet-content').innerHTML='';sheetKey='';sheetNavigation();sheetReturnFocus?.focus?.();}
+
+function refreshSourceSheet(frame){const top=frame.scroll;if(frame.title==='历史操控账本')auditSheet();else if(frame.title==='过往计划')planHistorySheet();else if(frame.title==='回收站')trashSheet();else if(frame.title==='测量历史')measurementHistorySheet();$('.sheet').scrollTop=top;}
+
+function locateRecord(type,id){const record=find(type,id);if(!record){toast('记录已经移除');return;}closeAllSheets();if(type==='note')planMode='notes';if(type==='expense'){ledgerMonth=record.time.slice(0,7);ledgerQuery={text:'',from:'',to:''};ledgerFilter='all';}if(type==='task'){planMode='plans';planSelectDate(planInRange(record,TODAY)?TODAY:record.startDate);}go(({expense:'ledger',task:'plan',goal:'plan',note:'plan',measurement:'health',message:'ai',quota:'ledger'})[type]);editRecord(type,id);}
+
+function deleteWithUndo(type,id,reason='删除'){if(!archive(type,id,'用户',reason))return;const item=state.trash.at(-1);closeAllSheets(true);renderAll();toast('已移到回收站',{label:'撤销',action:()=>restore(item.id,{quiet:true})});}
+
+function measurementHistorySheet(){openSheet('测量历史',`<div class="record-list">${orderedMeasures().reverse().map(measureRow).join('')||'<div class="empty">暂无测量记录</div>'}</div>`,{key:'health-history'});}
+
+function expenseModified(id){return state.history.some(h=>h.targetType==='expense'&&h.targetId===id&&h.action==='修改');}
+
+function requestExpenseUndo(id){const e=find('expense',id);if(!e)return;if(expenseModified(id)){openSheet('撤销当前记录',`<p class="delete-name">${esc(e.note)}　${expenseAmountText(e)}</p><p class="sheet-description">这笔后来修改过。撤销会移除上面这条当前记录，可以恢复。</p><button class="button full" data-action="confirmed-expense-undo" data-id="${id}">撤销当前记录</button>`,{key:'undo-expense:'+id});}else deleteWithUndo('expense',id,'撤销');}
+
+function autoSizeChat(){const input=$('#chat-input');input.style.height='auto';input.style.height=Math.min(112,Math.max(30,input.scrollHeight))+'px';}
+
+function retryChat(){if(!chatRequest||chatRequest.done||!chatRequest.failed)return;const request=chatRequest;request.failed=false;request.retried=true;renderChat();request.timer=setTimeout(()=>{if(request!==chatRequest||request.done)return;request.done=true;commitDemoChat(request.text,true);},500);}
+
+function downloadSnapshot(snapshot,name){const data={format:'daily-life-preview-v2',demo:true,createdAt:now(),state:clone(snapshot)},url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}
+
+function businessSignature(s){return JSON.stringify([s.expenses,s.tasks,s.goals,s.notes,s.measures,s.messages,s.memories,s.height,s.birthday,s.quotas]);}
+
+function applySnapshot(snapshot,summary){if(chatRequest&&!chatRequest.done){clearTimeout(chatRequest.timer);chatRequest.done=true;}const before=businessSignature(state),oldHistory=clone(state.history),incoming=clone(snapshot);normalizePlanState(incoming);for(const key of ['expenses','tasks','goals','notes','measures','messages','memories','trash','quotas','prefs','height','birthday','apiLabel'])state[key]=clone(incoming[key]);state.history=[...new Map([...(incoming.history||[]),...oldHistory].map(h=>[h.id,h])).values()].map(normalizeAudit).filter(Boolean);audit({module:'数据',action:'导入',summary,before:{items:oldHistory.length},after:{items:state.expenses.length+state.tasks.length+state.notes.length+state.measures.length,status:'已恢复'},changed:before!==businessSignature(state)});renderAll();}
+
+function commitRestore(){if(!restoreCandidate)return;const snapshot=clone(restoreCandidate.state);if(!$('#restore-memories').checked)snapshot.memories=clone(state.memories);restorePoint={state:clone(state),at:now()};applySnapshot(snapshot,'从本地备份恢复数据');const signature=businessSignature(state);restoreCandidate=null;closeAllSheets(true);renderMe();toast('备份已恢复，恢复前副本已保留',{label:'撤回恢复',action:()=>{if(businessSignature(state)!==signature){toast('恢复后又有新记录，请先保存当前备份，再恢复旧副本');return;}applySnapshot(restorePoint.state,'撤回上次备份恢复');toast('已回到恢复前，操作历史仍保留');}});}
+
+function improvedAction(a,b){
+ if(noteAction(a))return true;
+ if(a==='toast-action'){const action=toastAction;toastAction=null;$('#toast').classList.remove('show');action?.();}
+ else if(a==='sheet-back')closeSheet();
+ else if(a==='close-sheet')closeAllSheets();
+ else if(a==='confirmed-expense-undo')deleteWithUndo('expense',b.dataset.id,'撤销');
+ else if(a==='undo-expense')requestExpenseUndo(b.dataset.id);
+ else if(a==='undo-task')deleteWithUndo('task',b.dataset.id,'撤销');
+ else if(a==='confirm-delete')deleteWithUndo(b.dataset.type,b.dataset.id);
+ else if(a==='cancel-delete')closeSheet();
+ else if(a==='measure-history')measurementHistorySheet();
+ else if(a==='locate-record')locateRecord(b.dataset.type,b.dataset.id);
+ else if(a==='commit-restore')commitRestore();
+ else if(a==='download-restore-point'){if(restorePoint)downloadSnapshot(restorePoint.state,'日常-恢复前副本.json');}
+ else if(a==='chat-stop'){if(chatRequest&&!chatRequest.done){clearTimeout(chatRequest.timer);chatRequest.done=true;state.messages.push({id:uid('msg'),role:'ai',text:'先停在这里，还没有新增记录。'});renderChat();}}
+ else if(a==='chat-retry')retryChat();
+ else if(a==='confirm-batch-undo')undoBatch(Number(b.dataset.message),b.dataset.includeTask==='true',true);
+ else if(a==='demo-chat-failure'){closeAllSheets();go('ai');sendChat('模拟失败：公交2元，吃饭12元');}
+ else return false;return true;
+}
+
+renderAll();scrollChat();
+if(typeof location!=='undefined'&&location.hash==='#plan')go('plan');
+})();
+
+</script>
+</body>
+</html>
