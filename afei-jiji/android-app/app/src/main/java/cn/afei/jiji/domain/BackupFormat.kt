@@ -46,7 +46,7 @@ data class BackupSnapshot(
         records.forEach { record ->
             require(record.meta.id.isNotBlank() && record.meta.epoch.isNotBlank()) { "记录身份缺失" }
             java.time.ZoneId.of(record.meta.createdZone); java.time.ZoneId.of(record.meta.updatedZone)
-            require(record.meta.deletedAt == null || record.meta.deletedAt >= 0) { "删除时刻无效" }
+            require((record.meta.deletedAt ?: 0L) >= 0) { "删除时刻无效" }
             if (record !is Memory || record.meta.deletedAt == null || record.content.isNotBlank()) validateRecord(record, today)
             require(record.meta.version > 0 && record.meta.createdAt >= 0 && record.meta.updatedAt >= 0) { "记录版本或时刻无效" }
         }
