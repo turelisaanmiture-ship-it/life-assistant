@@ -1,0 +1,240 @@
+package cn.afei.jiji.app
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.paging.*
+import cn.afei.jiji.data.local.*
+import cn.afei.jiji.data.settings.SettingsStore
+import cn.afei.jiji.domain.*
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import kotlinx.serialization.json.Json
+import java.time.*
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+data class UndoRef(val batchId: String, val epoch: String, val eventId: String? = null)
+data class UiNotice(val text: String, val undo: UndoRef? = null)
+@Singleton class NoticeBus @Inject constructor() {
+    private val _events = MutableSharedFlow<UiNotice>(extraBufferCapacity = 16)
+    val events = _events.asSharedFlow()
+    suspend fun show(text: String, undo: UndoRef? = null) { _events.emit(UiNotice(text, undo)) }
+}
+@Singleton class DateTicker @Inject constructor(private val clock: Clock) {
+    private val _today = MutableStateFlow(LocalDate.now(clock))
+    val today = _today.asStateFlow()
+    fun refresh() { _today.value = LocalDate.now(clock) }
+}
+
+open class FeatureModel(protected val service: RecordService, protected val notices: NoticeBus) : ViewModel() {
+    protected val dao get() = service.db.dao()
+    private val _busy = MutableStateFlow<Set<String>>(emptySet())
+    val busy = _busy.asStateFlow()
+    val editor = MutableStateFlow<BusinessRecord?>(null)
+    fun action(key: String, work: suspend () -> Unit) {
+        if (key in _busy.value) return
+        _busy.value += key
+        viewModelScope.launch {
+            try { work() }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { notices.show(e.message ?: "保存没有成功，内容已保留，请重试") }
+            finally { _busy.value -= key }
+        }
+    }
+    fun save(value: BusinessRecord) = action(value.meta.id) {
+        val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), value.meta.epoch, listOf(Mutation.Put(value, value.meta.version))))
+        editor.value = null
+        if (receipt.events.isNotEmpty()) notices.show(if (value.meta.version == 0L) "已保存" else "已更新", UndoRef(receipt.batch.id, receipt.batch.epoch))
+    }
+    fun delete(value: BusinessRecord) = action(value.meta.id) {
+        val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), value.meta.epoch, listOf(Mutation.Delete(value.kind, value.meta.id, value.meta.version))))
+        editor.value = null
+        notices.show("已移到回收站", UndoRef(receipt.batch.id, receipt.batch.epoch))
+    }
+    fun edit(value: BusinessRecord) { editor.value = value }
+    fun closeEditor() { editor.value = null }
+}
+
+data class LedgerFilter(val type: String = "", val query: String = "", val from: String = "", val until: String = "")
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class LedgerViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val ticker: DateTicker, private val clock: Clock) : FeatureModel(service, notices) {
+    val month = MutableStateFlow(YearMonth.from(ticker.today.value))
+    val filter = MutableStateFlow(LedgerFilter())
+    private var followsToday = true
+    init { viewModelScope.launch { ticker.today.collect { if (followsToday) month.value = YearMonth.from(it) } } }
+    val totals = month.flatMapLatest { dao.observeTotals(it.atDay(1).toString(), it.atEndOfMonth().toString()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LedgerTotals(0, 0, 0, 0, 0))
+    val rows = combine(month, filter) { m, f -> m to f }.flatMapLatest { (m, f) ->
+        Pager(PagingConfig(50, enablePlaceholders = false)) { dao.ledgerPages(f.from.ifBlank { m.atDay(1).toString() }, f.until.ifBlank { m.atEndOfMonth().toString() }, f.type, "%${f.query}%") }.flow
+    }.cachedIn(viewModelScope)
+    val quota = combine(month, ticker.today, service.db.invalidationTracker.createFlow("transactions", "quota_revisions")) { m, today, _ -> m to today }
+        .mapLatest { (m, today) -> monthCutoff(m, today)?.let { service.quotaStatus(it) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val currentQuota = dao.observeQuota().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    fun shiftMonth(offset: Long) { followsToday = false; month.value = month.value.plusMonths(offset); filter.value = LedgerFilter() }
+    fun thisMonth() { followsToday = true; month.value = YearMonth.from(ticker.today.value); filter.value = LedgerFilter() }
+    fun search(value: LedgerFilter) {
+        action("filter") {
+            val from = value.from.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
+            val until = value.until.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
+            require(from == null || YearMonth.from(from) == month.value) { "请在当前月份内选择日期" }
+            require(until == null || YearMonth.from(until) == month.value) { "请在当前月份内选择日期" }
+            require(from == null || until == null || from <= until) { "开始日期不能晚于结束日期" }
+            filter.value = value
+        }
+    }
+    fun newEntry() = action("new") {
+        editor.value = LedgerEntry(newMeta(service.epoch(), now = clock.millis()), LedgerType.EXPENSE, 0, "伙食", "", LocalDate.now(clock).toString(), zoneId = clock.zone.id)
+    }
+    fun configureQuota() = action("quota") {
+        editor.value = dao.quota() ?: Quota(newMeta(service.epoch(), id = "quota", now = clock.millis()), "day", 2500, "[\"伙食\",\"饮水\"]", false)
+    }
+}
+
+data class WeekState(val monday: LocalDate, val selected: LocalDate?)
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class PlansViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val settings: SettingsStore, private val clock: Clock, ticker: DateTicker) : FeatureModel(service, notices) {
+    val notesMode = MutableStateFlow(false)
+    val week = settings.flow.map { s ->
+        val start = s.browsedWeek?.let(LocalDate::parse) ?: monday(ticker.today.value)
+        WeekState(start, s.weekSelections[start.toString()]?.let(LocalDate::parse))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WeekState(monday(ticker.today.value), null))
+    val plans = dao.observePlans().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val rows = week.flatMapLatest { w ->
+        val day = w.selected ?: return@flatMapLatest flowOf(emptyList<PlanDay>())
+        combine(dao.observePlans(), dao.observeProgress(day.toString()), dao.observePlanEvents(day.toString())) { plans, progress, events -> sortedPlans(plans, progress, events, day) }.flowOn(Dispatchers.Default)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val pastQuery = MutableStateFlow("")
+    val past = combine(plans, pastQuery, ticker.today) { plans, q, today ->
+        withContext(Dispatchers.IO) {
+            val progress = dao.allProgress()
+            val events = dao.allPlanEvents()
+            plans.filter { (it.endDate != null && it.endDate < today.toString()) || events.any { e -> e.planId == it.meta.id && e.state in setOf("achieved", "ended") } }
+                .filter { it.title.contains(q, true) || it.startDate.contains(q) || it.endDate.orEmpty().contains(q) }
+                .sortedWith(compareByDescending<Plan> { planNeedsAttention(it, progress, events, today) }.thenByDescending { it.endDate })
+                .map { plan ->
+                    val event = events.filter { it.planId == plan.meta.id }.maxWithOrNull(compareBy({ it.at }, { it.order }))
+                    val state = when { event?.state == "achieved" -> "已达成"; event?.state == "ended" -> "已结束"; planNeedsAttention(plan, progress, events, today) -> "待处理"; plan.kind == PlanKind.DAILY -> "已自然结束"; else -> "已完成" }
+                    plan to state
+                }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    init { action("initialize") {
+        if (!settings.read().planInitialized) settings.update { s ->
+            val day = LocalDate.now(clock); val start = monday(day)
+            s.copy(planInitialized = true, browsedWeek = start.toString(), weekSelections = s.weekSelections + (start.toString() to day.toString()))
+        }
+    } }
+    fun shiftWeek(offset: Long) = action("week") {
+        val start = week.value.monday.plusWeeks(offset)
+        settings.update { it.copy(browsedWeek = start.toString()) }
+    }
+    fun select(day: LocalDate) = action("select-day") {
+        settings.update { it.copy(browsedWeek = monday(day).toString(), weekSelections = it.weekSelections + (monday(day).toString() to day.toString())) }
+    }
+    fun newPlan() = action("new") {
+        val day = week.value.selected ?: LocalDate.now(clock)
+        editor.value = Plan(newMeta(service.epoch(), now = clock.millis()), "", PlanKind.DAY, day.toString(), day.toString())
+    }
+    fun complete(value: PlanDay) = action(value.plan.meta.id) {
+        val p = value.plan
+        val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), p.meta.epoch, listOf(Mutation.Progress(p.meta.id, value.day.toString(), !value.done, p.meta.version))))
+        if (receipt.events.isNotEmpty()) notices.show(if (value.done) "已取消完成：${p.title}" else "已完成${p.title}", UndoRef(receipt.batch.id, receipt.batch.epoch))
+    }
+    fun goal(plan: Plan, state: String) = action(plan.meta.id) {
+        val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), plan.meta.epoch, listOf(Mutation.Goal(plan.meta.id, state, plan.meta.version))))
+        if (receipt.events.isNotEmpty()) notices.show(when (state) { "achieved" -> "目标已达成，真棒！"; "active" -> "已撤回目标状态，原截止日期保持不变"; else -> "计划已结束" }, UndoRef(receipt.batch.id, receipt.batch.epoch))
+    }
+}
+
+data class NoteEditing(val initial: Note?, val draft: NoteDraft, val sourceLeft: Float = 0f, val sourceTop: Float = 0f, val sourceWidth: Float = 0f, val sourceHeight: Float = 0f)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+@HiltViewModel
+class NotesViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val clock: Clock) : FeatureModel(service, notices) {
+    val query = MutableStateFlow("")
+    val notes = query.flatMapLatest { Pager(PagingConfig(50, enablePlaceholders = false)) { dao.notePages("%$it%") }.flow }.cachedIn(viewModelScope)
+    val editing = MutableStateFlow<NoteEditing?>(null)
+    val closing = MutableStateFlow(false)
+    val conflict = MutableStateFlow(false)
+    val currentVersion = MutableStateFlow<Note?>(null)
+    init { viewModelScope.launch { editing.map { it?.draft }.distinctUntilChanged().debounce(300).collect { draft ->
+        if (draft != null && !closing.value) runCatching { service.saveDraft(draft) }.onFailure { notices.show("草稿未能保存，请先保留当前输入") }
+    } } }
+    fun open(note: Note?, left: Float = 0f, top: Float = 0f, width: Float = 0f, height: Float = 0f) = action("open-note") {
+        val draft = if (note == null) dao.latestNewDraft() else dao.latestDraft(note.meta.id)
+        val epoch = service.epoch()
+        val chosen = draft ?: NoteDraft(UUID.randomUUID().toString(), note?.meta?.id, note?.meta?.version ?: 0, epoch, note?.title ?: "", note?.body ?: "", note?.titleAuto ?: true, note?.color ?: if (UUID.randomUUID().hashCode() % 2 == 0) 0xFFF2EDDC else 0xFFEAF0E2, 1, clock.millis())
+        editing.value = NoteEditing(note, chosen, left, top, width, height)
+        conflict.value = chosen.epoch != epoch || (note != null && chosen.baseVersion != note.meta.version)
+        closing.value = false
+    }
+    fun update(title: String? = null, body: String? = null) {
+        val current = editing.value ?: return
+        if (closing.value) return
+        val d = current.draft
+        editing.value = current.copy(draft = d.copy(title = title ?: d.title, body = body ?: d.body, titleAuto = if (title != null) title.isBlank() else d.titleAuto, revision = d.revision + 1, updatedAt = clock.millis()))
+    }
+    fun close(saveAsNew: Boolean = false, keepOriginal: Boolean = false) = action("save-note") {
+        val frame = editing.value ?: return@action
+        val originalDraft = frame.draft
+        val d = if (saveAsNew) originalDraft.copy(id = UUID.randomUUID().toString(), recordId = null, baseVersion = 0, epoch = service.epoch()) else originalDraft
+        check(service.saveDraft(d) || dao.draft(d.id)?.revision == d.revision) { "草稿保存失败，请保留输入并重试" }
+        if (keepOriginal) { closing.value = true; return@action }
+        val body = d.body.trim()
+        if (body.isEmpty()) {
+            require(frame.initial == null && d.title.isBlank()) { "正文为空：可继续编辑，或选择保留原文并收起" }
+            service.dismissDraft(d.id, d.revision); closing.value = true; return@action
+        }
+        val title = if (d.titleAuto || d.title.isBlank()) body.lineSequence().first { it.isNotBlank() }.take(50) else d.title.trim()
+        val metadata = if (saveAsNew || frame.initial == null) newMeta(service.epoch(), now = clock.millis()) else frame.initial.meta.copy(epoch = d.epoch, version = d.baseVersion)
+        val note = Note(metadata, title, body, d.titleAuto || d.title.isBlank(), d.color)
+        try {
+            service.execute(MutationBatch(UUID.randomUUID().toString(), metadata.epoch, listOf(Mutation.Put(note, metadata.version))))
+            service.dismissDraft(d.id, d.revision)
+            if (saveAsNew) service.dismissDraft(originalDraft.id, originalDraft.revision)
+            closing.value = true
+            conflict.value = false
+            notices.show("字条已保存")
+        } catch (e: RecordConflict) { conflict.value = true; throw e }
+    }
+    fun discard() = action("discard-note") { editing.value?.let { service.dismissDraft(it.draft.id, it.draft.revision) }; closing.value = true }
+    fun showCurrent() = action("current-note") { currentVersion.value = editing.value?.initial?.meta?.id?.let { dao.note(it) }?.takeIf { it.meta.deletedAt == null }; if (currentVersion.value == null) notices.show("原字条已移除，当前输入仍可另存") }
+    fun deleteNote() = action("delete-note") {
+        val frame = editing.value ?: return@action
+        val note = frame.initial ?: return@action discard()
+        val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), note.meta.epoch, listOf(Mutation.Delete("note", note.meta.id, note.meta.version))))
+        service.dismissDraft(frame.draft.id, frame.draft.revision)
+        closing.value = true
+        notices.show("字条已移到回收站", UndoRef(receipt.batch.id, receipt.batch.epoch))
+    }
+    fun closed() { editing.value = null; closing.value = false }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class HealthViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val ticker: DateTicker, private val clock: Clock) : FeatureModel(service, notices) {
+    val metric = MutableStateFlow("weight")
+    val range = MutableStateFlow(30)
+    val selectedId = MutableStateFlow<String?>(null)
+    val profile = dao.observeProfile().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val latest = dao.observeLatestMeasurement().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val today = ticker.today
+    val points = combine(range, ticker.today) { days, day -> days to day }.flatMapLatest { (days, day) ->
+        dao.observeMeasurements(if (days == 0) "0001-01-01" else day.minusDays((days - 1).toLong()).toString(), day.toString() + "T23:59:59.999999999")
+    }.combine(metric) { records, metric -> records.filter { if (metric == "weight") it.weightGrams != null else it.fatBasisPoints != null } }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val history = Pager(PagingConfig(50, enablePlaceholders = false)) { dao.measurementPages() }.flow.cachedIn(viewModelScope)
+    fun newMeasurement() = action("new") { editor.value = Measurement(newMeta(service.epoch(), now = clock.millis()), LocalDateTime.now(clock).withSecond(0).withNano(0).toString(), clock.zone.id) }
+    fun configureProfile() = action("profile") { editor.value = dao.profile() ?: Profile(newMeta(service.epoch(), id = "profile", now = clock.millis()), null, null) }
+    fun select(index: Int) { points.value.getOrNull(index)?.let { selectedId.value = it.meta.id } }
+}
+
+@HiltViewModel
+class ShellViewModel @Inject constructor(val settingsStore: SettingsStore, val notices: NoticeBus, private val records: RecordService) : ViewModel() {
+    val settings = settingsStore.flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), cn.afei.jiji.data.settings.AppSettings())
+    fun undo(ref: UndoRef) { viewModelScope.launch { runCatching { records.undo(ref.batchId, ref.eventId, expectedEpoch = ref.epoch) }.onSuccess { notices.show("已撤销") }.onFailure { notices.show(it.message ?: "撤销没有成功") } } }
+}

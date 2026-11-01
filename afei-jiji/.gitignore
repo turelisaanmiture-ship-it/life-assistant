@@ -1,6 +1,8 @@
 # Android and Gradle
 .gradle/
 .kotlin/
+.android-dev/
+artifacts/
 **/build/
 local.properties
 captures/

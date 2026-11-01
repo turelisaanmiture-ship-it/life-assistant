@@ -1,0 +1,140 @@
+package cn.afei.jiji.feature.notes
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.collectAsLazyPagingItems
+import cn.afei.jiji.app.*
+import cn.afei.jiji.data.local.Note
+import kotlinx.coroutines.launch
+
+@Composable fun NotesGrid(vm: NotesViewModel) {
+    val rows = vm.notes.collectAsLazyPagingItems()
+    val query by vm.query.collectAsStateWithLifecycle()
+    val editor by vm.editing.collectAsStateWithLifecycle()
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var frozen by remember { mutableStateOf<List<Note>>(emptyList()) }
+    val positions = remember { mutableMapOf<String, Rect>() }
+    val loaded = rows.itemSnapshotList.items
+    LaunchedEffect(loaded, editor != null) { if (editor == null) frozen = loaded }
+    Column {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = { searchOpen = !searchOpen }) { Text("查找", fontSize = 10.sp) } }
+        if (searchOpen) Field("查找标题或内容", query, { vm.query.value = it })
+        LazyVerticalGrid(columns = GridCells.Fixed(2), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (frozen.isEmpty()) item(span = { GridItemSpan(2) }) { EmptyState(if (query.isBlank()) "想到什么，写张小字条吧。" else "没有找到相关字条。") }
+            itemsIndexed(frozen, key = { _, note -> note.meta.id }) { index, note ->
+                if (editor == null && index >= frozen.size - 6 && index < rows.itemCount) rows[index]
+                Column(Modifier.fillMaxWidth().heightIn(min = 140.dp).onGloballyPositioned { positions[note.meta.id] = it.boundsInWindow() }
+                    .background(Color(note.color), RoundedCornerShape(15.dp)).clickable {
+                        val r = positions[note.meta.id] ?: Rect.Zero
+                        vm.open(note, r.left, r.top, r.width, r.height)
+                    }.padding(14.dp)) {
+                    Text(note.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(note.body, color = Muted, fontSize = 11.sp, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp, bottom = 12.dp))
+                    Text(java.time.Instant.ofEpochMilli(note.meta.updatedAt).atZone(java.time.ZoneId.of(note.meta.updatedZone)).toLocalDate().toString(), color = Muted, fontSize = 9.sp)
+                }
+            }
+            item(span = { GridItemSpan(2) }) { SoftButton("写张小字条", onClick = { vm.open(null) }) }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun NoteEditorHost(vm: NotesViewModel) {
+    val frame by vm.editing.collectAsStateWithLifecycle()
+    val closing by vm.closing.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    val conflict by vm.conflict.collectAsStateWithLifecycle()
+    val currentVersion by vm.currentVersion.collectAsStateWithLifecycle()
+    val f = frame ?: return
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    var menu by remember(f.draft.id) { mutableStateOf(false) }
+    var confirmDelete by remember(f.draft.id) { mutableStateOf(false) }
+    val progress = remember(f.draft.id) { Animatable(0f) }
+    var size by remember { mutableStateOf(IntSize(1, 1)) }
+    val bodyFocus = remember { FocusRequester() }
+    val saving = "save-note" in busy || "delete-note" in busy
+    fun close() {
+        keyboard?.hide(); focus.clearFocus()
+        scope.launch { withFrameNanos { }; vm.close() }
+    }
+    LaunchedEffect(f.draft.id, closing) {
+        if (closing) { progress.animateTo(0f, tween(230)); vm.closed() }
+        else { progress.animateTo(1f, tween(270)); if (f.initial == null) bodyFocus.requestFocus() }
+    }
+    Dialog(onDismissRequest = { if (!saving) close() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnBackPress = false, dismissOnClickOutside = false)) {
+        val imeVisible = WindowInsets.isImeVisible
+        BackHandler(enabled = !saving) { if (imeVisible) { keyboard?.hide(); focus.clearFocus() } else close() }
+        Box(Modifier.fillMaxSize().onSizeChanged { size = it }) {
+            val p = progress.value
+            val hasSource = f.sourceWidth > 0 && f.sourceHeight > 0
+            Surface(Modifier.fillMaxSize().graphicsLayer {
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = if (hasSource) f.sourceWidth / size.width + (1f - f.sourceWidth / size.width) * p else .97f + .03f * p
+                scaleY = if (hasSource) f.sourceHeight / size.height + (1f - f.sourceHeight / size.height) * p else .97f + .03f * p
+                translationX = if (hasSource) f.sourceLeft * (1f - p) else 0f
+                translationY = if (hasSource) f.sourceTop * (1f - p) else 0f
+                alpha = if (hasSource) 1f else p
+                clip = true
+            }, color = Color(f.draft.color), shape = RoundedCornerShape((15f * (1f - p)).dp)) {
+                Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 20.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { close() }, enabled = !saving) { SketchIcon("back", Modifier.size(20.dp)) }
+                        Text("收起时保存", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        Box { IconButton(onClick = { menu = true }, enabled = !saving) { SketchIcon("more") }
+                            DropdownMenu(menu, { menu = false }) {
+                                DropdownMenuItem(text = { Text(if (f.initial == null) "放弃这张" else "删除字条") }, onClick = { menu = false; confirmDelete = true })
+                                if (f.initial != null && f.draft.body.isBlank()) DropdownMenuItem(text = { Text("保留原文并收起") }, onClick = { menu = false; vm.close(keepOriginal = true) })
+                            }
+                        }
+                    }
+                    if (conflict) {
+                        Text("原字条已变化，输入仍保留。可查看当前版本，或另存新字条。", color = Forest, fontSize = 11.sp)
+                        Row { TextButton(onClick = vm::showCurrent) { Text("查看新版", fontSize = 10.sp) }; TextButton(onClick = { vm.close(saveAsNew = true) }) { Text("另存新字条", fontSize = 10.sp) } }
+                    }
+                    BasicTextField(f.draft.title, { vm.update(title = it) }, Modifier.fillMaxWidth().padding(vertical = 15.dp), textStyle = TextStyle(color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold), singleLine = false, cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.title.isEmpty()) Text("标题（可留空）", color = Muted, fontSize = 20.sp); inner() })
+                    BasicTextField(f.draft.body, { vm.update(body = it) }, Modifier.fillMaxWidth().weight(1f).focusRequester(bodyFocus).verticalScroll(rememberScrollState()).padding(bottom = 20.dp), textStyle = TextStyle(color = Ink, fontSize = 14.sp, lineHeight = 24.sp), cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.body.isEmpty()) Text("写点什么…", color = Muted, fontSize = 14.sp); inner() })
+                    if (saving) Text("正在保存…", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 10.dp))
+                }
+            }
+        }
+    }
+    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text(if (f.initial == null) "放弃这张字条？" else "删除这张字条？") }, text = { Text(if (f.initial == null) "这张草稿不会保存。" else "删除后可从回收站恢复。") }, confirmButton = { TextButton(onClick = { confirmDelete = false; if (f.initial == null) vm.discard() else vm.deleteNote() }) { Text("确认") } }, dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("取消") } })
+    currentVersion?.let { latest -> AlertDialog(onDismissRequest = { vm.currentVersion.value = null }, title = { Text(latest.title) }, text = { Text(latest.body, modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) }, confirmButton = { TextButton(onClick = { vm.currentVersion.value = null }) { Text("返回草稿") } }) }
+}

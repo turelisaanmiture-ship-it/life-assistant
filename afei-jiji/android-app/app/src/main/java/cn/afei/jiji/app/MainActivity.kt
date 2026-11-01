@@ -1,0 +1,109 @@
+package cn.afei.jiji.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import cn.afei.jiji.feature.ledger.LedgerScreen
+import cn.afei.jiji.feature.plans.PlansScreen
+import cn.afei.jiji.feature.health.HealthScreen
+import cn.afei.jiji.feature.notes.NoteEditorHost
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import cn.afei.jiji.domain.WriteGate
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.serialization.Serializable
+import javax.inject.Inject
+
+@Serializable enum class MainTab(val label: String) : NavKey { LEDGER("记账"), PLAN("计划"), AI("AI 管家"), HEALTH("健康"), ME("我的") }
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    @Inject lateinit var gate: WriteGate
+    @Inject lateinit var ticker: DateTicker
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { ticker.refresh(); delay(30_000) } } }
+        setContent { AfeiTheme { val ready by gate.ready.collectAsStateWithLifecycle(); val error by gate.error.collectAsStateWithLifecycle()
+            if (!ready) Box(Modifier.fillMaxSize().background(Paper).safeDrawingPadding()) { Text(error ?: "正在打开啊飞记记…", Modifier.padding(24.dp)) }
+            else MainNavigation()
+        } }
+    }
+}
+
+val Forest = Color(0xFF365F49)
+val Paper = Color(0xFFF8F9F5)
+val Ink = Color(0xFF26372E)
+val Muted = Color(0xFF63725F)
+val Soft = Color(0xFFEAF0E3)
+
+@Composable fun AfeiTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Forest, background = Paper, surface = Color.White, onSurface = Ink,
+        onBackground = Ink, secondaryContainer = Soft, onSecondaryContainer = Forest),
+        typography = Typography(bodyMedium = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, lineHeight = 19.sp),
+            titleLarge = androidx.compose.ui.text.TextStyle(fontSize = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            labelSmall = androidx.compose.ui.text.TextStyle(fontSize = 10.sp)), content = content)
+}
+
+@Composable fun MainNavigation(shell: ShellViewModel = hiltViewModel()) {
+    val backStack = rememberNavBackStack(MainTab.AI)
+    val ledger: LedgerViewModel = hiltViewModel()
+    val plans: PlansViewModel = hiltViewModel()
+    val notes: NotesViewModel = hiltViewModel()
+    val health: HealthViewModel = hiltViewModel()
+    val snackbar = remember { SnackbarHostState() }
+    val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    LaunchedEffect(Unit) {
+        val initial = shell.settingsStore.read().defaultPage
+        val tab = MainTab.entries.firstOrNull { it.name.lowercase() == initial } ?: MainTab.AI
+        backStack.clear(); backStack.add(tab)
+    }
+    LaunchedEffect(Unit) { shell.notices.events.collectLatest { notice ->
+        val result = snackbar.showSnackbar(notice.text, actionLabel = notice.undo?.let { "撤销" }, withDismissAction = true)
+        if (result == SnackbarResult.ActionPerformed) notice.undo?.let(shell::undo)
+    } }
+    Box(Modifier.fillMaxSize()) {
+    Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
+        Row(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
+            MainTab.entries.forEach { tab ->
+                val selected = backStack.last() == tab
+                Column(Modifier.weight(1f).height(68.dp).clickable { backStack.clear(); backStack.add(tab) }.padding(top = 7.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    val icon = when (tab) { MainTab.LEDGER -> "ledger"; MainTab.PLAN -> "plan"; MainTab.AI -> "ai"; MainTab.HEALTH -> "health"; MainTab.ME -> "me" }
+                    if (tab == MainTab.AI) Box(Modifier.size(34.dp).background(Forest, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) { SketchIcon(icon, Modifier.size(21.dp), Color.White) }
+                    else Box(Modifier.height(34.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { SketchIcon(icon, Modifier.size(21.dp), if (selected) Forest else Muted) }
+                    Text(tab.label, color = if (selected) Forest else Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }) { padding ->
+        NavDisplay(backStack = backStack, modifier = Modifier.padding(padding), onBack = { if (backStack.last() != MainTab.AI) { backStack.clear(); backStack.add(MainTab.AI) } },
+            entryProvider = { key -> NavEntry(key) { holder.SaveableStateProvider((key as MainTab).name) { when (key) {
+                MainTab.LEDGER -> LedgerScreen(ledger)
+                MainTab.PLAN -> PlansScreen(plans, notes)
+                MainTab.HEALTH -> HealthScreen(health)
+                else -> Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) { PageHeader(key.label, "啊飞记记") }
+            } } } })
+    }
+    NoteEditorHost(notes)
+    }
+}

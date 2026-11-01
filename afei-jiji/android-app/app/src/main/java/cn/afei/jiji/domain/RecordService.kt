@@ -1,0 +1,293 @@
+package cn.afei.jiji.domain
+
+import androidx.room.withTransaction
+import cn.afei.jiji.data.local.*
+import cn.afei.jiji.data.settings.SettingsStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.time.*
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class RecordService @Inject constructor(
+    val db: AppDatabase,
+    private val settings: SettingsStore,
+    private val gate: WriteGate,
+    private val json: Json,
+    private val clock: Clock,
+) {
+    private val dao get() = db.dao()
+    private fun now() = clock.millis()
+    private fun today() = LocalDate.now(clock)
+    suspend fun epoch(): String = withContext(Dispatchers.IO) { dao.state().epoch }
+
+    suspend fun execute(batch: MutationBatch): Receipt = withContext(Dispatchers.IO) {
+        gate.mutex.withLock {
+            gate.checkWritable()
+            val preferences = settings.read()
+            db.withTransaction {
+                require(batch.mutations.size in 1..20) { "一次最多处理20项操作" }
+                val fingerprint = sha256(json.encodeToString(batch.mutations))
+                dao.batch(batch.id)?.let {
+                    require(it.fingerprint == fingerprint) { "操作编号已被不同内容使用" }
+                    return@withTransaction Receipt(it, dao.batchEvents(it.id))
+                }
+                batch.confirmationId?.let { id -> dao.confirmedBatch(id)?.let { old ->
+                    require(old.fingerprint == fingerprint) { "确认内容已变化" }
+                    return@withTransaction Receipt(old, dao.batchEvents(old.id))
+                } }
+                val state = dao.state()
+                check(state.epoch == batch.epoch) { "数据已恢复过，请重新打开并核对这次操作" }
+                check(batch.generation == null || batch.generation == state.generation) { "操作已停止或权限已变化" }
+                require(batch.mutations.map { it.target }.distinct().size == batch.mutations.size) { "同一批次对同一记录有冲突操作，请重新核对" }
+                if (batch.actor == "AI") {
+                    require(batch.mutations.all { it.target.first in preferences.allowedModules }) { "管家没有操作此模块的权限" }
+                    val destructive = batch.mutations.any { it is Mutation.Delete } || batch.mutations.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
+                    require(!destructive || batch.confirmationId != null) { "这些操作需要先确认具体记录" }
+                }
+                var sequence = state.writeSerial
+                val affectedDays = mutableSetOf(today().toString())
+                for (m in batch.mutations) {
+                    (dao.getRecord(m.target.first, m.target.second) as? LedgerEntry)?.let { affectedDays += it.occurredDate }
+                    ((m as? Mutation.Put)?.record as? LedgerEntry)?.let { affectedDays += it.occurredDate }
+                }
+                val beforeQuota = affectedDays.associateWith { quotaStatus(LocalDate.parse(it)).over }
+                val events = mutableListOf<ChangeEvent>()
+                for (mutation in batch.mutations) {
+                    val old = dao.getRecord(mutation.target.first, mutation.target.second)
+                    checkVersion(old, mutation.expectedVersion)
+                    val progressDay = (mutation as? Mutation.Progress)?.day
+                    val goalChanged = mutation is Mutation.Goal
+                    val before = old?.let { snapshot(it, progressDay, goalChanged) }
+                    val timestamp = now()
+                    var action = "修改"
+                    val changed: BusinessRecord? = when (mutation) {
+                        is Mutation.Put -> {
+                            require(mutation.record !is Memory) { "印象必须提供有效依据" }
+                            check(mutation.record.meta.epoch == state.epoch) { "编辑内容属于恢复前的数据，请重新核对" }
+                            require(old?.meta?.deletedAt == null) { "这条记录在回收站，请先恢复" }
+                            validateRecord(mutation.record, today())
+                            if (old != null && sameFields(old, mutation.record)) null else {
+                                action = if (old == null) "添加" else "修改"
+                                mutation.record
+                            }
+                        }
+                        is Mutation.Delete -> {
+                            require(old != null) { "记录已不存在" }
+                            require(old !is Memory) { "请使用遗忘操作" }
+                            action = "删除"
+                            if (old.meta.deletedAt != null) null else old.withMeta(old.meta.copy(deletedAt = timestamp))
+                        }
+                        is Mutation.Restore -> {
+                            require(old != null && old !is Memory) { "这条记录无法恢复" }
+                            action = "恢复"
+                            if (old.meta.deletedAt == null) null else old.withMeta(old.meta.copy(deletedAt = null))
+                        }
+                        is Mutation.Progress -> {
+                            val plan = activePlan(old)
+                            val day = LocalDate.parse(mutation.day)
+                            require(day >= LocalDate.parse(plan.startDate) && (plan.endDate == null || day <= LocalDate.parse(plan.endDate))) { "这一天不在计划范围内" }
+                            require(day <= today() || plan.kind == PlanKind.DAY) { "这一天还没到" }
+                            require(dao.lastPlanEvent(plan.meta.id, mutation.day)?.state !in setOf("achieved", "ended")) { "计划已经结束，请先撤回目标状态" }
+                            val previous = dao.progress(plan.meta.id, mutation.day)
+                            action = if (mutation.done) "完成" else "取消完成"
+                            if ((previous?.done ?: false) == mutation.done) null else {
+                                sequence++
+                                dao.put(PlanProgress(plan.meta.id, mutation.day, mutation.done, if (mutation.done) timestamp else null, if (mutation.done) sequence else 0, (previous?.version ?: 0) + 1))
+                                plan
+                            }
+                        }
+                        is Mutation.Goal -> {
+                            val plan = activePlan(old)
+                            require(mutation.state in setOf("active", "achieved", "ended"))
+                            require(mutation.state != "achieved" || plan.kind in setOf(PlanKind.WEEK, PlanKind.MONTH)) { "只有周／月目标使用目标达成" }
+                            action = when (mutation.state) { "achieved" -> "达成目标"; "ended" -> "结束计划"; else -> "撤回目标状态" }
+                            if ((dao.lastPlanEvent(plan.meta.id, today().toString())?.state ?: "active") == mutation.state) null else {
+                                sequence++
+                                dao.put(PlanEvent(UUID.randomUUID().toString(), plan.meta.id, today().toString(), mutation.state, timestamp, sequence))
+                                plan
+                            }
+                        }
+                        is Mutation.Remember -> {
+                            check(mutation.record.meta.epoch == state.epoch) { "印象内容属于恢复前的数据" }
+                            validateRecord(mutation.record, today())
+                            require(mutation.evidence.isNotEmpty()) { "印象需要有效依据" }
+                            val exclusions = dao.exclusions()
+                            require(exclusions.none { it.contentHash == memoryHash(mutation.record.content) }) { "这条印象已被遗忘，需要用户重新明确提供" }
+                            val excludedSources = exclusions.flatMap { json.decodeFromString<List<MemoryEvidence>>(it.evidenceJson) }.map { it.sourceType to it.sourceId }.toSet()
+                            require(mutation.evidence.none { (it.sourceType to it.sourceId) in excludedSources }) { "这些依据已被排除，不会立即重新建立印象" }
+                            for (e in mutation.evidence) {
+                                if (batch.actor == "AI") require(e.sourceType == "message" || e.sourceType in preferences.allowedModules) { "印象依据包含未授权模块" }
+                                val source = dao.getRecord(e.sourceType, e.sourceId)
+                                require(source != null && source.meta.deletedAt == null && source.meta.version == e.sourceVersion) { "印象依据已失效" }
+                                require(source !is Memory && (source !is Message || source.role == "user")) { "管家自己的回复不能作为个人事实依据" }
+                            }
+                            dao.clearEvidence(mutation.record.meta.id)
+                            mutation.evidence.forEach { dao.put(it.copy(memoryId = mutation.record.meta.id)) }
+                            action = if (old == null) "建立印象" else "纠正印象"
+                            mutation.record.copy(valid = true)
+                        }
+                        is Mutation.Forget -> {
+                            val memory = old as? Memory ?: error("印象已不存在")
+                            dao.put(MemoryExclusion(UUID.randomUUID().toString(), memoryHash(memory.content), json.encodeToString(dao.evidence(memory.meta.id)), timestamp))
+                            dao.clearEvidence(memory.meta.id)
+                            action = "遗忘印象"
+                            dao.unfinishedTurns().forEach { dao.put(it.copy(state = "cancelled", frozenActions = null, error = "已遗忘相关内容，旧请求不再继续")) }
+                            memory.copy(content = "", valid = false, meta = memory.meta.copy(deletedAt = timestamp))
+                        }
+                    }
+                    if (changed == null) continue
+                    sequence++
+                    val newMeta = changed.meta.copy(epoch = state.epoch, version = (old?.meta?.version ?: 0) + 1, createdAt = old?.meta?.createdAt ?: timestamp, updatedAt = timestamp, source = old?.meta?.source ?: batch.actor, createdZone = old?.meta?.createdZone ?: clock.zone.id, updatedZone = clock.zone.id)
+                    val record = changed.withMeta(newMeta)
+                    dao.putRecord(record)
+                    dao.invalidateEvidence(record.kind, record.meta.id)
+                    dao.invalidateObservations(record.kind)
+                    if (record is Quota) dao.put(QuotaRevision(UUID.randomUUID().toString(), today().toString(), sequence, json.encodeToString<BusinessRecord>(record), timestamp))
+                    if (record is Plan) enqueuePlan(record)
+                    val after = snapshot(record, progressDay, goalChanged)
+                    val event = ChangeEvent(UUID.randomUUID().toString(), batch.id, batch.actor, record.kind, record.kind, record.meta.id, action, if (record is Memory) action else record.label,
+                        before?.let { json.encodeToString(it.redacted()) }, json.encodeToString(after.redacted()), old?.meta?.version, newMeta.version, timestamp, zoneId = clock.zone.id)
+                    dao.put(event)
+                    events += event
+                }
+                for (day in affectedDays) {
+                    val status = quotaStatus(LocalDate.parse(day))
+                    if (status.quota?.remind == true && status.over > (beforeQuota[day] ?: 0)) {
+                        dao.put(ReminderTask("quota:${batch.id}", "quota", day, state.epoch, status.quota.meta.version, now()))
+                        break
+                    }
+                }
+                val receipt = ChangeBatch(batch.id, fingerprint, batch.turnId, batch.confirmationId, batch.actor, state.epoch, now(), json.encodeToString(events.map { it.id }))
+                dao.put(receipt)
+                val forgetting = batch.mutations.any { it is Mutation.Forget }
+                val deletedSources = batch.mutations.any { it is Mutation.Delete }
+                val invalidateRequest = forgetting || (deletedSources && batch.actor != "AI")
+                val nextState = state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0, contextCutoffAt = if (forgetting || deletedSources) now() else state.contextCutoffAt)
+                dao.put(nextState)
+                batch.turnId?.let { id -> dao.turn(id)?.let { turn ->
+                    dao.put(turn.copy(batchId = receipt.id, frozenActions = null, state = if (forgetting) "done" else "replying", generation = nextState.generation))
+                    if (forgetting) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = "已经忘记相关印象，并停止沿用旧上下文。原始账目、字条和聊天仍保留。", meta = message.meta.copy(updatedAt = now(), version = message.meta.version + 1))) }
+                } }
+                Receipt(receipt, events)
+            }
+        }
+    }
+
+    suspend fun undo(batchId: String, eventId: String? = null, commandId: String = UUID.randomUUID().toString(), expectedEpoch: String): Receipt = withContext(Dispatchers.IO) {
+        gate.mutex.withLock {
+            gate.checkWritable()
+            db.withTransaction {
+                dao.batch(commandId)?.let { return@withTransaction Receipt(it, dao.batchEvents(it.id)) }
+                val state = dao.state()
+                check(state.epoch == expectedEpoch) { "数据代次已经改变，请重新核对" }
+                val source = dao.batch(batchId) ?: error("找不到原操作回执")
+                val candidates = dao.batchEvents(source.id).filter { !it.undone && (eventId == null || it.id == eventId) }
+                val conflicts = candidates.filter {
+                    val current = dao.getRecord(it.targetType, it.targetId)
+                    val after = it.afterJson?.let { value -> json.decodeFromString<RecordSnapshot>(value).record }
+                    current == null || after == null || current.meta.version != it.afterVersion || !sameFields(current, after) || it.targetType == "memory"
+                }
+                if (conflicts.isNotEmpty()) throw RecordConflict(conflicts.map { it.summary })
+                var sequence = state.writeSerial
+                val events = mutableListOf<ChangeEvent>()
+                for (event in candidates) {
+                    val current = dao.getRecord(event.targetType, event.targetId)!!
+                    val beforeSnapshot = event.beforeJson?.let { json.decodeFromString<RecordSnapshot>(it) }
+                    var restored = beforeSnapshot?.record ?: current.withMeta(current.meta.copy(deletedAt = now()))
+                    if (restored is Message && current is Message) restored = restored.copy(text = current.text)
+                    val metadata = current.meta.copy(version = current.meta.version + 1, updatedAt = now(), updatedZone = clock.zone.id, deletedAt = restored.meta.deletedAt)
+                    restored = restored.withMeta(metadata)
+                    dao.putRecord(restored)
+                    sequence++
+                    if (restored is Plan) {
+                        beforeSnapshot?.progressDay?.let { day ->
+                            val previous = beforeSnapshot.progress
+                            dao.put((previous ?: PlanProgress(restored.meta.id, day, false, null, 0, 0)).copy(version = (dao.progress(restored.meta.id, day)?.version ?: 0) + 1))
+                        }
+                        if (beforeSnapshot?.goalChanged == true) dao.put(PlanEvent(UUID.randomUUID().toString(), restored.meta.id, today().toString(), beforeSnapshot.goalState ?: "active", now(), sequence))
+                        enqueuePlan(restored)
+                    }
+                    if (restored is Quota) dao.put(QuotaRevision(UUID.randomUUID().toString(), today().toString(), sequence, json.encodeToString<BusinessRecord>(restored), now()))
+                    dao.invalidateEvidence(restored.kind, restored.meta.id)
+                    dao.invalidateObservations(restored.kind)
+                    val undoEvent = ChangeEvent(UUID.randomUUID().toString(), commandId, "用户", restored.kind, restored.kind, restored.meta.id, "撤销" + event.action, event.summary,
+                        json.encodeToString(snapshot(current).redacted()), json.encodeToString(snapshot(restored).redacted()), current.meta.version, restored.meta.version, now(), zoneId = clock.zone.id, relatedEventId = event.id)
+                    dao.put(undoEvent)
+                    dao.put(event.copy(undone = true, undoEventId = undoEvent.id))
+                    events += undoEvent
+                }
+                val receipt = ChangeBatch(commandId, sha256("undo:$batchId:$eventId"), null, null, "用户", state.epoch, now(), json.encodeToString(events.map { it.id }))
+                dao.put(receipt)
+                dao.put(state.copy(writeSerial = sequence))
+                Receipt(receipt, events)
+            }
+        }
+    }
+
+    suspend fun quotaStatus(day: LocalDate): QuotaStatus = withContext(Dispatchers.IO) {
+        val revision = dao.quotaRevision(day.toString()) ?: return@withContext QuotaStatus(null, null, day, 0)
+        val quota = json.decodeFromString<BusinessRecord>(revision.quotaJson) as Quota
+        if (quota.meta.deletedAt != null) return@withContext QuotaStatus(null, null, day, 0)
+        val range = quotaRange(quota.period, day)
+        val categories = json.decodeFromString<List<String>>(quota.categoriesJson)
+        QuotaStatus(quota, range, day, dao.quotaSpent(range.start.toString(), day.toString(), categories.isEmpty(), categories.ifEmpty { listOf("") }))
+    }
+
+    suspend fun saveDraft(value: NoteDraft): Boolean = withContext(Dispatchers.IO) {
+        gate.mutex.withLock {
+            gate.checkWritable()
+            db.withTransaction {
+                if (dao.state().epoch != value.epoch) return@withTransaction false
+                val old = dao.draft(value.id)
+                if (old?.dismissed == true || (old != null && old.revision >= value.revision)) return@withTransaction false
+                dao.put(value)
+                true
+            }
+        }
+    }
+
+    suspend fun dismissDraft(id: String, revision: Long) = withContext(Dispatchers.IO) { gate.mutex.withLock { dao.dismissDraft(id, revision) } }
+
+    private fun checkVersion(record: BusinessRecord?, expected: Long) {
+        if ((record?.meta?.version ?: 0) != expected) throw RecordConflict(listOf(record?.label ?: "记录已不存在"))
+    }
+
+    private fun activePlan(record: BusinessRecord?): Plan = (record as? Plan)?.also { require(it.meta.deletedAt == null) { "计划已删除" } } ?: error("找不到计划")
+
+    private fun sameFields(a: BusinessRecord, b: BusinessRecord): Boolean {
+        fun normalized(record: BusinessRecord): BusinessRecord {
+            val value = if (record is Message) record.copy(text = "") else record
+            return value.withMeta(value.meta.copy(epoch = "", version = 0, createdAt = 0, updatedAt = 0, source = "", createdZone = "", updatedZone = ""))
+        }
+        return normalized(a) == normalized(b)
+    }
+
+    private suspend fun snapshot(record: BusinessRecord, progressDay: String? = null, goalChanged: Boolean = false): RecordSnapshot = RecordSnapshot(record, progressDay,
+        if (record is Plan && progressDay != null) dao.progress(record.meta.id, progressDay) else null,
+        goalChanged, if (record is Plan && goalChanged) dao.lastPlanEvent(record.meta.id, today().toString())?.state ?: "active" else null)
+
+    private fun RecordSnapshot.redacted(): RecordSnapshot = when (val r = record) {
+        is Memory -> copy(record = r.copy(content = ""))
+        is Message -> copy(record = r.copy(text = ""))
+        else -> this
+    }
+
+    private suspend fun enqueuePlan(plan: Plan) {
+        dao.removeReminders(plan.meta.id)
+        if (plan.meta.deletedAt != null || plan.clock == null) return
+        if (dao.lastPlanEvent(plan.meta.id, today().toString())?.state in setOf("achieved", "ended")) return
+        var day = maxOf(today(), LocalDate.parse(plan.startDate))
+        val time = LocalTime.parse(plan.clock)
+        if (day == today() && (LocalDateTime.of(day, time).atZone(clock.zone).toInstant().toEpochMilli() <= now() || dao.progress(plan.meta.id, day.toString())?.done == true)) day = day.plusDays(1)
+        if (plan.endDate != null && day > LocalDate.parse(plan.endDate)) return
+        if (plan.kind == PlanKind.DAY && day.toString() != plan.startDate) return
+        val due = LocalDateTime.of(day, time).atZone(clock.zone).toInstant().toEpochMilli()
+        dao.put(ReminderTask("${plan.meta.id}:$day:${plan.meta.version}", plan.meta.id, day.toString(), plan.meta.epoch, plan.meta.version, due))
+    }
+}

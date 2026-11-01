@@ -1,0 +1,72 @@
+package cn.afei.jiji.data.settings
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import cn.afei.jiji.data.local.AppDatabase
+import cn.afei.jiji.domain.WriteGate
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import javax.inject.Inject
+import javax.inject.Singleton
+
+private val Context.preferences by preferencesDataStore("afei_settings")
+
+@Serializable
+data class AppSettings(
+    val revision: Long = 0,
+    val defaultPage: String = "ai",
+    val provider: String = "deepseek",
+    val apiBase: String = "https://api.deepseek.com",
+    val model: String = "",
+    val personality: String = "熟悉、坦率，偶尔轻轻吐槽。尊重我的感受，说过别劝了就收住。",
+    val allowedModules: Set<String> = setOf("ledger", "plan", "note", "memory"),
+    val notifications: Boolean = false,
+    val dndEnabled: Boolean = true,
+    val dndStart: String = "22:00",
+    val dndEnd: String = "08:00",
+    val planInitialized: Boolean = false,
+    val browsedWeek: String? = null,
+    val weekSelections: Map<String, String> = emptyMap(),
+    val externalAiAcknowledged: Boolean = false,
+    val chatDraft: String = "",
+)
+
+@Singleton
+class SettingsStore @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val json: Json,
+    private val db: AppDatabase,
+    private val gate: WriteGate,
+) {
+    private val key = stringPreferencesKey("settings_v1")
+    val flow: Flow<AppSettings> = context.preferences.data.map { p -> p[key]?.let { json.decodeFromString<AppSettings>(it) } ?: AppSettings() }
+    suspend fun read(): AppSettings = flow.first()
+
+    suspend fun update(transform: (AppSettings) -> AppSettings): AppSettings = withContext(Dispatchers.IO) {
+        gate.mutex.withLock {
+            gate.checkWritable()
+            val before = read()
+            val next = transform(before).copy(revision = before.revision + 1)
+            if (before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality) {
+                val state = db.dao().state()
+                db.dao().put(state.copy(generation = state.generation + 1))
+            }
+            replaceUnderBarrier(next)
+            next
+        }
+    }
+
+    // Caller owns the write barrier during restoration.
+    suspend fun replaceUnderBarrier(value: AppSettings) {
+        context.preferences.edit { it[key] = json.encodeToString(value) }
+    }
+}

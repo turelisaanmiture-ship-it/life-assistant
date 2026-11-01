@@ -1,0 +1,104 @@
+package cn.afei.jiji.feature.plans
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cn.afei.jiji.app.*
+import cn.afei.jiji.data.local.*
+import cn.afei.jiji.feature.notes.NotesGrid
+import java.time.LocalDate
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun PlansScreen(vm: PlansViewModel, notes: NotesViewModel) {
+    val week by vm.week.collectAsStateWithLifecycle()
+    val notesMode by vm.notesMode.collectAsStateWithLifecycle()
+    val rows by vm.rows.collectAsStateWithLifecycle()
+    val editor by vm.editor.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    var historyOpen by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        PageHeader(if (notesMode) "小字条" else "计划", "一件一件来，慢慢也会完成", { if (notesMode) notes.open(null) else vm.newPlan() })
+        ChoiceRow(listOf(false to "计划", true to "小字条"), notesMode) { vm.notesMode.value = it }
+        if (notesMode) NotesGrid(notes)
+        else LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { vm.shiftWeek(-1) }) { SketchIcon("back", Modifier.size(17.dp)) }
+                Text("${week.monday.year}年${week.monday.monthValue}月", modifier = Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { vm.select(LocalDate.now()) }) { Text("今天", fontSize = 10.sp) }
+                IconButton(onClick = { vm.shiftWeek(1) }) { SketchIcon("next", Modifier.size(17.dp)) }
+            } }
+            item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                (0..6).forEach { offset ->
+                    val day = week.monday.plusDays(offset.toLong())
+                    val selected = week.selected == day
+                    Column(Modifier.weight(1f).heightIn(min = 55.dp).background(if (selected) Forest else Color.Transparent, RoundedCornerShape(13.dp)).clickable { vm.select(day) }.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("一二三四五六日"[offset].toString(), fontSize = 9.sp, color = if (selected) Color.White else Muted)
+                        Text(day.dayOfMonth.toString(), fontSize = 14.sp, color = if (selected) Color.White else Ink, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            } }
+            item { Row(verticalAlignment = Alignment.CenterVertically) { Text(week.selected?.let { "$it 的安排" } ?: "选择一天，看看安排", modifier = Modifier.weight(1f), color = Muted, fontSize = 10.sp); TextButton(onClick = { historyOpen = true }) { Text("过往计划", fontSize = 10.sp) } } }
+            if (week.selected != null && rows.isEmpty()) item { EmptyState("这天没有安排。") }
+            items(rows, key = { it.plan.meta.id + it.day }) { row ->
+                val plan = row.plan
+                Column(Modifier.animateItem().fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(plan.title, fontSize = 12.sp, color = if (row.done) Muted else Ink, textDecoration = if (row.done) TextDecoration.LineThrough else null,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = plan.meta.id !in busy && !row.ended) { vm.complete(row) }.padding(vertical = 13.dp))
+                        IconButton(onClick = { vm.edit(plan) }) { SketchIcon("more", Modifier.size(18.dp)) }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(plan.kind.chinese(), fontSize = 9.sp, color = Forest, modifier = Modifier.background(Soft, RoundedCornerShape(5.dp)).padding(5.dp))
+                        Text(if (plan.kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) " 截止 ${plan.endDate}" else " ${plan.clock ?: plan.timeHint.orEmpty()}", color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                        if (row.ended) Text(if (row.goalDone) "已达成" else "已结束", color = Muted, fontSize = 9.sp)
+                        else if (row.day >= LocalDate.now() && plan.kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) TextButton(onClick = { vm.goal(plan, "achieved") }, enabled = plan.meta.id !in busy) { Text("达成目标", fontSize = 9.sp) }
+                    }
+                }
+                Spacer(Modifier.height(9.dp))
+            }
+            item { SoftButton("添加计划", onClick = vm::newPlan) }
+        }
+    }
+    RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)
+    if (historyOpen) {
+    val history by vm.past.collectAsStateWithLifecycle()
+    val historyQuery by vm.pastQuery.collectAsStateWithLifecycle()
+    ModalBottomSheet(onDismissRequest = { historyOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            Text("过往计划", style = MaterialTheme.typography.titleLarge)
+            Field("查找标题或日期", historyQuery, { vm.pastQuery.value = it })
+            LazyColumn(contentPadding = PaddingValues(vertical = 16.dp)) {
+                if (history.isEmpty()) item { EmptyState("没有找到过往计划。") }
+                items(history, key = { it.first.meta.id }) { (plan, state) ->
+                    Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(14.dp)) {
+                        Row { Text(plan.title, modifier = Modifier.weight(1f), fontSize = 12.sp); Text(state, color = Muted, fontSize = 10.sp) }
+                        Text("${plan.kind.chinese()} · ${plan.startDate} — ${plan.endDate.orEmpty()}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 6.dp))
+                        Row {
+                            TextButton(onClick = { historyOpen = false; vm.edit(plan) }) { Text(if (state == "待处理") "修改／改期" else "查看记录", fontSize = 10.sp) }
+                            if (state == "已达成" || state == "已结束") TextButton(onClick = { vm.goal(plan, "active") }) { Text("撤回状态", fontSize = 10.sp) }
+                            if (state == "待处理") TextButton(onClick = { vm.goal(plan, "ended") }) { Text("结束计划", fontSize = 10.sp) }
+                            if (state == "待处理" && plan.kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) TextButton(onClick = { vm.goal(plan, "achieved") }) { Text("目标已达成", fontSize = 10.sp) }
+                            if (state == "待处理" && plan.kind == PlanKind.DAY) TextButton(onClick = { vm.complete(cn.afei.jiji.domain.PlanDay(plan, LocalDate.parse(plan.startDate), null, null)) }) { Text("标为完成", fontSize = 10.sp) }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+        }
+    }
+    }
+}

@@ -1,0 +1,170 @@
+package cn.afei.jiji.data.local
+
+import androidx.paging.PagingSource
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface AppDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun initialize(value: AppMeta): Long
+    @Upsert suspend fun put(value: AppMeta)
+    @Query("SELECT * FROM app_meta WHERE id=1") suspend fun state(): AppMeta
+    @Query("SELECT * FROM app_meta WHERE id=1") fun observeState(): Flow<AppMeta?>
+
+    @Upsert suspend fun put(value: LedgerEntry)
+    @Upsert suspend fun put(value: Plan)
+    @Upsert suspend fun put(value: PlanProgress)
+    @Upsert suspend fun put(value: PlanEvent)
+    @Upsert suspend fun put(value: Note)
+    @Upsert suspend fun put(value: NoteDraft)
+    @Upsert suspend fun put(value: Measurement)
+    @Upsert suspend fun put(value: Quota)
+    @Upsert suspend fun put(value: QuotaRevision)
+    @Upsert suspend fun put(value: Profile)
+    @Upsert suspend fun put(value: Memory)
+    @Upsert suspend fun put(value: MemoryEvidence)
+    @Upsert suspend fun put(value: MemoryExclusion)
+    @Upsert suspend fun put(value: Message)
+    @Upsert suspend fun put(value: AiTurn)
+    @Insert suspend fun put(value: ChangeBatch)
+    @Upsert suspend fun put(value: ChangeEvent)
+    @Upsert suspend fun put(value: ReminderTask)
+
+    @Query("SELECT * FROM transactions WHERE id=:id") suspend fun ledger(id: String): LedgerEntry?
+    @Query("SELECT * FROM plans WHERE id=:id") suspend fun plan(id: String): Plan?
+    @Query("SELECT * FROM notes WHERE id=:id") suspend fun note(id: String): Note?
+    @Query("SELECT * FROM measurements WHERE id=:id") suspend fun measurement(id: String): Measurement?
+    @Query("SELECT * FROM quota WHERE id='quota'") suspend fun quota(): Quota?
+    @Query("SELECT * FROM quota WHERE id='quota'") fun observeQuota(): Flow<Quota?>
+    @Query("SELECT * FROM profile WHERE id='profile'") suspend fun profile(): Profile?
+    @Query("SELECT * FROM profile WHERE id='profile'") fun observeProfile(): Flow<Profile?>
+    @Query("SELECT * FROM memories WHERE id=:id") suspend fun memory(id: String): Memory?
+    @Query("SELECT * FROM messages WHERE id=:id") suspend fun message(id: String): Message?
+    @Query("SELECT * FROM messages WHERE id=:id") fun observeMessage(id: String): Flow<Message?>
+    @Query("SELECT * FROM ai_turns WHERE id=:id") suspend fun turn(id: String): AiTurn?
+    @Query("SELECT * FROM ai_turns WHERE id=:id") fun observeTurn(id: String): Flow<AiTurn?>
+    @Query("SELECT * FROM ai_turns WHERE id IN (:ids)") suspend fun turns(ids: List<String>): List<AiTurn>
+    @Query("SELECT * FROM change_log WHERE batchId IN (:ids) ORDER BY at,id") suspend fun eventsForBatches(ids: List<String>): List<ChangeEvent>
+    @Query("SELECT * FROM transactions WHERE id IN (:ids)") suspend fun ledgerByIds(ids: List<String>): List<LedgerEntry>
+    @Query("SELECT * FROM plans WHERE id IN (:ids)") suspend fun plansByIds(ids: List<String>): List<Plan>
+    @Query("SELECT * FROM notes WHERE id IN (:ids)") suspend fun notesByIds(ids: List<String>): List<Note>
+    @Query("SELECT * FROM measurements WHERE id IN (:ids)") suspend fun measurementsByIds(ids: List<String>): List<Measurement>
+    @Query("SELECT * FROM memories WHERE id IN (:ids)") suspend fun memoriesByIds(ids: List<String>): List<Memory>
+    @Query("SELECT * FROM profile WHERE id IN (:ids)") suspend fun profilesByIds(ids: List<String>): List<Profile>
+    @Query("SELECT * FROM quota WHERE id IN (:ids)") suspend fun quotaByIds(ids: List<String>): List<Quota>
+    @Query("SELECT * FROM ai_turns ORDER BY createdAt DESC LIMIT 1") fun observeLatestTurn(): Flow<AiTurn?>
+    @Query("SELECT * FROM change_batches WHERE id=:id") suspend fun batch(id: String): ChangeBatch?
+    @Query("SELECT * FROM change_batches WHERE confirmationId=:id") suspend fun confirmedBatch(id: String): ChangeBatch?
+    @Query("SELECT * FROM change_log WHERE id=:id") suspend fun event(id: String): ChangeEvent?
+    @Query("SELECT * FROM change_log WHERE batchId=:id ORDER BY at,id") suspend fun batchEvents(id: String): List<ChangeEvent>
+    @Query("SELECT * FROM change_log WHERE batchId=:id ORDER BY at,id") fun observeBatchEvents(id: String): Flow<List<ChangeEvent>>
+
+    @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :start AND :end AND (:type='' OR type=:type) AND (note LIKE :query OR category LIKE :query) ORDER BY occurredDate DESC,COALESCE(occurredTime,'') DESC,createdAt DESC,id")
+    fun ledgerPages(start: String, end: String, type: String, query: String): PagingSource<Int, LedgerEntry>
+    @Query("SELECT COALESCE(SUM(CASE WHEN type='EXPENSE' THEN cents ELSE 0 END),0) expense, COALESCE(SUM(CASE WHEN type='INCOME' THEN cents ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN type='REFUND' THEN cents ELSE 0 END),0) refunds,COALESCE(SUM(CASE WHEN type='TRANSFER' THEN cents ELSE 0 END),0) transfers,COUNT(*) count FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :start AND :end")
+    fun observeTotals(start: String, end: String): Flow<LedgerTotals>
+    @Query("SELECT COALESCE(SUM(cents),0) FROM transactions WHERE deletedAt IS NULL AND type='EXPENSE' AND occurredDate BETWEEN :start AND :end AND (:allCategories OR category IN (:categories))")
+    suspend fun quotaSpent(start: String, end: String, allCategories: Boolean, categories: List<String>): Long
+    @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until AND (:category='' OR category=:category) AND (note LIKE :text OR category LIKE :text) ORDER BY occurredDate DESC,createdAt DESC LIMIT :limit")
+    suspend fun queryLedger(from: String, until: String, category: String, text: String, limit: Int): List<LedgerEntry>
+    @Query("SELECT COALESCE(SUM(CASE WHEN type='EXPENSE' THEN cents ELSE 0 END),0) expense, COALESCE(SUM(CASE WHEN type='INCOME' THEN cents ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN type='REFUND' THEN cents ELSE 0 END),0) refunds,COALESCE(SUM(CASE WHEN type='TRANSFER' THEN cents ELSE 0 END),0) transfers,COUNT(*) count FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until AND (:category='' OR category=:category) AND (note LIKE :text OR category LIKE :text)")
+    suspend fun queryTotals(from: String, until: String, category: String, text: String): LedgerTotals
+    @Query("SELECT * FROM plans WHERE deletedAt IS NULL AND title LIKE :query AND startDate<=:until AND (endDate IS NULL OR endDate>=:from) ORDER BY createdAt DESC LIMIT :limit")
+    suspend fun queryPlans(from: String, until: String, query: String, limit: Int): List<Plan>
+    @Query("SELECT * FROM notes WHERE deletedAt IS NULL AND (title LIKE :query OR body LIKE :query) ORDER BY updatedAt DESC LIMIT :limit")
+    suspend fun queryNotes(query: String, limit: Int): List<Note>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND measuredAt BETWEEN :from AND :until ORDER BY measuredAt DESC LIMIT :limit")
+    suspend fun queryMeasurements(from: String, until: String, limit: Int): List<Measurement>
+    @Query("SELECT * FROM quota_revisions WHERE effectiveDate<=:day ORDER BY effectiveDate DESC,`order` DESC LIMIT 1")
+    suspend fun quotaRevision(day: String): QuotaRevision?
+    @Query("SELECT * FROM quota_revisions ORDER BY effectiveDate,`order`") fun observeQuotaRevisions(): Flow<List<QuotaRevision>>
+
+    @Query("SELECT * FROM plans WHERE deletedAt IS NULL ORDER BY createdAt,id") fun observePlans(): Flow<List<Plan>>
+    @Query("SELECT * FROM plan_progress WHERE day=:day") fun observeProgress(day: String): Flow<List<PlanProgress>>
+    @Query("SELECT * FROM plan_progress WHERE planId=:id ORDER BY day") suspend fun progress(id: String): List<PlanProgress>
+    @Query("SELECT * FROM plan_progress WHERE planId=:id AND day=:day") suspend fun progress(id: String, day: String): PlanProgress?
+    @Query("SELECT * FROM plan_events WHERE day<=:day ORDER BY at,`order`") fun observePlanEvents(day: String): Flow<List<PlanEvent>>
+    @Query("SELECT * FROM plan_events WHERE planId=:id ORDER BY at,`order`") suspend fun planEvents(id: String): List<PlanEvent>
+    @Query("SELECT * FROM plan_events WHERE planId=:id AND day<=:day ORDER BY at DESC,`order` DESC LIMIT 1") suspend fun lastPlanEvent(id: String, day: String): PlanEvent?
+
+    @Query("SELECT * FROM notes WHERE deletedAt IS NULL AND (title LIKE :query OR body LIKE :query) ORDER BY updatedAt DESC,id")
+    fun notePages(query: String): PagingSource<Int, Note>
+    @Query("SELECT * FROM drafts WHERE recordId=:recordId AND dismissed=0 ORDER BY updatedAt DESC LIMIT 1") suspend fun latestDraft(recordId: String): NoteDraft?
+    @Query("SELECT * FROM drafts WHERE recordId IS NULL AND dismissed=0 ORDER BY updatedAt DESC LIMIT 1") suspend fun latestNewDraft(): NoteDraft?
+    @Query("SELECT * FROM drafts WHERE id=:id") suspend fun draft(id: String): NoteDraft?
+    @Query("UPDATE drafts SET dismissed=1 WHERE id=:id AND revision<=:revision") suspend fun dismissDraft(id: String, revision: Long)
+
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND measuredAt BETWEEN :from AND :until ORDER BY measuredAt,id")
+    fun observeMeasurements(from: String, until: String): Flow<List<Measurement>>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id LIMIT 1") fun observeLatestMeasurement(): Flow<Measurement?>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id") fun measurementPages(): PagingSource<Int, Measurement>
+
+    @Query("SELECT * FROM messages WHERE deletedAt IS NULL ORDER BY createdAt DESC,id DESC") fun messagePages(): PagingSource<Int, Message>
+    @Query("SELECT * FROM messages WHERE deletedAt IS NULL ORDER BY createdAt DESC,id DESC LIMIT :limit") suspend fun recentMessages(limit: Int = 30): List<Message>
+    @Query("SELECT * FROM ai_turns WHERE state NOT IN ('done','cancelled','interrupted','error')") suspend fun unfinishedTurns(): List<AiTurn>
+    @Query("SELECT * FROM memories WHERE valid=1 AND deletedAt IS NULL AND (windowEnd IS NULL OR windowEnd>=:day) ORDER BY updatedAt DESC LIMIT 50") suspend fun activeMemories(day: String): List<Memory>
+    @Query("SELECT * FROM memories WHERE deletedAt IS NULL ORDER BY updatedAt DESC") fun observeMemories(): Flow<List<Memory>>
+    @Query("SELECT * FROM memory_evidence WHERE memoryId=:id") suspend fun evidence(id: String): List<MemoryEvidence>
+    @Query("SELECT * FROM memory_exclusions") suspend fun exclusions(): List<MemoryExclusion>
+    @Query("UPDATE memories SET valid=0 WHERE id IN (SELECT memoryId FROM memory_evidence WHERE sourceType=:kind AND sourceId=:id)") suspend fun invalidateEvidence(kind: String, id: String)
+    @Query("UPDATE memories SET valid=0 WHERE kind='OBSERVATION' AND id IN (SELECT memoryId FROM memory_evidence WHERE module=:module)") suspend fun invalidateObservations(module: String)
+    @Query("DELETE FROM memory_evidence WHERE memoryId=:id") suspend fun clearEvidence(id: String)
+
+    @Query("SELECT * FROM change_log WHERE (:module='' OR module=:module) AND (:actor='' OR actor=:actor) AND at BETWEEN :from AND :until AND summary LIKE :query ORDER BY at DESC,id DESC")
+    fun historyPages(module: String, actor: String, from: Long, until: Long, query: String): PagingSource<Int, ChangeEvent>
+    @Query("SELECT 'ledger' kind,id,note title,deletedAt,version,epoch FROM transactions WHERE deletedAt IS NOT NULL AND (note LIKE :query OR category LIKE :query) UNION ALL SELECT 'plan',id,title,deletedAt,version,epoch FROM plans WHERE deletedAt IS NOT NULL AND title LIKE :query UNION ALL SELECT 'note',id,title,deletedAt,version,epoch FROM notes WHERE deletedAt IS NOT NULL AND (title LIKE :query OR body LIKE :query) UNION ALL SELECT 'measurement',id,measuredAt,deletedAt,version,epoch FROM measurements WHERE deletedAt IS NOT NULL UNION ALL SELECT 'message',id,'聊天记录',deletedAt,version,epoch FROM messages WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
+    fun trashPages(query: String): PagingSource<Int, TrashItem>
+
+    @Query("SELECT * FROM reminder_outbox WHERE pending=1") suspend fun pendingReminders(): List<ReminderTask>
+    @Query("SELECT * FROM reminder_outbox WHERE id=:id") suspend fun reminder(id: String): ReminderTask?
+    @Query("UPDATE reminder_outbox SET pending=1,delivered=0 WHERE objectId=:id AND dueAt>:now") suspend fun invalidateReminder(id: String, now: Long)
+    @Query("DELETE FROM reminder_outbox WHERE objectId=:id") suspend fun removeReminders(id: String)
+
+    // Backup readers use a separate deferred read transaction, not a long write transaction.
+    @Query("SELECT * FROM transactions") suspend fun allLedger(): List<LedgerEntry>
+    @Query("SELECT * FROM plans") suspend fun allPlans(): List<Plan>
+    @Query("SELECT * FROM plan_progress") suspend fun allProgress(): List<PlanProgress>
+    @Query("SELECT * FROM plan_events") suspend fun allPlanEvents(): List<PlanEvent>
+    @Query("SELECT * FROM notes") suspend fun allNotes(): List<Note>
+    @Query("SELECT * FROM drafts") suspend fun allDrafts(): List<NoteDraft>
+    @Query("SELECT * FROM measurements") suspend fun allMeasurements(): List<Measurement>
+    @Query("SELECT * FROM quota") suspend fun allQuota(): List<Quota>
+    @Query("SELECT * FROM quota_revisions") suspend fun allQuotaRevisions(): List<QuotaRevision>
+    @Query("SELECT * FROM profile") suspend fun allProfiles(): List<Profile>
+    @Query("SELECT * FROM memories") suspend fun allMemories(): List<Memory>
+    @Query("SELECT * FROM memory_evidence") suspend fun allEvidence(): List<MemoryEvidence>
+    @Query("SELECT * FROM messages") suspend fun allMessages(): List<Message>
+    @Query("SELECT * FROM ai_turns") suspend fun allTurns(): List<AiTurn>
+    @Query("SELECT * FROM change_batches") suspend fun allBatches(): List<ChangeBatch>
+    @Query("SELECT * FROM change_log") suspend fun allHistory(): List<ChangeEvent>
+    @Query("SELECT * FROM reminder_outbox") suspend fun allReminders(): List<ReminderTask>
+
+    @Query("DELETE FROM transactions") suspend fun clearLedger()
+    @Query("DELETE FROM plans") suspend fun clearPlans()
+    @Query("DELETE FROM plan_progress") suspend fun clearProgress()
+    @Query("DELETE FROM plan_events") suspend fun clearPlanEvents()
+    @Query("DELETE FROM notes") suspend fun clearNotes()
+    @Query("DELETE FROM drafts") suspend fun clearDrafts()
+    @Query("DELETE FROM measurements") suspend fun clearMeasurements()
+    @Query("DELETE FROM quota") suspend fun clearQuota()
+    @Query("DELETE FROM quota_revisions") suspend fun clearQuotaRevisions()
+    @Query("DELETE FROM profile") suspend fun clearProfiles()
+    @Query("DELETE FROM memories") suspend fun clearMemories()
+    @Query("DELETE FROM memory_evidence") suspend fun clearAllEvidence()
+    @Query("DELETE FROM messages") suspend fun clearMessages()
+    @Query("DELETE FROM ai_turns") suspend fun clearTurns()
+    @Query("DELETE FROM change_batches") suspend fun clearBatches()
+    @Query("DELETE FROM change_log") suspend fun clearHistory()
+    @Query("DELETE FROM reminder_outbox") suspend fun clearReminders()
+}
+
+suspend fun AppDao.getRecord(kind: String, id: String): BusinessRecord? = when (kind) {
+    "ledger" -> ledger(id); "plan" -> plan(id); "note" -> note(id); "measurement" -> measurement(id)
+    "quota" -> quota(); "profile" -> profile(); "memory" -> memory(id); "message" -> message(id)
+    else -> error("不支持的记录类型")
+}
+
+suspend fun AppDao.putRecord(record: BusinessRecord) { when (record) {
+    is LedgerEntry -> put(record); is Plan -> put(record); is Note -> put(record); is Measurement -> put(record)
+    is Quota -> put(record); is Profile -> put(record); is Memory -> put(record); is Message -> put(record)
+} }
