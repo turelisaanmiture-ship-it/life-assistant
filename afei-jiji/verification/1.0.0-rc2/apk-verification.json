@@ -1,0 +1,68 @@
+{
+  "applicationId": "cn.afei.jiji",
+  "label": "啊飞记记",
+  "versionName": "1.0.0-rc2",
+  "versionCode": 2,
+  "file": "afei-jiji-1.0.0-rc2.apk",
+  "bytes": 7245789,
+  "sha256": "5ef30d31c3b409ceec2b6b487e162a9417b41f569792d51d8764733fa617ba39",
+  "certificateSha256": "79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d",
+  "sourceCommit": "5acd5a5ee95a80f87c730324a026f406b0359047",
+  "ciRun": 41382985151,
+  "minSdk": 26,
+  "targetSdk": 36,
+  "compileSdk": 37,
+  "debuggable": false,
+  "signature": {
+    "verified": true,
+    "v2": true,
+    "v3": true,
+    "signers": 1,
+    "algorithm": "RSA-3072",
+    "subject": "CN=afei-jiji"
+  },
+  "verificationTools": "Official Android Build Tools 36.0.0; aapt2 2.20-13193326; apksigner 0.9; zipalign",
+  "zipAlignment16KiBVerified": true,
+  "runtimeComponents": 114,
+  "packagedNoticesMatch": true,
+  "noticesSha256": "fe3f48090470aaece0af8121259357fcd933731866e74c1eaa2f9752fc91b94d",
+  "noPrivateSigningFiles": true,
+  "arm64Elf": [
+    {
+      "library": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "loadSegmentAlignments": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "library": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "loadSegmentAlignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "library": "lib/arm64-v8a/libsqliteJni.so",
+      "loadSegmentAlignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    }
+  ],
+  "sameCertificateAsRc1": true,
+  "databaseSchemaChanged": false,
+  "realDeviceTested": false,
+  "realProviderTested": false,
+  "ciArtifactDigests": {
+    "verification": "257e33a29e9cddb28d1472eb1957be7797709d9206a73761a80e4d36a43515d6",
+    "unsignedRelease": "1a19100cd6972908be8b7e8326305e76177deb411bd8c27c571df038ff26dd26"
+  },
+  "dependencyInventorySha256": "a09974e6e181d468626c139c5248b5a4cd1eba33ddc5a0dea5f99fb7e6ab0a37",
+  "databaseSchemaSha256": "014aea4c210830041124ebc351b5cc66871e9434fe6f63c5ee69a939863b27a7"
+}

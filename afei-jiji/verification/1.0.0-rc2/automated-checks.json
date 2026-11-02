@@ -1,0 +1,293 @@
+{
+  "sourceCommit": "5acd5a5ee95a80f87c730324a026f406b0359047",
+  "ciRun": 41382985151,
+  "ciUrl": "https://github.com/shidifu/life-assistant/actions/runs/41382985151",
+  "totals": {
+    "tests": 83,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": [
+    {
+      "variant": "lint-results-debug.xml",
+      "errors": 0,
+      "warnings": 13,
+      "warningIds": [
+        "AndroidGradlePluginVersion",
+        "ApplySharedPref",
+        "EmptySuperCall",
+        "ModifierParameter",
+        "NewerVersionAvailable",
+        "OldTargetApi",
+        "UseKtx"
+      ]
+    },
+    {
+      "variant": "lint-results-release.xml",
+      "errors": 0,
+      "warnings": 13,
+      "warningIds": [
+        "AndroidGradlePluginVersion",
+        "ApplySharedPref",
+        "EmptySuperCall",
+        "ModifierParameter",
+        "NewerVersionAvailable",
+        "OldTargetApi",
+        "UseKtx"
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "suite": "cn.afei.jiji.ai.ChatProtocolTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.014,
+      "reportSha256": "1d035f4e18ffd1b1b92688f544ba372cc59e6b7ba15fb3376decc8491cea81af",
+      "cases": [
+        "aCompleteFirstToolCannotExecuteWhenTheProviderTruncatesTheRestOfTheTurn",
+        "malformedAndDuplicateToolCallsNeverBecomeAnExecutableResult",
+        "allInterleavedToolFragmentsAreFrozenTogetherOnlyAtEnd",
+        "quietHoursCrossMidnightAndExpiredRemindersDoNotBurst",
+        "malformedWireDataNeverAppearsInTheErrorStoredForTheUser",
+        "sseHandlesCommentsChineseAndDoneWithoutWaitingForSocketClose",
+        "providerErrorDoesNotExposeSecretOrRawServerBody",
+        "aNonStreamingOnlyEndpointCannotPassTheConnectionTest",
+        "emptyOrMalformedModelListsFailWithoutEchoingTheRawBody",
+        "connectionTestExercisesTheSameStreamingToolsAsRealChat",
+        "modelDiscoveryUsesActualIdsInsteadOfDisplayNames"
+      ]
+    },
+    {
+      "suite": "cn.afei.jiji.ai.StewardEngineTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 27.621,
+      "reportSha256": "cb208b7b91d8ae6eeb6fab39cb8fde972e86c955ec1b880033bf0bd484f858db",
+      "cases": [
+        "committedReplyFailureAndRetryNeverRepeatsTheBusinessBatch",
+        "correctedClientReferenceProducesOnlyTheFinalOneRecord",
+        "stopBeforeCommitRejectsFrozenCallbackAndStopAfterCommitKeepsReceipt",
+        "deleteWaitsForOneConfirmationAndDoubleConfirmationCannotDuplicateIt"
+      ]
+    },
+    {
+      "suite": "cn.afei.jiji.app.ApiSetupTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 20.729,
+      "reportSha256": "f1f581215dc78c845f6977e7f8acd5d955ad6b2783b29402fb533b8a86504343",
+      "cases": [
+        "lateModelResultsCannotReplaceEditedInputsOrStartAPaidProbe",
+        "theOfficialDeepSeekAddressUsesItsProtocolEvenWhenTheCustomPresetWasChosen",
+        "selectingAnotherModelTestsItAndRejectsSavingThePreviouslyVerifiedModel",
+        "keyStorageFailureStaysInlineAndDoesNotFalselyEnableTheConfiguration",
+        "editingConfigurationInvalidatesTheOldSuccessfulCheck",
+        "fetchAutomaticallyTestsRealIdsWithoutAHiddenAcknowledgementGateAndSaveEnablesChat",
+        "authenticationFailureIsVisibleInlineAndCannotBeSaved",
+        "missingKeyAndInvalidAddressProduceInlineFeedbackBeforeAnyRequest"
+      ]
+    },
+    {
+      "suite": "cn.afei.jiji.app.NativeUiTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 44.676,
+      "reportSha256": "fe8f3708428554fecaa70eb0fe149bdaf651751f5f28d8014923e85c09280137",
+      "cases": [
+        "nativeLedgerFormSavesExactCentsAndKeepsUnknownOccurrenceTimeEmpty",
+        "aChatReceiptShowsLaterManualChangesAndProtectsThemFromOldUndo",
+        "aDayPlanCompletesByTextWithoutEndingTheWholeWeeklyGoal",
+        "apiSetupAutomaticallyTestsThenSavesAndTheStewardCanReply",
+        "weightOnlyEntryDoesNotCreateAFakeBodyFatPoint",
+        "fiveNativeTabsOpenWithAnEmptyFirstInstall",
+        "apiAuthenticationFailureIsVisibleInsideTheSheetAndSaveStaysDisabled",
+        "aNativeNoteSavesWhenCollapsedAndUnchangedReopenAddsNoHistory"
+      ]
+    },
+    {
+      "suite": "cn.afei.jiji.domain.BackupFormatTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.365,
+      "reportSha256": "aea2104d43a7023adc316e24d186e96d636f6fa539d758bc70fa6724f36b8013",
+      "cases": [
+        "receiptCannotPointToAnUnrelatedHistoryEvent",
+        "futureVersionAndOrphanProgressAreRejected",
+        "historyMergePreservesCompletedUndoButRejectsDifferentActions",
+        "erasedMemoryStillNeedsAValidIdentity",
+        "exclusionIdentityCannotBeOverwrittenByAnImportedValue",
+        "orphanMemoryEvidenceCannotPassValidation",
+        "forgottenFactDoesNotReturnFromAnOldBackup",
+        "malformedForgetConstraintIsRejectedBeforeRestorePreview",
+        "emptyBackupIsAValidFirstInstallation"
+      ]
+    },
+    {
+      "suite": "cn.afei.jiji.domain.RecordServiceTest",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 15.814,
+      "reportSha256": "cba7c0fe728d8cf93cb42f6b7e801c593fac96d755640cf7d7d59ffa2dd9101b",
+      "cases": [
+        "invalidSecondOperationRollsBackWholeBatchAndReceipt",
+        "aNewRecordAfterAQueryPreventsSavingAnAlreadyStaleObservation",
+        "singleThenGroupUndoOnlyHandlesRemainingItems",
+        "exactAmountTextCanBeSearchedWithoutChangingTheStoredCents",
+        "historicalQuotaKeepsItsOwnRuleWhenLateExpenseArrives",
+        "refundTransferAndReminderSettingsDoNotDistortQuota",
+        "aQuotaCanBeConfiguredAgainAfterUndoingItsCreation",
+        "oldDraftRevisionCannotReappearAfterDismissal",
+        "laterModificationBlocksOldUndoAndLeavesWholeGroupIntact",
+        "observationsInvalidateOnNewEvidenceAndAssistantRepliesCannotProveFacts",
+        "planRestorePreservesIdentityAndDailyProgressWithIncreasingParentVersion",
+        "forgottenMemoryIsErasedAndCannotRegenerateFromSameEvidence",
+        "parentVersionChangesWithDailyProgress",
+        "explicitlyDiscardingAStaleDraftWorksWithoutErasingAnImportedNewDraft",
+        "restoredEpochRejectsOldEditorEvenIfVersionWouldMatch",
+        "anOldSettingsCallbackCannotCrossADataRestore",
+        "invalidNoteDoesNotConsumeTheDraft",
+        "aFreshUserInstructionCanReassertAForgottenFactWithoutDependingOnClockOrder",
+        "deletedRecordIsNotMistakenForAnUntouchedCreationDuringUndo",
+        "receiptPreventsDuplicateWrites",
+        "newNoteAndItsDraftCompletionShareOneIdempotentTransaction"
+      ]
+    },
+    {
+      "suite": "cn.afei.jiji.domain.RulesTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.154,
+      "reportSha256": "6c24674710f24dad8d238474019d2423af2407469b885c15c89ea9eefee045ec",
+      "cases": [
+        "decimalAmountsRemainExact",
+        "goalStateDoesNotRewritePastDailyProgress",
+        "dailyPlanEndsNaturallyAndUnknownTimesStayNull",
+        "completionMovesAfterAllExistingCompletedRows",
+        "naturalQuotaPeriodsAndCutoffs",
+        "measurementsAllowMissingMetricWithoutInventingZero"
+      ]
+    },
+    {
+      "suite": "cn.afei.jiji.platform.BackupServiceTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 23.154,
+      "reportSha256": "4841275899020b1583e065a1d583697d1f03a9db62dc862831931dc4865fa505",
+      "cases": [
+        "forgetCleansPrivateRestoreCopiesAndOldBackupCannotBringMemoryBack",
+        "restartCompletesAfterMarkerBeforeDatabase",
+        "restartCompletesAfterDatabaseBeforeSettings",
+        "aLegitimateArchiveOverTwentyMegabytesRoundTrips",
+        "restartCompletesAfterPointBeforeMarkerRemoval",
+        "restartCompletesAfterSettingsBeforePoint",
+        "snapshotWithoutDurableMarkerLeavesOriginalDataOnFailure",
+        "invalidAndTruncatedBackupNeverChangesTheDatabase",
+        "restoreCanBeUndoneOnlyBeforeSubsequentWritesOrSettingsChanges"
+      ]
+    },
+    {
+      "suite": "cn.afei.jiji.platform.PersistenceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 13.036,
+      "reportSha256": "43c9da73a282803e1ac9270bdcbd84eca34b2ac6881ca186e6bedf0b5aa37de6",
+      "cases": [
+        "reopeningTheActualDatabaseKeepsIdentityRecordsDraftsAndReceipts",
+        "consistentWalSnapshotAllowsANewWriteAndExcludesThatLaterWrite"
+      ]
+    },
+    {
+      "suite": "cn.afei.jiji.platform.ReminderCoordinatorTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 13.437,
+      "reportSha256": "c5dc279feb85332102a136382b63a062c13cb2944624df4b1aa596dd9fa19246",
+      "cases": [
+        "oneDueValidPlanNotifiesOnceAndCarriesItsRealRecordTarget",
+        "permissionDenialAndQuietHoursEachSuppressSending",
+        "notificationsAreOffOnFirstInstall",
+        "rebuildingAfterADataRestoreSchedulesOnlyFutureOccurrences",
+        "completionInvalidatesTheOldScheduledTaskBeforeDelivery"
+      ]
+    }
+  ],
+  "nativeUiCaptures": [
+    {
+      "file": "01-ai-empty.png",
+      "sha256": "14ec4305a8c2c91875845374c60d9aa7ccfd4c83a4eddac28a6ef3ac6478f7e3"
+    },
+    {
+      "file": "02-ledger-empty.png",
+      "sha256": "e23a18e9a9cf7d137d639cda7f2c160d64c238c7931ae4b5e6f92935fed68992"
+    },
+    {
+      "file": "03-plans-empty.png",
+      "sha256": "a7a9c06f309f301d726a7d9711284a1c2221b72a4df003943004fbe7a56beab7"
+    },
+    {
+      "file": "04-health-empty.png",
+      "sha256": "81b1ab027b39bd70da909a416c21a930aaf522c4e7cde7ec67839434dff67f0d"
+    },
+    {
+      "file": "05-account.png",
+      "sha256": "20092a2ddba45f5cbc1807e00f46971f6b4e1cb4761c3d4435f577885ac6c66a"
+    },
+    {
+      "file": "06-ledger-saved.png",
+      "sha256": "6ead0073066e612e8ca036b0335c0cdf84bfa7593eb92c4c9480a64c4b5abaaa"
+    },
+    {
+      "file": "07-plan-completed-today.png",
+      "sha256": "94ddccb48e8f10e9257bce21b7b341aee20a8f9c0e3c84f9587bf8620a909df0"
+    },
+    {
+      "file": "08-note-grid.png",
+      "sha256": "cd77387c47b53f4c3b75113e43c0321c6aab22f6a3ee42759cf620fe66ab544c"
+    },
+    {
+      "file": "09-health-weight-only.png",
+      "sha256": "dba6a9196dbd0a43a4ff796abf8914527cd1ec17ebab606292fcadddef8a32b8"
+    },
+    {
+      "file": "10-chat-current-record.png",
+      "sha256": "36a22a4fc19d58ad420abbbd9f83594f579485a469aedab51059b33c6e8aa54c"
+    },
+    {
+      "file": "11-api-connected.png",
+      "sha256": "6109825587d062e0954ed03c25b6a52f32277e09def61c3d849e3b9034dfe181"
+    },
+    {
+      "file": "12-api-failed.png",
+      "sha256": "0775e37dff977b58f3acb44bd2d658e2e7372892f472262188bf99cd8f4dc770"
+    },
+    {
+      "file": "13-api-chat-reply.png",
+      "sha256": "e0dd94a8b0ac050da164f7106b186b4a8f5979df566ddd80c6d25d96b257a8a1"
+    }
+  ],
+  "realDeviceTested": false,
+  "realProviderTested": false,
+  "postDialogUiInteraction": "Accessibility click actions; paused Android main looper is explicitly advanced"
+}
