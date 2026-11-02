@@ -16,6 +16,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -127,7 +129,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(Color.White, RoundedCornerShape(24.dp)).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextField(draft, vm::changeDraft, Modifier.weight(1f).heightIn(min = 48.dp, max = 140.dp), placeholder = { Text("记一笔、说件事，或者随便聊聊…", fontSize = 11.sp) }, maxLines = 5,
                 colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
-            IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || (draft.isNotBlank() && "chat-send" !in busy)) {
+            IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || (draft.isNotBlank() && "chat-send" !in busy), modifier = Modifier.semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {
                 if (live != null) Text("停止", fontSize = 11.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { SketchIcon("send", Modifier.size(19.dp), Color.White) }
             }
         }
@@ -139,3 +141,4 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     deleting?.let { message -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text("删除这条聊天？") }, text = { Text("原来的业务记录保留。聊天可以从回收站恢复。") },
         confirmButton = { TextButton(onClick = { vm.deleteMessage(message); deleting = null }) { Text("移到回收站") } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消") } }) }
 }
+

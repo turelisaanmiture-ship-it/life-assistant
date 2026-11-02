@@ -5,6 +5,7 @@ import cn.afei.jiji.data.settings.*
 import cn.afei.jiji.domain.*
 import cn.afei.jiji.platform.ApiKeyStore
 import cn.afei.jiji.platform.normalizeApiBase
+import cn.afei.jiji.platform.usesDeepSeekProtocol
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.withLock
@@ -50,7 +51,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val base = normalizeApiBase(s.apiBase)
         check(s.model.isNotBlank()) { "请选择或填写服务商提供的模型名称" }
         val key = secrets.read(base) ?: error("请为当前服务地址填写密钥")
-        s to ApiConfig(base, s.model, key, s.provider == "deepseek")
+        s to ApiConfig(base, s.model, key, usesDeepSeekProtocol(base))
     }
 
     suspend fun send(text: String) = launchMutex.withLock {
@@ -240,3 +241,4 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         runCatching { conversations.persist(turn.copy(state = "error", batchId = receipt?.id ?: turn.batchId, frozenActions = if (receipt != null) null else turn.frozenActions, error = message), dao.message(turn.assistantMessageId)?.text.orEmpty()) }
     }
 }
+

@@ -27,8 +27,14 @@ fun normalizeApiBase(value: String): String {
 
 @Serializable private data class BoundSecret(val address: String, val iv: String, val ciphertext: String)
 interface ApiKeyStore { fun read(address: String): String? }
+interface ApiSecretStore : ApiKeyStore {
+    fun save(address: String, value: String)
+    fun clear()
+    fun configured(address: String): Boolean
+}
+fun usesDeepSeekProtocol(base: String): Boolean = base.toHttpUrl().host == "api.deepseek.com"
 @Singleton
-class SecretStore @Inject constructor(@ApplicationContext context: Context, private val json: Json) : ApiKeyStore {
+class SecretStore @Inject constructor(@ApplicationContext context: Context, private val json: Json) : ApiSecretStore {
     private val file = AtomicFile(File(context.noBackupFilesDir, "provider-key.json"))
     private val alias = "afei-jiji-api-key-v1"
     private fun key(): SecretKey {
@@ -39,7 +45,7 @@ class SecretStore @Inject constructor(@ApplicationContext context: Context, priv
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
         }.generateKey()
     }
-    @Synchronized fun save(address: String, value: String) {
+    @Synchronized override fun save(address: String, value: String) {
         require(value.isNotBlank() && value.length <= 8192) { "请填写有效密钥" }
         val base = normalizeApiBase(address)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()); updateAAD(base.toByteArray()) }
@@ -54,6 +60,7 @@ class SecretStore @Inject constructor(@ApplicationContext context: Context, priv
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(data.iv, Base64.NO_WRAP))); updateAAD(base.toByteArray()) }
         cipher.doFinal(Base64.decode(data.ciphertext, Base64.NO_WRAP)).decodeToString()
     }.getOrNull()
-    fun configured(address: String): Boolean = !read(address).isNullOrBlank()
-    @Synchronized fun clear() { file.delete() }
+    override fun configured(address: String): Boolean = !read(address).isNullOrBlank()
+    @Synchronized override fun clear() { file.delete() }
 }
+

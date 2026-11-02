@@ -19,6 +19,7 @@ import javax.inject.Singleton
 @Module @InstallIn(SingletonComponent::class)
 object AppModule {
     @Provides fun apiKeys(store: cn.afei.jiji.platform.SecretStore): cn.afei.jiji.platform.ApiKeyStore = store
+    @Provides fun apiSecrets(store: cn.afei.jiji.platform.SecretStore): cn.afei.jiji.platform.ApiSecretStore = store
     @Provides fun restoreCheckpoints(): cn.afei.jiji.platform.RestoreCheckpoints = cn.afei.jiji.platform.RestoreCheckpoints { }
     @Provides @Singleton fun json(): Json = Json { encodeDefaults = true; classDiscriminator = "recordType" }
     @Provides @Singleton fun clock(): Clock = object : Clock() {
@@ -36,3 +37,4 @@ object AppModule {
         .connectTimeout(20, TimeUnit.SECONDS).readTimeout(75, TimeUnit.SECONDS)
         .callTimeout(180, TimeUnit.SECONDS).build()
 }
+

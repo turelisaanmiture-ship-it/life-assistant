@@ -80,4 +80,42 @@ class ChatProtocolTest {
         assertFalse(cn.afei.jiji.domain.reminderStillTimely(0, 31 * 60_000L))
         assertFalse(cn.afei.jiji.domain.reminderStillTimely(10_000, 0))
     }
+    @Test fun modelDiscoveryUsesActualIdsInsteadOfDisplayNames() = runBlocking {
+        val server = MockWebServer()
+        try {
+            server.enqueue(MockResponse().setBody("{\"data\":[{\"id\":\"real-id\",\"name\":\"Display Name\"},{\"id\":\"real-id\"},{\"id\":\"\"}]}"))
+            assertEquals(listOf("real-id"), ChatClient(OkHttpClient(), json).models(server.url("/v1").toString().trimEnd('/'), "test-key"))
+            assertEquals("/v1/models", server.takeRequest().path)
+        } finally { server.shutdown() }
+    }
+    @Test fun connectionTestExercisesTheSameStreamingToolsAsRealChat() = runBlocking {
+        val server = MockWebServer()
+        try {
+            val response = delta(buildJsonObject { put("tool_calls", buildJsonArray { add(tool(0, "probe", "connection_probe", "{\"ok\":true}")) }) }, "tool_calls")
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: $response\n\ndata: [DONE]\n\n"))
+            ChatClient(OkHttpClient(), json).testTools(ApiConfig(server.url("/v1").toString().trimEnd('/'), "real-id", "test-key", false))
+            val request = server.takeRequest(); val body = json.parseToJsonElement(request.body.readUtf8()).jsonObject
+            assertEquals("/v1/chat/completions", request.path); assertTrue(body["stream"]!!.jsonPrimitive.boolean)
+            assertEquals("real-id", body["model"]!!.jsonPrimitive.content); assertFalse(body.containsKey("tool_choice"))
+            assertFalse(body.toString().contains("test-key"))
+        } finally { server.shutdown() }
+    }
+    @Test fun aNonStreamingOnlyEndpointCannotPassTheConnectionTest() = runBlocking {
+        val server = MockWebServer()
+        try {
+            server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody("{\"choices\":[{\"message\":{\"tool_calls\":[{\"function\":{\"name\":\"connection_probe\",\"arguments\":\"{\\\"ok\\\":true}\"}}]}}]}"))
+            assertTrue(runCatching { ChatClient(OkHttpClient(), json).testTools(ApiConfig(server.url("/v1").toString().trimEnd('/'), "real-id", "test-key", false)) }.isFailure)
+        } finally { server.shutdown() }
+    }
+    @Test fun emptyOrMalformedModelListsFailWithoutEchoingTheRawBody() = runBlocking {
+        val server = MockWebServer()
+        try {
+            for (body in listOf("{\"data\":[]}", "{\"data\":\"server-echo-sensitive-key\"}")) {
+                server.enqueue(MockResponse().setBody(body))
+                val failure = runCatching { ChatClient(OkHttpClient(), json).models(server.url("/v1").toString().trimEnd('/'), "test-key") }.exceptionOrNull()
+                assertNotNull(failure); assertFalse(failure!!.message.orEmpty().contains("sensitive-key"))
+            }
+        } finally { server.shutdown() }
+    }
 }
+

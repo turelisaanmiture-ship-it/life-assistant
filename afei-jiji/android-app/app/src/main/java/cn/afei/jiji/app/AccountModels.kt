@@ -14,16 +14,21 @@ import kotlinx.coroutines.flow.*
 import kotlinx.serialization.json.Json
 import java.time.*
 import java.util.UUID
+import java.io.IOException
+import java.net.SocketTimeoutException
+import javax.net.ssl.SSLException
+import okhttp3.Call
 import javax.inject.Inject
 
 data class HistoryFilter(val module: String = "", val actor: String = "", val query: String = "", val from: String = "", val until: String = "")
 data class EvidenceView(val reference: MemoryEvidence, val source: BusinessRecord?)
-data class ApiDraft(val provider: String, val base: String, val model: String, val key: String, val modules: Set<String>, val acknowledged: Boolean)
+data class ApiDraft(val provider: String, val base: String, val model: String, val key: String, val modules: Set<String>)
+data class ApiSetupState(val models: List<String> = emptyList(), val message: String? = null, val running: Boolean = false, val connected: Boolean = false, val failed: Boolean = false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AccountViewModel @Inject constructor(service: RecordService, notices: NoticeBus, val settingsStore: SettingsStore,
-    val backup: BackupService, private val secrets: SecretStore, private val client: ChatClient,
+    val backup: BackupService, private val secrets: ApiSecretStore, private val client: ChatClient,
     private val memoriesService: MemoryService, val json: Json, private val clock: Clock, ticker: DateTicker) : FeatureModel(service, notices) {
     val settings = settingsStore.flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
     val today = ticker.today
@@ -39,10 +44,13 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
     val detail = MutableStateFlow<ChangeEvent?>(null)
     val current = MutableStateFlow<BusinessRecord?>(null)
     val restorePreview = MutableStateFlow<BackupPreview?>(null)
-    val modelNames = MutableStateFlow<List<String>>(emptyList())
-    val apiStatus = MutableStateFlow<String?>(null)
+    val apiSetup = MutableStateFlow(ApiSetupState())
     val hasKey = MutableStateFlow(false)
     private var previewJob: Job? = null
+    private var apiJob: Job? = null
+    @Volatile private var apiCall: Call? = null
+    @Volatile private var apiRequestId = 0L
+    private var verifiedApi: Pair<String, String>? = null // epoch and in-memory input fingerprint; no key persistence
     init { viewModelScope.launch { settingsStore.flow.collect { s -> hasKey.value = withContext(Dispatchers.IO) { secrets.configured(s.apiBase) } } } }
 
     private val dataEpoch = dao.observeState().filterNotNull().map { it.epoch }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -73,31 +81,92 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
     fun forget(memory: Memory) = action(memory.meta.id) { memoriesService.forget(memory); evidence.value = null; notices.show("已忘记这条印象，原始记录仍保留") }
     fun reorganize() = action("reorganize") { val count = memoriesService.reorganize(); notices.show(if (count == 0) "没有新的有效依据可整理，已遗忘内容不会重建" else "已根据有效记录整理${count}条观察") }
 
-    fun saveApi(draft: ApiDraft, onSaved: () -> Unit) {
-      val epoch = dataEpoch.value
-      action("api-save") {
-        check(epoch != null) { "数据正在准备，请稍后再试" }
-        val base = normalizeApiBase(draft.base)
-        require(draft.model.isNotBlank() && draft.model.length <= 200) { "请填写准确的模型名称" }
-        require(draft.acknowledged) { "请确认外发范围后再保存" }
-        settingsStore.update(expectedEpoch = epoch) { it.copy(provider = draft.provider, apiBase = base, model = draft.model.trim(), allowedModules = draft.modules, externalAiAcknowledged = true) }
-        if (draft.key.isNotBlank()) withContext(Dispatchers.IO) { secrets.save(base, draft.key) }
-        hasKey.value = withContext(Dispatchers.IO) { secrets.configured(base) }
-        onSaved(); notices.show(if (hasKey.value) "AI 配置已保存" else "服务地址已保存，当前地址还需要密钥")
-      }
+    fun resetApiSetup() {
+        apiRequestId++; apiCall?.cancel(); apiJob?.cancel(); apiCall = null; verifiedApi = null
+        apiSetup.value = ApiSetupState()
     }
+
     private suspend fun config(draft: ApiDraft): ApiConfig {
-        require(draft.acknowledged) { "请先确认外发范围" }
-        val base = normalizeApiBase(draft.base)
-        val key = draft.key.takeIf { it.isNotBlank() } ?: withContext(Dispatchers.IO) { secrets.read(base) } ?: error("请填写当前地址的密钥")
-        return ApiConfig(base, draft.model.trim(), key, draft.provider == "deepseek")
+        val base = try { normalizeApiBase(draft.base) } catch (_: Exception) { error("服务地址无效，请填写不带密钥或查询参数的HTTPS根地址，可包含 /v1") }
+        val key = draft.key.trim().takeIf { it.isNotEmpty() } ?: withContext(Dispatchers.IO) { secrets.read(base) } ?: error("请填写当前服务地址的API密钥")
+        require(key.length <= 8192 && key.none { it.isWhitespace() || it.isISOControl() }) { "密钥包含空格或换行，请重新粘贴完整密钥" }
+        return ApiConfig(base, draft.model.trim(), key, usesDeepSeekProtocol(base))
     }
-    fun fetchModels(draft: ApiDraft) = action("api-probe") { apiStatus.value = null; val config = config(draft); modelNames.value = client.models(config.base, config.key); apiStatus.value = "已取得${modelNames.value.size}个模型；选择后再测试工具能力" }
-    fun probe(draft: ApiDraft) = action("api-probe") { apiStatus.value = null; val config = config(draft); require(config.model.isNotBlank()) { "请先选择或填写模型" }; client.testTools(config); apiStatus.value = "连接和工具调用测试成功；未修改业务记录" }
-    fun clearKey() {
+
+    private fun fingerprint(config: ApiConfig): String = sha256(listOf(config.base, config.model, config.key, config.deepSeek.toString()).joinToString("\u0000"))
+    private fun apiFailure(error: Exception, network: Boolean = true): String = when {
+        error is ProviderException -> error.message ?: "服务拒绝请求"
+        error is SocketTimeoutException || error.cause is SocketTimeoutException -> "连接超时，请检查网络和服务地址后重试"
+        error is SSLException || error.cause is SSLException -> "HTTPS证书验证失败，请核对服务地址和证书"
+        error is IOException -> if (network) "网络连接失败，请检查网络与服务地址后重试" else "本机配置未能写入，请重试"
+        else -> error.message?.take(300) ?: "操作未完成，请重试"
+    }
+
+    fun fetchModels(draft: ApiDraft, onSelected: (String) -> Unit) = checkApi(draft, true, onSelected)
+    fun selectApiModel(draft: ApiDraft) = checkApi(draft, false) { }
+    private fun checkApi(draft: ApiDraft, fetch: Boolean, onSelected: (String) -> Unit) {
+        val models = if (fetch) emptyList() else apiSetup.value.models
+        apiRequestId++; val requestId = apiRequestId; val epoch = dataEpoch.value
+        apiCall?.cancel(); apiJob?.cancel(); verifiedApi = null
+        apiSetup.value = ApiSetupState(models, if (fetch) "正在获取模型列表…" else "正在测试模型连接…", running = true)
+        apiJob = viewModelScope.launch {
+            var phase = if (fetch) "获取模型列表失败" else "连接测试失败"
+            try {
+                check(epoch != null) { "数据正在准备，请稍后再试" }
+                val config = config(draft)
+                val register: (Call?) -> Unit = { call -> if (requestId == apiRequestId) apiCall = call else call?.cancel() }
+                val available = if (fetch) client.models(config.base, config.key, register) else models
+                ensureActive()
+                val selected = if (fetch) config.model.takeIf { it in available } ?: available.firstOrNull() else config.model.takeIf { it in available }
+                require(!selected.isNullOrBlank()) { "请选择服务返回的可用模型" }
+                check(service.epoch() == epoch) { "数据已恢复，请重新核对配置" }
+                if (requestId != apiRequestId) return@launch
+                onSelected(selected)
+                phase = "连接测试失败"
+                apiSetup.value = ApiSetupState(available, "已获取${available.size}个模型，正在测试 $selected…", running = true)
+                val selectedConfig = config.copy(model = selected)
+                client.testTools(selectedConfig, register)
+                ensureActive()
+                check(service.epoch() == epoch) { "数据已恢复，请重新核对配置" }
+                if (requestId != apiRequestId) return@launch
+                verifiedApi = epoch to fingerprint(selectedConfig)
+                apiSetup.value = ApiSetupState(available, "连接成功：$selected 的流式回复与工具调用已验证，可以保存配置。", connected = true)
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) {
+                if (requestId == apiRequestId) apiSetup.value = apiSetup.value.copy(message = "$phase：${apiFailure(error)}", running = false, connected = false, failed = true)
+            } finally { if (requestId == apiRequestId) apiCall = null }
+        }
+    }
+
+    fun saveApi(draft: ApiDraft, onSaved: () -> Unit) {
         val epoch = dataEpoch.value
-        action("api-clear") { check(epoch != null) { "数据正在准备，请稍后再试" }; settingsStore.update(expectedEpoch = epoch) { it.copy(externalAiAcknowledged = false) }; withContext(Dispatchers.IO) { secrets.clear() }; hasKey.value = false; notices.show("已移除本机密钥") }
+        action("api-save") {
+            try {
+                check(epoch != null) { "数据正在准备，请稍后再试" }
+                val config = config(draft)
+                check(verifiedApi == (epoch to fingerprint(config)) && apiSetup.value.connected) { "配置已修改或尚未连接成功，请先获取模型列表并完成自动测试" }
+                check(service.epoch() == epoch) { "数据已恢复，请重新核对配置" }
+                if (draft.key.isNotBlank()) withContext(Dispatchers.IO) { secrets.save(config.base, config.key) }
+                settingsStore.update(expectedEpoch = epoch) { it.copy(provider = draft.provider, apiBase = config.base, model = config.model, allowedModules = draft.modules, externalAiAcknowledged = true) }
+                hasKey.value = true
+                onSaved(); notices.show("AI 配置已保存，可以返回管家聊天")
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) { apiSetup.value = apiSetup.value.copy(message = "保存失败：${apiFailure(error, false)}", running = false, failed = true) }
+        }
     }
+    fun clearKey() {
+        resetApiSetup(); val epoch = dataEpoch.value
+        action("api-clear") {
+            try {
+                check(epoch != null) { "数据正在准备，请稍后再试" }
+                settingsStore.update(expectedEpoch = epoch) { it.copy(externalAiAcknowledged = false) }
+                withContext(Dispatchers.IO) { secrets.clear() }; hasKey.value = false
+                apiSetup.value = ApiSetupState(message = "已移除本机密钥，AI接入已停用。")
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) { apiSetup.value = ApiSetupState(message = "移除失败：${apiFailure(error, false)}", failed = true) }
+        }
+    }
+    override fun onCleared() { apiCall?.cancel(); super.onCleared() }
 
     fun export(uri: Uri, restorePoint: Boolean = false) = action("backup-export") { if (restorePoint) backup.exportRestorePoint(uri) else backup.export(uri); notices.show("备份已写入并完成校验") }
     fun preview(uri: Uri) {
@@ -109,3 +178,4 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
     fun restoreBackup(includeMemory: Boolean) = action("backup-restore") { val preview = restorePreview.value ?: return@action; backup.restore(preview.id, includeMemory); restorePreview.value = null; notices.show("备份恢复完成，旧网络请求和过去提醒不会重放") }
     fun undoRestore() = action("backup-restore") { backup.undoRestore(); notices.show("已恢复到替换前的副本") }
 }
+

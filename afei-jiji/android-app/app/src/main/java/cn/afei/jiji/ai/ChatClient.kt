@@ -82,13 +82,19 @@ fun ChatResponse.asMessage(): JsonObject = buildJsonObject {
 
 @Singleton
 class ChatClient @Inject constructor(private val http: OkHttpClient, private val json: Json) {
-    suspend fun models(base: String, key: String): List<String> = withContext(Dispatchers.IO) {
+    suspend fun models(base: String, key: String, register: (Call?) -> Unit = {}): List<String> = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(base.trimEnd('/') + "/models").header("Authorization", "Bearer $key").build()
-        http.newCall(request).execute().use { response ->
+        val call = http.newCall(request)
+        register(call)
+        try { call.execute().use { response ->
             if (!response.isSuccessful) throw ProviderException(response.code)
             val body = response.body?.string() ?: error("服务未返回模型列表")
-            json.parseToJsonElement(body).jsonObject["data"]?.jsonArray?.mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.contentOrNull }?.distinct() ?: error("模型列表格式不受支持")
-        }
+            val models = try { json.parseToJsonElement(body).jsonObject["data"]?.jsonArray?.mapNotNull {
+                it.jsonObject["id"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { id -> id.isNotEmpty() && id.length <= 200 }
+            }?.distinct() } catch (_: Exception) { error("服务返回的模型列表格式无效") }
+            require(!models.isNullOrEmpty()) { "已连接服务，但没有取得可用的模型ID" }
+            models
+        } } finally { register(null) }
     }
 
     suspend fun stream(config: ApiConfig, messages: List<JsonObject>, tools: JsonArray?, register: (Call?) -> Unit, onText: suspend (String) -> Unit): ChatResponse = withContext(Dispatchers.IO) {
@@ -122,23 +128,19 @@ class ChatClient @Inject constructor(private val http: OkHttpClient, private val
         } finally { register(null) }
     }
 
-    suspend fun testTools(config: ApiConfig): Unit = withContext(Dispatchers.IO) {
-        val body = buildJsonObject {
-            put("model", config.model); put("messages", buildJsonArray { add(apiMessage("user", "Call connection_probe with ok=true. Do not perform other work.")) }); put("stream", false)
-            put("tools", buildJsonArray { add(functionSchema("connection_probe", "Connection test only", buildJsonObject { put("type", "object"); put("properties", buildJsonObject { put("ok", buildJsonObject { put("type", "boolean") }) }); put("required", buildJsonArray { add("ok") }) })) })
-            put("tool_choice", buildJsonObject { put("type", "function"); put("function", buildJsonObject { put("name", "connection_probe") }) })
-            if (config.deepSeek) put("thinking", buildJsonObject { put("type", "disabled") })
+    suspend fun testTools(config: ApiConfig, register: (Call?) -> Unit = {}) {
+        val parameters = buildJsonObject {
+            put("type", "object"); put("properties", buildJsonObject { put("ok", buildJsonObject { put("type", "boolean") }) })
+            put("required", buildJsonArray { add("ok") }); put("additionalProperties", false)
         }
-        val request = Request.Builder().url(config.base.trimEnd('/') + "/chat/completions").header("Authorization", "Bearer ${config.key}").post(body.toString().toRequestBody("application/json".toMediaType())).build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw ProviderException(response.code)
-            val value = json.parseToJsonElement(response.body?.string() ?: "{}").jsonObject
-            val call = value["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.get("message")?.jsonObject?.get("tool_calls")?.jsonArray?.singleOrNull()?.jsonObject?.get("function")?.jsonObject
-            require(call?.get("name")?.jsonPrimitive?.contentOrNull == "connection_probe") { "服务未按协议返回工具调用，请确认模型支持工具" }
-            val args = json.parseToJsonElement(call["arguments"]!!.jsonPrimitive.content).jsonObject
-            require(args["ok"]?.jsonPrimitive?.booleanOrNull == true) { "工具参数格式不受支持" }
-        }
+        val response = stream(config, listOf(apiMessage("user", "Connection test only. Call connection_probe exactly once with ok=true. Do not output text or do other work.")),
+            JsonArray(listOf(functionSchema("connection_probe", "Connection test only; no access to records", parameters))), register) { }
+        val tool = response.tools.singleOrNull()
+        require(tool?.name == "connection_probe") { "服务已响应，但模型未返回工具调用；请选择支持工具的模型" }
+        val args = try { json.parseToJsonElement(tool.arguments).jsonObject } catch (_: Exception) { error("模型返回的测试参数格式无效") }
+        require(args["ok"]?.jsonPrimitive?.booleanOrNull == true) { "模型没有按要求完成工具测试，请换一个模型重试" }
     }
 }
 
 fun functionSchema(name: String, description: String, parameters: JsonObject): JsonObject = buildJsonObject { put("type", "function"); put("function", buildJsonObject { put("name", name); put("description", description); put("parameters", parameters) }) }
+

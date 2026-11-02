@@ -16,8 +16,10 @@ import cn.afei.jiji.data.settings.*
 import cn.afei.jiji.domain.*
 import cn.afei.jiji.platform.*
 import kotlinx.coroutines.*
-import kotlinx.serialization.json.Json
-import okhttp3.OkHttpClient
+import kotlinx.serialization.json.*
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
@@ -44,6 +46,7 @@ class NativeUiTest {
     private lateinit var chat: ChatViewModel
     private lateinit var account: AccountViewModel
     private lateinit var shell: ShellViewModel
+    private lateinit var apiKeys: TestApiSecrets
     private val store = ViewModelStore()
     @Before fun setup() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -53,10 +56,27 @@ class NativeUiTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
         db.dao().initialize(AppMeta(epoch = "ui-test")); gate.ready()
         val settings = SettingsStore(context, json, db, gate)
+        settings.update { AppSettings() }
         val service = RecordService(db, settings, gate, json, clock, privacy)
         records = service
         val notices = NoticeBus(); val ticker = DateTicker(clock)
-        val secret = SecretStore(context, json); val client = ChatClient(OkHttpClient(), json)
+        val secret = TestApiSecrets(); apiKeys = secret
+        val client = ChatClient(OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val unauthorized = request.header("Authorization") == "Bearer bad-key"
+            val body = when {
+                unauthorized -> "server echoed bad-key"
+                request.method == "GET" && request.url.encodedPath == "/v1/models" -> "{\"data\":[{\"id\":\"test-model\",\"name\":\"Display Name\"}]}"
+                request.method == "POST" && request.url.encodedPath == "/v1/chat/completions" -> {
+                    val input = request.body!!.let { val buffer = okio.Buffer(); it.writeTo(buffer); json.parseToJsonElement(buffer.readUtf8()).jsonObject }
+                    val probe = input["tools"]?.jsonArray?.any { it.jsonObject["function"]?.jsonObject?.get("name")?.jsonPrimitive?.content == "connection_probe" } == true
+                    if (probe) apiProbeResponse() else apiTextResponse("配置已生效，可以正常聊天。")
+                }
+                else -> "{}"
+            }
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(if (unauthorized) 401 else 200).message("controlled-native-ui")
+                .body(body.toResponseBody((if (request.method == "GET") "application/json" else "text/event-stream").toMediaType())).build()
+        }.build(), json)
         val backup = BackupService(context, db, settings, gate, json, clock, privacy, RestoreCheckpoints { })
         conversations = ConversationStore(db, gate, clock)
         engine = StewardEngine(conversations, service, settings, secret, client, AiTools(service, json, clock), gate, json, clock)
@@ -69,11 +89,11 @@ class NativeUiTest {
     }
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
-    private fun capture(name: String) {
+    private fun capture(name: String, dialog: Boolean = false) {
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
         val directory = File(System.getProperty("afei.ui.captureDirectory")); directory.mkdirs()
-        File(directory, "$name.png").outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        File(directory, "$name.png").outputStream().use { (if (dialog) compose.onNode(isDialog()) else compose.onRoot()).captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun fiveNativeTabsOpenWithAnEmptyFirstInstall() {
@@ -184,4 +204,34 @@ class NativeUiTest {
         assertEquals(1500L, runBlocking { db.dao().ledger("chat-meal")!!.cents })
         assertEquals(2, runBlocking { db.dao().allHistory().size })
     }
+    @Test fun apiSetupAutomaticallyTestsThenSavesAndTheStewardCanReply() {
+        launch(); compose.onNodeWithContentDescription("打开我的").performClick()
+        compose.onNodeWithText("AI 服务接入").performClick()
+        compose.onNodeWithContentDescription("服务地址 URL").performTextReplacement("https://provider.example/v1")
+        compose.onNodeWithContentDescription("API 密钥 Key").performTextInput("test-only-key")
+        compose.onNodeWithText("保存配置").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("获取模型列表并测试连接").performScrollTo().performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("连接成功", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("测试连接与工具").assertDoesNotExist()
+        capture("11-api-connected", dialog = true)
+        compose.onNodeWithText("保存配置").performScrollTo().assertIsEnabled().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("服务地址 URL").fetchSemanticsNodes().isEmpty() }
+        assertEquals("test-only-key", apiKeys.values["https://provider.example/v1"])
+        compose.onNodeWithContentDescription("打开AI 管家").performClick()
+        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("你好")
+        compose.onNodeWithContentDescription("发送消息").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }
+    }
+    @Test fun apiAuthenticationFailureIsVisibleInsideTheSheetAndSaveStaysDisabled() {
+        launch(); compose.onNodeWithContentDescription("打开我的").performClick()
+        compose.onNodeWithText("AI 服务接入").performClick()
+        compose.onNodeWithContentDescription("服务地址 URL").performTextReplacement("https://provider.example/v1")
+        compose.onNodeWithContentDescription("API 密钥 Key").performTextInput("bad-key")
+        compose.onNodeWithText("获取模型列表并测试连接").performScrollTo().performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("401", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("保存配置").performScrollTo().assertIsNotEnabled()
+        assertFalse(account.apiSetup.value.message.orEmpty().contains("bad-key"))
+        capture("12-api-failed", dialog = true)
+    }
 }
+
