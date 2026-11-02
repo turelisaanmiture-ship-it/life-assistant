@@ -64,6 +64,20 @@ interface AppDao {
     @Query("SELECT * FROM change_batches WHERE actor='AI' AND turnId IN (SELECT id FROM ai_turns ORDER BY createdAt DESC LIMIT 15) ORDER BY at DESC LIMIT 5") suspend fun recentAiBatches(): List<ChangeBatch>
     @Query("SELECT * FROM change_batches b WHERE (:includeManual OR b.actor='AI') AND EXISTS (SELECT 1 FROM change_log e WHERE e.batchId=b.id AND (:module='' OR e.targetType=:module) AND (:targetId='' OR e.targetId=:targetId)) ORDER BY b.at DESC,b.id DESC LIMIT :limit")
     suspend fun queryBatches(module: String, targetId: String, includeManual: Boolean, limit: Int): List<ChangeBatch>
+    @Query("SELECT * FROM change_batches WHERE epoch=:epoch AND at BETWEEN :from AND :until ORDER BY at DESC,rowid DESC LIMIT 3")
+    suspend fun focusBatches(epoch: String, from: Long, until: Long): List<ChangeBatch>
+    @Query("SELECT * FROM ai_turns WHERE state IN ('queued','querying','ready','awaiting_confirmation','confirming','replying','error','interrupted') AND userMessageId IN (SELECT id FROM messages WHERE deletedAt IS NULL) ORDER BY createdAt DESC,id DESC")
+    fun pendingTurns(): Flow<List<AiTurn>>
+    @Query("""SELECT * FROM (
+        SELECT 'ledger' kind,id,CASE WHEN trim(note)='' THEN category ELSE note END title,category || ' · ' || CAST(cents / 100.0 AS TEXT) || '元 · ' || occurredDate preview,updatedAt FROM transactions WHERE deletedAt IS NULL AND (note LIKE :query ESCAPE '!' OR category LIKE :query ESCAPE '!' OR CAST(cents / 100.0 AS TEXT) LIKE :query ESCAPE '!')
+        UNION ALL SELECT 'plan',id,title,startDate || ' · ' || COALESCE(clock,timeHint,''),updatedAt FROM plans WHERE deletedAt IS NULL AND (title LIKE :query ESCAPE '!' OR startDate LIKE :query ESCAPE '!')
+        UNION ALL SELECT 'note',id,title,substr(body,1,160),updatedAt FROM notes WHERE deletedAt IS NULL AND (title LIKE :query ESCAPE '!' OR body LIKE :query ESCAPE '!')
+        UNION ALL SELECT 'measurement',id,'健康测量',measuredAt || ' · ' || COALESCE(CAST(weightGrams / 1000.0 AS TEXT),'') || 'kg',updatedAt FROM measurements WHERE deletedAt IS NULL AND (measuredAt LIKE :query ESCAPE '!' OR CAST(weightGrams / 1000.0 AS TEXT) LIKE :query ESCAPE '!' OR '体重 体脂 健康测量' LIKE :query ESCAPE '!')
+        UNION ALL SELECT 'profile',id,'健康资料',COALESCE(birthday,'') || ' · ' || COALESCE(CAST(heightMm / 10.0 AS TEXT),'') || 'cm',updatedAt FROM profile WHERE deletedAt IS NULL AND ('健康资料 身高 生日' LIKE :query ESCAPE '!' OR birthday LIKE :query ESCAPE '!')
+        UNION ALL SELECT 'quota',id,'支出配额',period || ' · ' || CAST(limitCents / 100.0 AS TEXT) || '元',updatedAt FROM quota WHERE deletedAt IS NULL AND ('支出配额 限额' LIKE :query ESCAPE '!' OR CAST(limitCents / 100.0 AS TEXT) LIKE :query ESCAPE '!')
+        UNION ALL SELECT 'memory',id,'个人印象',substr(content,1,160),updatedAt FROM memories WHERE deletedAt IS NULL AND valid=1 AND (windowEnd IS NULL OR windowEnd>=:today) AND content LIKE :query ESCAPE '!'
+        ) ORDER BY updatedAt DESC,id DESC""")
+    fun searchPages(query: String, today: String): PagingSource<Int, SearchHit>
     @Query("SELECT * FROM change_batches WHERE confirmationId=:id") suspend fun confirmedBatch(id: String): ChangeBatch?
     @Query("SELECT * FROM change_log WHERE id=:id") suspend fun event(id: String): ChangeEvent?
     @Query("SELECT * FROM change_log WHERE batchId=:id ORDER BY at,id") suspend fun batchEvents(id: String): List<ChangeEvent>
@@ -136,7 +150,8 @@ interface AppDao {
 
     @Query("SELECT * FROM reminder_outbox WHERE pending=1") suspend fun pendingReminders(): List<ReminderTask>
     @Query("SELECT * FROM reminder_outbox WHERE delivered=0") suspend fun undeliveredReminders(): List<ReminderTask>
-    @Query("SELECT * FROM plans WHERE deletedAt IS NULL AND clock IS NOT NULL") suspend fun scheduledPlans(): List<Plan>
+    @Query("SELECT * FROM plans WHERE deletedAt IS NULL AND (clock IS NOT NULL OR adjustmentsJson<>'[]')") suspend fun scheduledPlans(): List<Plan>
+    @Query("SELECT * FROM plan_progress WHERE day IN (:days)") suspend fun progressForDays(days: List<String>): List<PlanProgress>
     @Query("SELECT * FROM reminder_outbox WHERE id=:id") suspend fun reminder(id: String): ReminderTask?
     @Query("UPDATE reminder_outbox SET pending=1,delivered=0 WHERE objectId=:id AND dueAt>:now") suspend fun invalidateReminder(id: String, now: Long)
     @Query("DELETE FROM reminder_outbox WHERE objectId=:id") suspend fun removeReminders(id: String)

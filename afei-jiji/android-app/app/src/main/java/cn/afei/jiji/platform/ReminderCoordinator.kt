@@ -68,21 +68,8 @@ class ReminderCoordinator @Inject constructor(@ApplicationContext private val co
             if (preference.notifications && allowed()) {
                 val today = LocalDate.now(clock)
                 for (plan in dao.scheduledPlans()) {
-                    if (dao.lastPlanEvent(plan.meta.id, today.toString())?.state in setOf("achieved", "ended")) continue
-                    var day = maxOf(today, LocalDate.parse(plan.startDate))
-                    val end = plan.endDate?.let(LocalDate::parse)
-                    // One next occurrence per plan; compensation renews the following occurrence.
-                    for (attempt in 0 until 32) {
-                        if ((end != null && day > end) || (plan.kind == PlanKind.DAY && day.toString() != plan.startDate)) break
-                        val due = LocalDateTime.of(day, LocalTime.parse(plan.clock)).atZone(clock.zone).toInstant().toEpochMilli()
-                        val id = "${plan.meta.id}:$day:${plan.meta.version}"
-                        val old = dao.reminder(id)
-                        if (dao.progress(plan.meta.id, day.toString())?.done != true && old?.delivered != true && due > now) {
-                            dao.put(ReminderTask(id, plan.meta.id, day.toString(), state.epoch, plan.meta.version, due, pending = false))
-                            liveIds += id
-                            break
-                        }
-                        day = day.plusDays(1)
+                    for (task in records.nextPlanReminders(plan)) {
+                        if (dao.reminder(task.id)?.delivered != true) { dao.put(task.copy(pending = false)); liveIds += task.id }
                     }
                 }
                 dao.undeliveredReminders().filter { it.epoch == state.epoch && it.dueAt <= now && reminderStillTimely(it.dueAt, now) }.forEach { liveIds += it.id }
@@ -110,8 +97,9 @@ class ReminderCoordinator @Inject constructor(@ApplicationContext private val co
             status.quota?.meta?.version == task.recordVersion && status.quota?.remind == true && status.over > 0
         } else {
             val plan = dao.plan(task.objectId)
-            plan != null && plan.meta.deletedAt == null && plan.meta.version == task.recordVersion && plan.clock != null &&
-                dao.progress(task.objectId, task.day)?.done != true && dao.lastPlanEvent(task.objectId, task.day)?.state !in setOf("achieved", "ended")
+            val at = plan?.let { PlanSchedule(it).timing(LocalDate.parse(task.sourceDay ?: task.day)) }
+            plan != null && plan.meta.deletedAt == null && plan.meta.version == task.recordVersion && at?.clock != null && at.day.toString() == task.day && at.state == null &&
+                dao.progress(task.objectId, task.sourceDay ?: task.day)?.done != true && dao.lastPlanEvent(task.objectId, task.day)?.state !in setOf("achieved", "ended")
         }
     }
 
@@ -128,8 +116,7 @@ class ReminderCoordinator @Inject constructor(@ApplicationContext private val co
             title = "配额提醒"; body = "这段时间已超出配额 ¥${Money.format(quota.over)}，记账里可以查看。"
         } else {
             val plan = dao.plan(task.objectId)
-            valid = valid && plan != null && plan.meta.deletedAt == null && plan.meta.version == task.recordVersion && task.day == today && plan.clock != null &&
-                dao.progress(task.objectId, task.day)?.done != true && dao.lastPlanEvent(task.objectId, task.day)?.state !in setOf("achieved", "ended")
+            valid = valid && currentObject(task, state.epoch, today)
             title = "计划时间到了"; body = plan?.title.orEmpty()
         }
         if (s.dndEnabled && inQuietHours(LocalTime.now(clock), LocalTime.parse(s.dndStart), LocalTime.parse(s.dndEnd))) valid = false

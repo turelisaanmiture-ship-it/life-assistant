@@ -77,9 +77,9 @@ val Soft = Color(0xFFEAF0E3)
         background = Paper, surface = Color.White, onSurface = Ink, onSurfaceVariant = Muted,
         onBackground = Ink, secondary = Forest, secondaryContainer = Soft, onSecondaryContainer = Forest,
         outline = Color(0xFFDCE4D3), outlineVariant = Color(0xFFEDF0E9), surfaceContainerHighest = Color(0xFFE8EDDF)),
-        typography = Typography(bodyMedium = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, lineHeight = 19.sp),
-            titleLarge = androidx.compose.ui.text.TextStyle(fontSize = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            labelSmall = androidx.compose.ui.text.TextStyle(fontSize = 10.sp)), content = content)
+        typography = Typography(bodyMedium = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
+            titleLarge = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            labelSmall = androidx.compose.ui.text.TextStyle(fontSize = 12.sp)), content = content)
 }
 
 @Composable fun MainNavigation(shell: ShellViewModel = hiltViewModel(), opening: Pair<String, String>? = null, consumed: () -> Unit = {},
@@ -122,14 +122,14 @@ val Soft = Color(0xFFEAF0E3)
         Row(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
             MainTab.entries.forEach { tab ->
                 val selected = backStack.last() == tab
-                Column(Modifier.weight(1f).height(68.dp).semantics { contentDescription = "打开${tab.label}" }.clickable(role = androidx.compose.ui.semantics.Role.Tab) { backStack.clear(); backStack.add(tab) }.padding(top = 7.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).heightIn(min = 72.dp).semantics { contentDescription = "打开${tab.label}" }.clickable(role = androidx.compose.ui.semantics.Role.Tab) { backStack.clear(); backStack.add(tab) }.padding(top = 7.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     val icon = when (tab) { MainTab.LEDGER -> "ledger"; MainTab.PLAN -> "plan"; MainTab.AI -> "ai"; MainTab.HEALTH -> "health"; MainTab.ME -> "me" }
                     if (tab == MainTab.AI) Box(Modifier.size(34.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
                         val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
                         Box(Modifier.requiredSize(49.dp).offset(y = (-7).dp).background(if (selected) Forest else Soft, shape).border(4.dp, Paper, shape), contentAlignment = androidx.compose.ui.Alignment.Center) { SketchIcon(icon, Modifier.size(25.dp), if (selected) Color.White else Forest) }
                     }
                     else Box(Modifier.height(34.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { SketchIcon(icon, Modifier.size(21.dp), if (selected) Forest else Muted) }
-                    Text(tab.label, color = if (selected) Forest else Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text(tab.label, color = if (selected) Forest else Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }

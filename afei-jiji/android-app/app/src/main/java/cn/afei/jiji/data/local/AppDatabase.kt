@@ -11,13 +11,20 @@ import androidx.sqlite.execSQL
         NoteDraft::class, Measurement::class, Quota::class, QuotaRevision::class, Profile::class,
         Memory::class, MemoryEvidence::class, MemoryExclusion::class, Message::class, AiTurn::class,
         ChangeBatch::class, ChangeEvent::class, ReminderTask::class, AppMeta::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
     companion object {
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE plans ADD COLUMN adjustmentsJson TEXT NOT NULL DEFAULT '[]'")
+                connection.execSQL("ALTER TABLE ai_turns ADD COLUMN readRefsJson TEXT NOT NULL DEFAULT '[]'")
+                connection.execSQL("ALTER TABLE reminder_outbox ADD COLUMN sourceDay TEXT DEFAULT NULL")
+            }
+        }
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE ai_turns ADD COLUMN confirmationOf TEXT DEFAULT NULL")

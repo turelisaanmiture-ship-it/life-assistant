@@ -12,6 +12,7 @@ sealed interface Mutation {
     @Serializable @SerialName("restore") data class Restore(val kind: String, val id: String, override val expectedVersion: Long) : Mutation
     @Serializable @SerialName("progress") data class Progress(val id: String, val day: String, val done: Boolean, override val expectedVersion: Long) : Mutation
     @Serializable @SerialName("goal") data class Goal(val id: String, val state: String, override val expectedVersion: Long) : Mutation
+    @Serializable @SerialName("schedule") data class Schedule(val id: String, val op: String, val day: String, val until: String? = null, val targetDay: String? = null, val clock: String? = null, val timeHint: String? = null, override val expectedVersion: Long) : Mutation
     @Serializable @SerialName("remember") data class Remember(val record: Memory, val evidence: List<MemoryEvidence>, override val expectedVersion: Long, val basedOnSerial: Long? = null) : Mutation
     @Serializable @SerialName("forget") data class Forget(val id: String, override val expectedVersion: Long) : Mutation
     @Serializable @SerialName("revert") data class Revert(val batchId: String, val eventId: String? = null, override val expectedVersion: Long = 0) : Mutation
@@ -23,6 +24,7 @@ val Mutation.target: Pair<String, String> get() = when (this) {
     is Mutation.Restore -> kind to id
     is Mutation.Progress -> "plan" to id
     is Mutation.Goal -> "plan" to id
+    is Mutation.Schedule -> "plan" to id
     is Mutation.Remember -> "memory" to record.meta.id
     is Mutation.Forget -> "memory" to id
     is Mutation.Revert -> "receipt" to batchId

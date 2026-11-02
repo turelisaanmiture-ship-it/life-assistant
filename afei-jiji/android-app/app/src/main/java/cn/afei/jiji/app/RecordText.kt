@@ -19,6 +19,7 @@ fun recordText(record: BusinessRecord): String = when (record) {
 }
 
 fun mutationText(mutation: Mutation, current: BusinessRecord?): String = when (mutation) {
+    is Mutation.Schedule -> "${current?.label.orEmpty()}\n${mutation.description()}"
     is Mutation.Put -> "${if (mutation.expectedVersion == 0L) "新增" else "修改"}：${recordText(mutation.record)}"
     is Mutation.Delete -> "删除：${current?.let(::recordText) ?: mutation.id}"
     is Mutation.Restore -> "恢复：${current?.label ?: mutation.id}"

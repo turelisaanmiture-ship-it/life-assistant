@@ -62,7 +62,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
             if (state.epoch != turn.epoch || state.generation != turn.generation) return@writeTransaction false
             val current = dao.turn(turn.id) ?: return@writeTransaction false
             if (current.state == "cancelled") return@writeTransaction false
-            dao.put(turn)
+            dao.put(turn.copy(readRefsJson = KnowledgeSources.mergeJson(current.readRefsJson, turn.readRefsJson)))
             if (text != null) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = AssistantText.visible(text), meta = message.meta.copy(updatedAt = clock.millis(), updatedZone = clock.zone.id, version = message.meta.version + 1))) }
             true
         }

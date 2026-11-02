@@ -67,36 +67,36 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
                 MetricCard("体脂率", "fat", overview.firstFat, overview.latestFat, metric == "fat", Modifier.weight(1f)) { vm.metric.value = "fat" }
             } }
             item { Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).padding(16.dp)) {
-                Text(if (metric == "weight") "体重变化" else "体脂变化", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (metric == "weight") "体重变化" else "体脂变化", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 ChoiceRow(listOf(7 to "近7天", 30 to "近30天", 0 to "全部"), range) { vm.range.value = it }
                 if (points.isEmpty()) EmptyState("还没有${if (metric == "weight") "体重" else "体脂"}测量点，记录后就能看到变化。")
                 else {
                     Text(selected!!.metricLabel(metric), fontSize = 26.sp, color = Forest, modifier = Modifier.padding(top = 12.dp))
-                    Text(selected.measuredAt.replace('T', ' '), color = Muted, fontSize = 10.sp)
+                    Text(selected.measuredAt.replace('T', ' '), color = Muted, fontSize = 12.sp)
                     MeasurementChart(points, metric, index) { vm.select(it, metric) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { vm.select(index - 1, metric) }, enabled = index > 0) { SketchIcon("back", Modifier.size(16.dp)) }
-                        Text("${index + 1} / ${points.size} 个实测点", modifier = Modifier.weight(1f), color = Muted, fontSize = 9.sp)
-                        TextButton(onClick = { vm.edit(selected) }) { Text("修改", fontSize = 10.sp) }
+                        Text("${index + 1} / ${points.size} 个实测点", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp)
+                        TextButton(onClick = { vm.edit(selected) }) { Text("修改", fontSize = 12.sp) }
                         IconButton(onClick = { vm.select(index + 1, metric) }, enabled = index < points.lastIndex) { SketchIcon("next", Modifier.size(16.dp)) }
                     }
                     val first = points.first().metricValue(metric)!!
                     val last = points.last().metricValue(metric)!!
-                    Text("区间变化 ${if (last >= first) "+" else ""}${"%.1f".format(last - first)} ${if (metric == "weight") "kg" else "个百分点"}", color = Muted, fontSize = 10.sp)
+                    Text("区间变化 ${if (last >= first) "+" else ""}${"%.1f".format(last - first)} ${if (metric == "weight") "kg" else "个百分点"}", color = Muted, fontSize = 12.sp)
                 }
             } }
             item { SmallSection("基本资料", "修改资料", vm::configureProfile) }
             item { Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(17.dp)) {
-                Text(profile?.heightMm?.let { "身高 ${BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros()} cm" } ?: "身高未填写", fontSize = 12.sp, modifier = Modifier.weight(1f))
-                Text(profile?.birthday?.let { "${age(LocalDate.parse(it), today)} 岁" } ?: "年龄未填写", fontSize = 12.sp)
+                Text(profile?.heightMm?.let { "身高 ${BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros()} cm" } ?: "身高未填写", fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text(profile?.birthday?.let { "${age(LocalDate.parse(it), today)} 岁" } ?: "年龄未填写", fontSize = 16.sp)
             } }
             item { SmallSection("最近记录", "查看全部", { historyOpen = true }) }
             if (recent.isEmpty()) item { EmptyState("还没有测量记录。") }
             items(recent.size, key = { "recent:${recent[it].meta.id}" }) { i ->
                 val row = recent[i]
                 Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).clickable { vm.edit(row) }.padding(14.dp)) {
-                    Text(recordText(row), fontSize = 11.sp, lineHeight = 20.sp)
+                    Text(recordText(row), fontSize = 14.sp, lineHeight = 25.sp)
                 }
             }
             item { SoftButton("记一次测量", onClick = vm::newMeasurement) }
@@ -110,8 +110,8 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
                 if (history.itemCount == 0) item { EmptyState("暂无测量记录。") }
                 items(history.itemCount, key = history.itemKey { it.meta.id }) { i -> history[i]?.let { row ->
                     TextButton(onClick = { historyOpen = false; vm.edit(row) }, modifier = Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                        Text(listOfNotNull(if (row.weightGrams != null) "体重 ${row.metricLabel("weight")}" else null, if (row.fatBasisPoints != null) "体脂 ${row.metricLabel("fat")}" else null).joinToString(" · "), fontSize = 12.sp)
-                        Text(row.measuredAt.replace('T', ' '), color = Muted, fontSize = 10.sp)
+                        Text(listOfNotNull(if (row.weightGrams != null) "体重 ${row.metricLabel("weight")}" else null, if (row.fatBasisPoints != null) "体脂 ${row.metricLabel("fat")}" else null).joinToString(" · "), fontSize = 16.sp)
+                        Text(row.measuredAt.replace('T', ' '), color = Muted, fontSize = 12.sp)
                     } }
                 } }
             }
@@ -123,12 +123,12 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
     Surface(modifier.semantics { contentDescription = if (metric == "weight") "查看体重曲线" else "查看体脂曲线" }.clickable(onClick = onClick),
         color = if (selected) Soft else Color.White, shape = RoundedCornerShape(17.dp), border = BorderStroke(1.dp, if (selected) Color(0xFFC5D5B9) else Color.White)) {
         Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) { SketchIcon(if (metric == "weight") "weight" else "health", Modifier.size(15.dp)); Text(title, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 7.dp)) }
+            Row(verticalAlignment = Alignment.CenterVertically) { SketchIcon(if (metric == "weight") "weight" else "health", Modifier.size(15.dp)); Text(title, color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 7.dp)) }
             Text(latest?.metricLabel(metric) ?: if (metric == "weight") "— kg" else "— %", color = Forest, fontSize = 26.sp, modifier = Modifier.padding(top = 10.dp))
-            Text(latest?.measuredAt?.replace('T', ' ') ?: "还没有测量", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(latest?.measuredAt?.replace('T', ' ') ?: "还没有测量", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             val change = if (latest == null || first == null) null else if (metric == "weight")
                 BigDecimal.valueOf(latest.weightGrams!! - first.weightGrams!!, 3) else BigDecimal.valueOf((latest.fatBasisPoints!! - first.fatBasisPoints!!).toLong(), 2)
-            Text(change?.let { "较首次 ${if (it.signum() > 0) "+" else ""}${it.stripTrailingZeros().toPlainString()} ${if (metric == "weight") "kg" else "个百分点"}" } ?: "没测的可以留空", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(change?.let { "较首次 ${if (it.signum() > 0) "+" else ""}${it.stripTrailingZeros().toPlainString()} ${if (metric == "weight") "kg" else "个百分点"}" } ?: "没测的可以留空", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }

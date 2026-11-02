@@ -109,14 +109,17 @@ class PlansViewModel @Inject constructor(service: RecordService, notices: Notice
     val plans = dao.observePlans().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val rows = week.flatMapLatest { w ->
         val day = w.selected ?: return@flatMapLatest flowOf(emptyList<PlanDay>())
-        combine(dao.observePlans(), dao.observeProgress(day.toString()), dao.observePlanEvents(day.toString())) { plans, progress, events -> sortedPlans(plans, progress, events, day) }.flowOn(Dispatchers.Default)
+        combine(dao.observePlans(), service.db.invalidationTracker.createFlow("plan_progress"), dao.observePlanEvents(day.toString())) { plans, _, events ->
+            val days = (listOf(day) + plans.flatMap { PlanSchedule(it).sources(day) }).map { it.toString() }.distinct()
+            sortedPlans(plans, dao.progressForDays(days), events, day)
+        }.flowOn(Dispatchers.IO)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val pastQuery = MutableStateFlow("")
     val past = combine(plans, pastQuery, ticker.today) { plans, q, today ->
         withContext(Dispatchers.IO) {
             val progress = dao.allProgress()
             val events = dao.allPlanEvents()
-            plans.filter { (it.endDate != null && it.endDate < today.toString()) || events.any { e -> e.planId == it.meta.id && e.state in setOf("achieved", "ended") } }
+            plans.filter { PlanSchedule(it).lastDay()?.let { end -> end < today } == true || events.any { e -> e.planId == it.meta.id && e.state in setOf("achieved", "ended") } }
                 .filter { it.title.contains(q, true) || it.startDate.contains(q) || it.endDate.orEmpty().contains(q) }
                 .sortedWith(compareByDescending<Plan> { planNeedsAttention(it, progress, events, today) }.thenByDescending { it.endDate })
                 .map { plan ->
@@ -145,12 +148,17 @@ class PlansViewModel @Inject constructor(service: RecordService, notices: Notice
     }
     fun complete(value: PlanDay) = action(value.plan.meta.id) {
         val p = value.plan
-        val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), p.meta.epoch, listOf(Mutation.Progress(p.meta.id, value.day.toString(), !value.done, p.meta.version))))
+        val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), p.meta.epoch, listOf(Mutation.Progress(p.meta.id, value.sourceDay.toString(), !value.done, p.meta.version))))
         if (receipt.events.isNotEmpty()) notices.show(if (value.done) "已取消完成：${p.title}" else "已完成${p.title}", UndoRef(receipt.batch.id, receipt.batch.epoch))
     }
     fun goal(plan: Plan, state: String) = action(plan.meta.id) {
         val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), plan.meta.epoch, listOf(Mutation.Goal(plan.meta.id, state, plan.meta.version))))
         if (receipt.events.isNotEmpty()) notices.show(when (state) { "achieved" -> "目标已达成，真棒！"; "active" -> "已撤回目标状态，原截止日期保持不变"; else -> "计划已结束" }, UndoRef(receipt.batch.id, receipt.batch.epoch))
+    }
+    fun adjust(plan: Plan, change: Mutation.Schedule, done: () -> Unit) = action(plan.meta.id) {
+        val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), plan.meta.epoch, listOf(change)))
+        notices.show(if (receipt.events.isEmpty()) "安排已经是这个状态" else change.description(), UndoRef(receipt.batch.id, receipt.batch.epoch))
+        done()
     }
 }
 

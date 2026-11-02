@@ -41,35 +41,35 @@ import java.time.format.DateTimeFormatter
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { vm.shiftMonth(-1) }) { SketchIcon("back", Modifier.size(17.dp)) }
-                Text("${month.year}年${month.monthValue}月", Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = vm::thisMonth) { Text("本月", fontSize = 10.sp) }
+                Text("${month.year}年${month.monthValue}月", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = vm::thisMonth) { Text("本月", fontSize = 12.sp) }
                 IconButton(onClick = { vm.shiftMonth(1) }) { SketchIcon("next", Modifier.size(17.dp)) }
             } }
             item {
                 Column(Modifier.fillMaxWidth().background(Forest, RoundedCornerShape(20.dp)).padding(20.dp)) {
-                    Text("本月支出", color = Color(0xFFD8E5C8), fontSize = 10.sp)
+                    Text("本月支出", color = Color(0xFFD8E5C8), fontSize = 12.sp)
                     Text("¥ ${Money.format(totals.expense)}", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
-                    Row { Text("收入 ¥${Money.format(totals.income)}", color = Color(0xFFD8E5C8), fontSize = 10.sp, modifier = Modifier.weight(1f)); Text("${totals.count} 笔记录", color = Color(0xFFD8E5C8), fontSize = 10.sp) }
-                    if (totals.refunds > 0 || totals.transfers > 0) Text("退款 ¥${Money.format(totals.refunds)} · 转账 ¥${Money.format(totals.transfers)} · 单独列示", color = Color(0xFFD8E5C8), fontSize = 9.sp, modifier = Modifier.padding(top = 7.dp))
+                    Row { Text("收入 ¥${Money.format(totals.income)}", color = Color(0xFFD8E5C8), fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("${totals.count} 笔记录", color = Color(0xFFD8E5C8), fontSize = 12.sp) }
+                    if (totals.refunds > 0 || totals.transfers > 0) Text("退款 ¥${Money.format(totals.refunds)} · 转账 ¥${Money.format(totals.transfers)} · 单独列示", color = Color(0xFFD8E5C8), fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
                     HorizontalDivider(Modifier.padding(vertical = 13.dp), color = Color.White.copy(alpha = .16f))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             val q = quota
-                            Text(q?.quota?.let { when (it.period) { "day" -> "每日配额"; "week" -> "每周配额"; else -> "每月配额" } } ?: "消费配额", color = Color.White, fontSize = 12.sp)
-                            Text(if (q == null) "尚未开始" else if (q.quota == null) "未设置" else if (q.over > 0) "超出 ¥${Money.format(q.over)}" else "还可花 ¥${Money.format(q.remaining)}", color = Color(0xFFE6EDC7), fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                            Text(q?.quota?.let { when (it.period) { "day" -> "每日配额"; "week" -> "每周配额"; else -> "每月配额" } } ?: "消费配额", color = Color.White, fontSize = 16.sp)
+                            Text(if (q == null) "尚未开始" else if (q.quota == null) "未设置" else if (q.over > 0) "超出 ¥${Money.format(q.over)}" else "还可花 ¥${Money.format(q.remaining)}", color = Color(0xFFE6EDC7), fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp))
                         }
-                        TextButton(onClick = vm::configureQuota) { Text("配额", color = Color.White, fontSize = 11.sp) }
+                        TextButton(onClick = vm::configureQuota) { Text("配额", color = Color.White, fontSize = 14.sp) }
                     }
                     quota?.takeIf { it.quota != null }?.let { q ->
                         Spacer(Modifier.height(8.dp))
                         LinearProgressIndicator(progress = { (q.used.toFloat() / q.quota!!.limitCents).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(5.dp), color = Color(0xFFD4DFA0), trackColor = Color.White.copy(alpha = .16f))
-                        Text("已花 ¥${Money.format(q.used)} / ¥${Money.format(q.quota!!.limitCents)} · 截至 ${q.cutoff}", color = Color(0xFFD8E5C8), fontSize = 9.sp, modifier = Modifier.padding(top = 7.dp))
+                        Text("已花 ¥${Money.format(q.used)} / ¥${Money.format(q.quota!!.limitCents)} · 截至 ${q.cutoff}", color = Color(0xFFD8E5C8), fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
                     }
                 }
             }
             item { Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("流水", Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = { searchOpen = !searchOpen; query = filter.query; from = filter.from; until = filter.until }) { Text("查找", fontSize = 10.sp) }
+                Text("流水", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { searchOpen = !searchOpen; query = filter.query; from = filter.from; until = filter.until }) { Text("查找", fontSize = 12.sp) }
             } }
             if (searchOpen) item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field("分类或备注", query, { query = it })
@@ -81,7 +81,7 @@ import java.time.format.DateTimeFormatter
             if (rows.itemCount == 0) item { EmptyState(if (filter.query.isBlank()) "还没有记录，记下第一笔吧。" else "没有找到相关记录。") }
             items(count = rows.itemCount, key = rows.itemKey { it.meta.id }) { index ->
                 rows[index]?.let { row ->
-                    if (index == 0 || rows.peek(index - 1)?.occurredDate != row.occurredDate) Text(row.occurredDate, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+                    if (index == 0 || rows.peek(index - 1)?.occurredDate != row.occurredDate) Text(row.occurredDate, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
                     LedgerRow(row) { vm.edit(row) }
                 }
             }
@@ -96,10 +96,10 @@ import java.time.format.DateTimeFormatter
         Box(Modifier.size(36.dp).background(Soft, CircleShape), contentAlignment = Alignment.Center) { SketchIcon(when (row.category) { "伙食" -> "food"; "饮水" -> "water"; "交通" -> "transport"; "购物" -> "shopping"; else -> "ledger" }, Modifier.size(19.dp)) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(row.note.ifBlank { row.category }, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Text(row.category + " · " + row.type.chinese() + if (row.occurredTime != null) " · ${row.occurredTime}" else "", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 5.dp))
+            Text(row.note.ifBlank { row.category }, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text(row.category + " · " + row.type.chinese() + if (row.occurredTime != null) " · ${row.occurredTime}" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
             val at = remember(row.meta.createdAt) { Instant.ofEpochMilli(row.meta.createdAt).atZone(ZoneId.of(row.meta.createdZone)).format(DateTimeFormatter.ofPattern("MM-dd HH:mm")) }
-            Text("添加于 $at" + if (row.meta.version > 1) " · 已更新" else "", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 3.dp))
+            Text("添加于 $at" + if (row.meta.version > 1) " · 已更新" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
         }
         Text((when (row.type) { LedgerType.EXPENSE -> "−"; LedgerType.TRANSFER -> ""; else -> "+" }) + Money.format(row.cents), color = if (row.type == LedgerType.INCOME) Forest else Ink, fontSize = 18.sp)
     }

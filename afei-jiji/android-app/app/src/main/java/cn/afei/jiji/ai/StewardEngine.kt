@@ -59,7 +59,6 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
 
     suspend fun send(text: String) = launchMutex.withLock {
         require(text.isNotBlank() && text.length <= 5000) { "消息不能为空，最多5000字" }
-        config()
         gate.mutex.withLock { check(_live.value?.running != true) { "管家正在处理，可以先点停止" }; _live.value = LiveReply("reserving", "", "", -1) }
         try {
             val pending = conversations.pendingConfirmation()
@@ -67,6 +66,12 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
             val turn = conversations.create(text.trim(), pending?.id?.takeIf { answer == ConfirmationReply.Answer.YES })
             if (answer == ConfirmationReply.Answer.NO) {
                 conversations.persist(turn.copy(state = "done"), "好，这次操作已取消，记录没有改动。")
+                _live.value = null
+                return@withLock turn.id
+            }
+            try { config() } catch (e: Exception) {
+                val queued = turn.copy(state = if (turn.confirmationOf == null) "queued" else "error", error = e.message)
+                conversations.persist(queued, "原话已保留，尚未提交这次操作。配置 AI 后可从待处理列表继续。")
                 _live.value = null
                 return@withLock turn.id
             }
@@ -173,7 +178,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                             duplicateReviewSent = true
                             error("新增项与已有账目日期、金额和备注相同，疑似重复。尚未提交任何变化。请对照当前用户消息移除历史已记项目，只提交本轮新内容；若确实是另一笔相同消费，可再次提出，由用户确认后保存。")
                         }
-                        val confirm = possibleRepeat || changes.any { it is Mutation.Delete || it is Mutation.Revert } || changes.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
+                        val confirm = possibleRepeat || changes.any { it is Mutation.Delete || it is Mutation.Revert || it is Mutation.Schedule } || changes.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
                         turn = turn.copy(state = if (confirm) "awaiting_confirmation" else "ready", frozenActions = json.encodeToString(changes), batchId = if (confirm) null else "auto:${turn.id}")
                         val explanation = if (possibleRepeat) "以下新增项与已有账目相似，尚未保存。若确实是另一笔，请回复‘对’或点确认；若是历史记录，请取消。" else if (confirm) confirmationText(changes) else "正在处理这次操作…"
                         check(conversations.persist(turn, explanation)) { "请求已停止或数据状态已变化" }
@@ -200,6 +205,11 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                         else tools.query(json.parseToJsonElement(tool.arguments).jsonObject, settings.read(), LocalDate.parse(turn.localDate)) }
                         .getOrElse { buildJsonObject { put("error", it.message ?: "查询失败") }.toString() }
                     else writeResult ?: "{\"error\":\"未知工具\"}"
+                    if (tool.name == "query_records") {
+                        val sources = KnowledgeSources.query(json.parseToJsonElement(tool.arguments).jsonObject, result)
+                        turn = turn.copy(readRefsJson = json.encodeToString(KnowledgeSources.merge(json.decodeFromString(turn.readRefsJson), sources)))
+                        check(conversations.persist(turn)) { "查询来源已失效" }
+                    }
                     messages += buildJsonObject { put("role", "tool"); put("tool_call_id", tool.id); put("content", result) }
                 }
                 require(messages.sumOf { it.toString().length } <= 60_000) { "本轮上下文较长，请缩小任务范围" }
@@ -219,6 +229,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                 listOf(when (change) {
                     is Mutation.Delete -> if (change.kind == "plan") "取消整个计划：${label(title)}（移除后续提醒，可从回收站恢复）" else "删除：${label(title)}"
                     is Mutation.Restore -> "恢复：${label(title)}"
+                    is Mutation.Schedule -> "${label(title)}\n${change.description()}"
                     else -> "修改：${label(title)}"
                 })
             }
@@ -245,6 +256,11 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         } } ?: JsonNull) }
         val outgoing = messages.take(1) + apiMessage("system", "APP实时背景数据：$liveContext\n手机时间可直接回答用户；聊天氛围只作语气参考，优先回应本轮内容，不能当成用户长期性格或诊断。") + messages.drop(1)
         val bounded = ContextBudget.fit(outgoing, schemas, ContextBudget.limits(settings.read().contextMode).request)
+        val memorySources = bounded.flatMap { message ->
+            val content = message["content"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            if (content.startsWith(ContextBudget.MEMORY)) KnowledgeSources.collect(json.parseToJsonElement(content.removePrefix(ContextBudget.MEMORY))) else emptyList()
+        }
+        if (memorySources.isNotEmpty()) check(conversations.persist(turn.copy(readRefsJson = json.encodeToString(KnowledgeSources.merge(json.decodeFromString(turn.readRefsJson), memorySources))))) { "参考印象已失效" }
         val response = client.stream(config, bounded, schemas, { call = it }) { text ->
             ensureCurrent(turn)
             // Tool planning is not a result. Only show prose after deciding whether a write actually occurred.
@@ -288,6 +304,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val memories = MemoryRecall.select(tools.relevantMemories(preferences, LocalDate.parse(turn.localDate)), source.text, clock.millis())
         val lastForget = maxOf(dao.exclusions().maxOfOrNull { it.at } ?: 0, dao.state().contextCutoffAt)
         val messages = mutableListOf(apiMessage("system", systemPrompt(turn, preferences)))
+        if (RecordFocus.correcting(source.text)) messages += apiMessage("system", "本轮纠正对象（真实回执定位）：" + RecordFocus(records, tools).context(turn, preferences))
         val recent = dao.recentMessages(60).filter { it.turnId != turn.id && it.meta.createdAt > lastForget }
         var historyBudget = limits.history
         val history = mutableListOf<JsonObject>()
@@ -336,6 +353,8 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         明确新增才保存，含糊只问缺的一点。价格回忆、未来花费、“有空想跑步”不能冒充实际消费或明确计划。submit_operations每项source_quote须逐字引用本轮原话，无本轮依据的旧项目不得新增；旧事更正要先查真实ID/版本，再update。疑似重复先核对，确为另一次相同消费交用户确认。删除和多条修改由APP展示确认。
         一轮仅一个完整写入批次、最多20项，最终结果放同一actions，纠正同一新增项复用client_ref。只在APP实际提交后说成功；回执已有卡片，不逐项复读。取消/撤销整个计划：query_records查当前plan，再cancel_plan，完成过也可取消；取消当天完成/打卡：progress done=false；真正回退某次操作：query_recent_receipts查具体回执，再单独undo_operations，后来改动不能覆盖。需要手动或更早回执可按module/target_id查询并include_manual=true。
         确认必须先调用工具生成APP的待确认操作，不能只在文字里问确认。APP会展示具体目标并接受“对/确认”，收到确认不会要求用户重说整句。普通回复只输出面向用户的自然语言，禁止输出think/analysis/result标签、内部JSON、推理过程或工具代码；工具调用仅走原生tool_calls。
+        连续纠正：“饭其实28，水没买”是修改刚才饭钱并撤掉刚才水钱，用真实对象ID和当前版本update/delete，不另新增、不让用户重说原文。纠正对象定位只帮助指代，依旧须source_quote来自本轮；多条相似对象时问清，不猜。未保存的旧任务只在用户主动继续待处理时执行，不因联网自动重放。
+        计划暂停、跳过、推迟和改时用adjust_plan：明确仅一次还是从某天起后续；source_day是原安排身份，day是显示日期，改期可能同一天多次，完成要用对应source_day。跳过不等于完成，暂停不等于删除，恢复暂停不倒填以前完成。future_time保留过去的时刻；暂停至某日含当天。范围不明只问缺的一点。
         只补“12.55”按12:55，或“就按现在”：可用source_message_id关联最近24小时内尚未保存的健康用户消息补齐体重身高；不得引用助手或已提交任务。已保存的查询后update，只补时间不能改体重/金额。不要让用户重说刚提供的资料。
         submit_operations.data约定（仅授权模块可用）：
         ${if ("ledger" in preferences.allowedModules) "ledger: type(expense/income/refund/transfer), amount(元十进制字符串), category, note, date(YYYY-MM-DD), time(可空HH:mm)。自动保留录入时间，消费时分未说可空，不追问不编造；退款转账不算普通收支。" else ""}

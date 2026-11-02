@@ -34,10 +34,11 @@ class MemoryService @Inject constructor(private val records: RecordService, priv
         return Mutation.Remember(value, evidence.map { it.copy(memoryId = value.meta.id) }, previous?.meta?.version ?: 0, basedOnSerial)
     }
 
-    suspend fun correct(old: Memory?, text: String, kind: MemoryKind, slot: String? = old?.slot): Receipt = withContext(Dispatchers.IO) {
+    suspend fun correct(old: Memory?, text: String, kind: MemoryKind, slot: String? = old?.slot, validUntil: String? = old?.windowEnd): Receipt = withContext(Dispatchers.IO) {
         require(text.isNotBlank() && text.length <= 1000) { "印象最多1000字" }
         val id = old?.meta?.id ?: UUID.randomUUID().toString()
-        val value = Memory(old?.meta ?: newMeta(records.epoch(), now = clock.millis(), id = id), text.trim(), kind, slot = if (kind == MemoryKind.FACT) slot else null)
+        validUntil?.let { require(LocalDate.parse(it) >= LocalDate.now(clock)) { "新有效期不能早于今天" } }
+        val value = Memory(old?.meta ?: newMeta(records.epoch(), now = clock.millis(), id = id), text.trim(), kind, slot = if (kind == MemoryKind.FACT) slot else null, windowEnd = validUntil)
         val evidence = listOf(MemoryEvidence(id, "manual", UUID.randomUUID().toString(), 1, "memory"))
         val mutation = prepare(value, evidence, old?.meta?.id, old?.meta?.version)
         records.execute(MutationBatch(UUID.randomUUID().toString(), value.meta.epoch, listOf(mutation)))

@@ -81,83 +81,83 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                 val turn = message.turnId?.let(cards.turns::get)
                 val active = live?.takeIf { it.messageId == message.meta.id }
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
-                    Text(if (user) "我 · ${timeText(message.meta.createdAt, message.meta.createdZone)}" else "管家 · ${timeText(message.meta.createdAt, message.meta.createdZone)}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(if (user) "我 · ${timeText(message.meta.createdAt, message.meta.createdZone)}" else "管家 · ${timeText(message.meta.createdAt, message.meta.createdZone)}", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
                     val rawText = active?.text?.takeIf { it.isNotBlank() } ?: currentMessage.text
                     val text = if (user) rawText else AssistantText.visible(rawText)
                     Surface(color = if (user) Color(0xFFE0EDDB) else Color.White, shape = RoundedCornerShape(16.dp, 16.dp, if (user) 4.dp else 16.dp, if (user) 16.dp else 4.dp),
                         modifier = Modifier.widthIn(max = 330.dp).combinedClickable(onClick = {}, onLongClick = { selected = currentMessage.copy(text = text) })) {
                         Text(text.ifBlank { active?.phase ?: when (turn?.state) { "interrupted" -> "上次请求已中断，等待你主动继续。"; "error" -> "这次回复没有完成。"; else -> "正在处理…" } },
-                            color = Ink, fontSize = 12.sp, lineHeight = 21.sp, modifier = Modifier.padding(13.dp))
+                            color = Ink, fontSize = 16.sp, lineHeight = 25.sp, modifier = Modifier.padding(13.dp))
                     }
                     if (!user && turn != null) {
-                        if (active != null) Text(active.phase, fontSize = 10.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
+                        if (active != null) Text(active.phase, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
                         if (turn.state == "awaiting_confirmation") {
                             val changes = cards.frozen[turn.id].orEmpty()
                             Surface(Modifier.fillMaxWidth().padding(top = 9.dp), color = Soft, shape = RoundedCornerShape(14.dp)) { Column(Modifier.padding(13.dp)) {
-                                Text("确认这些变化", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                Text("确认这些变化", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                                 changes.forEach { change ->
-                                    Text(mutationText(change, cards.current[change.target]), fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
+                                    Text(mutationText(change, cards.current[change.target]), fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
                                     if (change is Mutation.Revert) cards.events[change.batchId].orEmpty().filter { !it.undone && (change.eventId == null || it.id == change.eventId) }.forEach { event ->
                                         val before = event.beforeJson?.let { runCatching { vm.json.decodeFromString<RecordSnapshot>(it).record }.getOrNull() }
                                         Text("撤销${event.action}：${cards.current[event.targetType to event.targetId]?.let(::recordText) ?: event.summary}\n" +
-                                            (before?.let { "恢复为：${recordText(it)}" } ?: "将移除这项新增记录"), fontSize = 10.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+                                            (before?.let { "恢复为：${recordText(it)}" } ?: "将移除这项新增记录"), fontSize = 12.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 8.dp))
                                     }
                                 }
                                 Row { TextButton(onClick = { vm.cancel(turn.id) }, enabled = live == null && "chat-confirm" !in busy) { Text("取消") }
-                                    Button(onClick = { vm.confirm(turn.id) }, enabled = live == null && changes.isNotEmpty() && "chat-confirm" !in busy) { Text("确认修改", fontSize = 11.sp) } }
+                                    Button(onClick = { vm.confirm(turn.id) }, enabled = live == null && changes.isNotEmpty() && "chat-confirm" !in busy) { Text("确认修改", fontSize = 14.sp) } }
                             } }
                         }
                         val batchId = turn.batchId ?: "auto:${turn.id}"
                         val events = cards.events[batchId].orEmpty()
                         if (events.isNotEmpty()) {
                             Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Soft, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) { Text("实际记录 · ${events.size} 项", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                    if (events.size > 1) TextButton(onClick = { vm.undo(batchId, cards.epoch) }, enabled = events.any { !it.undone } && live == null) { Text("撤销整组", fontSize = 10.sp) } }
+                                Row(verticalAlignment = Alignment.CenterVertically) { Text("实际记录 · ${events.size} 项", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                    if (events.size > 1) TextButton(onClick = { vm.undo(batchId, cards.epoch) }, enabled = events.any { !it.undone } && live == null) { Text("撤销整组", fontSize = 12.sp) } }
                                 events.forEachIndexed { i, event ->
                                     val record = cards.current[event.targetType to event.targetId]
                                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 9.dp), color = Soft)
                                     Row(verticalAlignment = Alignment.Top) {
                                         Column(Modifier.weight(1f).clickable(enabled = record != null && record.meta.deletedAt == null && record !is Memory) { if (record is Note) onNote(record) else record?.let(vm::edit) }) {
-                                            Text(if (event.undone) "已撤销 · ${event.action}" else event.action, fontSize = 10.sp, color = Muted)
-                                            Text(record?.let(::recordText) ?: event.summary, fontSize = 11.sp, lineHeight = 18.sp,
+                                            Text(if (event.undone) "已撤销 · ${event.action}" else event.action, fontSize = 12.sp, color = Muted)
+                                            Text(record?.let(::recordText) ?: event.summary, fontSize = 14.sp, lineHeight = 23.sp,
                                                 maxLines = if (record is LedgerEntry || record is Measurement) Int.MAX_VALUE else 4, modifier = Modifier.padding(top = 5.dp))
-                                            if (record?.meta?.deletedAt != null) Text("当前在回收站", fontSize = 9.sp, color = Muted)
-                                            else if (record != null && record.meta.version != event.afterVersion && !event.undone) Text("后来有更新，显示的是当前记录", fontSize = 9.sp, color = Muted)
+                                            if (record?.meta?.deletedAt != null) Text("当前在回收站", fontSize = 12.sp, color = Muted)
+                                            else if (record != null && record.meta.version != event.afterVersion && !event.undone) Text("后来有更新，显示的是当前记录", fontSize = 12.sp, color = Muted)
                                         }
-                                        TextButton(onClick = { vm.undo(batchId, cards.epoch, event.id) }, enabled = !event.undone && live == null && (event.targetType != "memory" || event.beforeJson == null)) { Text("撤销", fontSize = 10.sp) }
+                                        TextButton(onClick = { vm.undo(batchId, cards.epoch, event.id) }, enabled = !event.undone && live == null && (event.targetType != "memory" || event.beforeJson == null)) { Text("撤销", fontSize = 12.sp) }
                                     }
                                 }
                             }
                         }
                         if (turn.state in setOf("error", "interrupted") && active == null) {
-                            Text(turn.error ?: "上次请求中断，没有自动重发。", fontSize = 10.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
-                            TextButton(onClick = { vm.retry(turn.id) }, enabled = live == null && "chat-retry" !in busy) { Text(if (events.isEmpty()) "主动重试" else "只补回复", fontSize = 11.sp) }
+                            Text(turn.error ?: "上次请求中断，没有自动重发。", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
+                            TextButton(onClick = { vm.retry(turn.id) }, enabled = live == null && "chat-retry" !in busy) { Text(if (events.isEmpty()) "主动重试" else "只补回复", fontSize = 14.sp) }
                         }
                     }
                 }
             } }
             if (messages.itemCount == 0 && messages.loadState.refresh is LoadState.NotLoading) item { Column(Modifier.fillMaxWidth().padding(vertical = 40.dp)) {
                 Text("今天想记点什么？", fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-                Text("记一笔、安排计划，或者聊聊今天。\n首次使用请在“我的”接入你自己的 AI 服务。", color = Muted, fontSize = 12.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 12.dp))
+                Text("记一笔、安排计划，或者聊聊今天。\n首次使用请在“我的”接入你自己的 AI 服务。", color = Muted, fontSize = 16.sp, lineHeight = 27.sp, modifier = Modifier.padding(top = 12.dp))
             } }
             if (messages.loadState.append is LoadState.Loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (messages.loadState.refresh is LoadState.Error || messages.loadState.append is LoadState.Error) item { TextButton(onClick = { messages.retry() }) { Text("重新读取聊天记录") } }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf("试试：一句话记两笔" to "公交2元，吃饭12元", "今天别念我了" to "今天就想吃，别念我了", "帮我记个计划" to "明天晚上8点跑步").forEach { (label, text) ->
-                SuggestionChip(onClick = { vm.changeDraft(text) }, label = { Text(label, fontSize = 9.sp) })
+                SuggestionChip(onClick = { vm.changeDraft(text) }, label = { Text(label, fontSize = 12.sp) })
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(Color.White, RoundedCornerShape(24.dp)).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextField(draft, vm::changeDraft, Modifier.weight(1f).heightIn(min = 48.dp, max = 140.dp), placeholder = { Text("记一笔、说件事，或者随便聊聊…", fontSize = 11.sp) }, maxLines = 5,
+            TextField(draft, vm::changeDraft, Modifier.weight(1f).heightIn(min = 48.dp, max = 140.dp), placeholder = { Text("记一笔、说件事，或者随便聊聊…", fontSize = 14.sp) }, maxLines = 5,
                 colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
             IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || (draft.isNotBlank() && "chat-send" !in busy), modifier = Modifier.semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {
-                if (live != null) Text("停止", fontSize = 11.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { SketchIcon("send", Modifier.size(19.dp), Color.White) }
+                if (live != null) Text("停止", fontSize = 14.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { SketchIcon("send", Modifier.size(19.dp), Color.White) }
             }
         }
     }
     RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)
-    selected?.let { message -> AlertDialog(onDismissRequest = { selected = null }, title = { Text("聊天记录") }, text = { Text("可以复制正文，或移到回收站。删除后关联印象立即失效。", fontSize = 12.sp) },
+    selected?.let { message -> AlertDialog(onDismissRequest = { selected = null }, title = { Text("聊天记录") }, text = { Text("可以复制正文，或移到回收站。删除后关联印象立即失效。", fontSize = 16.sp) },
         confirmButton = { TextButton(onClick = { clipboard.setText(AnnotatedString(message.text)); selected = null }) { Text("复制") } },
         dismissButton = { TextButton(onClick = { deleting = message; selected = null }) { Text("删除") } }) }
     deleting?.let { message -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text("删除这条聊天？") }, text = { Text("原来的业务记录保留。聊天可以从回收站恢复。") },

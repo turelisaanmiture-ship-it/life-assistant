@@ -25,13 +25,22 @@ data class EvidenceView(val reference: MemoryEvidence, val source: BusinessRecor
 data class ApiDraft(val provider: String, val base: String, val model: String, val key: String, val modules: Set<String>)
 data class ApiSetupState(val models: List<String> = emptyList(), val message: String? = null, val running: Boolean = false, val connected: Boolean = false, val failed: Boolean = false)
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class AccountViewModel @Inject constructor(service: RecordService, notices: NoticeBus, val settingsStore: SettingsStore,
     val backup: BackupService, private val secrets: ApiSecretStore, private val client: ChatClient,
     private val memoriesService: MemoryService, val json: Json, private val clock: Clock, ticker: DateTicker) : FeatureModel(service, notices) {
     val settings = settingsStore.flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
     val today = ticker.today
+    val searchQuery = MutableStateFlow("")
+    val search = combine(searchQuery.debounce(200), today) { query, day -> query.trim() to day }.flatMapLatest { (query, day) ->
+        val escaped = query.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+        if (query.isBlank()) flowOf(PagingData.empty<SearchHit>()) else Pager(PagingConfig(pageSize = 30, initialLoadSize = 30, enablePlaceholders = false)) { dao.searchPages("%$escaped%", day.toString()) }.flow
+    }.cachedIn(viewModelScope)
+    fun openSearchHit(hit: SearchHit, open: (BusinessRecord) -> Unit) = action("search-open") {
+        val record = withContext(Dispatchers.IO) { dao.getRecord(hit.kind, hit.id) }
+        if (record == null || record.meta.deletedAt != null) notices.show("这条记录已经移除，请重新搜索") else open(record)
+    }
     val memories = dao.observeMemories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val evidence = MutableStateFlow<Pair<Memory, List<EvidenceView>>?>(null)
     val historyFilter = MutableStateFlow(HistoryFilter())
@@ -77,7 +86,7 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
     fun showEvidence(memory: Memory) = action("evidence") {
         evidence.value = memory to dao.evidence(memory.meta.id).map { EvidenceView(it, if (it.sourceType == "manual") null else dao.getRecord(it.sourceType, it.sourceId)) }
     }
-    fun correctMemory(old: Memory?, text: String, kind: MemoryKind, slot: String? = old?.slot, onSaved: () -> Unit) = action("memory-edit") { memoriesService.correct(old, text, kind, slot); onSaved(); notices.show("印象已按你的说明更新") }
+    fun correctMemory(old: Memory?, text: String, kind: MemoryKind, slot: String? = old?.slot, validUntil: String? = old?.windowEnd, onSaved: () -> Unit) = action("memory-edit") { memoriesService.correct(old, text, kind, slot, validUntil); onSaved(); notices.show("印象已按你的说明更新") }
     fun forget(memory: Memory) = action(memory.meta.id) { memoriesService.forget(memory); evidence.value = null; notices.show("已忘记这条印象，原始记录仍保留") }
     fun reorganize() = action("reorganize") { val count = memoriesService.reorganize(); notices.show(if (count == 0) "没有新的有效依据可整理，已遗忘内容不会重建" else "已根据有效记录整理${count}条观察") }
 

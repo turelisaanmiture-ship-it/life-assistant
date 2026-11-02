@@ -38,7 +38,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
                 is Profile -> ProfileForm(value, saving, onSave)
                 else -> Unit
             }
-            if (value.meta.version > 0 && value !is Profile && value !is Quota) TextButton(onClick = { confirmDelete = true }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("移到回收站", color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+            if (value.meta.version > 0 && value !is Profile && value !is Quota) TextButton(onClick = { confirmDelete = true }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("移到回收站", color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
         }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("确认删除这条记录？") }, text = {
@@ -48,7 +48,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
 
 @Composable private fun Submit(busy: Boolean, onSave: (BusinessRecord) -> Unit, build: () -> BusinessRecord) {
     var error by remember { mutableStateOf<String?>(null) }
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
     Button(onClick = { runCatching { build().also { validateRecord(it, LocalDate.now()) } }.onSuccess { error = null; onSave(it) }.onFailure { error = it.message ?: "请检查填写内容" } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "正在保存…" else "保存") }
 }
 
@@ -61,12 +61,12 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     var time by rememberSaveable(record.meta.id) { mutableStateOf(record.occurredTime.orEmpty()) }
     ChoiceRow(LedgerType.entries.map { it to it.chinese() }, type) { type = it }
     Field("金额（元）", amount, { amount = it }, keyboardType = KeyboardType.Decimal)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) { categories.take(3).forEach { c -> FilterChip(category == c, { category = c }, label = { Text(c, fontSize = 10.sp) }) } }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) { categories.take(3).forEach { c -> FilterChip(category == c, { category = c }, label = { Text(c, fontSize = 12.sp) }) } }
     Field("分类", category, { category = it })
     Field("备注", memo, { memo = it })
     DateField("发生日期", date, { date = it })
     TimeField("发生时分", time, { time = it })
-    Text("未提供发生时分时保持空白；添加时刻会单独记录。退款和转账独立列示，不计普通收支或配额。", color = Muted, fontSize = 10.sp)
+    Text("未提供发生时分时保持空白；添加时刻会单独记录。退款和转账独立列示，不计普通收支或配额。", color = Muted, fontSize = 12.sp)
     Submit(busy, onSave) { record.copy(type = type, cents = Money.parse(amount), category = category.trim(), note = memo.trim(), occurredDate = LocalDate.parse(date).toString(), occurredTime = time.takeIf { it.isNotBlank() }?.let { LocalTime.parse(it).toString() }) }
 }
 
@@ -88,7 +88,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     if (kind != PlanKind.DAY) DateField("结束日期", end, { end = it }, optional = kind == PlanKind.DAILY)
     TimeField("安排时分", clock, { clock = it })
     if (clock.isBlank()) Field("时段（可选）", timeHint, { timeHint = it }, placeholder = "例如早晨；不自动推测具体分钟")
-    Text(if (kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) "点计划文字只代表当天做过；达到整体目标时再点“达成目标”。" else "没有具体安排时分时，不安排定时通知。", color = Muted, fontSize = 10.sp)
+    Text(if (kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) "点计划文字只代表当天做过；达到整体目标时再点“达成目标”。" else "没有具体安排时分时，不安排定时通知。", color = Muted, fontSize = 12.sp)
     Submit(busy, onSave) { record.copy(title = title.trim(), kind = kind, startDate = LocalDate.parse(start).toString(), endDate = if (kind == PlanKind.DAY) LocalDate.parse(start).toString() else end.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it).toString() }, clock = clock.takeIf { it.isNotBlank() }?.let { LocalTime.parse(it).toString() }, timeHint = timeHint.takeIf { clock.isBlank() && it.isNotBlank() }) }
 }
 
@@ -102,7 +102,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     Field("体脂（%，可留空）", fat, { fat = it }, modifier = Modifier.semantics { contentDescription = "测量体脂" }, keyboardType = KeyboardType.Decimal)
     DateField("测量日期", date, { date = it })
     TimeField("测量时分", time, { time = it })
-    Text("体重和体脂可分别记录，未测量的项目保持空白。", color = Muted, fontSize = 10.sp)
+    Text("体重和体脂可分别记录，未测量的项目保持空白。", color = Muted, fontSize = 12.sp)
     Submit(busy, onSave) { record.copy(measuredAt = LocalDateTime.of(LocalDate.parse(date), LocalTime.parse(time)).toString(), weightGrams = weight.takeIf { it.isNotBlank() }?.let(Money::grams), fatBasisPoints = fat.takeIf { it.isNotBlank() }?.let(Money::fat)) }
 }
 
@@ -118,11 +118,11 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     Field("限额（元）", amount, { amount = it }, keyboardType = KeyboardType.Decimal)
     SmallSection("统计范围")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FilterChip(chosen.isEmpty(), { chosen = emptySet() }, label = { Text("全部支出", fontSize = 10.sp) })
-        categories.forEach { category -> FilterChip(category in chosen, { chosen = if (category in chosen) chosen - category else chosen + category }, label = { Text(category, fontSize = 10.sp) }) }
+        FilterChip(chosen.isEmpty(), { chosen = emptySet() }, label = { Text("全部支出", fontSize = 12.sp) })
+        categories.forEach { category -> FilterChip(category in chosen, { chosen = if (category in chosen) chosen - category else chosen + category }, label = { Text(category, fontSize = 12.sp) }) }
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("启用提醒", fontSize = 12.sp); Text("关闭后仍计算已花、剩余和超额", color = Muted, fontSize = 10.sp) }; Switch(remind, { remind = it }) }
-    Text("修改从今天生效，历史查看保留当时规则；当前周期已有的匹配支出会计入。", color = Muted, fontSize = 10.sp)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("启用提醒", fontSize = 16.sp); Text("关闭后仍计算已花、剩余和超额", color = Muted, fontSize = 12.sp) }; Switch(remind, { remind = it }) }
+    Text("修改从今天生效，历史查看保留当时规则；当前周期已有的匹配支出会计入。", color = Muted, fontSize = 12.sp)
     Submit(busy, onSave) { record.copy(period = period, limitCents = Money.parse(amount), categoriesJson = Json.encodeToString(chosen.sorted()), remind = remind) }
 }
 
@@ -131,6 +131,6 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     var birthday by rememberSaveable(record.meta.id) { mutableStateOf(record.birthday.orEmpty()) }
     Field("身高（cm，可留空）", height, { height = it }, keyboardType = KeyboardType.Decimal)
     DateField("出生日期", birthday, { birthday = it }, optional = true)
-    Text("年龄按出生日期自动计算。", color = Muted, fontSize = 10.sp)
+    Text("年龄按出生日期自动计算。", color = Muted, fontSize = 12.sp)
     Submit(busy, onSave) { record.copy(heightMm = height.takeIf { it.isNotBlank() }?.let { BigDecimal(it).movePointRight(1).intValueExact() }, birthday = birthday.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it).toString() }) }
 }

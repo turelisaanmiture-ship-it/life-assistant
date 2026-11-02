@@ -96,6 +96,29 @@ class RecordServiceTest {
         assertEquals(2, db.dao().allLedger().size)
         assertEquals(2, db.dao().allHistory().size)
     }
+    @Test fun planAdjustmentsAndTheirRemindersAreAtomicAndUndoRestoresTheSchedule() = runBlocking {
+        val plan = Plan(newMeta(epoch, id = "daily", now = clock.millis()), "喝水", PlanKind.DAILY, "2026-11-01", clock = "16:00")
+        service.execute(batch(Mutation.Put(plan, 0), id = "daily-create"))
+        val original = db.dao().plan("daily")!!
+        val paused = service.execute(batch(Mutation.Schedule("daily", "pause", "2026-11-01", "2026-11-07", expectedVersion = 1), id = "daily-pause"))
+        assertEquals(2L, db.dao().plan("daily")!!.meta.version)
+        assertTrue(db.dao().pendingReminders().filter { it.objectId == "daily" }.all { it.day == "2026-11-08" })
+        assertEquals("paused", PlanSchedule(db.dao().plan("daily")!!).timing(LocalDate.parse("2026-11-03")).state)
+        service.undo(paused.batch.id, expectedEpoch = epoch)
+        assertEquals(original.adjustmentsJson, db.dao().plan("daily")!!.adjustmentsJson)
+        assertTrue(db.dao().pendingReminders().filter { it.objectId == "daily" }.all { it.day == "2026-11-01" })
+    }
+    @Test fun movedDailyOccurrencesRetainSeparateProgressAndStaleScheduleEditsCannotOverwriteThem() = runBlocking {
+        val plan = Plan(newMeta(epoch, id = "daily", now = clock.millis()), "喝水", PlanKind.DAILY, "2026-10-31", clock = "16:00")
+        service.execute(batch(Mutation.Put(plan, 0)))
+        service.execute(batch(Mutation.Schedule("daily", "move", "2026-10-31", targetDay = "2026-11-01", expectedVersion = 1)))
+        assertEquals(2, db.dao().pendingReminders().count { it.objectId == "daily" })
+        service.execute(batch(Mutation.Progress("daily", "2026-10-31", true, 2)))
+        val rows = sortedPlans(listOf(db.dao().plan("daily")!!), db.dao().allProgress(), emptyList(), LocalDate.parse("2026-11-01"))
+        assertEquals(2, rows.size); assertEquals(1, rows.count { it.done })
+        assertTrue(runCatching { service.execute(batch(Mutation.Schedule("daily", "skip", "2026-11-01", expectedVersion = 2))) }.isFailure)
+        assertEquals(1, db.dao().pendingReminders().count { it.objectId == "daily" })
+    }
 
     @Test fun invalidSecondOperationRollsBackWholeBatchAndReceipt() = runBlocking {
         assertTrue(runCatching { service.execute(batch(Mutation.Put(expense("a", 200), 0), Mutation.Put(expense("b", -1), 0), id = "bad")) }.isFailure)

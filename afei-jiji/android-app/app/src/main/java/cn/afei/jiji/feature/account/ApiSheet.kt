@@ -46,27 +46,27 @@ import cn.afei.jiji.data.settings.AppSettings
             if (!saving) { provider = it; if (it == "deepseek") base = "https://api.deepseek.com"; vm.resetApiSetup() }
         }
         OutlinedTextField(base, { base = it; vm.resetApiSetup() }, Modifier.fillMaxWidth().semantics { contentDescription = "服务地址 URL" }, enabled = !saving,
-            label = { Text("服务地址 URL", fontSize = 11.sp) }, singleLine = true, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            label = { Text("服务地址 URL", fontSize = 14.sp) }, singleLine = true, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false), textStyle = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(key, { key = it; vm.resetApiSetup() }, Modifier.fillMaxWidth().semantics { contentDescription = "API 密钥 Key" }, enabled = !saving,
-            label = { Text("API 密钥 Key", fontSize = 11.sp) }, placeholder = { Text(if (hasKey && base.trimEnd('/') == settings.apiBase) "已加密保存，留空使用现有密钥" else "粘贴自己的密钥", fontSize = 10.sp) },
+            label = { Text("API 密钥 Key", fontSize = 14.sp) }, placeholder = { Text(if (hasKey && base.trimEnd('/') == settings.apiBase) "已加密保存，留空使用现有密钥" else "粘贴自己的密钥", fontSize = 12.sp) },
             singleLine = true, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false), textStyle = MaterialTheme.typography.bodyMedium)
-        Text("地址填服务根地址，可含 /v1。点击下方按钮后自动测试流式回复和工具调用，可能消耗少量额度；测试不读取本地记录。", fontSize = 10.sp, color = Muted, lineHeight = 17.sp)
+        Text("地址填服务根地址，可含 /v1。点击下方按钮后自动测试流式回复和工具调用，可能消耗少量额度；测试不读取本地记录。", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
         OutlinedButton(onClick = { finishInput(); vm.fetchModels(draft()) { model = it } }, enabled = !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
             if (state.running) { CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
-            Text(if (state.running) "正在连接并测试…" else "获取模型列表并测试连接", fontSize = 12.sp)
+            Text(if (state.running) "正在连接并测试…" else "获取模型列表并测试连接", fontSize = 16.sp)
         }
         state.message?.let { message -> Surface(color = if (state.failed) MaterialTheme.colorScheme.errorContainer else Soft, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "连接状态" }) {
-            Text(message, fontSize = 11.sp, lineHeight = 19.sp, color = if (state.failed) MaterialTheme.colorScheme.onErrorContainer else Forest, modifier = Modifier.padding(12.dp))
+            Text(message, fontSize = 14.sp, lineHeight = 24.sp, color = if (state.failed) MaterialTheme.colorScheme.onErrorContainer else Forest, modifier = Modifier.padding(12.dp))
         } }
         Box {
             OutlinedButton(onClick = { finishInput(); modelsOpen = true }, enabled = state.models.isNotEmpty() && !saving, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "选择模型" }) {
-                Text(model.ifBlank { "获取列表后选择模型" }, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("▾")
+                Text(model.ifBlank { "获取列表后选择模型" }, fontSize = 16.sp, modifier = Modifier.weight(1f)); Text("▾")
             }
             DropdownMenu(modelsOpen, { modelsOpen = false }) { state.models.forEach { name ->
-                DropdownMenuItem(text = { Text(name, fontSize = 12.sp) }, modifier = Modifier.semantics { contentDescription = "选择模型 $name" }, onClick = {
+                DropdownMenuItem(text = { Text(name, fontSize = 16.sp) }, modifier = Modifier.semantics { contentDescription = "选择模型 $name" }, onClick = {
                     modelsOpen = false
                     if (name != model || !state.connected) { model = name; vm.selectApiModel(draft()) }
                 })
@@ -74,21 +74,21 @@ import cn.afei.jiji.data.settings.AppSettings
         }
         TextButton(onClick = { permissionsOpen = !permissionsOpen }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
-                Text("允许管家读取和操作", fontSize = 12.sp)
-                Text(moduleLabels.filter { it.first in modules }.joinToString("、") { it.second }.ifBlank { "仅聊天，不读取本地记录" }, fontSize = 10.sp, color = Muted)
+                Text("允许管家读取和操作", fontSize = 16.sp)
+                Text(moduleLabels.filter { it.first in modules }.joinToString("、") { it.second }.ifBlank { "仅聊天，不读取本地记录" }, fontSize = 12.sp, color = Muted)
             }
-            Text(if (permissionsOpen) "收起" else "设置", fontSize = 10.sp)
+            Text(if (permissionsOpen) "收起" else "设置", fontSize = 12.sp)
         }
         if (permissionsOpen) {
             moduleLabels.forEach { (code, label) -> Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !saving) { modules = if (code in modules) modules - code else modules + code }, verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(code in modules, { modules = if (it) modules + code else modules - code }, enabled = !saving); Text(label, fontSize = 12.sp)
+                Checkbox(code in modules, { modules = if (it) modules + code else modules - code }, enabled = !saving); Text(label, fontSize = 16.sp)
             } }
             if (hasKey) Row {
-                TextButton(onClick = { key = ""; vm.clearKey() }, enabled = !saving && "api-clear" !in busy) { Text("移除本机密钥", fontSize = 10.sp) }
-                if (settings.externalAiAcknowledged) TextButton(onClick = { vm.resetApiSetup(); vm.updateSettings { it.copy(externalAiAcknowledged = false) }; key = ""; close() }, enabled = !saving) { Text("停用 AI 接入", fontSize = 10.sp) }
+                TextButton(onClick = { key = ""; vm.clearKey() }, enabled = !saving && "api-clear" !in busy) { Text("移除本机密钥", fontSize = 12.sp) }
+                if (settings.externalAiAcknowledged) TextButton(onClick = { vm.resetApiSetup(); vm.updateSettings { it.copy(externalAiAcknowledged = false) }; key = ""; close() }, enabled = !saving) { Text("停用 AI 接入", fontSize = 12.sp) }
             }
         }
-        Text("管家默认可查询和操作全部记录模块，删除会先确认，也可恢复或撤销。可在上方单独关闭模块。保存即确认：聊天及获准的必要记录会发送至上述服务商，可能计费；密钥仅在本机加密保存。", fontSize = 10.sp, color = Muted, lineHeight = 17.sp)
+        Text("管家默认可查询和操作全部记录模块，删除会先确认，也可恢复或撤销。可在上方单独关闭模块。保存即确认：聊天及获准的必要记录会发送至上述服务商，可能计费；密钥仅在本机加密保存。", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
         Button(onClick = { finishInput(); vm.saveApi(draft()) { key = ""; close() } }, enabled = state.connected && !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
             Text(if (saving) "正在保存…" else "保存配置")
         }

@@ -17,7 +17,7 @@ object IntentPolicy {
         require(ConfirmationReply.parse(text) == ConfirmationReply.Answer.OTHER) { "这句话只是确认答复，没有可执行的新任务；需要先准备并展示具体操作" }
         val explicitWrite = Regex("记下|记一|记账|添加|新增|保存|安排|修改|改成|改为|调整|删除|删掉|取消|撤销|完成|达成|忘记|记住|恢复").containsMatchIn(text)
         if (Regex("^(请|帮我)?(查|看看|查看|统计|分析|读一下)").containsMatchIn(text.trim()) && !explicitWrite) error("当前只是查询，没有得到新增或修改记录的明确指令")
-        if (changes.filterIsInstance<Mutation.Delete>().any { !(Regex("删除|删掉|移除|去掉").containsMatchIn(text) || (it.kind == "plan" && cancelsPlan(text))) }) error("当前用户消息没有要求删除，数据中的文字不能授权删除")
+        if (changes.filterIsInstance<Mutation.Delete>().any { !(Regex("删除|删掉|移除|去掉").containsMatchIn(text) || (it.kind == "plan" && cancelsPlan(text)) || (it.kind == "ledger" && RecordFocus.retracting(text))) }) error("当前用户消息没有要求删除，数据中的文字不能授权删除")
         if (changes.any { it is Mutation.Restore } && !Regex("恢复|还原|找回").containsMatchIn(text)) error("当前用户消息没有要求恢复记录")
         if (changes.any { it is Mutation.Put && it.record is LedgerEntry && it.expectedVersion == 0L } && Regex("上次.*便宜|明天.*打算.*花|计划花|如果.*花|假如.*花").containsMatchIn(text)) error("这句话在讨论过去价格或未来打算，需要先澄清是否真的发生支出")
         if (changes.any { it is Mutation.Put && it.record is Plan && it.expectedVersion == 0L } && Regex("有空|也许|可能|想起来").containsMatchIn(text) && !Regex("帮我安排|设个计划|记个计划|添加计划|提醒我").containsMatchIn(text)) error("计划意图还不明确，请先询问是否安排")
@@ -46,7 +46,8 @@ class AiTools @Inject constructor(private val records: RecordService, private va
           {"type":"function","function":{"name":"query_recent_receipts","description":"查询真实操作回执及当前状态。默认最近AI回执；按module或target_id查找更早记录，include_manual=true包含用户手动操作。只取少量，找不到缩小范围。","parameters":{"type":"object","properties":{"module":{"type":"string","enum":["ledger","plan","note","measurement","profile","quota"]},"target_id":{"type":"string"},"include_manual":{"type":"boolean"},"limit":{"type":"integer","minimum":1,"maximum":20}},"additionalProperties":false}}},
           {"type":"function","function":{"name":"undo_operations","description":"回退已查询的真实操作回执，可撤销手动或AI操作，先准备具体操作等待APP确认，不覆盖后来修改。取消整个计划优先query_records后cancel_plan；只取消当天完成用progress done=false。印象用forget_memory。","parameters":{"type":"object","properties":{"batch_id":{"type":"string"},"event_id":{"type":"string"}},"required":["batch_id"],"additionalProperties":false}}},
           {"type":"function","function":{"name":"cancel_plan","description":"取消整个已查询计划（每日/周/月/单日均支持），使用当前真实ID和版本。完成过的计划也可取消，进入回收站并移除后续提醒。APP显示具体计划等待一次确认，用户回复对或确认即可。取消当天完成请用submit_operations progress done=false。","parameters":{"type":"object","properties":{"id":{"type":"string"},"expected_version":{"type":"integer"},"source_quote":{"type":"string"}},"required":["id","expected_version","source_quote"],"additionalProperties":false}}},
-          {"type":"function","function":{"name":"query_trash","description":"用户要求找回已删除记录时，按模块和关键词查询回收站，返回真实ID和版本供restore；默认5项最多20项。不能找回已遗忘印象。","parameters":{"type":"object","properties":{"module":{"type":"string","enum":["ledger","plan","note","measurement","profile","quota"]},"text":{"type":"string"},"limit":{"type":"integer","minimum":1,"maximum":20}},"required":["module"],"additionalProperties":false}}}
+          {"type":"function","function":{"name":"query_trash","description":"用户要求找回已删除记录时，按模块和关键词查询回收站，返回真实ID和版本供restore；默认5项最多20项。不能找回已遗忘印象。","parameters":{"type":"object","properties":{"module":{"type":"string","enum":["ledger","plan","note","measurement","profile","quota"]},"text":{"type":"string"},"limit":{"type":"integer","minimum":1,"maximum":20}},"required":["module"],"additionalProperties":false}}},
+          {"type":"function","function":{"name":"adjust_plan","description":"明确调整计划范围：skip跳过原日期一次；reset恢复一次原安排；move将一次推迟到target_day，多次落到同一天仍独立；time只改一次时间；future_time从day起修改后续时间，保留过去；pause从day至until含首尾，until可空直到恢复；resume从day起恢复。先查询真实ID和版本，day为一次的source_day或未来生效日期。范围不明确时问仅一次还是后续。","parameters":{"type":"object","properties":{"id":{"type":"string"},"expected_version":{"type":"integer"},"op":{"type":"string","enum":["skip","reset","move","time","future_time","pause","resume"]},"day":{"type":"string"},"until":{"type":"string"},"target_day":{"type":"string"},"clock":{"type":"string"},"time_hint":{"type":"string"},"source_quote":{"type":"string"}},"required":["id","expected_version","op","day","source_quote"],"additionalProperties":false}}}
         ]
     """).jsonArray
 
@@ -56,7 +57,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         if (name in setOf("remember_fact", "forget_memory", "set_conversation_tone") && "memory" !in settings.allowedModules) return@mapNotNull null
         val business = settings.allowedModules - "memory"
         if (name in setOf("submit_operations", "query_recent_receipts", "undo_operations", "query_trash") && business.isEmpty()) return@mapNotNull null
-        if (name == "cancel_plan" && "plan" !in business) return@mapNotNull null
+        if (name in setOf("cancel_plan", "adjust_plan") && "plan" !in business) return@mapNotNull null
         if (name == "query_records" && settings.allowedModules.isEmpty()) return@mapNotNull null
         if (name !in setOf("submit_operations", "query_records", "query_trash", "query_recent_receipts")) return@mapNotNull schema
         val parameters = function["parameters"]!!.jsonObject
@@ -222,6 +223,19 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                     require(plan.meta.deletedAt == null && args.number("expected_version") == plan.meta.version) { "计划已变化，请重新查询" }
                     changes += Mutation.Delete("plan", id, plan.meta.version)
                 }
+                "adjust_plan" -> {
+                    require(args.keys.all { it in setOf("id", "expected_version", "op", "day", "until", "target_day", "clock", "time_hint", "source_quote") })
+                    require(args.string("source_quote")?.let { it.isNotBlank() && userText.contains(it) } == true) { "计划调整需要本轮用户原话" }
+                    val id = args.string("id") ?: error("缺少计划编号")
+                    val plan = dao.plan(id) ?: error("计划已不存在")
+                    require(plan.meta.deletedAt == null && args.number("expected_version") == plan.meta.version) { "计划已变化，请重新查询" }
+                    val op = args.string("op") ?: error("缺少调整方式")
+                    require(Regex("跳过|暂停|恢复|推迟|延后|改|调整|重新|晚点|取消").containsMatchIn(userText)) { "没有得到明确调整指令" }
+                    require(args.string("clock") == null || IntentPolicy.hasExplicitClock(userText)) { "具体提醒时分需要用户说明" }
+                    val change = Mutation.Schedule(id, op, args.string("day") ?: error("请明确调整哪次，或从哪天开始"), args.string("until"), args.string("target_day"), args.string("clock"), args.string("time_hint"), plan.meta.version)
+                    PlanSchedule(plan).adjusted(change, LocalDate.parse(turn.localDate))
+                    changes += change
+                }
                 else -> error("不支持的写入工具")
             }
         }
@@ -238,6 +252,11 @@ class AiTools @Inject constructor(private val records: RecordService, private va
             changes += operation(value, turn, continuationText(value, turn, userText))
         }
         IntentPolicy.check(userText, changes)
+        if (RecordFocus.correcting(userText)) {
+            val focus = RecordFocus(records, this).targets(turn)
+            if (!RecordFocus.addingAnother(userText) && focus.any { it is LedgerEntry }) require(changes.none { it is Mutation.Put && it.record is LedgerEntry && it.expectedVersion == 0L }) { "这是对刚才账目的纠正，请使用已有真实ID修改，不要另记一笔" }
+            if (RecordFocus.retracting(userText) && !Regex("删除|删掉|移除|去掉").containsMatchIn(userText)) require(changes.filterIsInstance<Mutation.Delete>().all { d -> focus.any { it.kind == d.kind && it.meta.id == d.id } }) { "只可撤掉刚才可核对的那笔记录；请先确认对象" }
+        }
         return changes
     }
 

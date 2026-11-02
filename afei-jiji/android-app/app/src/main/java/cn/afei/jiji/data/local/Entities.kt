@@ -54,6 +54,7 @@ data class Plan(
     val endDate: String? = null,
     val clock: String? = null,
     val timeHint: String? = null,
+    @ColumnInfo(defaultValue = "'[]'") val adjustmentsJson: String = "[]",
 ) : BusinessRecord
 
 @Serializable
@@ -159,6 +160,7 @@ data class AiTurn(
     val batchId: String? = null,
     val error: String? = null,
     val confirmationOf: String? = null,
+    @ColumnInfo(defaultValue = "'[]'") val readRefsJson: String = "[]",
 )
 
 @Serializable
@@ -189,13 +191,14 @@ data class ChangeEvent(
 
 @Serializable
 @Entity(tableName = "reminder_outbox", indices = [Index("objectId", "day"), Index("pending")])
-data class ReminderTask(@PrimaryKey val id: String, val objectId: String, val day: String, val epoch: String, val recordVersion: Long, val dueAt: Long, val pending: Boolean = true, val delivered: Boolean = false)
+data class ReminderTask(@PrimaryKey val id: String, val objectId: String, val day: String, val epoch: String, val recordVersion: Long, val dueAt: Long, val pending: Boolean = true, val delivered: Boolean = false, val sourceDay: String? = null)
 
 @Entity(tableName = "app_meta")
 data class AppMeta(@PrimaryKey val id: Int = 1, val epoch: String, val writeSerial: Long = 0, val generation: Long = 0, val lastRestoreId: String? = null, val contextCutoffAt: Long = 0)
 
 data class LedgerTotals(val expense: Long, val income: Long, val refunds: Long, val transfers: Long, val count: Long)
 data class TrashItem(val kind: String, val id: String, val title: String, val deletedAt: Long, val version: Long, val epoch: String)
+data class SearchHit(val kind: String, val id: String, val title: String, val preview: String, val updatedAt: Long)
 
 fun BusinessRecord.withMeta(value: RecordMeta): BusinessRecord = when (this) {
     is LedgerEntry -> copy(meta = value)

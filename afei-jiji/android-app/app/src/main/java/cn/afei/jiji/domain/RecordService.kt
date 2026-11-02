@@ -25,6 +25,7 @@ class RecordService @Inject constructor(
     private fun now() = clock.millis()
     private fun today() = LocalDate.now(clock)
     suspend fun epoch(): String = withContext(Dispatchers.IO) { dao.state().epoch }
+    suspend fun allowedModules(): Set<String> = settings.read().allowedModules
 
     private suspend fun hasSimilarAddition(mutations: List<Mutation>): Boolean {
         for (mutation in mutations.filterIsInstance<Mutation.Put>()) {
@@ -71,7 +72,7 @@ class RecordService @Inject constructor(
                 if (batch.actor == "AI") {
                     require(batch.mutations.all { it.target.first in preferences.allowedModules }) { "管家没有操作此模块的权限" }
                     require(batch.confirmationId != null || !hasSimilarAddition(batch.mutations)) { "发现与已有账目日期、金额和备注相同的新增项，请核对是否已记过；确实是另一笔时需由用户确认" }
-                    val destructive = batch.mutations.any { it is Mutation.Delete } || batch.mutations.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
+                    val destructive = batch.mutations.any { it is Mutation.Delete || it is Mutation.Schedule } || batch.mutations.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
                     require(!destructive || batch.confirmationId != null) { "这些操作需要先确认具体记录" }
                 }
                 var sequence = state.writeSerial
@@ -117,8 +118,10 @@ class RecordService @Inject constructor(
                             val plan = activePlan(old)
                             val day = LocalDate.parse(mutation.day)
                             require(day >= LocalDate.parse(plan.startDate) && (plan.endDate == null || day <= LocalDate.parse(plan.endDate))) { "这一天不在计划范围内" }
-                            require(day <= today() || plan.kind == PlanKind.DAY) { "这一天还没到" }
-                            require(dao.lastPlanEvent(plan.meta.id, mutation.day)?.state !in setOf("achieved", "ended")) { "计划已经结束，请先撤回目标状态" }
+                            val scheduled = PlanSchedule(plan).timing(day)
+                            require(scheduled.day <= today() || plan.kind == PlanKind.DAY) { "这次安排还没到" }
+                            require(!mutation.done || scheduled.state == null) { "这次已跳过或处于暂停中，请先恢复安排" }
+                            require(dao.lastPlanEvent(plan.meta.id, scheduled.day.toString())?.state !in setOf("achieved", "ended")) { "计划已经结束，请先撤回目标状态" }
                             val previous = dao.progress(plan.meta.id, mutation.day)
                             action = if (mutation.done) "完成" else "取消完成"
                             if ((previous?.done ?: false) == mutation.done) null else {
@@ -137,6 +140,13 @@ class RecordService @Inject constructor(
                                 dao.put(PlanEvent(UUID.randomUUID().toString(), plan.meta.id, today().toString(), mutation.state, timestamp, sequence))
                                 plan
                             }
+                        }
+                        is Mutation.Schedule -> {
+                            val plan = activePlan(old)
+                            if (mutation.op in setOf("skip", "move", "time")) require(dao.progress(plan.meta.id, mutation.day)?.done != true) { "这次已经完成，请先取消完成再调整" }
+                            val next = PlanSchedule(plan).adjusted(mutation, today())
+                            action = mutation.description()
+                            if (next == plan) null else next
                         }
                         is Mutation.Remember -> {
                             check(mutation.record.meta.epoch == state.epoch) { "印象内容属于恢复前的数据" }
@@ -387,14 +397,26 @@ class RecordService @Inject constructor(
 
     private suspend fun enqueuePlan(plan: Plan) {
         dao.removeReminders(plan.meta.id)
-        if (plan.meta.deletedAt != null || plan.clock == null) return
-        if (dao.lastPlanEvent(plan.meta.id, today().toString())?.state in setOf("achieved", "ended")) return
+        for (task in nextPlanReminders(plan)) dao.put(task)
+    }
+
+    suspend fun nextPlanReminders(plan: Plan): List<ReminderTask> {
+        if (plan.meta.deletedAt != null) return emptyList()
+        val schedule = PlanSchedule(plan)
         var day = maxOf(today(), LocalDate.parse(plan.startDate))
-        val time = LocalTime.parse(plan.clock)
-        if (day == today() && (LocalDateTime.of(day, time).atZone(clock.zone).toInstant().toEpochMilli() <= now() || dao.progress(plan.meta.id, day.toString())?.done == true)) day = day.plusDays(1)
-        if (plan.endDate != null && day > LocalDate.parse(plan.endDate)) return
-        if (plan.kind == PlanKind.DAY && day.toString() != plan.startDate) return
-        val due = LocalDateTime.of(day, time).atZone(clock.zone).toInstant().toEpochMilli()
-        dao.put(ReminderTask("${plan.meta.id}:$day:${plan.meta.version}", plan.meta.id, day.toString(), plan.meta.epoch, plan.meta.version, due))
+        repeat(32) {
+            if (schedule.lastDay()?.let { day > it } == true) return emptyList()
+            if (dao.lastPlanEvent(plan.meta.id, day.toString())?.state in setOf("achieved", "ended")) return emptyList()
+            val tasks = mutableListOf<ReminderTask>()
+            for (source in schedule.sources(day)) {
+                val at = schedule.timing(source)
+                if (at.day != day || at.state != null || at.clock == null || dao.progress(plan.meta.id, source.toString())?.done == true) continue
+                val due = LocalDateTime.of(day, LocalTime.parse(at.clock)).atZone(clock.zone).toInstant().toEpochMilli()
+                if (due > now()) tasks += ReminderTask("${plan.meta.id}:$source:${plan.meta.version}", plan.meta.id, day.toString(), plan.meta.epoch, plan.meta.version, due, sourceDay = source.toString())
+            }
+            if (tasks.isNotEmpty()) return tasks
+            day = day.plusDays(1)
+        }
+        return emptyList()
     }
 }

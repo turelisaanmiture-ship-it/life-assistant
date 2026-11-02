@@ -44,27 +44,26 @@ data class QuotaStatus(val quota: Quota?, val range: DateRange?, val cutoff: Loc
     val over: Long get() = (used - (quota?.limitCents ?: 0)).coerceAtLeast(0)
 }
 
-data class PlanDay(val plan: Plan, val day: LocalDate, val progress: PlanProgress?, val latestEvent: PlanEvent?) {
+data class PlanDay(val plan: Plan, val day: LocalDate, val progress: PlanProgress?, val latestEvent: PlanEvent?, val sourceDay: LocalDate = day, val displayClock: String? = plan.clock, val displayHint: String? = plan.timeHint, val scheduleState: String? = null, val scheduleDetail: String? = null) {
     val goalDone: Boolean get() = latestEvent?.state == "achieved"
     val ended: Boolean get() = goalDone || latestEvent?.state == "ended"
     val done: Boolean get() = progress?.done == true || ended
     val order: Long get() = maxOf(progress?.order ?: 0, latestEvent?.order ?: 0)
-    val inRange: Boolean get() = day >= LocalDate.parse(plan.startDate) && (plan.endDate == null || day <= LocalDate.parse(plan.endDate))
+    val inRange: Boolean get() = sourceDay >= LocalDate.parse(plan.startDate) && (plan.endDate == null || sourceDay <= LocalDate.parse(plan.endDate))
     val visible: Boolean get() = plan.meta.deletedAt == null && (inRange || progress?.done == true) && !(ended && latestEvent!!.day < day.toString())
 }
 
 fun sortedPlans(plans: List<Plan>, progresses: List<PlanProgress>, events: List<PlanEvent>, day: LocalDate): List<PlanDay> {
-    val progressByPlan = progresses.filter { it.day == day.toString() }.associateBy { it.planId }
     val latestEvents = events.filter { it.day <= day.toString() }.groupBy { it.planId }.mapValues { (_, rows) -> rows.maxWith(compareBy({ it.order }, { it.at })) }
-    return plans.map { PlanDay(it, day, progressByPlan[it.meta.id], latestEvents[it.meta.id]) }.filter { it.visible }
+    return plans.flatMap { PlanSchedule(it).rows(day, progresses, latestEvents[it.meta.id]) }.filter { it.visible }
         .sortedWith(compareBy<PlanDay> { it.done }.thenComparator { a, b ->
             if (a.done) a.order.compareTo(b.order)
-            else compareValuesBy(a.plan, b.plan, { it.clock == null }, { it.clock ?: "" }, { it.meta.createdAt }, { it.meta.id })
+            else compareValuesBy(a, b, { it.scheduleState != null }, { it.displayClock == null }, { it.displayClock ?: "" }, { it.plan.meta.createdAt }, { it.plan.meta.id }, { it.sourceDay })
         })
 }
 
 fun planNeedsAttention(plan: Plan, progress: List<PlanProgress>, events: List<PlanEvent>, today: LocalDate): Boolean {
-    if (plan.meta.deletedAt != null || plan.endDate == null || LocalDate.parse(plan.endDate) >= today) return false
+    if (plan.meta.deletedAt != null || PlanSchedule(plan).lastDay()?.let { it >= today } != false) return false
     val last = events.filter { it.planId == plan.meta.id }.maxWithOrNull(compareBy({ it.order }, { it.at }))
     if (last?.state in setOf("achieved", "ended")) return false
     return when (plan.kind) {
@@ -92,6 +91,7 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
             require(record.kind !in setOf(PlanKind.WEEK, PlanKind.MONTH) || end != null) { "目标需要截止日期" }
             record.clock?.let(LocalTime::parse)
             require(record.timeHint == null || record.timeHint.length <= 30)
+            PlanSchedule(record).validate()
         }
         is Note -> require(record.title.isNotBlank() && record.title.length <= 50 && record.body.isNotBlank() && record.body.length <= 2000) { "字条正文最多2000字，标题最多50字" }
         is Measurement -> {

@@ -59,41 +59,47 @@ private val iconPaths = mapOf(
 
 @Composable fun PageHeader(title: String, subtitle: String, action: (() -> Unit)? = null, icon: String = "plus") {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleLarge); Text(subtitle, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp)) }
+        Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleLarge); Text(subtitle, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp)) }
         if (action != null) IconButton(onClick = action, modifier = Modifier.size(48.dp).semantics { contentDescription = if (icon == "plus") "添加$title" else "查看$title" }) { Box(Modifier.size(34.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) { SketchIcon(icon, Modifier.size(18.dp)) } }
     }
 }
 
-@Composable fun EmptyState(text: String, modifier: Modifier = Modifier) { Text(text, color = Muted, fontSize = 12.sp, modifier = modifier.fillMaxWidth().padding(vertical = 35.dp)) }
+@Composable fun EmptyState(text: String, modifier: Modifier = Modifier) { Text(text, color = Muted, fontSize = 16.sp, modifier = modifier.fillMaxWidth().padding(vertical = 35.dp)) }
 @Composable fun SoftButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    FilledTonalButton(onClick, modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.filledTonalButtonColors(containerColor = Soft, contentColor = Forest)) { SketchIcon("plus", Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text(label, fontSize = 12.sp) }
+    FilledTonalButton(onClick, modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.filledTonalButtonColors(containerColor = Soft, contentColor = Forest)) { SketchIcon("plus", Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text(label, fontSize = 16.sp) }
 }
 @Composable fun SmallSection(title: String, actionLabel: String? = null, action: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        if (action != null && actionLabel != null) TextButton(onClick = action) { Text(actionLabel, fontSize = 10.sp) }
+        Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        if (action != null && actionLabel != null) TextButton(onClick = action) { Text(actionLabel, fontSize = 12.sp) }
     }
 }
 @Composable fun Field(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, singleLine: Boolean = true, placeholder: String = "", keyboardType: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text) {
-    OutlinedTextField(value, onValueChange, modifier.fillMaxWidth(), label = { Text(label, fontSize = 11.sp) }, placeholder = { Text(placeholder, fontSize = 11.sp) }, singleLine = singleLine,
+    OutlinedTextField(value, onValueChange, modifier.fillMaxWidth(), label = { Text(label, fontSize = 14.sp) }, placeholder = { Text(placeholder, fontSize = 14.sp) }, singleLine = singleLine,
         shape = RoundedCornerShape(12.dp), textStyle = MaterialTheme.typography.bodyMedium, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = keyboardType))
 }
 @Composable fun DateField(label: String, value: String, onValueChange: (String) -> Unit, optional: Boolean = false) {
     val context = LocalContext.current
-    OutlinedTextField(value, onValueChange, Modifier.fillMaxWidth(), label = { Text(label, fontSize = 11.sp) }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium,
-        placeholder = { Text(if (optional) "可留空" else "YYYY-MM-DD", fontSize = 10.sp) }, shape = RoundedCornerShape(12.dp), trailingIcon = {
+    OutlinedTextField(value, onValueChange, Modifier.fillMaxWidth(), label = { Text(label, fontSize = 14.sp) }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium,
+        placeholder = { Text(if (optional) "可留空" else "YYYY-MM-DD", fontSize = 12.sp) }, shape = RoundedCornerShape(12.dp), trailingIcon = {
             IconButton(onClick = { val day = runCatching { LocalDate.parse(value) }.getOrDefault(LocalDate.now()); DatePickerDialog(context, { _, y, m, d -> onValueChange(LocalDate.of(y, m + 1, d).toString()) }, day.year, day.monthValue - 1, day.dayOfMonth).show() }) { SketchIcon("plan", Modifier.size(18.dp)) }
         })
 }
 @Composable fun TimeField(label: String, value: String, onValueChange: (String) -> Unit) {
     val context = LocalContext.current
-    OutlinedTextField(value, onValueChange, Modifier.fillMaxWidth(), label = { Text(label, fontSize = 11.sp) }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium,
-        placeholder = { Text("未提供时分，可留空", fontSize = 10.sp) }, shape = RoundedCornerShape(12.dp), trailingIcon = {
-            TextButton(onClick = { val time = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.now()); TimePickerDialog(context, { _, h, m -> onValueChange("%02d:%02d".format(h, m)) }, time.hour, time.minute, true).show() }) { Text("选择", fontSize = 10.sp) }
+    OutlinedTextField(value, onValueChange, Modifier.fillMaxWidth(), label = { Text(label, fontSize = 14.sp) }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium,
+        placeholder = { Text("未提供时分，可留空", fontSize = 12.sp) }, shape = RoundedCornerShape(12.dp), trailingIcon = {
+            TextButton(onClick = { val time = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.now()); TimePickerDialog(context, { _, h, m -> onValueChange("%02d:%02d".format(h, m)) }, time.hour, time.minute, true).show() }) { Text("选择", fontSize = 12.sp) }
         })
 }
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun <T> ChoiceRow(choices: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        choices.forEach { (value, label) -> FilterChip(selected == value, onClick = { onSelect(value) }, label = { Text(label, fontSize = 10.sp) }, modifier = Modifier.weight(1f)) }
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = (maxWidth.value / (104 * scale)).toInt().coerceIn(1, choices.size.coerceAtLeast(1))
+        val width = (maxWidth - 6.dp * (columns - 1)) / columns
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            choices.forEach { (value, label) -> FilterChip(selected == value, onClick = { onSelect(value) }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.width(width).heightIn(min = 48.dp)) }
+        }
     }
 }
