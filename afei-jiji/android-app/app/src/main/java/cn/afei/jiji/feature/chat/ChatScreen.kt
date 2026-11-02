@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -32,14 +33,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     val messages = vm.messages.collectAsLazyPagingItems()
     val cards by vm.cards.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
+    val latestReply by vm.latestReply.collectAsStateWithLifecycle()
     val draft by vm.draft.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
+    val scrollToTurn by vm.scrollToTurn.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboard = LocalClipboardManager.current
     var selected by remember { mutableStateOf<Message?>(null) }
     var deleting by remember { mutableStateOf<Message?>(null) }
+    var viewportHeight by remember { mutableIntStateOf(0) }
+    val newestMessage = messages.itemSnapshotList.items.firstOrNull()?.meta?.id
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event -> if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) vm.persistDraft() }
@@ -47,24 +52,38 @@ import kotlinx.coroutines.flow.distinctUntilChanged
         onDispose { lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(messages) { snapshotFlow { messages.itemSnapshotList.items.mapNotNull { it.turnId }.distinct() }.distinctUntilChanged().collect { vm.visibleTurns.value = it } }
-    LaunchedEffect(messages.itemCount, live?.text?.length) { if (list.firstVisibleItemIndex <= 1) list.animateScrollToItem(0) }
+    LaunchedEffect(scrollToTurn, newestMessage, viewportHeight) {
+        val target = scrollToTurn
+        if (target != null && messages.itemSnapshotList.items.any { it.turnId == target }) {
+            withFrameNanos { }
+            list.scrollToItem(0)
+            vm.acknowledgeScroll(target)
+        }
+    }
+    LaunchedEffect(newestMessage, live?.text?.length, cards, viewportHeight) {
+        if (messages.itemCount > 0 && list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset <= 64 && !list.isScrollInProgress) {
+            withFrameNanos { }
+            list.scrollToItem(0)
+        }
+    }
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(35.dp).background(Soft, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { SketchIcon("ai", Modifier.size(22.dp)) }
             Column(Modifier.weight(1f).padding(start = 10.dp)) { PageHeader("AI 管家", "懂你一点，再懂你一点") }
             IconButton(onClick = onMemory) { SketchIcon("more") }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, reverseLayout = true,
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().onSizeChanged { viewportHeight = it.height }.semantics { contentDescription = "聊天记录" }, state = list, reverseLayout = true,
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             items(messages.itemCount, key = messages.itemKey { it.meta.id }) { index -> messages[index]?.let { message ->
+                val currentMessage = latestReply?.takeIf { it.meta.id == message.meta.id } ?: message
                 val user = message.role == "user"
                 val turn = message.turnId?.let(cards.turns::get)
                 val active = live?.takeIf { it.messageId == message.meta.id }
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
                     Text(if (user) "我 · ${timeText(message.meta.createdAt, message.meta.createdZone)}" else "管家 · ${timeText(message.meta.createdAt, message.meta.createdZone)}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(bottom = 6.dp))
-                    val text = active?.text?.takeIf { it.isNotBlank() } ?: message.text
+                    val text = active?.text?.takeIf { it.isNotBlank() } ?: currentMessage.text
                     Surface(color = if (user) Color(0xFFE0EDDB) else Color.White, shape = RoundedCornerShape(16.dp, 16.dp, if (user) 4.dp else 16.dp, if (user) 16.dp else 4.dp),
-                        modifier = Modifier.widthIn(max = 330.dp).combinedClickable(onClick = {}, onLongClick = { selected = message })) {
+                        modifier = Modifier.widthIn(max = 330.dp).combinedClickable(onClick = {}, onLongClick = { selected = currentMessage.copy(text = text) })) {
                         Text(text.ifBlank { active?.phase ?: when (turn?.state) { "interrupted" -> "上次请求已中断，等待你主动继续。"; "error" -> "这次回复没有完成。"; else -> "正在处理…" } },
                             color = Ink, fontSize = 12.sp, lineHeight = 21.sp, modifier = Modifier.padding(13.dp))
                     }
@@ -98,7 +117,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                                     Row(verticalAlignment = Alignment.Top) {
                                         Column(Modifier.weight(1f).clickable(enabled = record != null && record.meta.deletedAt == null && record !is Memory) { if (record is Note) onNote(record) else record?.let(vm::edit) }) {
                                             Text(if (event.undone) "已撤销 · ${event.action}" else event.action, fontSize = 10.sp, color = Muted)
-                                            Text(record?.let(::recordText) ?: event.summary, fontSize = 11.sp, lineHeight = 18.sp, maxLines = 4, modifier = Modifier.padding(top = 5.dp))
+                                            Text(record?.let(::recordText) ?: event.summary, fontSize = 11.sp, lineHeight = 18.sp,
+                                                maxLines = if (record is LedgerEntry || record is Measurement) Int.MAX_VALUE else 4, modifier = Modifier.padding(top = 5.dp))
                                             if (record?.meta?.deletedAt != null) Text("当前在回收站", fontSize = 9.sp, color = Muted)
                                             else if (record != null && record.meta.version != event.afterVersion && !event.undone) Text("后来有更新，显示的是当前记录", fontSize = 9.sp, color = Muted)
                                         }

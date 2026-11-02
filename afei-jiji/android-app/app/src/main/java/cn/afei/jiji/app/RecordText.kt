@@ -8,10 +8,10 @@ import java.time.format.DateTimeFormatter
 
 fun timeText(at: Long, zone: String = ZoneId.systemDefault().id): String = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone)).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 fun recordText(record: BusinessRecord): String = when (record) {
-    is LedgerEntry -> "${when (record.type) { LedgerType.EXPENSE -> "支出"; LedgerType.INCOME -> "收入"; LedgerType.REFUND -> "退款"; LedgerType.TRANSFER -> "转账" }} · ${record.category} ¥${Money.format(record.cents)}\n${record.note}\n${record.occurredDate} ${record.occurredTime ?: "时分未提供"}"
+    is LedgerEntry -> "${when (record.type) { LedgerType.EXPENSE -> "支出"; LedgerType.INCOME -> "收入"; LedgerType.REFUND -> "退款"; LedgerType.TRANSFER -> "转账" }} · ${record.category} ¥${Money.format(record.cents)}\n${record.note}\n发生：${record.occurredDate}${record.occurredTime?.let { " $it" }.orEmpty()}\n录入：${timeText(record.meta.createdAt, record.meta.createdZone)}"
     is Plan -> "${record.title}\n${when (record.kind) { PlanKind.DAY -> "日计划"; PlanKind.DAILY -> "每日计划"; PlanKind.WEEK -> "周目标"; PlanKind.MONTH -> "月目标" }} · ${record.startDate}${record.endDate?.let { "—$it" }.orEmpty()} ${record.clock ?: record.timeHint ?: "未指定时分"}"
     is Note -> "${record.title}\n${record.body}"
-    is Measurement -> "${record.measuredAt.replace('T', ' ')}\n体重 ${record.weightGrams?.let { java.math.BigDecimal.valueOf(it, 3).stripTrailingZeros().toPlainString() + " kg" } ?: "未测"} · 体脂 ${record.fatBasisPoints?.let { java.math.BigDecimal.valueOf(it.toLong(), 2).stripTrailingZeros().toPlainString() + "%" } ?: "未测"}"
+    is Measurement -> "测量：${record.measuredAt.replace('T', ' ')}\n体重 ${record.weightGrams?.let { java.math.BigDecimal.valueOf(it, 3).stripTrailingZeros().toPlainString() + " kg" } ?: "未测"} · 体脂 ${record.fatBasisPoints?.let { java.math.BigDecimal.valueOf(it.toLong(), 2).stripTrailingZeros().toPlainString() + "%" } ?: "未测"}\n录入：${timeText(record.meta.createdAt, record.meta.createdZone)}"
     is Quota -> "${when (record.period) { "day" -> "每日"; "week" -> "每周"; else -> "每月" }}配额 ¥${Money.format(record.limitCents)}\n${record.categoriesJson} · 提醒${if (record.remind) "开" else "关"}"
     is Profile -> "身高 ${record.heightMm?.let { java.math.BigDecimal.valueOf(it.toLong(), 1).toPlainString() + "cm" } ?: "未提供"}\n生日 ${record.birthday ?: "未提供"}"
     is Memory -> record.content.ifBlank { "印象原文已遗忘" }

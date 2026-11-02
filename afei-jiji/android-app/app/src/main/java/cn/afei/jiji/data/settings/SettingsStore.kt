@@ -48,8 +48,20 @@ class SettingsStore @Inject constructor(
     private val gate: WriteGate,
 ) {
     private val key = stringPreferencesKey("settings_v1")
+    private val toneKey = stringPreferencesKey("conversation_tone_v1")
     val flow: Flow<AppSettings> = context.preferences.data.map { p -> p[key]?.let { json.decodeFromString<AppSettings>(it) } ?: AppSettings() }
     suspend fun read(): AppSettings = flow.first()
+    suspend fun readTone(): ConversationTone? = context.preferences.data.first()[toneKey]?.let { runCatching { json.decodeFromString<ConversationTone>(it) }.getOrNull() }
+
+    suspend fun saveTone(value: ConversationTone) = withContext(Dispatchers.IO) { gate.mutex.withLock {
+        gate.checkWritable()
+        val state = db.dao().state()
+        check(state.epoch == value.epoch && state.generation == value.generation) { "对话状态已变化" }
+        val source = db.dao().message(value.sourceId)
+        check(source != null && source.role == "user" && source.meta.deletedAt == null && source.meta.version == value.sourceVersion) { "心情依据已变化" }
+        require(value.mood in ConversationTone.moods && value.intensity in 1..100)
+        context.preferences.edit { it[toneKey] = json.encodeToString(value) }
+    } }
 
     suspend fun update(expectedEpoch: String? = null, transform: (AppSettings) -> AppSettings): AppSettings = withContext(Dispatchers.IO) {
         gate.mutex.withLock {

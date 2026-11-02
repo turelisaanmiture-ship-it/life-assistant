@@ -39,6 +39,7 @@ class StewardEngineTest {
         db.dao().initialize(AppMeta(epoch = epoch)); gate.ready()
         settings = SettingsStore(context, json, db, gate)
         settings.update { AppSettings(model = "test-model", externalAiAcknowledged = true) }
+        db.dao().put(db.dao().state().copy(contextCutoffAt = 0))
         records = RecordService(db, settings, gate, json, clock)
     }
     @After fun close() = runBlocking { engine?.close(); delay(50); db.close() }
@@ -100,6 +101,95 @@ class StewardEngineTest {
         val current = db.dao().allTurns().single { it.id != first.id }
         assertEquals(1, db.dao().batchEvents(current.batchId!!).size)
         assertEquals(3, db.dao().allHistory().size)
+    }
+
+    @Test fun phoneTimeIsAvailableInEveryRequestAndThroughAReadOnlyTool() = runBlocking {
+        val (engine, calls) = makeEngine { request, index ->
+            val content = body(request)["messages"]!!.jsonArray.joinToString { it.jsonObject["content"]!!.jsonPrimitive.content }
+            assertTrue(content.contains("2026-11-01T12:00:00")); assertTrue(content.contains("Asia/Shanghai")); assertTrue(content.contains("+08:00"))
+            if (index == 2) assertTrue(content.contains("用户手机系统时钟"))
+            200 to if (index == 1) tools("{}", "get_current_time") else text("现在是12:00。")
+        }
+        engine.send("现在几点"); settled(engine)
+        assertEquals(2, calls.get()); assertTrue(db.dao().allHistory().isEmpty()); assertTrue(db.dao().allLedger().isEmpty())
+    }
+
+    @Test fun currentMeasurementUsesTheSendTimeAndLedgerCardsAlwaysExposeRecordedTime() = runBlocking {
+        settings.update { it.copy(allowedModules = it.allowedModules + "measurement") }
+        val message = "体重80公斤，吃饭25元"
+        val (engine, _) = makeEngine { _, index -> 200 to if (index == 1) tools("""{"actions":[{"client_ref":"weight","source_quote":"体重80公斤","op":"add","module":"measurement","data":{"weight":"80"}},{"client_ref":"meal","source_quote":"吃饭25元","op":"add","module":"ledger","data":{"amount":"25","note":"吃饭"}}]}""") else text("体重和饭钱记好了。") }
+        engine.send(message); settled(engine)
+        assertEquals("2026-11-01T12:00", db.dao().allMeasurements().single().measuredAt)
+        val row = db.dao().allLedger().single(); assertNull(row.occurredTime)
+        assertTrue(cn.afei.jiji.app.recordText(row).contains("录入：2026-11-01 12:00"))
+        assertTrue(AiTools(records, json, clock).document(row)["recorded_at"]!!.jsonPrimitive.content.endsWith("+08:00"))
+    }
+
+    @Test fun aTimeOnlyReplyCompletesTheRecentUnsavedWeightAndHeightWithoutRequiringRepetition() = runBlocking {
+        settings.update { it.copy(allowedModules = it.allowedModules + setOf("measurement", "profile")) }
+        db.dao().put(db.dao().state().copy(contextCutoffAt = 0))
+        val conversations = ConversationStore(db, gate, clock)
+        val original = conversations.create("体重80公斤，身高170厘米")
+        conversations.persist(original.copy(state = "done"), "想记在哪个时间？")
+        val source = original.userMessageId
+        val actions = """{"actions":[{"client_ref":"weight","source_quote":"12.55","source_message_id":"$source","op":"add","module":"measurement","data":{"weight":"80","measured_at":"2026-11-01T12:55"}},{"client_ref":"height","source_quote":"12.55","source_message_id":"$source","op":"add","module":"profile","data":{"height":"170"}}]}"""
+        val (engine, _) = makeEngine { _, index -> 200 to if (index == 1) tools(actions) else text("接上了，体重80公斤、身高170，记在12:55。") }
+        engine.send("12.55"); settled(engine)
+        assertEquals("2026-11-01T12:55", db.dao().allMeasurements().single().measuredAt)
+        assertEquals(80000L, db.dao().allMeasurements().single().weightGrams); assertEquals(1700, db.dao().profile()!!.heightMm)
+        assertEquals(2, db.dao().allHistory().size)
+        val turn = conversations.create("12.55")
+        assertTrue(runCatching { AiTools(records, json, clock).mutations(listOf(RawToolCall("again", "submit_operations", actions)), turn, "12.55") }.isFailure)
+        assertEquals(1, db.dao().allMeasurements().size)
+    }
+
+    @Test fun aTimeSupplementCannotReplayACommittedHealthRequestOrReferenceAnAssistant() = runBlocking {
+        settings.update { it.copy(allowedModules = it.allowedModules + "measurement") }
+        db.dao().put(db.dao().state().copy(contextCutoffAt = 0))
+        val conversations = ConversationStore(db, gate, clock)
+        val original = conversations.create("体重80公斤")
+        records.execute(MutationBatch("auto:${original.id}", epoch, listOf(Mutation.Put(Measurement(newMeta(epoch, "AI", "paid-weight", original.createdAt), "2026-11-01T12:00", original.zoneId, 80000), 0)), "AI", original.id, generation = original.generation))
+        conversations.persist(db.dao().turn(original.id)!!.copy(state = "done"), "记好了")
+        val turn = conversations.create("12.55"); val ai = AiTools(records, json, clock)
+        for (source in listOf(original.userMessageId, original.assistantMessageId)) {
+            val args = """{"actions":[{"client_ref":"replay","source_quote":"12.55","source_message_id":"$source","op":"add","module":"measurement","data":{"weight":"80","measured_at":"2026-11-01T12:55"}}]}"""
+            assertTrue(runCatching { ai.mutations(listOf(RawToolCall("replay", "submit_operations", args)), turn, "12.55") }.isFailure)
+        }
+        assertEquals(1, db.dao().allMeasurements().size)
+    }
+
+    @Test fun aDottedTimeCanUpdateAnExistingMeasurementInsteadOfCreatingAnother() = runBlocking {
+        settings.update { it.copy(allowedModules = it.allowedModules + "measurement") }
+        records.execute(MutationBatch("seed-measure", epoch, listOf(Mutation.Put(Measurement(newMeta(epoch, id = "measure"), "2026-11-01T12:00", "Asia/Shanghai", 80000), 0))))
+        val turn = ConversationStore(db, gate, clock).create("12.55")
+        val args = """{"actions":[{"client_ref":"time","source_quote":"12.55","op":"update","module":"measurement","id":"measure","expected_version":1,"data":{"measured_at":"2026-11-01T12:55"}}]}"""
+        val changes = AiTools(records, json, clock).mutations(listOf(RawToolCall("time", "submit_operations", args)), turn, "12.55")
+        records.execute(MutationBatch("time-fix", epoch, changes, "AI", turn.id, generation = turn.generation))
+        assertEquals(1, db.dao().allMeasurements().size); assertEquals("2026-11-01T12:55", db.dao().allMeasurements().single().measuredAt)
+    }
+
+    @Test fun aTimeOnlyQuoteCannotAuthorizeAnUnlinkedNewMeasurementOrChangeAmounts() = runBlocking {
+        settings.update { it.copy(allowedModules = it.allowedModules + "measurement") }
+        val turn = ConversationStore(db, gate, clock).create("12.55")
+        val args = """{"actions":[{"client_ref":"unlinked","source_quote":"12.55","op":"add","module":"measurement","data":{"weight":"80","measured_at":"2026-11-01T12:55"}}]}"""
+        assertTrue(runCatching { AiTools(records, json, clock).mutations(listOf(RawToolCall("unlinked", "submit_operations", args)), turn, "12.55") }.isFailure)
+        assertTrue(db.dao().allMeasurements().isEmpty()); assertTrue(db.dao().allHistory().isEmpty())
+    }
+
+    @Test fun modelSelectedToneCarriesToTheNextReplyWithoutWritingBusinessHistoryAndDeletedSourcesInvalidateIt() = runBlocking {
+        val (engine, calls) = makeEngine { request, index ->
+            val content = body(request)["messages"]!!.jsonArray.joinToString { it.jsonObject["content"]!!.jsonPrimitive.content }
+            if (index == 2 || index == 3) assertTrue(content.contains("\"mood\":\"quiet\""))
+            if (index == 4) assertTrue(content.contains("\"conversation_tone\":null"))
+            200 to if (index == 1) tools("""{"mood":"quiet","intensity":80,"source_quote":"今天很累，别念我了"}""", "set_conversation_tone") else text("嗯，先歇会儿，我少说两句。")
+        }
+        engine.send("今天很累，别念我了"); settled(engine)
+        val firstSource = db.dao().allMessages().single { it.role == "user" }
+        assertTrue(db.dao().allHistory().isEmpty()); assertEquals("quiet", settings.readTone()!!.mood)
+        engine.send("就坐一会儿"); settled(engine)
+        records.execute(MutationBatch("delete-tone-source", epoch, listOf(Mutation.Delete("message", firstSource.meta.id, firstSource.meta.version))))
+        engine.send("现在聊别的"); settled(engine)
+        assertEquals(4, calls.get()); assertTrue(db.dao().allLedger().isEmpty())
     }
 
     @Test fun aNewIncomeDoesNotReplayPreviouslyPaidChickenAndWaterWithNewOperationIds() = runBlocking {

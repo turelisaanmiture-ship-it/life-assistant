@@ -3,6 +3,12 @@ package cn.afei.jiji.app
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -245,6 +251,60 @@ class NativeUiTest {
             val tree = runCatching { compose.onRoot().printToString() }.getOrDefault("Semantics unavailable")
             throw AssertionError("Chat after save did not reply: paths=$apiRequests; draft=${chat.draft.value}; busy=${chat.busy.value}; live=${engine.live.value}; turn=$turn; messages=$messages\n$tree", failure)
         }
+    }
+    @Test fun sendingWhileReadingOlderPagedMessagesShowsTheNewUserBubbleAboveTheComposer() {
+        runBlocking {
+            shell.settingsStore.update { it.copy(apiBase = "https://provider.example/v1", model = "test-model", externalAiAcknowledged = true) }
+            apiKeys.values["https://provider.example/v1"] = "test-only-key"
+            val sentAt = Instant.parse("2026-11-01T04:00:00Z").toEpochMilli()
+            repeat(80) { index ->
+                db.dao().put(Message(newMeta("ui-test", id = "history-$index", now = sentAt - (80 - index) * 60_000L).copy(version = 1),
+                    if (index % 2 == 0) "user" else "assistant", "这是第${index}条旧消息。".repeat(5), null))
+            }
+        }
+        launch()
+        awaitUi { compose.onAllNodesWithText("这是第79条旧消息。".repeat(5)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("聊天记录").performScrollToIndex(35)
+        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("这句发送后应该直接看见")
+        awaitUi { chat.draft.value == "这句发送后应该直接看见" }
+        compose.onNodeWithContentDescription("发送消息").performClick()
+        awaitUi(15_000) { chat.draft.value.isEmpty() && compose.onAllNodesWithText("这句发送后应该直接看见").fetchSemanticsNodes().isNotEmpty() && engine.live.value == null && compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("这句发送后应该直接看见").assertIsDisplayed()
+        compose.onNodeWithText("配置已生效，可以正常聊天。").assertIsDisplayed()
+        val bubble = compose.onNodeWithText("这句发送后应该直接看见").fetchSemanticsNode().boundsInRoot
+        val composer = compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").fetchSemanticsNode().boundsInRoot
+        assertTrue("New user text must be above the input, without a manual swipe", bubble.bottom <= composer.top)
+        capture("14-chat-send-from-history")
+    }
+    @Test fun aTallReceiptAndChangingViewportDoNotHideTheNewUserMessage() {
+        runBlocking {
+            shell.settingsStore.update { it.copy(apiBase = "https://provider.example/v1", model = "test-model", externalAiAcknowledged = true) }
+            apiKeys.values["https://provider.example/v1"] = "test-only-key"
+            val old = conversations.create("吃饭25元，喝水3元，跑外卖赚100元")
+            val changes = listOf("吃饭" to 2500L, "喝水" to 300L, "跑外卖" to 10000L).map { (note, cents) ->
+                Mutation.Put(LedgerEntry(newMeta(old.epoch, "AI", note, old.createdAt).copy(createdZone = old.zoneId),
+                    if (note == "跑外卖") LedgerType.INCOME else LedgerType.EXPENSE, cents, "餐饮", note, old.localDate, zoneId = old.zoneId), 0)
+            }
+            records.execute(MutationBatch("auto:${old.id}", old.epoch, changes, "AI", old.id, generation = old.generation))
+            conversations.persist(db.dao().turn(old.id)!!.copy(state = "done"), "这三笔记好了。")
+            for (id in listOf(old.userMessageId, old.assistantMessageId)) {
+                val message = db.dao().message(id)!!
+                db.dao().put(message.copy(meta = message.meta.copy(createdAt = message.meta.createdAt - 60_000)))
+            }
+        }
+        val height = mutableStateOf(650)
+        compose.setContent { AfeiTheme { Box(Modifier.fillMaxWidth().height(height.value.dp)) { cn.afei.jiji.feature.chat.ChatScreen(chat, {}, {}) } } }
+        awaitUi { compose.onAllNodesWithText("实际记录 · 3 项").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("今天就先歇会儿")
+        awaitUi { chat.draft.value == "今天就先歇会儿" }
+        compose.onNodeWithContentDescription("发送消息").performClick()
+        awaitUi(15_000) { chat.draft.value.isEmpty() && compose.onAllNodesWithText("今天就先歇会儿").fetchSemanticsNodes().isNotEmpty() && engine.live.value == null && compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }
+        compose.runOnIdle { height.value = 420 }
+        compose.waitForIdle(); compose.onNodeWithText("今天就先歇会儿").assertIsDisplayed()
+        compose.runOnIdle { height.value = 650 }
+        compose.waitForIdle(); compose.onNodeWithText("今天就先歇会儿").assertIsDisplayed()
+        assertEquals(3, runBlocking { db.dao().allLedger().size })
+        capture("15-chat-viewport-resize")
     }
     @Test fun apiAuthenticationFailureIsVisibleInsideTheSheetAndSaveStaysDisabled() {
         launch(); compose.onNodeWithContentDescription("打开我的").performClick()

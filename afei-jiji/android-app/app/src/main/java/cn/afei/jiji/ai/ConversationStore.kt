@@ -6,7 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Clock
-import java.time.LocalDate
+import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,10 +18,10 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
         db.writeTransaction {
             val dao = db.dao(); val state = dao.state()
             dao.unfinishedTurns().filter { it.state == "awaiting_confirmation" }.forEach { dao.put(it.copy(state = "cancelled", frozenActions = null, error = "已有新的用户消息，旧确认已失效")) }
-            val id = UUID.randomUUID().toString(); val timestamp = clock.millis()
-            val user = Message(newMeta(state.epoch, id = UUID.randomUUID().toString(), now = timestamp).copy(version = 1), "user", text, id)
-            val assistant = Message(newMeta(state.epoch, "AI", now = timestamp + 1).copy(version = 1), "assistant", "", id)
-            val turn = AiTurn(id, user.meta.id, assistant.meta.id, state.epoch, state.generation, LocalDate.now(clock).toString(), clock.zone.id, timestamp, "querying")
+            val id = UUID.randomUUID().toString(); val timestamp = clock.millis(); val zone = clock.zone
+            val user = Message(newMeta(state.epoch, id = UUID.randomUUID().toString(), now = timestamp).copy(version = 1, createdZone = zone.id, updatedZone = zone.id), "user", text, id)
+            val assistant = Message(newMeta(state.epoch, "AI", now = timestamp + 1).copy(version = 1, createdZone = zone.id, updatedZone = zone.id), "assistant", "", id)
+            val turn = AiTurn(id, user.meta.id, assistant.meta.id, state.epoch, state.generation, Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate().toString(), zone.id, timestamp, "querying")
             dao.put(user); dao.put(assistant); dao.put(turn)
             dao.put(state.copy(writeSerial = state.writeSerial + 1))
             turn

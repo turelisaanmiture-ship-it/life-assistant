@@ -32,6 +32,7 @@ import cn.afei.jiji.data.local.*
                 val valid = memory.valid && (memory.windowEnd == null || memory.windowEnd >= today.toString())
                 Text(when (memory.kind) { MemoryKind.FACT -> "用户说过"; MemoryKind.OBSERVATION -> "记录显示 · 行为观察"; MemoryKind.UNCONFIRMED -> "尚未确认的推测" } + if (valid) "" else " · 已失效", fontSize = 10.sp, color = Muted)
                 Text(memory.content, fontSize = 12.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 7.dp))
+                Text("更新于 ${timeText(memory.meta.updatedAt, memory.meta.updatedZone)}", fontSize = 9.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
                 memory.windowStart?.let { Text("观察窗口 $it — ${memory.windowEnd}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 7.dp)) }
                 Row { TextButton(onClick = { vm.showEvidence(memory) }) { Text("查看依据", fontSize = 10.sp) }; TextButton(onClick = { edit = memory; editing = true }) { Text("纠正", fontSize = 10.sp) }; TextButton(onClick = { forget = memory }) { Text("忘记", fontSize = 10.sp) } }
             } }
