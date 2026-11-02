@@ -1,0 +1,75 @@
+{
+  "applicationId": "cn.afei.jiji",
+  "label": "啊飞记记",
+  "versionName": "1.0.0-rc3",
+  "versionCode": 3,
+  "file": "afei-jiji-1.0.0-rc3.apk",
+  "bytes": 7245789,
+  "sha256": "898a7a7154cfd2faa50da13470e2c2d8897ddec068bdf0829c3d8e236d0bd5aa",
+  "certificateSha256": "79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d",
+  "sourceCommit": "522e0db764abf2e3acb8fc843e7ee45790620924",
+  "ciRun": 41387739337,
+  "minSdk": 26,
+  "targetSdk": 36,
+  "compileSdk": 37,
+  "debuggable": false,
+  "signature": {
+    "verified": true,
+    "v2": true,
+    "v3": true,
+    "signers": 1,
+    "algorithm": "RSA-3072",
+    "subject": "CN=afei-jiji"
+  },
+  "sameCertificateAsRc1AndRc2": true,
+  "verificationTools": "Official Android Build Tools 36.0.0; aapt2 2.20-13193326; apksigner 0.9; zipalign",
+  "zipAlignment16KiBVerified": true,
+  "arm64Elf": [
+    {
+      "library": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "loadSegmentAlignments": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "library": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "loadSegmentAlignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "library": "lib/arm64-v8a/libsqliteJni.so",
+      "loadSegmentAlignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    }
+  ],
+  "runtimeComponents": 114,
+  "packagedNoticesMatch": true,
+  "noticesSha256": "fe3f48090470aaece0af8121259357fcd933731866e74c1eaa2f9752fc91b94d",
+  "dependencyInventorySha256": "a09974e6e181d468626c139c5248b5a4cd1eba33ddc5a0dea5f99fb7e6ab0a37",
+  "databaseSchemaChanged": false,
+  "databaseSchemaSha256": "014aea4c210830041124ebc351b5cc66871e9434fe6f63c5ee69a939863b27a7",
+  "noPrivateSigningFiles": true,
+  "realDeviceTested": false,
+  "realProviderTested": false,
+  "ciArtifactDigests": {
+    "verification": "638ce745d90fc02a8d3a02a5d3e92f4220edcd70b6d1489dfb13b2eb29aed165",
+    "unsignedRelease": "093bd0c6c239ae320ecb62477b5b19279d5a3f0b3e874dbfe7cae7a91243e237"
+  },
+  "assertedRegressionOutcome": {
+    "previousExpenseCents": 2500,
+    "currentIncomeCents": 10000,
+    "expenseAfterCents": 2500,
+    "recordsAfter": 3,
+    "currentTurnReceiptItems": 1
+  }
+}
