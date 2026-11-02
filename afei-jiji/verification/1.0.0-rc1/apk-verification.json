@@ -1,0 +1,58 @@
+{
+  "applicationId": "cn.afei.jiji",
+  "label": "啊飞记记",
+  "versionName": "1.0.0-rc1",
+  "versionCode": 1,
+  "file": "afei-jiji-1.0.0-rc1.apk",
+  "bytes": 7245789,
+  "sha256": "ae1aaadf4d5b39d3509156f160ec7a7805c9d40b206d173cda73992b04ee1e30",
+  "certificateSha256": "79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d",
+  "sourceCommit": "95cf6c3f18df23bbfd17eef08382e075e4e88df1",
+  "ciRun": 41333720013,
+  "minSdk": 26,
+  "targetSdk": 36,
+  "debuggable": false,
+  "signature": {
+    "verified": true,
+    "v2": true,
+    "v3": true,
+    "signers": 1,
+    "algorithm": "RSA-3072",
+    "subject": "CN=afei-jiji"
+  },
+  "verificationTools": "Official Android Build Tools 36.0.0; aapt2 2.20-13193326; apksigner 0.9; zipalign",
+  "zipAlignment16KiBVerified": true,
+  "runtimeComponents": 114,
+  "packagedNoticesMatch": true,
+  "noPrivateSigningFiles": true,
+  "arm64Elf": [
+    {
+      "library": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "loadSegmentAlignments": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "library": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "loadSegmentAlignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "library": "lib/arm64-v8a/libsqliteJni.so",
+      "loadSegmentAlignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    }
+  ],
+  "realDeviceTested": false,
+  "realProviderTested": false
+}

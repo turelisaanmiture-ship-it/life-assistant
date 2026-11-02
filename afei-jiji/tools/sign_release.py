@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def run(arguments):
-    result = subprocess.run(arguments, check=True, capture_output=True, text=True)
+    result = subprocess.run(arguments, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError('Signing tool failed (' + str(result.returncode) + '): ' + result.stderr.strip())
     return result.stdout
 
 
@@ -55,7 +57,9 @@ def main():
     if not args.certificate.is_file() or ssl.PEM_cert_to_DER_cert(args.certificate.read_text()) != der:
         parser.error('The private key does not match this app signing identity')
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    run(['java', '-jar', str(args.apksigner), 'sign', '--ks', str(args.keystore), '--ks-key-alias', alias, '--ks-pass', 'file:' + str(args.password_file), '--key-pass', 'file:' + str(args.password_file), '--v1-signing-enabled', 'false', '--v4-signing-enabled', 'false', '--out', str(args.output), str(args.input)])
+    # PKCS12 reuses the store password for this key. Supplying the same file
+    # twice makes apksigner consume two lines from its cached password reader.
+    run(['java', '-jar', str(args.apksigner), 'sign', '--ks', str(args.keystore), '--ks-key-alias', alias, '--ks-pass', 'file:' + str(args.password_file), '--v1-signing-enabled', 'false', '--v4-signing-enabled', 'false', '--out', str(args.output), str(args.input)])
     verification = run(['java', '-jar', str(args.apksigner), 'verify', '--verbose', '--print-certs', str(args.output)])
     certificate_sha = hashlib.sha256(der).hexdigest()
     if certificate_sha not in verification.lower():
@@ -69,3 +73,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
