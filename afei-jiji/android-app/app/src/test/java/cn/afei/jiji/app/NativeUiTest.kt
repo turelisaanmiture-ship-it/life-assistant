@@ -47,6 +47,7 @@ class NativeUiTest {
     private lateinit var account: AccountViewModel
     private lateinit var shell: ShellViewModel
     private lateinit var apiKeys: TestApiSecrets
+    private val apiRequests = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val store = ViewModelStore()
     @Before fun setup() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -63,6 +64,7 @@ class NativeUiTest {
         val secret = TestApiSecrets(); apiKeys = secret
         val client = ChatClient(OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
+            apiRequests += "${request.method} ${request.url.encodedPath}"
             val unauthorized = request.header("Authorization") == "Bearer bad-key"
             val body = when {
                 unauthorized -> "server echoed bad-key"
@@ -162,7 +164,9 @@ class NativeUiTest {
         capture("08-note-grid")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("第一行").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("第一行").performClick()
-        compose.onNodeWithContentDescription("收起字条").performClick()
+        compose.waitUntil(10_000) { notes.editing.value != null }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithContentDescription("收起字条", useUnmergedTree = true).performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("收起字条").fetchSemanticsNodes().isEmpty() && notes.editing.value == null }
         assertEquals(1L, runBlocking { db.dao().allNotes().single().meta.version })
         assertEquals(1, runBlocking { db.dao().allHistory().count { it.targetType == "note" } })
@@ -219,8 +223,18 @@ class NativeUiTest {
         assertEquals("test-only-key", apiKeys.values["https://provider.example/v1"])
         compose.onNodeWithContentDescription("打开AI 管家").performClick()
         compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("你好")
-        compose.onNodeWithContentDescription("发送消息").performClick()
-        compose.waitUntil(15_000) { compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { chat.draft.value == "你好" }
+        compose.onNodeWithContentDescription("发送消息").assertIsEnabled().performClick()
+        try {
+            compose.waitUntil(15_000) { runBlocking { db.dao().allMessages().any { it.role == "assistant" && it.text == "配置已生效，可以正常聊天。" } } }
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }
+        } catch (failure: Throwable) {
+            capture("13-api-chat-failure")
+            val messages = runBlocking { db.dao().allMessages() }
+            val turn = runBlocking { messages.firstNotNullOfOrNull { it.turnId }?.let { db.dao().turn(it) } }
+            val tree = runCatching { compose.onRoot().printToString() }.getOrDefault("Semantics unavailable")
+            throw AssertionError("Chat after save did not reply: paths=$apiRequests; draft=${chat.draft.value}; busy=${chat.busy.value}; live=${engine.live.value}; turn=$turn; messages=$messages\n$tree", failure)
+        }
     }
     @Test fun apiAuthenticationFailureIsVisibleInsideTheSheetAndSaveStaysDisabled() {
         launch(); compose.onNodeWithContentDescription("打开我的").performClick()
