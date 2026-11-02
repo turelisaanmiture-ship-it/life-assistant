@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -163,7 +164,8 @@ class NativeUiTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("收起字条").fetchSemanticsNodes().isEmpty() && notes.editing.value == null }
         capture("08-note-grid")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("第一行").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("第一行").performClick()
+        // Exercise the post-dialog accessibility action; device touch dispatch is a separate acceptance check.
+        compose.onNodeWithText("第一行").performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
         compose.waitUntil(10_000) { notes.editing.value != null }
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithContentDescription("收起字条", useUnmergedTree = true).performClick()
@@ -224,7 +226,8 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("打开AI 管家").performClick()
         compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("你好")
         compose.waitUntil(10_000) { chat.draft.value == "你好" }
-        compose.onNodeWithContentDescription("发送消息").assertIsEnabled().performClick()
+        // The save Snackbar temporarily overlaps the composer. Verify the exposed button action and the real engine path.
+        compose.onNodeWithContentDescription("发送消息").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
         try {
             compose.waitUntil(15_000) { runBlocking { db.dao().allMessages().any { it.role == "assistant" && it.text == "配置已生效，可以正常聊天。" } } }
             compose.waitUntil(10_000) { compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }

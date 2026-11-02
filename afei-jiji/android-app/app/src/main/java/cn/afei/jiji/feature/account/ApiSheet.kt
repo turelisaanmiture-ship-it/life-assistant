@@ -8,6 +8,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -32,9 +34,12 @@ import cn.afei.jiji.data.settings.AppSettings
     val busy by vm.busy.collectAsStateWithLifecycle()
     val state by vm.apiSetup.collectAsStateWithLifecycle()
     val hasKey by vm.hasKey.collectAsStateWithLifecycle()
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val saving = "api-save" in busy
     val moduleLabels = listOf("ledger" to "记账", "plan" to "计划", "note" to "小字条", "measurement" to "健康测量", "profile" to "健康资料", "quota" to "配额", "memory" to "印象")
     fun draft() = ApiDraft(provider, base, model, key, modules)
+    fun finishInput() { focus.clearFocus(); keyboard?.hide() }
     DisposableEffect(vm) { vm.resetApiSetup(); onDispose { vm.resetApiSetup() } }
     AppSheet("AI 服务接入", close) { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ChoiceRow(listOf("deepseek" to "DeepSeek", "custom" to "自定义兼容接口"), provider) {
@@ -48,7 +53,7 @@ import cn.afei.jiji.data.settings.AppSettings
             singleLine = true, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false), textStyle = MaterialTheme.typography.bodyMedium)
         Text("地址填服务根地址，可含 /v1。点击下方按钮后自动测试流式回复和工具调用，可能消耗少量额度；测试不读取本地记录。", fontSize = 10.sp, color = Muted, lineHeight = 17.sp)
-        OutlinedButton(onClick = { vm.fetchModels(draft()) { model = it } }, enabled = !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { finishInput(); vm.fetchModels(draft()) { model = it } }, enabled = !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
             if (state.running) { CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
             Text(if (state.running) "正在连接并测试…" else "获取模型列表并测试连接", fontSize = 12.sp)
         }
@@ -57,7 +62,7 @@ import cn.afei.jiji.data.settings.AppSettings
             Text(message, fontSize = 11.sp, lineHeight = 19.sp, color = if (state.failed) MaterialTheme.colorScheme.onErrorContainer else Forest, modifier = Modifier.padding(12.dp))
         } }
         Box {
-            OutlinedButton(onClick = { modelsOpen = true }, enabled = state.models.isNotEmpty() && !saving, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "选择模型" }) {
+            OutlinedButton(onClick = { finishInput(); modelsOpen = true }, enabled = state.models.isNotEmpty() && !saving, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "选择模型" }) {
                 Text(model.ifBlank { "获取列表后选择模型" }, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("▾")
             }
             DropdownMenu(modelsOpen, { modelsOpen = false }) { state.models.forEach { name ->
@@ -84,7 +89,7 @@ import cn.afei.jiji.data.settings.AppSettings
             }
         }
         Text("保存即确认：使用管家时，将聊天及已授权的必要记录发送至上述服务商，可能计费。未授权的本地记录不会读取；密钥仅在本机加密保存。", fontSize = 10.sp, color = Muted, lineHeight = 17.sp)
-        Button(onClick = { vm.saveApi(draft()) { key = ""; close() } }, enabled = state.connected && !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { finishInput(); vm.saveApi(draft()) { key = ""; close() } }, enabled = state.connected && !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
             Text(if (saving) "正在保存…" else "保存配置")
         }
         Spacer(Modifier.height(14.dp))
