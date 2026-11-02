@@ -158,6 +158,7 @@ data class AiTurn(
     val frozenActions: String? = null,
     val batchId: String? = null,
     val error: String? = null,
+    val confirmationOf: String? = null,
 )
 
 @Serializable

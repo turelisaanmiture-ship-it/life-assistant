@@ -66,6 +66,7 @@ class RecordService @Inject constructor(
                     val turn = dao.turn(id) ?: error("原任务已不存在")
                     check(turn.epoch == state.epoch && turn.generation == state.generation && turn.state !in setOf("cancelled", "interrupted")) { "原任务已停止或确认已失效" }
                 }
+                checkLinkedConfirmation(batch.turnId, batch.confirmationId, batch.mutations, state)
                 require(batch.mutations.map { it.target }.distinct().size == batch.mutations.size) { "同一批次对同一记录有冲突操作，请重新核对" }
                 if (batch.actor == "AI") {
                     require(batch.mutations.all { it.target.first in preferences.allowedModules }) { "管家没有操作此模块的权限" }
@@ -152,7 +153,8 @@ class RecordService @Inject constructor(
                             }
                             val exclusions = dao.exclusions()
                             val prior = exclusions.filter { it.contentHash == memoryHash(mutation.record.content) }
-                            val trustedMessage = batch.turnId?.let { dao.turn(it)?.userMessageId }?.let { dao.message(it) }
+                            val intentTurn = batch.turnId?.let { dao.turn(it) }?.let { it.confirmationOf?.let { source -> dao.turn(source) } ?: it }
+                            val trustedMessage = intentTurn?.userMessageId?.let { dao.message(it) }
                             val renewed = batch.actor == "用户" || (trustedMessage?.role == "user" &&
                                 mutation.evidence.any { it.sourceType == "message" && it.sourceId == trustedMessage.meta.id } &&
                                 Regex("重新记住|再记住|请记住|记住我|现在记住").containsMatchIn(trustedMessage.text))
@@ -223,6 +225,7 @@ class RecordService @Inject constructor(
                     dao.put(turn.copy(batchId = receipt.id, frozenActions = null, state = if (forgetting) "done" else "replying", generation = nextState.generation))
                     if (forgetting) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = "已经忘记相关印象，并停止沿用旧上下文。原始账目、字条和聊天仍保留。", meta = message.meta.copy(updatedAt = now(), version = message.meta.version + 1))) }
                 } }
+                finishLinkedConfirmation(batch.turnId)
                 Receipt(receipt, events)
             }.also { receipt -> if (receipt.events.any { it.action == "遗忘印象" }) privacy.erase(dao.exclusions()) }
         }
@@ -236,14 +239,19 @@ class RecordService @Inject constructor(
                 val state = dao.state()
                 check(state.epoch == expectedEpoch) { "数据代次已经改变，请重新核对" }
                 dao.batch(commandId)?.let { require(it.fingerprint == sha256("undo:$batchId:$eventId")) { "撤销编号已被不同内容使用" }; return@writeTransaction Receipt(it, dao.batchEvents(it.id)) }
+                confirmationId?.let { id -> dao.confirmedBatch(id)?.let { old ->
+                    require(old.fingerprint == sha256("undo:$batchId:$eventId")) { "确认内容已变化" }
+                    return@writeTransaction Receipt(old, dao.batchEvents(old.id))
+                } }
                 check(generation == null || generation == state.generation) { "操作已停止或权限已变化" }
                 turnId?.let { require(dao.turn(it)?.state !in setOf(null, "cancelled", "interrupted")) { "原任务已停止或确认已失效" } }
+                checkLinkedConfirmation(turnId, confirmationId, listOf(Mutation.Revert(batchId, eventId)), state)
                 val source = dao.batch(batchId) ?: error("找不到原操作回执")
                 val candidates = dao.batchEvents(source.id).filter { !it.undone && (eventId == null || it.id == eventId) }
                 if (actor == "AI") {
                     val allowed = settings.read().allowedModules
-                    require(dao.recentAiBatches().any { it.id == source.id }) { "管家只能撤销近期对话中可核对的操作卡，请在历史中处理更早记录" }
                     require(confirmationId != null && candidates.all { it.targetType in allowed && it.targetType != "memory" }) { "撤销需要确认且管家必须获准操作全部相关模块；印象请使用明确的遗忘操作" }
+                    require(candidates.isNotEmpty()) { "这次操作已经撤销，没有待撤销的记录" }
                 }
                 val conflicts = candidates.filter {
                     val current = dao.getRecord(it.targetType, it.targetId)
@@ -293,8 +301,28 @@ class RecordService @Inject constructor(
                 dao.put(state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0,
                     contextCutoffAt = if (privacyChanged) now() else state.contextCutoffAt))
                 turnId?.let { id -> dao.turn(id)?.let { dao.put(it.copy(batchId = receipt.id, frozenActions = null, state = "replying", generation = state.generation + if (invalidateRequest) 1 else 0)) } }
+                finishLinkedConfirmation(turnId)
                 Receipt(receipt, events)
             }.also { receipt -> if (receipt.events.any { it.targetType == "memory" }) privacy.erase(dao.exclusions()) }
+        }
+    }
+
+    private suspend fun checkLinkedConfirmation(turnId: String?, confirmationId: String?, mutations: List<Mutation>, state: AppMeta) {
+        val execution = turnId?.let { dao.turn(it) } ?: return
+        val sourceId = execution.confirmationOf ?: return
+        require(confirmationId == sourceId) { "确认没有关联到原操作" }
+        val source = dao.turn(sourceId) ?: error("原确认已不存在")
+        check(source.state == "confirming" && source.epoch == state.epoch && source.generation == state.generation && source.frozenActions != null) { "原操作已停止或确认已失效" }
+        val intent = dao.message(source.userMessageId)
+        check(intent != null && intent.role == "user" && intent.meta.deletedAt == null) { "原操作消息已移除" }
+        require(json.decodeFromString<List<Mutation>>(source.frozenActions) == mutations) { "确认内容与待执行操作不一致" }
+    }
+
+    private suspend fun finishLinkedConfirmation(turnId: String?) {
+        val sourceId = turnId?.let { dao.turn(it)?.confirmationOf } ?: return
+        dao.turn(sourceId)?.let { source ->
+            dao.put(source.copy(state = "done", frozenActions = null, error = null))
+            dao.message(source.assistantMessageId)?.let { message -> dao.put(message.copy(text = "已按你的确认执行，结果见后面的记录卡。", meta = message.meta.copy(updatedAt = now(), version = message.meta.version + 1))) }
         }
     }
 

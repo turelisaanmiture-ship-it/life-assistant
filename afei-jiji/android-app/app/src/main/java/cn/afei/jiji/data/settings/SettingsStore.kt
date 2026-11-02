@@ -30,7 +30,8 @@ data class AppSettings(
     val personality: String = "熟悉、坦率，偶尔轻轻吐槽。尊重我的感受，说过别劝了就收住。",
     val persona: StewardPersona = StewardPersona(),
     val contextMode: String = "economy",
-    val allowedModules: Set<String> = setOf("ledger", "plan", "note", "memory"),
+    val allowedModules: Set<String> = StewardAccess.modules,
+    val stewardControlVersion: Int = 0,
     val notifications: Boolean = false,
     val dndEnabled: Boolean = true,
     val dndStart: String = "22:00",
@@ -42,6 +43,12 @@ data class AppSettings(
     val chatDraft: String = "",
 )
 
+object StewardAccess {
+    val modules = setOf("ledger", "plan", "note", "measurement", "profile", "quota", "memory")
+    // rc6 enables the user's requested complete record control once. Later explicit restrictions persist.
+    fun upgrade(value: AppSettings): AppSettings = if (value.stewardControlVersion == 0) value.copy(allowedModules = modules, stewardControlVersion = 1) else value
+}
+
 @Singleton
 class SettingsStore @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -51,7 +58,7 @@ class SettingsStore @Inject constructor(
 ) {
     private val key = stringPreferencesKey("settings_v1")
     private val toneKey = stringPreferencesKey("conversation_tone_v1")
-    val flow: Flow<AppSettings> = context.preferences.data.map { p -> p[key]?.let { json.decodeFromString<AppSettings>(it) } ?: AppSettings() }
+    val flow: Flow<AppSettings> = context.preferences.data.map { p -> StewardAccess.upgrade(p[key]?.let { json.decodeFromString<AppSettings>(it) } ?: AppSettings()) }
     suspend fun read(): AppSettings = flow.first()
     suspend fun readTone(): ConversationTone? = context.preferences.data.first()[toneKey]?.let { runCatching { json.decodeFromString<ConversationTone>(it) }.getOrNull() }
 
@@ -70,7 +77,7 @@ class SettingsStore @Inject constructor(
             gate.checkWritable()
             check(expectedEpoch == null || db.dao().state().epoch == expectedEpoch) { "数据已恢复，旧设置或草稿没有写入，请重新核对" }
             val before = read()
-            val next = transform(before).copy(revision = before.revision + 1)
+            val next = transform(before).copy(revision = before.revision + 1, stewardControlVersion = 1)
             cn.afei.jiji.domain.validateSettings(next)
             if (before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality || before.persona != next.persona || before.contextMode != next.contextMode || before.externalAiAcknowledged != next.externalAiAcknowledged) {
                 val state = db.dao().state()
@@ -84,6 +91,6 @@ class SettingsStore @Inject constructor(
 
     // Caller owns the write barrier during restoration.
     suspend fun replaceUnderBarrier(value: AppSettings) {
-        context.preferences.edit { it[key] = json.encodeToString(value) }
+        context.preferences.edit { it[key] = json.encodeToString(StewardAccess.upgrade(value)) }
     }
 }

@@ -401,7 +401,172 @@ class StewardEngineTest {
         records.execute(MutationBatch("auto:${after.id}", epoch, listOf(Mutation.Put(entry, 0)), "AI", after.id, generation = after.generation))
         conversations.stop(after.id, "")
         assertNotNull(db.dao().turn(after.id)!!.batchId)
-        assertTrue(db.dao().message(after.assistantMessageId)!!.text.contains("已保存"))
+        assertTrue(db.dao().message(after.assistantMessageId)!!.text.contains("已完成"))
         assertEquals(1, db.dao().allLedger().size)
+    }
+
+    private suspend fun completedDailyPlan(): Plan {
+        val plan = Plan(newMeta(epoch, id = "daily-water", now = clock.millis()), "每天早上十点喝水", PlanKind.DAILY, "2026-11-01", null, "10:00")
+        records.execute(MutationBatch("create-daily", epoch, listOf(Mutation.Put(plan, 0))))
+        records.execute(MutationBatch("complete-daily", epoch, listOf(Mutation.Progress(plan.meta.id, "2026-11-01", true, 1))))
+        return db.dao().plan(plan.meta.id)!!
+    }
+    private suspend fun pendingCancel(plan: Plan): AiTurn {
+        val conversations = ConversationStore(db, gate, clock)
+        val turn = conversations.create("撤销那个计划")
+        conversations.persist(turn.copy(state = "awaiting_confirmation", frozenActions = json.encodeToString<List<Mutation>>(listOf(Mutation.Delete("plan", plan.meta.id, plan.meta.version)))), "取消整个计划：每天早上十点喝水。回复‘对’确认。")
+        return db.dao().turn(turn.id)!!
+    }
+    @Test fun completedDailyPlanCanBeCanceledBySayingDuiAndItsRemindersAndListEntryDisappear() = runBlocking {
+        val plan = completedDailyPlan()
+        val meal = LedgerEntry(newMeta(epoch, id = "untouched-meal", now = clock.millis()), LedgerType.EXPENSE, 1200, "餐饮", "午饭", "2026-11-01", zoneId = clock.zone.id)
+        records.execute(MutationBatch("seed-meal", epoch, listOf(Mutation.Put(meal, 0))))
+        assertTrue(db.dao().pendingReminders().any { it.objectId == plan.meta.id })
+        val (engine, calls) = makeEngine { request, index -> 200 to when (index) {
+            1 -> tools("""{"module":"plan","text":"喝水"}""", "query_records")
+            2 -> { assertTrue(body(request).toString().contains("每天早上十点喝水")); tools("""{"id":"daily-water","expected_version":2,"source_quote":"撤销那个计划"}""", "cancel_plan") }
+            else -> { assertFalse(body(request).containsKey("tools")); text("已取消计划。<result>{\"状态\":\"成功\"}</result>") }
+        } }
+        engine.send("撤销那个计划"); settled(engine)
+        val draft = db.dao().allTurns().single()
+        assertEquals("awaiting_confirmation", draft.state)
+        assertTrue(db.dao().message(draft.assistantMessageId)!!.text.contains("取消整个计划"))
+        assertTrue(db.dao().message(draft.assistantMessageId)!!.text.contains("回复‘对’"))
+        assertNull(db.dao().plan(plan.meta.id)!!.meta.deletedAt)
+        val answerId = engine.send("对"); settled(engine)
+        assertEquals(3, calls.get()) // The confirmation itself never asks the model to reinterpret a write.
+        assertNotNull(db.dao().plan(plan.meta.id)!!.meta.deletedAt)
+        assertTrue(db.dao().queryPlans("2026-11-01", "2026-11-30", "%", 20).isEmpty())
+        assertTrue(db.dao().pendingReminders().none { it.objectId == plan.meta.id })
+        assertEquals(1200L, db.dao().ledger(meal.meta.id)!!.cents)
+        val answer = db.dao().turn(answerId)!!
+        assertEquals(draft.id, answer.confirmationOf); assertEquals("done", answer.state)
+        assertEquals("done", db.dao().turn(draft.id)!!.state)
+        assertEquals("已取消计划。", db.dao().message(answer.assistantMessageId)!!.text)
+        assertEquals(1, db.dao().allBatches().count { it.confirmationId == draft.id })
+        engine.confirm(draft.id)
+        engine.retry(answerId); settled(engine)
+        assertEquals(1, db.dao().allHistory().count { it.action == "删除" })
+    }
+    @Test fun legacyUndoToolForCancelingACompletedPlanTargetsItsCurrentVersion() = runBlocking {
+        val plan = completedDailyPlan()
+        val turn = ConversationStore(db, gate, clock).create("撤销那个计划")
+        val changes = AiTools(records, json, clock).mutations(listOf(RawToolCall("undo", "undo_operations", """{"batch_id":"create-daily"}""")), turn, "撤销那个计划")
+        assertEquals(listOf(Mutation.Delete("plan", plan.meta.id, 2)), changes)
+        assertTrue(runCatching { records.undo("create-daily", expectedEpoch = epoch) }.exceptionOrNull() is RecordConflict)
+        assertNull(db.dao().plan(plan.meta.id)!!.meta.deletedAt)
+    }
+    @Test fun naturalRejectionCancelsTheDraftWithoutAnyModelRequestOrRecordChange() = runBlocking {
+        val plan = completedDailyPlan(); val pending = pendingCancel(plan)
+        val (engine, calls) = makeEngine { _, _ -> error("Rejecting a pending change is local") }
+        val answer = engine.send("算了"); settled(engine)
+        assertEquals(0, calls.get()); assertEquals("cancelled", db.dao().turn(pending.id)!!.state)
+        assertNull(db.dao().plan(plan.meta.id)!!.meta.deletedAt)
+        assertTrue(db.dao().message(db.dao().turn(answer)!!.assistantMessageId)!!.text.contains("记录没有改动"))
+    }
+    @Test fun sayingDuiWithoutAPendingDraftNeverAuthorizesARecordChange() = runBlocking {
+        completedDailyPlan()
+        val (engine, calls) = makeEngine { _, _ -> 200 to text("嗯。") }
+        engine.send("对"); settled(engine)
+        assertEquals(1, calls.get()); assertEquals(2L, db.dao().plan("daily-water")!!.meta.version)
+        assertTrue(db.dao().allBatches().none { it.confirmationId != null })
+    }
+    @Test fun unrelatedNewMessageInvalidatesTheOldConfirmationInsteadOfAccidentallyApprovingIt() = runBlocking {
+        val plan = completedDailyPlan(); val pending = pendingCancel(plan)
+        val (engine, _) = makeEngine { _, _ -> 200 to text("先聊聊今天。") }
+        engine.send("对吗？我先不取消"); settled(engine)
+        assertEquals("cancelled", db.dao().turn(pending.id)!!.state)
+        assertTrue(runCatching { engine.confirm(pending.id) }.isFailure)
+        assertNull(db.dao().plan(plan.meta.id)!!.meta.deletedAt)
+    }
+    @Test fun aPlanEditedAfterThePromptCannotBeSilentlyDeletedByAnOldDuiConfirmation() = runBlocking {
+        val plan = completedDailyPlan(); pendingCancel(plan)
+        records.execute(MutationBatch("edit-title", epoch, listOf(Mutation.Put(plan.copy(title = "改成十一点喝水"), plan.meta.version))))
+        val (engine, calls) = makeEngine { _, _ -> error("A stale confirmation must fail before requesting a model") }
+        val id = engine.send("对"); settled(engine)
+        assertEquals(0, calls.get()); assertNull(db.dao().plan(plan.meta.id)!!.meta.deletedAt)
+        assertEquals("改成十一点喝水", db.dao().plan(plan.meta.id)!!.title)
+        assertTrue(db.dao().turn(id)!!.error.orEmpty().contains("重新核对"))
+        assertTrue(db.dao().allBatches().none { it.confirmationId != null })
+    }
+    @Test fun proseOnlyFakeSuccessGetsOneToolRepairAndNeverBecomesAReceipt() = runBlocking {
+        completedDailyPlan()
+        val raw = "已取消计划。<result>{\"摘要\":[\"撤销\"],\"意图\":\"删除计划\",\"状态\":\"成功\"}</result>"
+        val (engine, calls) = makeEngine { _, _ -> 200 to text(raw) }
+        val id = engine.send("撤销那个计划"); settled(engine)
+        assertEquals(2, calls.get()); assertNull(db.dao().plan("daily-water")!!.meta.deletedAt)
+        val reply = db.dao().message(db.dao().turn(id)!!.assistantMessageId)!!.text
+        assertFalse(reply.contains("已取消")); assertFalse(reply.contains("result")); assertTrue(reply.contains("没有改动"))
+    }
+    @Test fun rawToolJsonIsNeverParsedAsAnOperationAndOldAssistantMetadataIsRemovedFromContext() = runBlocking {
+        val turn = ConversationStore(db, gate, clock).create("之前的话")
+        db.dao().put(db.dao().message(turn.assistantMessageId)!!.copy(text = "正常正文<result>不要外发的内部元数据</result>"))
+        val (engine, calls) = makeEngine { request, _ ->
+            assertFalse(body(request).toString().contains("不要外发的内部元数据"))
+            200 to text("""{"actions":[{"op":"delete","module":"plan","id":"daily-water"}]}""")
+        }
+        val id = engine.send("删除那个计划"); settled(engine)
+        assertEquals(2, calls.get()); assertTrue(db.dao().allHistory().isEmpty())
+        assertFalse(db.dao().message(db.dao().turn(id)!!.assistantMessageId)!!.text.contains("actions"))
+    }
+    @Test fun theStewardCanUpdateDeleteFindAndRestoreEveryBusinessRecordModule() = runBlocking {
+        assertEquals(StewardAccess.modules, settings.read().allowedModules)
+        val turn = ConversationStore(db, gate, clock).create("修改并删除记录，再恢复记录")
+        val items: List<BusinessRecord> = listOf(
+            LedgerEntry(newMeta(epoch, id = "all-ledger"), LedgerType.EXPENSE, 100, "餐饮", "饭", turn.localDate, zoneId = turn.zoneId),
+            Plan(newMeta(epoch, id = "all-plan"), "散步", PlanKind.DAY, turn.localDate, turn.localDate),
+            Note(newMeta(epoch, id = "all-note"), "备忘", "原文", false),
+            Measurement(newMeta(epoch, id = "all-measurement"), "2026-11-01T12:00", turn.zoneId, 70000, null),
+            Profile(newMeta(epoch, id = "profile"), 1700, null),
+            Quota(newMeta(epoch, id = "quota"), "day", 10000, "[]", false),
+        )
+        val tools = AiTools(records, json, clock)
+        for (record in items) {
+            records.execute(MutationBatch("seed-${record.kind}", epoch, listOf(Mutation.Put(record, 0)), "AI"))
+            val data = when (record) {
+                is LedgerEntry -> """{"amount":"2"}"""
+                is Plan -> """{"title":"晚上散步"}"""
+                is Note -> """{"append":"新增一行"}"""
+                is Measurement -> """{"weight":"71"}"""
+                is Profile -> """{"height":"171"}"""
+                else -> """{"amount":"101"}"""
+            }
+            val edit = tools.mutations(listOf(RawToolCall("edit", "submit_operations", """{"actions":[{"client_ref":"edit","source_quote":"修改","op":"update","module":"${record.kind}","id":"${record.meta.id}","expected_version":1,"data":$data}]}""")), turn, "修改并删除记录，再恢复记录")
+            records.execute(MutationBatch("edit-${record.kind}", epoch, edit, "AI"))
+            val remove = tools.mutations(listOf(RawToolCall("delete", "submit_operations", """{"actions":[{"client_ref":"delete","source_quote":"删除","op":"delete","module":"${record.kind}","id":"${record.meta.id}","expected_version":2}]}""")), turn, "修改并删除记录，再恢复记录")
+            records.execute(MutationBatch("delete-${record.kind}", epoch, remove, "AI", confirmationId = "confirmed-delete-${record.kind}"))
+            val trash = json.parseToJsonElement(tools.trash(buildJsonObject { put("module", record.kind) }, settings.read())).jsonArray.single().jsonObject
+            assertEquals(record.meta.id, trash["id"]!!.jsonPrimitive.content); assertEquals(3L, trash["version"]!!.jsonPrimitive.long)
+            val restore = tools.mutations(listOf(RawToolCall("restore", "submit_operations", """{"actions":[{"client_ref":"restore","source_quote":"恢复","op":"restore","module":"${record.kind}","id":"${record.meta.id}","expected_version":3}]}""")), turn, "修改并删除记录，再恢复记录")
+            records.execute(MutationBatch("restore-${record.kind}", epoch, restore, "AI"))
+            val current = db.dao().getRecord(record.kind, record.meta.id)!!
+            assertEquals(4L, current.meta.version); assertNull(current.meta.deletedAt)
+            assertTrue(json.parseToJsonElement(tools.trash(buildJsonObject { put("module", record.kind) }, settings.read())).jsonArray.isEmpty())
+        }
+        assertEquals(24, db.dao().allHistory().size)
+    }
+    @Test fun manualOperationReceiptsCanBeQueriedAndUndoneThroughTheSameConfirmationFlow() = runBlocking {
+        val meal = LedgerEntry(newMeta(epoch, id = "manual-meal"), LedgerType.EXPENSE, 1200, "餐饮", "午饭", "2026-11-01", zoneId = clock.zone.id)
+        records.execute(MutationBatch("manual-seed", epoch, listOf(Mutation.Put(meal, 0))))
+        val receipts = AiTools(records, json, clock).recentReceipts(settings.read(), buildJsonObject { put("module", "ledger"); put("target_id", meal.meta.id); put("include_manual", true) })
+        assertTrue(receipts.contains("manual-seed"))
+        val (engine, calls) = makeEngine { _, index -> 200 to if (index == 1) tools("""{"batch_id":"manual-seed"}""", "undo_operations") else text("已撤销刚才手动记的午饭。") }
+        engine.send("撤销刚才手动记的午饭"); settled(engine)
+        val pending = db.dao().allTurns().single(); assertEquals("awaiting_confirmation", pending.state)
+        engine.send("确认"); settled(engine)
+        assertEquals(2, calls.get()); assertNotNull(db.dao().ledger(meal.meta.id)!!.meta.deletedAt)
+        assertTrue(db.dao().batchEvents("manual-seed").single().undone)
+        assertEquals(1, db.dao().allBatches().count { it.confirmationId == pending.id })
+    }
+    @Test fun fullControlUpgradeRunsOnceAndSubsequentExplicitPermissionRestrictionsRemainEffective() = runBlocking {
+        settings.replaceUnderBarrier(AppSettings(allowedModules = setOf("ledger", "plan", "note", "memory")))
+        assertEquals(StewardAccess.modules, settings.read().allowedModules)
+        settings.update { it.copy(allowedModules = setOf("plan")) }
+        val reopened = SettingsStore(ApplicationProvider.getApplicationContext(), json, db, gate)
+        assertEquals(setOf("plan"), reopened.read().allowedModules)
+        val names = AiTools(records, json, clock).schemasFor(reopened.read()).map { it.jsonObject["function"]!!.jsonObject["name"]!!.jsonPrimitive.content }
+        assertTrue("cancel_plan" in names); assertFalse("remember_fact" in names)
+        assertTrue(runCatching { records.execute(MutationBatch("denied", epoch, listOf(Mutation.Put(Profile(newMeta(epoch, id = "profile"), 1700, null), 0)), "AI")) }.isFailure)
+        assertNull(db.dao().profile())
     }
 }

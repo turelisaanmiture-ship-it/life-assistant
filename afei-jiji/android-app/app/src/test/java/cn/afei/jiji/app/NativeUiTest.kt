@@ -110,6 +110,41 @@ class NativeUiTest {
         File(directory, "$name.png").outputStream().use { (if (dialog) compose.onNode(isDialog()) else compose.onRoot()).captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun replyingDuiToTheNativeConfirmationRemovesACompletedDailyPlanAndHidesOldInternalTags() {
+        runBlocking {
+            shell.settingsStore.update { it.copy(apiBase = "https://provider.example/v1", model = "test-model", externalAiAcknowledged = true) }
+            apiKeys.values["https://provider.example/v1"] = "test-only-key"
+            records.execute(MutationBatch("water-seed", "ui-test", listOf(Mutation.Put(Plan(newMeta("ui-test", id = "daily-water"), "每天早上十点喝水", PlanKind.DAILY, "2026-11-01", null, "10:00"), 0))))
+            records.execute(MutationBatch("water-complete", "ui-test", listOf(Mutation.Progress("daily-water", "2026-11-01", true, 1))))
+            val turn = conversations.create("撤销那个计划")
+            val json = Json { encodeDefaults = true; classDiscriminator = "recordType" }
+            conversations.persist(turn.copy(state = "awaiting_confirmation", frozenActions = json.encodeToString<List<Mutation>>(listOf(Mutation.Delete("plan", "daily-water", 2)))), "取消整个计划：每天早上十点喝水。回复‘对’确认。")
+            // Old rc5 content must be filtered at rendering time as well as on new persistence.
+            val message = db.dao().message(turn.assistantMessageId)!!
+            db.dao().put(message.copy(text = message.text + "<result>{\"摘要\":[\"对\"],\"意图\":\"撤销\",\"状态\":\"待确认\"}</result>", meta = message.meta.copy(createdAt = message.meta.createdAt - 1000)))
+            val user = db.dao().message(turn.userMessageId)!!
+            db.dao().put(user.copy(meta = user.meta.copy(createdAt = user.meta.createdAt - 1000)))
+        }
+        launch()
+        awaitUi { compose.onAllNodesWithText("确认修改").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("<result>", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("\"摘要\"", substring = true).assertDoesNotExist()
+        capture("19-plan-cancel-confirmation")
+        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("对")
+        awaitUi { chat.draft.value == "对" }
+        compose.onNodeWithContentDescription("发送消息").performClick()
+        awaitUi(15_000) { runBlocking { db.dao().plan("daily-water")!!.meta.deletedAt != null } && engine.live.value == null && compose.onAllNodesWithText("实际记录 · 1 项").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("对").assertIsDisplayed()
+        compose.onNodeWithText("确认修改").assertDoesNotExist()
+        compose.onNodeWithText("<result>", substring = true).assertDoesNotExist()
+        capture("20-plan-cancel-receipt")
+        compose.onNodeWithContentDescription("打开计划").performClick()
+        awaitUi { compose.onAllNodesWithText("过往计划").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("每天早上十点喝水").assertDoesNotExist()
+        assertTrue(runBlocking { db.dao().pendingReminders().none { it.objectId == "daily-water" } })
+        capture("21-plan-canceled-list")
+    }
+
     @Test fun personaAndContextPreferencesSaveAndAnExplicitProfileFactIsVisibleInMemory() {
         launch(); compose.onNodeWithContentDescription("打开我的").performClick()
         compose.onNodeWithText("管家的性格").performClick()

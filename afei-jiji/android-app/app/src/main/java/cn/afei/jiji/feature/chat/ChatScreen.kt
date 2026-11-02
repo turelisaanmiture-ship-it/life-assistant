@@ -26,6 +26,7 @@ import androidx.paging.compose.itemKey
 import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.domain.*
+import cn.afei.jiji.ai.AssistantText
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -81,7 +82,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                 val active = live?.takeIf { it.messageId == message.meta.id }
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
                     Text(if (user) "我 · ${timeText(message.meta.createdAt, message.meta.createdZone)}" else "管家 · ${timeText(message.meta.createdAt, message.meta.createdZone)}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(bottom = 6.dp))
-                    val text = active?.text?.takeIf { it.isNotBlank() } ?: currentMessage.text
+                    val rawText = active?.text?.takeIf { it.isNotBlank() } ?: currentMessage.text
+                    val text = if (user) rawText else AssistantText.visible(rawText)
                     Surface(color = if (user) Color(0xFFE0EDDB) else Color.White, shape = RoundedCornerShape(16.dp, 16.dp, if (user) 4.dp else 16.dp, if (user) 16.dp else 4.dp),
                         modifier = Modifier.widthIn(max = 330.dp).combinedClickable(onClick = {}, onLongClick = { selected = currentMessage.copy(text = text) })) {
                         Text(text.ifBlank { active?.phase ?: when (turn?.state) { "interrupted" -> "上次请求已中断，等待你主动继续。"; "error" -> "这次回复没有完成。"; else -> "正在处理…" } },

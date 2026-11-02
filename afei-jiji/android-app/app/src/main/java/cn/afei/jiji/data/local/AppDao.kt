@@ -62,6 +62,8 @@ interface AppDao {
     @Query("SELECT * FROM ai_turns ORDER BY createdAt DESC LIMIT 1") fun observeLatestTurn(): Flow<AiTurn?>
     @Query("SELECT * FROM change_batches WHERE id=:id") suspend fun batch(id: String): ChangeBatch?
     @Query("SELECT * FROM change_batches WHERE actor='AI' AND turnId IN (SELECT id FROM ai_turns ORDER BY createdAt DESC LIMIT 15) ORDER BY at DESC LIMIT 5") suspend fun recentAiBatches(): List<ChangeBatch>
+    @Query("SELECT * FROM change_batches b WHERE (:includeManual OR b.actor='AI') AND EXISTS (SELECT 1 FROM change_log e WHERE e.batchId=b.id AND (:module='' OR e.targetType=:module) AND (:targetId='' OR e.targetId=:targetId)) ORDER BY b.at DESC,b.id DESC LIMIT :limit")
+    suspend fun queryBatches(module: String, targetId: String, includeManual: Boolean, limit: Int): List<ChangeBatch>
     @Query("SELECT * FROM change_batches WHERE confirmationId=:id") suspend fun confirmedBatch(id: String): ChangeBatch?
     @Query("SELECT * FROM change_log WHERE id=:id") suspend fun event(id: String): ChangeEvent?
     @Query("SELECT * FROM change_log WHERE batchId=:id ORDER BY at,id") suspend fun batchEvents(id: String): List<ChangeEvent>
@@ -129,6 +131,8 @@ interface AppDao {
     fun historyPages(module: String, actor: String, from: Long, until: Long, query: String): PagingSource<Int, ChangeEvent>
     @Query("SELECT 'ledger' kind,id,note title,deletedAt,version,epoch FROM transactions WHERE deletedAt IS NOT NULL AND (note LIKE :query OR category LIKE :query OR (CAST(cents / 100 AS TEXT) || '.' || substr('00' || CAST(cents % 100 AS TEXT),-2,2)) LIKE :query) UNION ALL SELECT 'plan',id,title,deletedAt,version,epoch FROM plans WHERE deletedAt IS NOT NULL AND title LIKE :query UNION ALL SELECT 'note',id,title,deletedAt,version,epoch FROM notes WHERE deletedAt IS NOT NULL AND (title LIKE :query OR body LIKE :query) UNION ALL SELECT 'measurement',id,measuredAt,deletedAt,version,epoch FROM measurements WHERE deletedAt IS NOT NULL UNION ALL SELECT 'message',id,'聊天记录',deletedAt,version,epoch FROM messages WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
     fun trashPages(query: String): PagingSource<Int, TrashItem>
+    @Query("SELECT * FROM (SELECT 'ledger' kind,id,note title,deletedAt,version,epoch FROM transactions WHERE deletedAt IS NOT NULL UNION ALL SELECT 'plan',id,title,deletedAt,version,epoch FROM plans WHERE deletedAt IS NOT NULL UNION ALL SELECT 'note',id,title,deletedAt,version,epoch FROM notes WHERE deletedAt IS NOT NULL UNION ALL SELECT 'measurement',id,measuredAt,deletedAt,version,epoch FROM measurements WHERE deletedAt IS NOT NULL UNION ALL SELECT 'profile',id,'健康资料',deletedAt,version,epoch FROM profile WHERE deletedAt IS NOT NULL UNION ALL SELECT 'quota',id,'支出配额',deletedAt,version,epoch FROM quota WHERE deletedAt IS NOT NULL) WHERE (:module='' OR kind=:module) AND title LIKE :text ORDER BY deletedAt DESC,id LIMIT :limit")
+    suspend fun queryTrash(module: String, text: String, limit: Int): List<TrashItem>
 
     @Query("SELECT * FROM reminder_outbox WHERE pending=1") suspend fun pendingReminders(): List<ReminderTask>
     @Query("SELECT * FROM reminder_outbox WHERE delivered=0") suspend fun undeliveredReminders(): List<ReminderTask>

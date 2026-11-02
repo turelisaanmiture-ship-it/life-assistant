@@ -34,7 +34,7 @@ class PersistenceTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-01T04:00:00Z"), ZoneId.of("Asia/Shanghai"))
     private val name = "afei-persistence-test.db"
     private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(AppDatabase.MIGRATION_1_2)
+        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
         .setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO)
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).build()
     private fun bind() {
@@ -49,6 +49,30 @@ class PersistenceTest {
     private suspend fun add(id: String) {
         val record = LedgerEntry(newMeta("disk-epoch", id = id, now = clock.millis()), LedgerType.EXPENSE, 30, "伙食", id, "2026-11-01", zoneId = clock.zone.id)
         records.execute(MutationBatch("add-$id", "disk-epoch", listOf(Mutation.Put(record, 0))))
+    }
+    @Test fun upgradingTheRealRc5SchemaKeepsPendingConfirmationsAndAddsANullLink() = runBlocking {
+        db.close(); context.deleteDatabase(name)
+        val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/2.json").readText()).jsonObject["database"]!!.jsonObject
+        BundledSQLiteDriver().open(context.getDatabasePath(name).absolutePath).use { connection ->
+            for (entry in schema["entities"]!!.jsonArray) {
+                val table = entry.jsonObject; val tableName = table["tableName"]!!.jsonPrimitive.content
+                connection.execSQL(table["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                table["indices"]?.jsonArray?.forEach { index -> connection.execSQL(index.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)) }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+            connection.execSQL("INSERT INTO app_meta (id,epoch,writeSerial,generation,lastRestoreId,contextCutoffAt) VALUES (1,'disk-epoch',2,0,NULL,0)")
+            connection.execSQL("INSERT INTO ai_turns (id,userMessageId,assistantMessageId,epoch,generation,localDate,zoneId,createdAt,state,frozenActions,batchId,error) VALUES ('pending','user','assistant','disk-epoch',0,'2026-11-01','Asia/Shanghai',1,'awaiting_confirmation','[]',NULL,NULL)")
+            connection.execSQL("INSERT INTO plans (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,title,kind,startDate,endDate,clock,timeHint) VALUES ('water','disk-epoch',2,1,1,NULL,'AI','Asia/Shanghai','Asia/Shanghai','每天十点喝水','DAILY','2026-11-01',NULL,'10:00',NULL)")
+            connection.execSQL("PRAGMA user_version=2")
+        }
+        db = open(); bind()
+        val pending = db.dao().turn("pending")!!
+        assertNull(pending.confirmationOf); assertEquals("awaiting_confirmation", pending.state); assertEquals("[]", pending.frozenActions)
+        assertEquals(2L, db.dao().plan("water")!!.meta.version)
+        assertEquals("10:00", db.dao().plan("water")!!.clock)
+        db.dao().put(pending.copy(id = "answer", state = "ready", confirmationOf = "pending"))
+        db.close(); db = open(); bind()
+        assertEquals("pending", db.dao().turn("answer")!!.confirmationOf)
     }
     @Test fun upgradingTheRealRc4SchemaPreservesRecordsEvidenceAndIdentity() = runBlocking {
         db.close(); context.deleteDatabase(name)

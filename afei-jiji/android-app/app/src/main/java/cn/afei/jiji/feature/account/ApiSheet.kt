@@ -88,7 +88,7 @@ import cn.afei.jiji.data.settings.AppSettings
                 if (settings.externalAiAcknowledged) TextButton(onClick = { vm.resetApiSetup(); vm.updateSettings { it.copy(externalAiAcknowledged = false) }; key = ""; close() }, enabled = !saving) { Text("停用 AI 接入", fontSize = 10.sp) }
             }
         }
-        Text("保存即确认：使用管家时，将聊天及已授权的必要记录发送至上述服务商，可能计费。未授权的本地记录不会读取；密钥仅在本机加密保存。", fontSize = 10.sp, color = Muted, lineHeight = 17.sp)
+        Text("管家默认可查询和操作全部记录模块，删除会先确认，也可恢复或撤销。可在上方单独关闭模块。保存即确认：聊天及获准的必要记录会发送至上述服务商，可能计费；密钥仅在本机加密保存。", fontSize = 10.sp, color = Muted, lineHeight = 17.sp)
         Button(onClick = { finishInput(); vm.saveApi(draft()) { key = ""; close() } }, enabled = state.connected && !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
             Text(if (saving) "正在保存…" else "保存配置")
         }
