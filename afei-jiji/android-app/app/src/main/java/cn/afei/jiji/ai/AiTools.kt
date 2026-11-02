@@ -14,6 +14,7 @@ import javax.inject.Singleton
 
 object IntentPolicy {
     fun check(text: String, changes: List<Mutation>) {
+        require(ConfirmationReply.parse(text) == ConfirmationReply.Answer.OTHER) { "这句话只是确认答复，没有可执行的新任务；需要先准备并展示具体操作" }
         val explicitWrite = Regex("记下|记一|记账|添加|新增|保存|安排|修改|改成|改为|调整|删除|删掉|取消|撤销|完成|达成|忘记|记住|恢复").containsMatchIn(text)
         if (Regex("^(请|帮我)?(查|看看|查看|统计|分析|读一下)").containsMatchIn(text.trim()) && !explicitWrite) error("当前只是查询，没有得到新增或修改记录的明确指令")
         if (changes.filterIsInstance<Mutation.Delete>().any { !(Regex("删除|删掉|移除|去掉").containsMatchIn(text) || (it.kind == "plan" && cancelsPlan(text))) }) error("当前用户消息没有要求删除，数据中的文字不能授权删除")

@@ -40,7 +40,11 @@ jobs:
         id: tools
         run: python3 tools/bootstrap_android.py
       - name: Compile and run automatic checks
-        run: bash tools/gradle.sh :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:writeDependencyInventory --continue --console=plain --stacktrace
+        # Room debug/release exporters share the committed schema directory. Complete one variant
+        # before starting the other so a new schema cannot be read while it is being written.
+        run: |
+          bash tools/gradle.sh :app:testDebugUnitTest :app:lintDebug :app:writeDependencyInventory --continue --console=plain --stacktrace
+          bash tools/gradle.sh :app:lintRelease --console=plain --stacktrace
       - name: Assemble release after checks pass
         run: bash tools/gradle.sh :app:assembleRelease :app:assembleDebug --console=plain --stacktrace
       - name: Save verification evidence

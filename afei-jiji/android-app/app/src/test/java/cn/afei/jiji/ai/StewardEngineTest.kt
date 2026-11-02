@@ -471,6 +471,34 @@ class StewardEngineTest {
         assertEquals(1, calls.get()); assertEquals(2L, db.dao().plan("daily-water")!!.meta.version)
         assertTrue(db.dao().allBatches().none { it.confirmationId != null })
     }
+    @Test fun anUnboundDuiCannotAuthorizeEvenAModelProposedUpdate() = runBlocking {
+        val plan = completedDailyPlan()
+        val turn = ConversationStore(db, gate, clock).create("对")
+        val tool = RawToolCall("bad-update", "submit_operations", """{"actions":[{"client_ref":"x","source_quote":"对","op":"update","module":"plan","id":"daily-water","expected_version":2,"data":{"title":"不能乱改"}}]}""")
+        assertTrue(runCatching { AiTools(records, json, clock).mutations(listOf(tool), turn, "对") }.isFailure)
+        assertEquals(plan, db.dao().plan(plan.meta.id))
+    }
+    @Test fun restartingKeepsOneValidReviewAndRequiresAFreshConfirmationForAnUncommittedAnswer() = runBlocking {
+        val plan = completedDailyPlan(); val pending = pendingCancel(plan)
+        val interruptedAnswer = ConversationStore(db, gate, clock).create("对", pending.id)
+        val recovering = ConversationStore(db, WriteGate(), clock)
+        recovering.recoverAfterRestart()
+        assertEquals(pending.id, recovering.pendingConfirmation()!!.id)
+        assertEquals("cancelled", db.dao().turn(interruptedAnswer.id)!!.state)
+        assertNull(db.dao().plan(plan.meta.id)!!.meta.deletedAt)
+        val (engine, calls) = makeEngine { _, _ -> 200 to text("已取消计划。") }
+        engine.send("确认"); settled(engine)
+        assertEquals(1, calls.get()); assertNotNull(db.dao().plan(plan.meta.id)!!.meta.deletedAt)
+    }
+    @Test fun aPermissionGenerationChangeCannotBeRevivedAsAConfirmationOnRestart() = runBlocking {
+        val pending = pendingCancel(completedDailyPlan())
+        settings.update { it.copy(allowedModules = it.allowedModules - "plan") }
+        val recovering = ConversationStore(db, WriteGate(), clock)
+        recovering.recoverAfterRestart()
+        assertNull(recovering.pendingConfirmation())
+        assertEquals("interrupted", db.dao().turn(pending.id)!!.state)
+        assertNull(db.dao().plan("daily-water")!!.meta.deletedAt)
+    }
     @Test fun unrelatedNewMessageInvalidatesTheOldConfirmationInsteadOfAccidentallyApprovingIt() = runBlocking {
         val plan = completedDailyPlan(); val pending = pendingCancel(plan)
         val (engine, _) = makeEngine { _, _ -> 200 to text("先聊聊今天。") }

@@ -13,6 +13,21 @@ import javax.inject.Singleton
 
 @Singleton
 class ConversationStore @Inject constructor(val db: AppDatabase, private val gate: WriteGate, private val clock: Clock) {
+    /** Startup only. Restore a review card, never resume a network request or perform a write. */
+    suspend fun recoverAfterRestart() = withContext(Dispatchers.IO) { gate.mutex.withLock {
+        check(!gate.ready.value) { "对话恢复只能在打开本地数据前进行" }
+        db.writeTransaction {
+            val dao = db.dao(); val state = dao.state(); val turns = dao.unfinishedTurns()
+            val pending = turns.filter { it.state in setOf("awaiting_confirmation", "confirming") && it.frozenActions != null && it.epoch == state.epoch && it.generation == state.generation && dao.confirmedBatch(it.id) == null && dao.message(it.userMessageId)?.let { m -> m.role == "user" && m.meta.deletedAt == null } == true }.singleOrNull()
+            dao.put(state.copy(generation = state.generation + 1))
+            turns.forEach { turn -> dao.put(when {
+                turn.id == pending?.id -> turn.copy(state = "awaiting_confirmation", generation = state.generation + 1, error = null)
+                turn.confirmationOf == pending?.id && turn.confirmationOf != null -> turn.copy(state = "cancelled", frozenActions = null, error = "上次确认未完成，请重新确认具体操作")
+                else -> turn.copy(state = "interrupted", error = "上次操作已中断，等待你主动继续；已提交内容保留原回执")
+            }) }
+        }
+    } }
+
     suspend fun pendingConfirmation(): AiTurn? = withContext(Dispatchers.IO) {
         val state = db.dao().state()
         db.dao().unfinishedTurns().singleOrNull { it.state == "awaiting_confirmation" && it.frozenActions != null && it.epoch == state.epoch && it.generation == state.generation }
