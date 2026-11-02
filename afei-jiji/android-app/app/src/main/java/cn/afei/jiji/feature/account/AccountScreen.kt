@@ -52,7 +52,7 @@ import java.time.LocalDate
             SmallSection("管家与 AI")
             SettingGroup {
                 SettingRow("key", "AI 服务接入", if (key && s.externalAiAcknowledged) s.model.ifBlank { "尚未选模型" } else "未接入", { onOpen("api") })
-                SettingRow("ai", "管家的性格", "熟人式 · 可自定义", { onOpen("persona") })
+                SettingRow("ai", "管家的性格", "角色与聊天用量", { onOpen("persona") })
                 SettingRow("health", "它记得的我", "查看、纠正和遗忘", { onOpen("memory") })
             }
             SmallSection("使用习惯")
@@ -114,14 +114,7 @@ import java.time.LocalDate
                 Text(text ?: "正在读取许可…", fontSize = 10.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 15.dp))
             }
         }
-        "persona" -> {
-            var value by rememberSaveable { mutableStateOf(s.personality) }
-            AppSheet("管家的性格", close) { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("像你熟悉的朋友，可以直率、开玩笑，也懂得收住。性格影响之后的真实回复。", fontSize = 12.sp, color = Muted)
-                Field("希望它怎样和你说话", value, { value = it.take(2000) }, singleLine = false)
-                Button(onClick = { vm.updateSettings { it.copy(personality = value.trim()) }; close() }, enabled = value.isNotBlank()) { Text("保存性格") }
-            } }
-        }
+        "persona" -> PersonaSheet(vm, s, close)
         "default" -> AppSheet("默认打开的页面", close) { MainTab.entries.forEach { tab -> Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { vm.updateSettings { it.copy(defaultPage = tab.name.lowercase()) }; close() }, verticalAlignment = Alignment.CenterVertically) {
             RadioButton(s.defaultPage == tab.name.lowercase(), onClick = { vm.updateSettings { it.copy(defaultPage = tab.name.lowercase()) }; close() }); Text(tab.label, fontSize = 12.sp)
         } } }

@@ -13,12 +13,34 @@ import javax.inject.Singleton
 @Singleton
 class MemoryService @Inject constructor(private val records: RecordService, private val json: Json, private val clock: Clock) {
     private val dao get() = records.db.dao()
-    suspend fun correct(old: Memory?, text: String, kind: MemoryKind): Receipt = withContext(Dispatchers.IO) {
+    /** Reuse an existing identity for a single-valued profile fact or exact repeated fact. */
+    suspend fun prepare(record: Memory, evidence: List<MemoryEvidence>, id: String? = null, expectedVersion: Long? = null, basedOnSerial: Long? = null): Mutation.Remember {
+        val content = record.content.trim()
+        val previous = if (id != null) {
+            require(expectedVersion != null) { "纠正印象需要原版本" }
+            val old = dao.memory(id) ?: error("原印象不存在，请重新查询")
+            require(old.meta.deletedAt == null && old.meta.version == expectedVersion) { "印象已变化，请重新查询" }
+            old
+        } else {
+            require(expectedVersion == null || expectedVersion == 0L)
+            record.slot?.let { dao.memoryBySlot(it) } ?: dao.memoryWithContent(content, record.kind)?.takeIf {
+                record.slot == null || it.slot == null || record.slot == it.slot
+            }
+        }
+        require(previous?.slot == null || record.slot == null || previous.slot == record.slot) { "纠正时不能改成另一项个人资料" }
+        val value = record.copy(meta = previous?.meta ?: record.meta, content = content,
+            slot = if (record.kind == MemoryKind.FACT) record.slot ?: previous?.slot else null)
+        validateRecord(value, LocalDate.now(clock))
+        return Mutation.Remember(value, evidence.map { it.copy(memoryId = value.meta.id) }, previous?.meta?.version ?: 0, basedOnSerial)
+    }
+
+    suspend fun correct(old: Memory?, text: String, kind: MemoryKind, slot: String? = old?.slot): Receipt = withContext(Dispatchers.IO) {
         require(text.isNotBlank() && text.length <= 1000) { "印象最多1000字" }
         val id = old?.meta?.id ?: UUID.randomUUID().toString()
-        val value = Memory(old?.meta ?: newMeta(records.epoch(), now = clock.millis(), id = id), text.trim(), kind)
+        val value = Memory(old?.meta ?: newMeta(records.epoch(), now = clock.millis(), id = id), text.trim(), kind, slot = if (kind == MemoryKind.FACT) slot else null)
         val evidence = listOf(MemoryEvidence(id, "manual", UUID.randomUUID().toString(), 1, "memory"))
-        records.execute(MutationBatch(UUID.randomUUID().toString(), value.meta.epoch, listOf(Mutation.Remember(value, evidence, old?.meta?.version ?: 0))))
+        val mutation = prepare(value, evidence, old?.meta?.id, old?.meta?.version)
+        records.execute(MutationBatch(UUID.randomUUID().toString(), value.meta.epoch, listOf(mutation)))
     }
 
     suspend fun forget(memory: Memory) = records.execute(MutationBatch(UUID.randomUUID().toString(), memory.meta.epoch,

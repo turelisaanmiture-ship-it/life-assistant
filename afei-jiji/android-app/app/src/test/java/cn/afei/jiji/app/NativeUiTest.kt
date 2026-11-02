@@ -110,6 +110,27 @@ class NativeUiTest {
         File(directory, "$name.png").outputStream().use { (if (dialog) compose.onNode(isDialog()) else compose.onRoot()).captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun personaAndContextPreferencesSaveAndAnExplicitProfileFactIsVisibleInMemory() {
+        launch(); compose.onNodeWithContentDescription("打开我的").performClick()
+        compose.onNodeWithText("管家的性格").performClick()
+        compose.onNodeWithText("管家的名字").performTextReplacement("阿飞")
+        compose.onNodeWithText("它是什么样的管家").performTextReplacement("陪我记清日常，也能聊聊家常")
+        capture("16-steward-persona", dialog = true)
+        compose.onNodeWithText("多一点上下文").performScrollTo().performClick()
+        capture("17-steward-context-budget", dialog = true)
+        compose.onNodeWithText("保存性格").performScrollTo().performClick()
+        awaitUi { runBlocking { shell.settingsStore.read().let { it.persona.name == "阿飞" && it.contextMode == "balanced" } } }
+        compose.onNodeWithText("它记得的我").performClick()
+        compose.onNodeWithText("亲自补充").performClick()
+        compose.onNodeWithText("你的说明").performTextInput("现在做仓管，不跑外卖了")
+        compose.onNodeWithText("类别：其他印象").performClick()
+        compose.onNodeWithText("目前工作").performClick()
+        compose.onNodeWithText("保存").performClick()
+        awaitUi { runBlocking { db.dao().memoryBySlot("occupation")?.content == "现在做仓管，不跑外卖了" } && compose.onAllNodesWithText("个人资料 · 目前工作").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("个人资料 · 目前工作").assertIsDisplayed()
+        capture("18-steward-profile-memory", dialog = true)
+    }
+
     @Test fun fiveNativeTabsOpenWithAnEmptyFirstInstall() {
         launch()
         compose.onNodeWithText("今天想记点什么？").assertIsDisplayed()

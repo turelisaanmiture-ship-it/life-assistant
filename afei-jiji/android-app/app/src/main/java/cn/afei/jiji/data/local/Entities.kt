@@ -119,7 +119,7 @@ data class QuotaRevision(@PrimaryKey val id: String, val effectiveDate: String, 
 data class Profile(@Embedded override val meta: RecordMeta, val heightMm: Int?, val birthday: String?) : BusinessRecord
 
 @Serializable @SerialName("memory")
-@Entity(tableName = "memories", primaryKeys = ["id"], indices = [Index("valid", "deletedAt")])
+@Entity(tableName = "memories", primaryKeys = ["id"], indices = [Index("valid", "deletedAt"), Index("slot")])
 data class Memory(
     @Embedded override val meta: RecordMeta,
     val content: String,
@@ -128,6 +128,7 @@ data class Memory(
     val windowStart: String? = null,
     val windowEnd: String? = null,
     val reassertedExclusionIdsJson: String = "[]",
+    val slot: String? = null,
 ) : BusinessRecord
 
 @Serializable

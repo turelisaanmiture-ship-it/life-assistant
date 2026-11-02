@@ -140,6 +140,9 @@ class RecordService @Inject constructor(
                         is Mutation.Remember -> {
                             check(mutation.record.meta.epoch == state.epoch) { "印象内容属于恢复前的数据" }
                             validateRecord(mutation.record, today())
+                            mutation.record.slot?.let { slot ->
+                                require(dao.memoryBySlot(slot)?.let { it.meta.id == mutation.record.meta.id } != false) { "这项个人资料已有旧值，请更新原印象" }
+                            }
                             require(mutation.evidence.isNotEmpty()) { "印象需要有效依据" }
                             if (mutation.record.kind == MemoryKind.OBSERVATION) {
                                 require(batch.expectedSerial == state.writeSerial || mutation.basedOnSerial == state.writeSerial) { "观察依据在查询后发生变化，请重新统计" }

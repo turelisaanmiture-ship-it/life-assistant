@@ -112,6 +112,7 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
         }
         is Memory -> {
             require(record.content.isNotBlank() && record.content.length <= 1000)
+            require(record.slot == null || (record.slot in MemorySlot.labels && record.kind == MemoryKind.FACT)) { "个人资料只保存明确事实" }
             require(Json.decodeFromString<List<String>>(record.reassertedExclusionIdsJson).size <= 10_000)
             if (record.kind == MemoryKind.OBSERVATION) {
                 val start = LocalDate.parse(record.windowStart ?: error("观察缺少开始日期"))
@@ -129,6 +130,12 @@ fun validateSettings(value: AppSettings) {
     val url = java.net.URI(value.apiBase)
     require(url.scheme == "https" && !url.host.isNullOrBlank() && url.userInfo == null && url.query == null && url.fragment == null) { "设置中的服务地址不正确" }
     require(value.personality.isNotBlank() && value.personality.length <= 2000 && value.chatDraft.length <= 5000)
+    require(value.contextMode in setOf("economy", "balanced")) { "上下文用量设置不正确" }
+    with(value.persona) {
+        require(name.isNotBlank() && name.length <= 20 && identity.isNotBlank() && identity.length <= 160)
+        require(boundaries.isNotBlank() && boundaries.length <= 200 && examples.size <= 2)
+        require(examples.all { it.user.isNotBlank() && it.user.length <= 100 && it.assistant.isNotBlank() && it.assistant.length <= 160 }) { "角色示例过长或不完整" }
+    }
     require(value.allowedModules.all { it in setOf("ledger", "plan", "note", "measurement", "profile", "quota", "memory") }) { "设置中存在未知授权模块" }
     LocalTime.parse(value.dndStart); LocalTime.parse(value.dndEnd)
     value.browsedWeek?.let { require(monday(LocalDate.parse(it)).toString() == it) }

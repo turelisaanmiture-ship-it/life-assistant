@@ -5,12 +5,14 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.SettingsStore
 import cn.afei.jiji.domain.*
 import kotlinx.coroutines.*
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.*
+import java.io.File
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
@@ -32,6 +34,7 @@ class PersistenceTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-01T04:00:00Z"), ZoneId.of("Asia/Shanghai"))
     private val name = "afei-persistence-test.db"
     private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
+        .addMigrations(AppDatabase.MIGRATION_1_2)
         .setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO)
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).build()
     private fun bind() {
@@ -46,6 +49,34 @@ class PersistenceTest {
     private suspend fun add(id: String) {
         val record = LedgerEntry(newMeta("disk-epoch", id = id, now = clock.millis()), LedgerType.EXPENSE, 30, "伙食", id, "2026-11-01", zoneId = clock.zone.id)
         records.execute(MutationBatch("add-$id", "disk-epoch", listOf(Mutation.Put(record, 0))))
+    }
+    @Test fun upgradingTheRealRc4SchemaPreservesRecordsEvidenceAndIdentity() = runBlocking {
+        db.close(); context.deleteDatabase(name)
+        val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/1.json").readText()).jsonObject["database"]!!.jsonObject
+        val driver = BundledSQLiteDriver()
+        driver.open(context.getDatabasePath(name).absolutePath).use { connection ->
+            for (entry in schema["entities"]!!.jsonArray) {
+                val table = entry.jsonObject; val tableName = table["tableName"]!!.jsonPrimitive.content
+                connection.execSQL(table["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                table["indices"]?.jsonArray?.forEach { index -> connection.execSQL(index.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)) }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+            connection.execSQL("INSERT INTO app_meta (id,epoch,writeSerial,generation,lastRestoreId,contextCutoffAt) VALUES (1,'disk-epoch',2,0,NULL,0)")
+            connection.execSQL("INSERT INTO memories (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,content,kind,valid,windowStart,windowEnd,reassertedExclusionIdsJson) VALUES ('old-memory','disk-epoch',1,1,1,NULL,'用户','Asia/Shanghai','Asia/Shanghai','不吃香菜','FACT',1,NULL,NULL,'[]')")
+            connection.execSQL("INSERT INTO memory_evidence VALUES ('old-memory','manual','manual-source',1,'memory')")
+            connection.execSQL("INSERT INTO transactions (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,type,cents,category,note,occurredDate,occurredTime,zoneId) VALUES ('rc4-ledger','disk-epoch',1,1,1,NULL,'用户','Asia/Shanghai','Asia/Shanghai','EXPENSE',2500,'餐饮','吃饭','2026-11-01',NULL,'Asia/Shanghai')")
+            connection.execSQL("PRAGMA user_version=1")
+        }
+        db = open(); bind()
+        assertEquals("disk-epoch", db.dao().state().epoch)
+        assertEquals(2500L, db.dao().ledger("rc4-ledger")!!.cents)
+        val memory = db.dao().memory("old-memory")!!
+        assertEquals("不吃香菜", memory.content); assertNull(memory.slot)
+        assertEquals("manual-source", db.dao().evidence(memory.meta.id).single().sourceId)
+        MemoryService(records, json, clock).correct(null, "现在做配送", MemoryKind.FACT, "occupation")
+        assertEquals("现在做配送", db.dao().memoryBySlot("occupation")!!.content)
+        db.close(); db = open(); bind()
+        assertEquals(2, db.dao().allMemories().size)
     }
     @Test fun reopeningTheActualDatabaseKeepsIdentityRecordsDraftsAndReceipts() = runBlocking {
         add("first")

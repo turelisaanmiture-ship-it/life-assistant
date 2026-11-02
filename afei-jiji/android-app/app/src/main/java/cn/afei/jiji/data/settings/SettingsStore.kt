@@ -28,6 +28,8 @@ data class AppSettings(
     val apiBase: String = "https://api.deepseek.com",
     val model: String = "",
     val personality: String = "熟悉、坦率，偶尔轻轻吐槽。尊重我的感受，说过别劝了就收住。",
+    val persona: StewardPersona = StewardPersona(),
+    val contextMode: String = "economy",
     val allowedModules: Set<String> = setOf("ledger", "plan", "note", "memory"),
     val notifications: Boolean = false,
     val dndEnabled: Boolean = true,
@@ -70,7 +72,7 @@ class SettingsStore @Inject constructor(
             val before = read()
             val next = transform(before).copy(revision = before.revision + 1)
             cn.afei.jiji.domain.validateSettings(next)
-            if (before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality || before.externalAiAcknowledged != next.externalAiAcknowledged) {
+            if (before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality || before.persona != next.persona || before.contextMode != next.contextMode || before.externalAiAcknowledged != next.externalAiAcknowledged) {
                 val state = db.dao().state()
                 db.dao().put(state.copy(generation = state.generation + 1,
                     contextCutoffAt = if (before.allowedModules != next.allowedModules) System.currentTimeMillis() else state.contextCutoffAt))

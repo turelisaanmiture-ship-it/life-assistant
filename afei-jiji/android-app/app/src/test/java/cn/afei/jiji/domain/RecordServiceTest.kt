@@ -39,6 +39,55 @@ class RecordServiceTest {
     private fun expense(id: String, cents: Long, day: String = "2026-11-01") = LedgerEntry(newMeta(epoch, id = id, now = clock.millis()), LedgerType.EXPENSE, cents, "伙食", id, day, zoneId = "Asia/Shanghai")
     private fun batch(vararg mutations: Mutation, id: String = UUID.randomUUID().toString()) = MutationBatch(id, epoch, mutations.toList())
 
+    @Test fun profileCorrectionsReuseIdentityAndReplaceEvidenceWhileRepeatedFactsDoNotMultiply() = runBlocking {
+        val memories = MemoryService(service, json, clock)
+        memories.correct(null, "我现在跑外卖", MemoryKind.FACT, "occupation")
+        val first = db.dao().memoryBySlot("occupation")!!
+        val firstEvidence = db.dao().evidence(first.meta.id).single()
+        memories.correct(null, "已经不跑外卖，现在做仓管", MemoryKind.FACT, "occupation")
+        val updated = db.dao().memoryBySlot("occupation")!!
+        assertEquals(first.meta.id, updated.meta.id); assertEquals(2L, updated.meta.version)
+        assertEquals(1, db.dao().allMemories().size)
+        assertNotEquals(firstEvidence.sourceId, db.dao().evidence(updated.meta.id).single().sourceId)
+        memories.correct(null, "不吃香菜", MemoryKind.FACT)
+        memories.correct(null, " 不吃香菜 ", MemoryKind.FACT)
+        assertEquals(2, db.dao().allMemories().size)
+        assertTrue(db.dao().allHistory().none { it.summary.contains("跑外卖") || it.beforeJson.orEmpty().contains("跑外卖") || it.afterJson.orEmpty().contains("仓管") })
+    }
+    @Test fun identicalTextInDifferentProfileFieldsDoesNotMergeTheirMeanings() = runBlocking {
+        val memories = MemoryService(service, json, clock)
+        memories.correct(null, "武汉", MemoryKind.FACT, "name")
+        memories.correct(null, "武汉", MemoryKind.FACT, "home_city")
+        assertEquals(2, db.dao().allMemories().size)
+        assertNotEquals(db.dao().memoryBySlot("name")!!.meta.id, db.dao().memoryBySlot("home_city")!!.meta.id)
+    }
+    @Test fun staleProfileEditsAndTwoConcurrentSlotCreationsCannotOverwriteAnotherFact() = runBlocking {
+        val memories = MemoryService(service, json, clock)
+        val a = Memory(newMeta(epoch, id = "slot-a", now = clock.millis()), "叫我阿晟", MemoryKind.FACT, slot = "name")
+        val b = a.copy(meta = newMeta(epoch, id = "slot-b", now = clock.millis()), content = "另一个称呼")
+        val first = memories.prepare(a, listOf(MemoryEvidence(a.meta.id, "manual", "a", 1, "memory")))
+        val second = memories.prepare(b, listOf(MemoryEvidence(b.meta.id, "manual", "b", 1, "memory")))
+        service.execute(batch(first))
+        assertTrue(runCatching { service.execute(batch(second, id = "stale-create")) }.isFailure)
+        assertNull(db.dao().batch("stale-create")); assertEquals(1, db.dao().allMemories().size)
+        val old = db.dao().memory(a.meta.id)!!
+        memories.correct(old, "现在叫我小晟", MemoryKind.FACT)
+        assertTrue(runCatching { memories.correct(old, "过期编辑", MemoryKind.FACT) }.isFailure)
+        assertEquals("现在叫我小晟", db.dao().memoryBySlot("name")!!.content)
+    }
+    @Test fun forgettingAProfileSlotDoesNotPreventANewExplicitFactAndOldEvidenceStaysExcluded() = runBlocking {
+        val memories = MemoryService(service, json, clock)
+        memories.correct(null, "目前住杭州", MemoryKind.FACT, "home_city")
+        val old = db.dao().memoryBySlot("home_city")!!
+        val oldEvidence = db.dao().evidence(old.meta.id)
+        memories.forget(old)
+        assertNull(db.dao().memoryBySlot("home_city"))
+        memories.correct(null, "目前住苏州", MemoryKind.FACT, "home_city")
+        assertEquals("目前住苏州", db.dao().memoryBySlot("home_city")!!.content)
+        assertTrue(runCatching { service.execute(batch(Mutation.Remember(old.copy(meta = newMeta(epoch, id = "replay", now = clock.millis())), oldEvidence, 0))) }.isFailure)
+        assertEquals("", db.dao().memory(old.meta.id)!!.content)
+    }
+
     @Test fun receiptPreventsDuplicateWrites() = runBlocking {
         val command = batch(Mutation.Put(expense("a", 200), 0), Mutation.Put(expense("b", 1200), 0), id = "same")
         val first = service.execute(command)

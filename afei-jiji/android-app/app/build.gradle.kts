@@ -28,6 +28,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("androidx.sqlite.driver.bundled.path", hostSqliteDirectory.get().asFile.absolutePath)
     systemProperty("androidx.sqlite.driver.bundled.name", "libsqliteJni.so")
     systemProperty("afei.ui.captureDirectory", layout.buildDirectory.dir("reports/native-ui").get().asFile.absolutePath)
+    systemProperty("afei.schemas", file("schemas").absolutePath)
 }
 android {
     namespace = "cn.afei.jiji"
@@ -36,8 +37,8 @@ android {
         applicationId = "cn.afei.jiji"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.0-rc4"
+        versionCode = 5
+        versionName = "1.0.0-rc5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

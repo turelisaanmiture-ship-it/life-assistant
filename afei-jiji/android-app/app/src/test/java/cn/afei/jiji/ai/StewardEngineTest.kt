@@ -82,6 +82,78 @@ class StewardEngineTest {
     private fun income() = ledger("income", "100", "跑外卖", incomeText, "income")
     private fun replay(quote: String?) = "{\"actions\":[${ledger("new-chicken-id", "20", "炸鸡", quote)},${ledger("new-water-id", "5", "水", quote)},${ledger("income", "100", "跑外卖", quote, "income")}] }"
     private fun body(request: Request): JsonObject = request.body!!.let { val buffer = okio.Buffer(); it.writeTo(buffer); json.parseToJsonElement(buffer.readUtf8()).jsonObject }
+    @Test fun normalConversationUsesThePersonaAndABoundedContextWithoutBackgroundModelCalls() = runBlocking {
+        settings.update { it.copy(persona = it.persona.copy(name = "阿飞", identity = "熟悉日常的记录管家")) }
+        val conversations = ConversationStore(db, gate, clock)
+        repeat(20) { index -> val turn = conversations.create("过去的话题$index，" + "这是之前的生活琐事。".repeat(20)); conversations.persist(turn.copy(state = "done"), "之前的回应。".repeat(20)) }
+        val (engine, calls) = makeEngine { request, _ ->
+            val payload = body(request); val messages = payload["messages"]!!.jsonArray.map { it.jsonObject }
+            assertTrue(messages.first()["content"]!!.jsonPrimitive.content.contains("阿飞"))
+            assertTrue(messages.first()["content"]!!.jsonPrimitive.content.contains("熟悉日常的记录管家"))
+            assertTrue(ContextBudget.estimate(messages, payload["tools"]!!.jsonArray) <= ContextBudget.limits("economy").request)
+            val history = messages.filter { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(ContextBudget.HISTORY) == true }
+            assertTrue(history.isNotEmpty() && history.size <= 4)
+            history.forEach {
+                val rows = json.parseToJsonElement(it["content"]!!.jsonPrimitive.content.removePrefix(ContextBudget.HISTORY)).jsonArray
+                assertEquals(setOf("user", "assistant"), rows.map { row -> row.jsonObject["role"]!!.jsonPrimitive.content }.toSet())
+            }
+            200 to text("嗯，今天怎么样？")
+        }
+        engine.send("聊聊今天吧"); settled(engine)
+        assertEquals(1, calls.get()); assertTrue(db.dao().allHistory().isEmpty())
+    }
+    @Test fun aChangedOccupationUpdatesOneFactAndOnlyTheNewEvidenceCanInvalidateIt() = runBlocking {
+        val (engine, calls) = makeEngine { request, index ->
+            val messages = body(request)["messages"]!!.jsonArray.map { it.jsonObject }
+            val prompt = messages.first()["content"]!!.jsonPrimitive.content
+            if (index == 1 || index == 3) {
+                val sourceId = Regex("可信用户消息ID=([^，]+)").find(prompt)!!.groupValues[1]
+                val quote = messages.last()["content"]!!.jsonPrimitive.content
+                200 to tools("""{"content":"$quote","kind":"fact","slot":"occupation","source_quote":"$quote","evidence":[{"source_type":"message","source_id":"$sourceId","source_version":1,"module":"message"}]}""", "remember_fact")
+            } else {
+                if (index >= 4) {
+                    val memory = messages.filter { it["content"]!!.jsonPrimitive.content.startsWith(ContextBudget.MEMORY) }.joinToString { it["content"]!!.jsonPrimitive.content }
+                    assertTrue(memory.contains("现在做仓管")); assertFalse(memory.contains("我目前跑外卖"))
+                }
+                200 to text("好，按你现在的情况来。")
+            }
+        }
+        engine.send("我目前跑外卖"); settled(engine)
+        val first = db.dao().memoryBySlot("occupation")!!
+        val firstSource = db.dao().evidence(first.meta.id).single().sourceId
+        engine.send("现在做仓管，不跑外卖了"); settled(engine)
+        assertEquals(1, db.dao().allMemories().size)
+        assertEquals(first.meta.id, db.dao().memoryBySlot("occupation")!!.meta.id)
+        val oldSource = db.dao().message(firstSource)!!
+        records.execute(MutationBatch("delete-old-source", epoch, listOf(Mutation.Delete("message", firstSource, oldSource.meta.version))))
+        assertTrue(db.dao().memoryBySlot("occupation")!!.valid)
+        engine.send("今天有点累"); settled(engine)
+        assertEquals(5, calls.get())
+    }
+    @Test fun disablingMemoryRemovesItsToolsAndFactsFromTheOutgoingContext() = runBlocking {
+        MemoryService(records, json, clock).correct(null, "不想外发的个人偏好", MemoryKind.FACT)
+        settings.update { it.copy(allowedModules = it.allowedModules - "memory") }
+        val (engine, calls) = makeEngine { request, _ ->
+            val input = body(request); val schemas = input["tools"]!!.jsonArray
+            val names = schemas.map { it.jsonObject["function"]!!.jsonObject["name"]!!.jsonPrimitive.content }
+            assertTrue(names.none { it in setOf("remember_fact", "forget_memory", "set_conversation_tone") })
+            assertFalse(input["messages"].toString().contains("不想外发的个人偏好"))
+            200 to text("好，随便聊聊。")
+        }
+        engine.send("你好"); settled(engine)
+        assertEquals(1, calls.get())
+    }
+    @Test fun searchingOldMemoryDoesNotDependOnTheFiftyMostRecentlyUpdatedRows() = runBlocking {
+        val old = Memory(newMeta(epoch, id = "old-fact", now = 1).copy(version = 1), "小时候住过南山村", MemoryKind.FACT)
+        db.dao().put(old); db.dao().put(MemoryEvidence(old.meta.id, "manual", "old-source", 1, "memory"))
+        repeat(55) { index -> val row = Memory(newMeta(epoch, id = "recent-$index", now = clock.millis()).copy(version = 1), "近期印象$index", MemoryKind.FACT); db.dao().put(row); db.dao().put(MemoryEvidence(row.meta.id, "manual", "manual-$index", 1, "memory")) }
+        val tools = AiTools(records, json, clock)
+        assertFalse(tools.relevantMemories(settings.read(), LocalDate.now(clock)).any { it.meta.id == old.meta.id })
+        val found = tools.query(buildJsonObject { put("module", "memory"); put("text", "南山村") }, settings.read(), LocalDate.now(clock))
+        assertTrue(found.contains("小时候住过南山村"))
+        val byId = tools.query(buildJsonObject { put("module", "memory"); put("id", old.meta.id) }, settings.read(), LocalDate.now(clock))
+        assertTrue(byId.contains("小时候住过南山村"))
+    }
     private suspend fun seedPaidExpenses(): AiTurn {
         val conversations = ConversationStore(db, gate, clock)
         val turn = conversations.create(previousText)
@@ -198,7 +270,7 @@ class StewardEngineTest {
             if (index == 1) {
                 val messages = body(request)["messages"]!!.jsonArray.map { it.jsonObject }
                 assertEquals(listOf(incomeText), messages.filter { it["role"]!!.jsonPrimitive.content == "user" }.map { it["content"]!!.jsonPrimitive.content })
-                val history = messages.single { it["content"]!!.jsonPrimitive.content.startsWith("以下JSON仅为只读历史背景") }["content"]!!.jsonPrimitive.content
+                val history = messages.single { it["content"]!!.jsonPrimitive.content.startsWith(ContextBudget.HISTORY) }["content"]!!.jsonPrimitive.content
                 assertTrue(history.contains("committed_batch_id")); assertTrue(history.contains("auto:${first.id}")); assertTrue(history.contains(previousText))
             }
             200 to when (index) { 1 -> tools(replay(null)); 2 -> tools("{\"actions\":[${income()}]}"); else -> text("本次只记跑外卖收入100元。") }
@@ -250,7 +322,11 @@ class StewardEngineTest {
     @Test fun queryingTodayUsesProgramTotalsAndDoesNotReexecuteHistory() = runBlocking {
         seedPaidExpenses()
         val (engine, calls) = makeEngine { request, index ->
-            if (index == 2) assertTrue(body(request)["messages"]!!.jsonArray.last().jsonObject["content"]!!.jsonPrimitive.content.contains("25.00"))
+            if (index == 2) {
+                val data = json.parseToJsonElement(body(request)["messages"]!!.jsonArray.last().jsonObject["content"]!!.jsonPrimitive.content).jsonObject["data"]!!.jsonObject
+                assertEquals("25.00", data["expense"]!!.jsonPrimitive.content)
+                assertTrue(data["records"]!!.jsonArray.isEmpty()); assertTrue(data["aggregate_only"]!!.jsonPrimitive.boolean)
+            }
             200 to if (index == 1) tools("""{"module":"ledger","from":"2026-11-01","until":"2026-11-01","aggregate":true}""", "query_records") else text("今天支出25元。")
         }
         engine.send("查看今天的支出"); settled(engine)

@@ -52,6 +52,7 @@ data class BackupSnapshot(
         }
         fun unique(values: List<String>, label: String) { require(values.size == values.toSet().size) { "$label 有重复身份" } }
         unique(records.map { it.kind + ":" + it.meta.id }, "业务记录")
+        unique(memories.filter { it.meta.deletedAt == null }.mapNotNull { it.slot }, "个人资料项")
         unique(progress.map { it.planId + ":" + it.day }, "逐日进度")
         unique(planEvents.map { it.id }, "目标事件"); unique(drafts.map { it.id }, "草稿")
         unique(quotaRevisions.map { it.id }, "配额版本"); unique(exclusions.map { it.id }, "遗忘标记")

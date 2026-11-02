@@ -40,6 +40,10 @@ interface AppDao {
     @Query("SELECT * FROM profile WHERE id='profile'") suspend fun profile(): Profile?
     @Query("SELECT * FROM profile WHERE id='profile'") fun observeProfile(): Flow<Profile?>
     @Query("SELECT * FROM memories WHERE id=:id") suspend fun memory(id: String): Memory?
+    @Query("SELECT * FROM memories WHERE slot=:slot AND deletedAt IS NULL ORDER BY updatedAt DESC LIMIT 1") suspend fun memoryBySlot(slot: String): Memory?
+    @Query("SELECT * FROM memories WHERE content=:content AND kind=:kind AND deletedAt IS NULL ORDER BY updatedAt DESC LIMIT 1") suspend fun memoryWithContent(content: String, kind: MemoryKind): Memory?
+    @Query("SELECT * FROM memories WHERE valid=1 AND deletedAt IS NULL AND slot IS NOT NULL AND (windowEnd IS NULL OR windowEnd>=:day) ORDER BY updatedAt DESC LIMIT 4") suspend fun profileMemories(day: String): List<Memory>
+    @Query("SELECT * FROM memories WHERE valid=1 AND deletedAt IS NULL AND (windowEnd IS NULL OR windowEnd>=:day) AND content LIKE :text ESCAPE '\\' ORDER BY updatedAt DESC LIMIT :limit") suspend fun searchMemories(day: String, text: String, limit: Int = 50): List<Memory>
     @Query("SELECT * FROM messages WHERE id=:id") suspend fun message(id: String): Message?
     @Query("SELECT * FROM messages WHERE id=:id") fun observeMessage(id: String): Flow<Message?>
     @Query("SELECT * FROM ai_turns WHERE id=:id") suspend fun turn(id: String): AiTurn?
@@ -87,6 +91,7 @@ interface AppDao {
     @Query("SELECT * FROM plan_progress WHERE day=:day") fun observeProgress(day: String): Flow<List<PlanProgress>>
     @Query("SELECT * FROM plan_progress WHERE planId=:id ORDER BY day") suspend fun progress(id: String): List<PlanProgress>
     @Query("SELECT * FROM plan_progress WHERE planId=:id AND day=:day") suspend fun progress(id: String, day: String): PlanProgress?
+    @Query("SELECT * FROM plan_progress WHERE planId=:id AND day BETWEEN :from AND :until ORDER BY day DESC LIMIT :limit") suspend fun queryProgress(id: String, from: String, until: String, limit: Int): List<PlanProgress>
     @Query("SELECT * FROM plan_events WHERE day<=:day ORDER BY `order`,at") fun observePlanEvents(day: String): Flow<List<PlanEvent>>
     @Query("SELECT * FROM plan_events WHERE planId=:id ORDER BY `order`,at") suspend fun planEvents(id: String): List<PlanEvent>
     @Query("SELECT * FROM plan_events WHERE planId=:id AND day<=:day ORDER BY `order` DESC,at DESC LIMIT 1") suspend fun lastPlanEvent(id: String, day: String): PlanEvent?

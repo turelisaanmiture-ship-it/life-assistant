@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.*
+import cn.afei.jiji.domain.MemorySlot
 
 @Composable fun MemorySheet(vm: AccountViewModel, close: () -> Unit) {
     val memories by vm.memories.collectAsStateWithLifecycle()
@@ -23,29 +24,45 @@ import cn.afei.jiji.data.local.*
     val busy by vm.busy.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<Memory?>(null) }; var editing by remember { mutableStateOf(false) }
     var forget by remember { mutableStateOf<Memory?>(null) }
-    AppSheet("它记得的我", close) {
-        Text("只根据有效依据了解你。过期和失效印象不会继续用于回复，推测也不会冒充事实。", fontSize = 11.sp, color = Muted, lineHeight = 20.sp)
-        Row { TextButton(onClick = { edit = null; editing = true }) { Text("亲自补充", fontSize = 11.sp) }; TextButton(onClick = vm::reorganize, enabled = "reorganize" !in busy) { Text("按现有记录重整", fontSize = 11.sp) } }
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 25.dp)) {
-            if (memories.isEmpty()) item { EmptyState("还没有印象。你可以亲自补充，也可以在聊天中明确告诉管家。") }
-            items(memories, key = { it.meta.id }) { memory -> Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(13.dp)) {
-                val valid = memory.valid && (memory.windowEnd == null || memory.windowEnd >= today.toString())
-                Text(when (memory.kind) { MemoryKind.FACT -> "用户说过"; MemoryKind.OBSERVATION -> "记录显示 · 行为观察"; MemoryKind.UNCONFIRMED -> "尚未确认的推测" } + if (valid) "" else " · 已失效", fontSize = 10.sp, color = Muted)
-                Text(memory.content, fontSize = 12.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 7.dp))
-                Text("更新于 ${timeText(memory.meta.updatedAt, memory.meta.updatedZone)}", fontSize = 9.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
-                memory.windowStart?.let { Text("观察窗口 $it — ${memory.windowEnd}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 7.dp)) }
-                Row { TextButton(onClick = { vm.showEvidence(memory) }) { Text("查看依据", fontSize = 10.sp) }; TextButton(onClick = { edit = memory; editing = true }) { Text("纠正", fontSize = 10.sp) }; TextButton(onClick = { forget = memory }) { Text("忘记", fontSize = 10.sp) } }
-            } }
+    AppSheet(if (editing) if (edit == null) "亲自补充印象" else "按你的说明纠正" else "它记得的我", { if (editing) editing = false else close() }) {
+        if (editing) {
+            var text by remember(edit?.meta?.id) { mutableStateOf(edit?.content.orEmpty()) }
+            var kind by remember(edit?.meta?.id) { mutableStateOf(if (edit?.kind == MemoryKind.UNCONFIRMED) MemoryKind.UNCONFIRMED else MemoryKind.FACT) }
+            var slot by remember(edit?.meta?.id) { mutableStateOf(edit?.slot) }
+            var slotMenu by remember { mutableStateOf(false) }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Field("你的说明", text, { text = it.take(1000) }, singleLine = false)
+                ChoiceRow(listOf(MemoryKind.FACT to "我明确说的", MemoryKind.UNCONFIRMED to "暂未确认"), kind) { kind = it }
+                if (kind == MemoryKind.FACT) Box {
+                    TextButton(onClick = { slotMenu = true }, enabled = edit?.slot == null) { Text("类别：${MemorySlot.labels[slot] ?: "其他印象"}", fontSize = 11.sp) }
+                    DropdownMenu(expanded = slotMenu, onDismissRequest = { slotMenu = false }) {
+                        DropdownMenuItem(text = { Text("其他印象") }, onClick = { slot = null; slotMenu = false })
+                        MemorySlot.labels.forEach { (key, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { slot = key; slotMenu = false }) }
+                    }
+                }
+                if (kind == MemoryKind.FACT && slot != null) Text("同一项个人资料会更新旧值；多个兴趣、忌口或目标请分开保存为其他印象。", fontSize = 10.sp, color = Muted)
+                Text("这次主动说明会作为新依据，不会改动原始账目、字条或聊天。", fontSize = 10.sp, color = Muted)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { vm.correctMemory(edit, text, kind, slot) { editing = false } }, enabled = text.isNotBlank() && "memory-edit" !in busy) { Text("保存") }
+                    TextButton(onClick = { editing = false }, enabled = "memory-edit" !in busy) { Text("取消") }
+                }
+            }
+        } else {
+            Text("只根据有效依据了解你。过期和失效印象不会继续用于回复，推测也不会冒充事实。", fontSize = 11.sp, color = Muted, lineHeight = 20.sp)
+            Row { TextButton(onClick = { edit = null; editing = true }) { Text("亲自补充", fontSize = 11.sp) }; TextButton(onClick = vm::reorganize, enabled = "reorganize" !in busy) { Text("按现有记录重整", fontSize = 11.sp) } }
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 25.dp)) {
+                if (memories.isEmpty()) item { EmptyState("还没有印象。你可以亲自补充，也可以在聊天中明确告诉管家。") }
+                items(memories, key = { it.meta.id }) { memory -> Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(13.dp)) {
+                    val valid = memory.valid && (memory.windowEnd == null || memory.windowEnd >= today.toString())
+                    Text(when (memory.kind) { MemoryKind.FACT -> "用户说过"; MemoryKind.OBSERVATION -> "记录显示 · 行为观察"; MemoryKind.UNCONFIRMED -> "尚未确认的推测" } + if (valid) "" else " · 已失效", fontSize = 10.sp, color = Muted)
+                    Text(memory.content, fontSize = 12.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 7.dp))
+                    memory.slot?.let { Text("个人资料 · ${MemorySlot.labels[it]}", fontSize = 10.sp, color = Muted, modifier = Modifier.padding(top = 6.dp)) }
+                    Text("更新于 ${timeText(memory.meta.updatedAt, memory.meta.updatedZone)}", fontSize = 9.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+                    memory.windowStart?.let { Text("观察窗口 $it — ${memory.windowEnd}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 7.dp)) }
+                    Row { TextButton(onClick = { vm.showEvidence(memory) }) { Text("查看依据", fontSize = 10.sp) }; TextButton(onClick = { edit = memory; editing = true }) { Text("纠正", fontSize = 10.sp) }; TextButton(onClick = { forget = memory }) { Text("忘记", fontSize = 10.sp) } }
+                } }
+            }
         }
-    }
-    if (editing) {
-        var text by remember(edit?.meta?.id) { mutableStateOf(edit?.content.orEmpty()) }
-        var kind by remember(edit?.meta?.id) { mutableStateOf(if (edit?.kind == MemoryKind.UNCONFIRMED) MemoryKind.UNCONFIRMED else MemoryKind.FACT) }
-        AlertDialog(onDismissRequest = { if ("memory-edit" !in busy) editing = false }, title = { Text(if (edit == null) "亲自补充印象" else "按你的说明纠正") }, text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Field("你的说明", text, { text = it.take(1000) }, singleLine = false)
-            ChoiceRow(listOf(MemoryKind.FACT to "我明确说的", MemoryKind.UNCONFIRMED to "暂未确认"), kind) { kind = it }
-            Text("这次主动说明会作为新依据，不会改动原始账目、字条或聊天。", fontSize = 10.sp, color = Muted)
-        } }, confirmButton = { TextButton(onClick = { vm.correctMemory(edit, text, kind) { editing = false } }, enabled = text.isNotBlank() && "memory-edit" !in busy) { Text("保存") } }, dismissButton = { TextButton(onClick = { editing = false }) { Text("取消") } })
     }
     forget?.let { memory -> AlertDialog(onDismissRequest = { forget = null }, title = { Text("忘记这条印象？") }, text = { Text("清除这条印象及其引用，不会删除原始记录。不会立刻从相同依据重新生成。", fontSize = 12.sp) }, confirmButton = { TextButton(onClick = { vm.forget(memory); forget = null }) { Text("确认忘记") } }, dismissButton = { TextButton(onClick = { forget = null }) { Text("取消") } }) }
     evidence?.let { (memory, refs) -> AlertDialog(onDismissRequest = { vm.evidence.value = null }, title = { Text("印象依据") }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
