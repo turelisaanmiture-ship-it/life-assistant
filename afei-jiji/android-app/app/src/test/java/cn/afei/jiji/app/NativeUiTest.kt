@@ -2,6 +2,7 @@ package cn.afei.jiji.app
 
 import android.app.Application
 import android.content.Context
+import android.os.Looper
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -25,6 +26,7 @@ import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
@@ -92,6 +94,9 @@ class NativeUiTest {
     }
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
+    private fun awaitUi(timeout: Long = 10_000, condition: () -> Boolean) {
+        compose.waitUntil(timeout) { shadowOf(Looper.getMainLooper()).idle(); condition() }
+    }
     private fun capture(name: String, dialog: Boolean = false) {
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
@@ -166,7 +171,8 @@ class NativeUiTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("第一行").fetchSemanticsNodes().isNotEmpty() }
         // Exercise the post-dialog accessibility action; device touch dispatch is a separate acceptance check.
         compose.onNodeWithText("第一行").performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
-        compose.waitUntil(10_000) { notes.editing.value != null }
+        try { awaitUi { compose.onAllNodesWithContentDescription("收起字条", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && notes.editing.value != null } }
+        catch (failure: Throwable) { throw AssertionError("Note reopen: editing=${notes.editing.value}; busy=${notes.busy.value}; closing=${notes.closing.value}\n${compose.onRoot().printToString()}", failure) }
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithContentDescription("收起字条", useUnmergedTree = true).performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("收起字条").fetchSemanticsNodes().isEmpty() && notes.editing.value == null }
@@ -217,20 +223,21 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("API 密钥 Key").performTextInput("test-only-key")
         compose.onNodeWithText("保存配置").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("获取模型列表并测试连接").performScrollTo().performClick()
-        compose.waitUntil(15_000) { compose.onAllNodesWithText("连接成功", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        awaitUi(15_000) { compose.onAllNodesWithText("连接成功", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("测试连接与工具").assertDoesNotExist()
         capture("11-api-connected", dialog = true)
         compose.onNodeWithText("保存配置").performScrollTo().assertIsEnabled().performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("服务地址 URL").fetchSemanticsNodes().isEmpty() }
+        awaitUi { compose.onAllNodesWithContentDescription("服务地址 URL").fetchSemanticsNodes().isEmpty() }
         assertEquals("test-only-key", apiKeys.values["https://provider.example/v1"])
         compose.onNodeWithContentDescription("打开AI 管家").performClick()
         compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("你好")
-        compose.waitUntil(10_000) { chat.draft.value == "你好" }
+        awaitUi { chat.draft.value == "你好" }
         // The save Snackbar temporarily overlaps the composer. Verify the exposed button action and the real engine path.
         compose.onNodeWithContentDescription("发送消息").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
         try {
-            compose.waitUntil(15_000) { runBlocking { db.dao().allMessages().any { it.role == "assistant" && it.text == "配置已生效，可以正常聊天。" } } }
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }
+            awaitUi(15_000) { runBlocking { db.dao().allMessages().any { it.role == "assistant" && it.text == "配置已生效，可以正常聊天。" } } }
+            awaitUi { compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }
+            capture("13-api-chat-reply")
         } catch (failure: Throwable) {
             capture("13-api-chat-failure")
             val messages = runBlocking { db.dao().allMessages() }
@@ -245,7 +252,7 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("服务地址 URL").performTextReplacement("https://provider.example/v1")
         compose.onNodeWithContentDescription("API 密钥 Key").performTextInput("bad-key")
         compose.onNodeWithText("获取模型列表并测试连接").performScrollTo().performClick()
-        compose.waitUntil(15_000) { compose.onAllNodesWithText("401", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        awaitUi(15_000) { compose.onAllNodesWithText("401", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("保存配置").performScrollTo().assertIsNotEnabled()
         assertFalse(account.apiSetup.value.message.orEmpty().contains("bad-key"))
         capture("12-api-failed", dialog = true)
