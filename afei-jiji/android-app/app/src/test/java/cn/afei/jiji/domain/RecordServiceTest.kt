@@ -252,4 +252,18 @@ class RecordServiceTest {
         assertFalse(db.dao().draft(old.id)!!.dismissed)
         assertEquals("恢复后的另一份输入", db.dao().draft(old.id)!!.body)
     }
+    @Test fun anotherAiTurnCannotSilentlyAddAnExistingLedgerEntryButExplicitConfirmationCan() = runBlocking {
+        val first = expense("original", 500)
+        service.execute(batch(Mutation.Put(first, 0), id = "original-batch"))
+        val conversations = cn.afei.jiji.ai.ConversationStore(db, gate, clock)
+        val turn = conversations.create("又买了一次")
+        val repeated = first.copy(meta = newMeta(epoch, "AI", "another-id", clock.millis()))
+        val automatic = MutationBatch("auto:${turn.id}", epoch, listOf(Mutation.Put(repeated, 0)), "AI", turn.id, generation = turn.generation)
+        assertTrue(runCatching { service.execute(automatic) }.isFailure)
+        assertNull(db.dao().batch(automatic.id)); assertEquals(1, db.dao().allLedger().size)
+        val confirmed = automatic.copy(id = "confirm:${turn.id}", confirmationId = turn.id)
+        val receipt = service.execute(confirmed); assertEquals(receipt.batch.id, service.execute(confirmed).batch.id)
+        assertEquals(2, db.dao().allLedger().size); assertEquals(2, db.dao().allHistory().size)
+    }
+
 }

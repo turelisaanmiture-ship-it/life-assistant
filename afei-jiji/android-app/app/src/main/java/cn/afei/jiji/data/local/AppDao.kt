@@ -47,6 +47,8 @@ interface AppDao {
     @Query("SELECT * FROM ai_turns WHERE id IN (:ids)") suspend fun turns(ids: List<String>): List<AiTurn>
     @Query("SELECT * FROM change_log WHERE batchId IN (:ids) ORDER BY at,id") suspend fun eventsForBatches(ids: List<String>): List<ChangeEvent>
     @Query("SELECT * FROM transactions WHERE id IN (:ids)") suspend fun ledgerByIds(ids: List<String>): List<LedgerEntry>
+    @Query("SELECT EXISTS(SELECT 1 FROM transactions WHERE deletedAt IS NULL AND type=:type AND cents=:cents AND occurredDate=:day AND trim(note)=trim(:note))")
+    suspend fun hasSimilarLedger(type: LedgerType, cents: Long, day: String, note: String): Boolean
     @Query("SELECT * FROM plans WHERE id IN (:ids)") suspend fun plansByIds(ids: List<String>): List<Plan>
     @Query("SELECT * FROM notes WHERE id IN (:ids)") suspend fun notesByIds(ids: List<String>): List<Note>
     @Query("SELECT * FROM measurements WHERE id IN (:ids)") suspend fun measurementsByIds(ids: List<String>): List<Measurement>

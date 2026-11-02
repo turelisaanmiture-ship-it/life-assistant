@@ -26,6 +26,19 @@ class RecordService @Inject constructor(
     private fun today() = LocalDate.now(clock)
     suspend fun epoch(): String = withContext(Dispatchers.IO) { dao.state().epoch }
 
+    private suspend fun hasSimilarAddition(mutations: List<Mutation>): Boolean {
+        for (mutation in mutations.filterIsInstance<Mutation.Put>()) {
+            val entry = mutation.record as? LedgerEntry ?: continue
+            if (mutation.expectedVersion == 0L && dao.hasSimilarLedger(entry.type, entry.cents, entry.occurredDate, entry.note)) return true
+        }
+        return false
+    }
+    suspend fun needsAdditionReview(mutations: List<Mutation>): Boolean = withContext(Dispatchers.IO) {
+        if (mutations.none { it is Mutation.Put && it.expectedVersion == 0L && it.record is LedgerEntry }) return@withContext false
+        require("ledger" in settings.read().allowedModules) { "管家没有操作此模块的权限" }
+        hasSimilarAddition(mutations)
+    }
+
     suspend fun execute(batch: MutationBatch): Receipt = withContext(Dispatchers.IO) {
         val revert = batch.mutations.singleOrNull() as? Mutation.Revert
         if (revert != null) return@withContext undo(revert.batchId, revert.eventId, batch.id, batch.epoch, batch.actor, batch.turnId, batch.generation, batch.confirmationId)
@@ -56,6 +69,7 @@ class RecordService @Inject constructor(
                 require(batch.mutations.map { it.target }.distinct().size == batch.mutations.size) { "同一批次对同一记录有冲突操作，请重新核对" }
                 if (batch.actor == "AI") {
                     require(batch.mutations.all { it.target.first in preferences.allowedModules }) { "管家没有操作此模块的权限" }
+                    require(batch.confirmationId != null || !hasSimilarAddition(batch.mutations)) { "发现与已有账目日期、金额和备注相同的新增项，请核对是否已记过；确实是另一笔时需由用户确认" }
                     val destructive = batch.mutations.any { it is Mutation.Delete } || batch.mutations.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
                     require(!destructive || batch.confirmationId != null) { "这些操作需要先确认具体记录" }
                 }
