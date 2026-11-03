@@ -37,13 +37,13 @@ interface AppDao {
     @Query("DELETE FROM recall_documents WHERE sourceType=:type AND sourceId=:id") suspend fun deleteRecall(type: String, id: String)
     @Query("DELETE FROM recall_documents WHERE sourceType=:type") suspend fun clearRecall(type: String)
     @Query("DELETE FROM recall_documents WHERE sourceType='memory' AND sourceId IN (SELECT id FROM memories WHERE valid=0 OR deletedAt IS NOT NULL)") suspend fun clearInvalidRecall()
-    @Query("SELECT * FROM memories m WHERE valid=1 AND deletedAt IS NULL AND NOT EXISTS (SELECT 1 FROM recall_documents d WHERE d.sourceType='memory' AND d.sourceId=m.id) LIMIT 400")
+    @Query("SELECT * FROM memories WHERE valid=1 AND deletedAt IS NULL AND NOT EXISTS(SELECT 1 FROM recall_documents d WHERE d.sourceType='memory' AND d.sourceId=memories.id) LIMIT 400")
     suspend fun unindexedMemories(): List<Memory>
-    @Query("SELECT * FROM messages m WHERE role='user' AND deletedAt IS NULL AND trim(text)<>'' AND NOT EXISTS (SELECT 1 FROM recall_documents d WHERE d.sourceType='message' AND d.sourceId=m.id) LIMIT 400")
+    @Query("SELECT * FROM messages WHERE role='user' AND deletedAt IS NULL AND trim(text)<>'' AND NOT EXISTS(SELECT 1 FROM recall_documents d WHERE d.sourceType='message' AND d.sourceId=messages.id) LIMIT 400")
     suspend fun unindexedMessages(): List<Message>
     @Query("""SELECT d.* FROM recall_search JOIN recall_documents d ON d.rowid=recall_search.rowid
         WHERE recall_search MATCH :query AND d.sourceType=:type AND d.epoch=:epoch AND d.createdAt>:since AND d.createdAt<=:until
-        AND (d.sourceType!='memory' OR EXISTS (SELECT 1 FROM memories m WHERE m.id=d.sourceId AND m.valid=1 AND m.deletedAt IS NULL AND (:day='' OR m.windowEnd IS NULL OR m.windowEnd>=:day)))
+        AND (d.sourceType!='memory' OR EXISTS(SELECT 1 FROM memories m WHERE m.id=d.sourceId AND m.valid=1 AND m.deletedAt IS NULL AND (:day='' OR m.windowEnd IS NULL OR m.windowEnd>=:day)))
         ORDER BY (length(offsets(recall_search))-length(replace(offsets(recall_search),' ',''))) DESC,d.updatedAt DESC,d.rowid DESC LIMIT :limit""")
     suspend fun recall(query: String, type: String, epoch: String, since: Long, until: Long, limit: Int = 200, day: String = ""): List<RecallDocument>
     @Upsert suspend fun put(value: AiTurn)

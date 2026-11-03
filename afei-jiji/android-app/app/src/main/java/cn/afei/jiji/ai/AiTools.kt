@@ -167,7 +167,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
     }
 
     suspend fun userHistory(args: JsonObject, settings: AppSettings, turn: AiTurn): String {
-        require("memory" in settings.allowedModules) { "用户没有授权读取个人记忆" }
+        require("memory" in settings.allowedModules) { "用户没有授权读取此模块" }
         require(args.keys.all { it in setOf("text", "from", "until", "limit") }) { "查询含有不支持的字段" }
         val text = args.string("text")?.trim()?.take(200)?.takeIf { it.isNotEmpty() } ?: error("请提供查询关键词")
         val query = RecallIndex.query(text)

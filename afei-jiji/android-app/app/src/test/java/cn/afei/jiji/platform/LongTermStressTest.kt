@@ -39,7 +39,7 @@ class LongTermStressTest {
             settings.update { AppSettings(contextMode = "balanced") }; dao.put(dao.state().copy(contextCutoffAt = 0))
             val records = RecordService(db, settings, gate, json, clock, privacy)
             val tools = AiTools(records, json, clock)
-            val backup = BackupService(context, db, settings, gate, json, clock, privacy)
+            val backup = BackupService(context, db, settings, gate, json, clock, privacy, RestoreCheckpoints { })
             val first = clock.millis() - 5L * 365 * 86_400_000
             val firstDay = Instant.ofEpochMilli(first).atZone(clock.zone).toLocalDate().toString()
             val until = "2026-11-01"
