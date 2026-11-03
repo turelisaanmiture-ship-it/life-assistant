@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 @Composable fun DateHeader(title: String, current: String?, previous: String, next: String, back: () -> Unit, forward: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth.value / LocalDensity.current.fontScale < 320f
+        val titleWidth = maxWidth - 184.dp
         val label: @Composable () -> Unit = { current?.let { Text(it, color = Forest, fontSize = 12.sp) } }
         if (compact) Column {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -26,7 +27,7 @@ import androidx.compose.ui.unit.sp
             Box(Modifier.fillMaxWidth().heightIn(min = 24.dp).padding(end = 52.dp), contentAlignment = Alignment.CenterEnd) { label() }
         } else Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             IconButton(onClick = back, modifier = Modifier.align(Alignment.CenterStart).semantics { contentDescription = previous }) { SketchIcon("back", Modifier.size(17.dp)) }
-            Text(title, Modifier.align(Alignment.Center).widthIn(max = maxWidth - 184.dp), textAlign = TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, Modifier.align(Alignment.Center).widthIn(max = titleWidth), textAlign = TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Box(Modifier.align(Alignment.CenterEnd).padding(end = 52.dp)) { label() }
             IconButton(onClick = forward, modifier = Modifier.align(Alignment.CenterEnd).semantics { contentDescription = next }) { SketchIcon("next", Modifier.size(17.dp)) }
         }
