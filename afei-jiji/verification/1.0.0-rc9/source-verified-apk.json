@@ -1,0 +1,112 @@
+{
+  "applicationId": "cn.afei.jiji",
+  "file": "afei-jiji-1.0.0-rc9-verified.apk",
+  "bytes": 7426013,
+  "sha256": "c79fa8d7064fb9849bb7c3e5926bc25a33a1159ecac6c2bb6cdaae87a9d9db9f",
+  "certificateSha256": "79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d",
+  "verification": "Verifies\nVerified using v1 scheme (JAR signing): false\nVerified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): true\nVerified using v3.1 scheme (APK Signature Scheme v3.1): false\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1\nSigner #1 certificate DN: CN=afei-jiji\nSigner #1 certificate SHA-256 digest: 79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d\nSigner #1 certificate SHA-1 digest: af86ac403609ae925ff622248c1a4873dbc1f6fa\nSigner #1 certificate MD5 digest: 78fff4f7e088b915705afd176e45bd4c\nSigner #1 key algorithm: RSA\nSigner #1 key size (bits): 3072\nSigner #1 public key SHA-256 digest: 35829b56eb3d6885c17b4f7e21c4cc8b7c8c87fd3f92e4aaf73df1a833e450ad\nSigner #1 public key SHA-1 digest: 0a618c4c7a216be04ee1516a404faeaed292905d\nSigner #1 public key MD5 digest: 2d4bb9692b8ab3dfba6d9cd643952716",
+  "identity": {
+    "application_id": "cn.afei.jiji",
+    "version_code": 9,
+    "version_name": "1.0.0-rc9",
+    "min_sdk": 26,
+    "target_sdk": 36,
+    "debuggable": false
+  },
+  "source_commit": "cbeaa8ca10243fa98a0f65c87b139cff6ec2aff2",
+  "ci_run": "https://github.com/shidifu/life-assistant/actions/runs/41661954075",
+  "unsigned_sha256": "0637ece8becdd7d97701d0b465767d1758be58ad72cd32beba16fc04a6bec39c",
+  "matching_ci_members": 133,
+  "all_ci_members_identical": true,
+  "zip_crc_passes": true,
+  "zip_alignment": [
+    {
+      "path": "assets/dexopt/baseline.prof",
+      "alignment": 4
+    },
+    {
+      "path": "assets/dexopt/baseline.profm",
+      "alignment": 4
+    },
+    {
+      "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/arm64-v8a/libsqliteJni.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/armeabi-v7a/libandroidx.graphics.path.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/armeabi-v7a/libdatastore_shared_counter.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/armeabi-v7a/libsqliteJni.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/x86/libandroidx.graphics.path.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/x86/libdatastore_shared_counter.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/x86/libsqliteJni.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/x86_64/libandroidx.graphics.path.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/x86_64/libdatastore_shared_counter.so",
+      "alignment": 16384
+    },
+    {
+      "path": "lib/x86_64/libsqliteJni.so",
+      "alignment": 16384
+    },
+    {
+      "path": "resources.arsc",
+      "alignment": 4
+    }
+  ],
+  "arm64_elf_alignment": [
+    {
+      "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "path": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "path": "lib/arm64-v8a/libsqliteJni.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    }
+  ]
+}
