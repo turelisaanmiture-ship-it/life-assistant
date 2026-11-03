@@ -1,6 +1,7 @@
 package cn.afei.jiji.data.local
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
@@ -23,4 +24,5 @@ data class GuidanceSession(
     val findingsJson: String = "[]",
     val lastQuestionTurnId: String? = null,
     val revision: Long = 1,
+    @ColumnInfo(defaultValue = "'{}'") val briefJson: String = "{}",
 )

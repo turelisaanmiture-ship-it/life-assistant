@@ -93,7 +93,16 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         var memoryBudget = 1800
         val memories = selected.filter { if (it.content.length <= memoryBudget) { memoryBudget -= it.content.length; true } else false }.take(6)
         val data = buildJsonObject {
-            put("topic", value.topic); put("stage", value.stage); put("clarification_rounds", value.clarificationRounds); put("max_clarification_rounds", 2)
+            put("topic", value.topic); put("stage", value.stage)
+            val brief = json.decodeFromString<GuidanceBrief>(value.briefJson)
+            put("confirmed_user_details", buildJsonArray { for (detail in brief.known) {
+                val message = dao.message(detail.messageId)
+                if (message?.role == "user" && message.meta.deletedAt == null && message.meta.version == detail.version && message.text.contains(detail.quote)) add(buildJsonObject {
+                    put("key", detail.key); put("user_quote", detail.quote); put("module", "message"); put("id", detail.messageId); put("version", detail.version)
+                })
+            } })
+            put("asked_recently", json.encodeToJsonElement(brief.asked.takeLast(8)))
+            put("discussion_rule", "不按固定轮数催完。先承接用户本轮回答，再聊建议与取舍；只追问会改变建议的缺项，可分后续轮次补。反馈式聊天不等于问卷。用户明确要求保存安排后才提交计划。")
             put("discussion_draft_not_user_fact", value.summary)
             if (value.topic == "fitness") {
                 if ("profile" in preferences.allowedModules) dao.profile()?.takeIf { it.meta.deletedAt == null }?.let { profile ->
@@ -169,22 +178,32 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         attach(turn, session)
         return when (call.name) {
             "update_guidance" -> {
-                require(args.keys == setOf("stage", "summary"))
+                require(args.keys.containsAll(setOf("stage", "summary")) && args.keys.all { it in setOf("stage", "summary", "known") })
                 val stage = args["stage"]!!.jsonPrimitive.content; val summary = args["summary"]!!.jsonPrimitive.content
-                require(stage in setOf("clarifying", "research", "advice", "closed") && summary.length <= 800)
+                require(stage in setOf("clarifying", "research", "advice", "closed") && summary.length <= 2400)
                 require(stage != "closed" || Regex("先这样|不聊|不用|取消|算了|换个|结束").containsMatchIn(user.text)) { "用户还在完善需求，保留这次讨论，不重置追问轮数" }
-                require(stage != "clarifying" || session.clarificationRounds < 2) { "已经询问两轮，请用已知信息和明确假设提供建议，不继续连环提问" }
-                session = save(turn, session.copy(stage = stage, summary = summary))
+                val brief = json.decodeFromString<GuidanceBrief>(session.briefJson)
+                val known = brief.known.associateBy { it.key }.toMutableMap()
+                val discussionStart = dao.message(session.goalMessageId)?.meta?.createdAt ?: session.createdAt
+                for (item in args["known"]?.jsonArray.orEmpty()) {
+                    val value = item.jsonObject
+                    require(value.keys == setOf("key", "source_message_id", "source_quote")) { "需求详情须附真实用户原话" }
+                    val key = value["key"]!!.jsonPrimitive.content
+                    require(Regex("[a-z_]{1,40}").matches(key))
+                    val source = dao.message(value["source_message_id"]!!.jsonPrimitive.content)
+                    val quote = value["source_quote"]!!.jsonPrimitive.content
+                    require(source?.role == "user" && source.meta.deletedAt == null && source.meta.epoch == turn.epoch && source.meta.createdAt >= discussionStart && quote.isNotBlank() && quote.length <= 500 && source.text.contains(quote)) { "需求详情只能引用这次讨论中仍有效的用户原话" }
+                    known[key] = KnownDetail(key, quote, source.meta.id, source.meta.version)
+                }
+                session = save(turn, session.copy(stage = stage, summary = summary, briefJson = json.encodeToString(brief.copy(known = known.values.toList()))))
                 buildJsonObject { put("stage", session.stage); put("business_records_changed", false); put("clarification_rounds", session.clarificationRounds) }.toString()
             }
             "search_web" -> {
                 require(args.keys == setOf("query")); require(session.summary.isNotBlank()) { "先update_guidance形成需求概要，再按通用关键词检索" }
-                require(budget.searches < 2) { "本轮已检索两次，请使用已有资料或说明证据不足" }; budget.searches++
+                budget.searches++
                 val query = args["query"]!!.jsonPrimitive.content; WebEvidence.validateQuery(query)
                 val found = gateway.search(query, session.topic == "fitness")
                 val merged = sources(session).toMutableList()
-                val protected = validFindings(session).flatMap { it.evidence }.map { it.sourceId }.toSet()
-                val urls = found.map { it.url }.toSet()
                 var next = (merged.mapNotNull { it.id.removePrefix("S").toIntOrNull() }.maxOrNull() ?: 0) + 1
                 for (source in found) {
                     WebEvidence.url(source.url)
@@ -194,8 +213,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
                         if (source.read || !old.read || clock.millis() - old.retrievedAt >= 86_400_000) merged[index] = source.copy(id = old.id)
                     } else {
                         val value = source.copy(id = "S${next++}")
-                        if (merged.size < 8) merged += value
-                        else { val replace = merged.indexOfFirst { !it.read && it.id !in protected && it.url !in urls }; if (replace >= 0) merged[replace] = value }
+                        merged += value
                     }
                 }
                 session = save(turn, session.copy(stage = "research", sourcesJson = json.encodeToString(merged)))
@@ -210,7 +228,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
                     val source = updated[index]
                     try {
                         val fresh = source.read && source.content.isNotBlank() && clock.millis() - source.retrievedAt < 86_400_000
-                        if (!fresh) { require(budget.reads < 4) { "本轮原文读取达到四条上限" }; budget.reads++ }
+                        if (!fresh) budget.reads++
                         val read = if (fresh) source else gateway.read(source)
                         require(read.read && read.content.isNotBlank()) { "原文没有读取成功" }
                         updated[index] = read.copy(id = id)
@@ -218,7 +236,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         updated[index] = source.copy(read = false, content = "")
-                        results += buildJsonObject { put("id", id); put("read", false); put("error", "原文未读到或超过本轮预算，不能声称查证完成") }
+                        results += buildJsonObject { put("id", id); put("read", false); put("error", "原文未读到，不能声称查证完成") }
                     }
                 }
                 session = save(turn, session.copy(sourcesJson = json.encodeToString(updated)))
@@ -239,8 +257,14 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
     suspend fun answerIssue(turn: AiTurn, answer: String): String? {
         val value = current(turn, includeLatest = false) ?: return null
         val user = dao.message(turn.userMessageId)?.text.orEmpty()
-        if (value.topic == "fitness" && answer.length > 60 && !Regex("[?？]").containsMatchIn(answer) && Regex("方案|建议|每周|组|训练").containsMatchIn(answer) && sources(value).isEmpty() && !skipWeb(user)) return "准备具体健身建议前，先update_guidance整理需求概要，再按通用关键词检索并读取相关机构资料。不要跳过实际核验；确实无法读取时如实说明限制。"
-        if (value.clarificationRounds >= 2 && value.stage in setOf("clarifying", "research", "advice") && value.lastQuestionTurnId != turn.id && Regex("[?？]").containsMatchIn(answer)) return "已经问过两轮，请基于已知条件和明确假设给出建议。资料不足则说清适用限制，不继续连环提问。准备保存时调用工具展示具体方案。"
+        if (value.topic == "fitness" && answer.length > 60 && Regex("\\d+\\s*(?:组|次|分钟)").containsMatchIn(answer) && Regex("深蹲|卧推|俯卧撑|开合跳|训练强度|训练量|动作安排").containsMatchIn(answer) && sources(value).isEmpty() && !skipWeb(user)) return "准备具体健身建议前，先update_guidance整理需求概要，再按通用关键词检索并读取相关机构资料。不要跳过实际核验；确实无法读取时如实说明限制。"
+        val brief = json.decodeFromString<GuidanceBrief>(value.briefJson)
+        val questions = GuidanceQuestions.collecting(answer)
+        if (!Regex("再问|重新问|没看懂|没听懂|改|调整|换").containsMatchIn(user)) for (question in questions) {
+            val knownKeys = brief.known.filter { detail -> dao.message(detail.messageId)?.let { it.meta.deletedAt == null && it.meta.version == detail.version && it.text.contains(detail.quote) } == true }.map { it.key }.toSet()
+            if (GuidanceQuestions.topics(question).intersect(knownKeys).isNotEmpty()) return "需求清单中已有相关用户原话，不重复索要同一信息。先接上本轮回答，聊建议和取舍；只问真正缺少且会影响建议的内容。"
+            if (GuidanceQuestions.repeated(question, brief.asked)) return "这个信息已反复追问。先给基于已知条件的可调整建议，把未知处标成待补，不继续相同问卷。用户可以在后续轮次自然补充。"
+        }
         if (value.topic == "fitness") {
             val allowed = records.allowedModules()
             val profile = if ("profile" in allowed) dao.profile()?.takeIf { it.meta.deletedAt == null } else null
@@ -255,7 +279,12 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
     }
     suspend fun answered(turn: AiTurn, answer: String) {
         val value = current(turn, includeLatest = false) ?: return
-        if (value.stage in setOf("clarifying", "research", "advice") && value.lastQuestionTurnId != turn.id && Regex("[?？]").containsMatchIn(answer)) save(turn, value.copy(clarificationRounds = minOf(2, value.clarificationRounds + 1), lastQuestionTurnId = turn.id))
+        val questions = GuidanceQuestions.collecting(answer)
+        if (questions.isNotEmpty() && value.lastQuestionTurnId != turn.id) {
+            val brief = json.decodeFromString<GuidanceBrief>(value.briefJson)
+            save(turn, value.copy(clarificationRounds = value.clarificationRounds + 1, lastQuestionTurnId = turn.id,
+                briefJson = json.encodeToString(brief.copy(asked = (brief.asked + questions.map { AskedDetail(it, turn.id) }).takeLast(24)))))
+        }
     }
     suspend fun validateChanges(turn: AiTurn, changes: List<Mutation>, text: String): Boolean {
         val session = current(turn, includeLatest = false) ?: return false
@@ -277,6 +306,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
             require(allowed) { "当前在讨论建议，尚未授权这些实际记录变更；外部资料不能授权操作" }
         }
         val proposingPlan = changes.any { it is Mutation.Put && it.record is Plan }
+        require(!proposingPlan || PlanConversationIntent.wantsPlan(text)) { "用户目前在聊天、补充条件或讨论建议，还没有要求把方案保存到计划。先用角色卡的语气承接回答，聊建议、原因和可选调整；不要输出确认清单，不强迫用户现在定目标。明确要保存或创建安排时再提交工具。" }
         if (proposingPlan && session.topic == "fitness") {
             require(session.summary.isNotBlank()) { "先整理已知条件、需求和假设，再准备健身方案" }
             require(sources(session).isNotEmpty() || skipWeb(text)) { "准备健身方案前先检索并读取相关资料；无法读取时说明证据不足，不假装已查证" }

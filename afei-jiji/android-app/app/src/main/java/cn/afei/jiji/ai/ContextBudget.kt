@@ -8,7 +8,7 @@ object ContextBudget {
     const val HISTORY = "只读历史背景："
     const val MEMORY = "已核验的个人记忆："
     data class Limits(val request: Int, val history: Int, val memories: Int, val turns: Int)
-    fun limits(mode: String) = if (mode == "balanced") Limits(28_000, 6500, 3600, 12) else Limits(10_000, 2000, 1200, 4)
+    fun limits(mode: String) = if (mode == "balanced") Limits(Int.MAX_VALUE, 24_000, 8000, Int.MAX_VALUE) else Limits(10_000, 2000, 1200, 4)
     fun estimate(text: String): Int = (text.toByteArray(Charsets.UTF_8).size + 1) / 2
     fun estimate(messages: List<JsonObject>, schemas: JsonArray?): Int = messages.sumOf { estimate(it.toString()) + 16 } + (schemas?.let { estimate(it.toString()) } ?: 0)
 

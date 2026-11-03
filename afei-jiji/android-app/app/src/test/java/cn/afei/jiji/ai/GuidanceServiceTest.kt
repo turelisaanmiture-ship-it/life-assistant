@@ -100,7 +100,7 @@ class GuidanceServiceTest {
         assertTrue(runCatching { guidance.validateChanges(turn, listOf(Mutation.Put(inventedExpense, 0)), "我想健身") }.isFailure)
         assertTrue(db.dao().allLedger().isEmpty()); assertTrue(db.dao().allPlans().isEmpty()); assertTrue(db.dao().allHistory().isEmpty())
     }
-    @Test fun searchAndReadBudgetsAreBoundedAndPrivateQueriesNeverReachTheGateway() = runBlocking {
+    @Test fun smartResearchCanContinueWithoutTheOldQuotasWhilePrivateQueriesNeverReachTheGateway() = runBlocking {
         gateway.count = 5
         val turn = begin(); summarize(turn)
         assertTrue(runCatching { call(turn, "search_web", """{"query":"80kg 170cm training"}""") }.isFailure)
@@ -108,26 +108,40 @@ class GuidanceServiceTest {
         val budget = ResearchBudget()
         call(turn, "search_web", """{"query":"beginner resistance training"}""", budget)
         call(turn, "read_web_sources", """{"ids":["S1","S2","S3"]}""", budget)
-        val limited = call(turn, "read_web_sources", """{"ids":["S4","S5"]}""", budget)
-        assertTrue(limited.contains("\"read\":false")); assertEquals(4, gateway.reads)
-        call(turn, "read_web_sources", """{"ids":["S1"]}""", budget); assertEquals(4, gateway.reads)
+        val continued = call(turn, "read_web_sources", """{"ids":["S4","S5"]}""", budget)
+        assertFalse(continued.contains("\"read\":false")); assertEquals(5, gateway.reads)
+        call(turn, "read_web_sources", """{"ids":["S1"]}""", budget); assertEquals(5, gateway.reads)
         call(turn, "search_web", """{"query":"resistance training weekly frequency"}""", budget)
-        assertTrue(runCatching { call(turn, "search_web", """{"query":"training equipment beginners"}""", budget) }.isFailure)
-        assertEquals(2, gateway.searches)
+        call(turn, "search_web", """{"query":"training equipment beginners"}""", budget)
+        assertEquals(3, gateway.searches)
     }
-    @Test fun twoClarificationRoundsCannotBeResetAndUnresearchedFitnessPlansStayUncommitted() = runBlocking {
+    @Test fun missingInformationCanBeClarifiedLaterWithoutAutomaticallyCreatingAPlan() = runBlocking {
         val first = begin()
-        guidance.answered(first, "你想重点改善哪方面？"); guidance.answered(first, "你想重点改善哪方面？")
+        guidance.answered(first, "你想重点练什么部位？"); guidance.answered(first, "你想重点练什么部位？")
         assertEquals(1, guidance.current(first)!!.clarificationRounds)
         val second = begin("每周三次")
         guidance.answered(second, "在家还是健身房？")
         val third = begin("在健身房")
         assertEquals(2, guidance.current(third)!!.clarificationRounds)
-        assertNotNull(guidance.answerIssue(third, "还想补充哪些器械？"))
-        assertTrue(runCatching { call(third, "update_guidance", """{"stage":"clarifying","summary":"继续询问"}""") }.isFailure)
+        assertNull(guidance.answerIssue(third, "还有哪些器械？"))
+        call(third, "update_guidance", """{"stage":"clarifying","summary":"器械仍待补，其余已有条件先使用。"}""")
         val plan = Plan(newMeta(epoch, id = "not-approved"), "训练草案", PlanKind.DAY, "2026-11-03", "2026-11-03")
         assertTrue(runCatching { guidance.validateChanges(third, listOf(Mutation.Put(plan, 0)), "在健身房") }.isFailure)
         assertTrue(db.dao().allPlans().isEmpty())
+    }
+    @Test fun confirmedDetailsStopRepeatedFactQuestionsButAllowFeedbackAndLaterMissingDetails() = runBlocking {
+        begin()
+        val turn = begin("一周四天，没有旧伤")
+        call(turn, "update_guidance", """{"stage":"advice","summary":"每周四天且没有旧伤，器械后续再补。","known":[{"key":"schedule","source_message_id":"${turn.userMessageId}","source_quote":"一周四天"},{"key":"safety","source_message_id":"${turn.userMessageId}","source_quote":"没有旧伤"}]}""")
+        val brief = json.decodeFromString<GuidanceBrief>(guidance.current(turn)!!.briefJson)
+        assertEquals(setOf("schedule", "safety"), brief.known.map { it.key }.toSet())
+        assertNotNull(guidance.answerIssue(turn, "一周能练几天？"))
+        assertNull(guidance.answerIssue(turn, "这样你觉得合适吗？"))
+        assertNull(guidance.answerIssue(turn, "家里有哪些器械？"))
+        assertTrue(runCatching { call(turn, "update_guidance", """{"stage":"advice","summary":"不要编造条件","known":[{"key":"equipment","source_message_id":"${turn.userMessageId}","source_quote":"家里有哑铃"}]}""") }.isFailure)
+        assertEquals(brief, json.decodeFromString<GuidanceBrief>(guidance.current(turn)!!.briefJson))
+        records.execute(MutationBatch("delete-source", epoch, listOf(Mutation.Delete("message", turn.userMessageId, 1))))
+        assertNull(guidance.current(turn))
     }
     @Test fun aLateNetworkResultCannotRestoreGuidanceAfterPermissionChanges() = runBlocking {
         val turn = begin(); summarize(turn); call(turn, "search_web", """{"query":"beginner resistance training"}""")

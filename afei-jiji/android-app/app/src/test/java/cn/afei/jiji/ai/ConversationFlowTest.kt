@@ -1,0 +1,41 @@
+package cn.afei.jiji.ai
+
+import cn.afei.jiji.data.settings.*
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class ConversationFlowTest {
+    @Test fun answeringQuestionsOrDiscussingADraftDoesNotAuthorizeCalendarChanges() {
+        listOf("一周四天，没有旧伤", "对", "先给个建议", "我想健身", "这个有点累，先聊聊", "先别保存，调整一下", "不要创建计划").forEach { assertFalse(it, PlanConversationIntent.wantsPlan(it)) }
+        listOf("按这个来", "把这套训练保存到计划", "帮我创建一个训练计划", "直接安排吧", "就照你说的安排").forEach { assertTrue(it, PlanConversationIntent.wantsPlan(it)) }
+    }
+    @Test fun usefulToolRequestsContinueWellPastTheOldEightRoundWall() {
+        val value = ToolLoopProgress()
+        repeat(100) { index -> assertFalse(value.stalled(listOf(RawToolCall("call-$index", "query_records", "{\"module\":\"note\",\"text\":\"topic-$index\"}")))) }
+    }
+    @Test fun equivalentArgumentsAndRepeatedCyclesAreDetectedWithoutATotalTurnLimit() {
+        val one = RawToolCall("a", "query_records", """{"module":"note","text":"旧记录"}""")
+        val same = one.copy(id = "b", arguments = """{"text":"旧记录","module":"note"}""")
+        val value = ToolLoopProgress()
+        assertFalse(value.stalled(listOf(one))); assertFalse(value.stalled(listOf(same))); assertTrue(value.stalled(listOf(one)))
+        value.changed(); assertFalse(value.stalled(listOf(one)))
+        val cycle = ToolLoopProgress(); val two = one.copy(arguments = """{"module":"note","text":"另一个"}""")
+        repeat(2) { assertFalse(cycle.stalled(listOf(one))); assertFalse(cycle.stalled(listOf(two))) }
+        assertFalse(cycle.stalled(listOf(one))); assertTrue(cycle.stalled(listOf(two)))
+    }
+    @Test fun feedbackIsConversationRatherThanAnUnansweredFormField() {
+        assertTrue(GuidanceQuestions.collecting("每周四天这样安排，你觉得会太累吗？").isEmpty())
+        val questions = GuidanceQuestions.collecting("一周能安排几天？家里有哪些器械？")
+        assertEquals(2, questions.size); assertTrue(GuidanceQuestions.topics(questions.first()).contains("schedule"))
+        assertTrue(GuidanceQuestions.repeated(questions.first(), listOf(AskedDetail(questions.first(), "one"), AskedDetail(questions.first(), "two"))))
+    }
+    @Test fun personaExamplesAreRealExchangesClearlySeparateFromUserEvidence() {
+        val settings = AppSettings(persona = StewardPersona(name = "阿飞", examples = listOf(PersonaExample("虚构示例", "轻松一点"))), personality = "坦率自然")
+        val messages = PersonaContext.messages(settings)
+        assertEquals(listOf("system", "user", "assistant", "system"), messages.map { it["role"]!!.jsonPrimitive.content })
+        assertEquals("虚构示例", messages[1]["content"]!!.jsonPrimitive.content)
+        assertTrue(messages.first()["content"]!!.jsonPrimitive.content.contains("坦率自然"))
+        assertTrue(messages.last()["content"]!!.jsonPrimitive.content.contains("只有最后一条用户消息"))
+    }
+}

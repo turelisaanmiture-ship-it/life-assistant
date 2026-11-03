@@ -347,7 +347,10 @@ class StewardEngineTest {
         val (engine, calls) = makeEngine { request, index ->
             if (index == 1) {
                 val messages = body(request)["messages"]!!.jsonArray.map { it.jsonObject }
-                assertEquals(listOf(incomeText), messages.filter { it["role"]!!.jsonPrimitive.content == "user" }.map { it["content"]!!.jsonPrimitive.content })
+                val userMessages = messages.filter { it["role"]!!.jsonPrimitive.content == "user" }.map { it["content"]!!.jsonPrimitive.content }
+                assertEquals(incomeText, userMessages.last())
+                assertFalse(userMessages.contains(previousText))
+                assertEquals(runBlocking { settings.read() }.persona.examples.map { it.user }, userMessages.dropLast(1))
                 val history = messages.single { it["content"]!!.jsonPrimitive.content.startsWith(ContextBudget.HISTORY) }["content"]!!.jsonPrimitive.content
                 assertTrue(history.contains("committed_batch_id")); assertTrue(history.contains("auto:${first.id}")); assertTrue(history.contains(previousText))
             }
