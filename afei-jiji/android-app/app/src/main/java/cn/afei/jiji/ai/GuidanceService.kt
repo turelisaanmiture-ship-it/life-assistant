@@ -104,7 +104,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
                     })
                 }
                 if ("measurement" in preferences.allowedModules) put("recent_measurements", buildJsonArray {
-                    dao.queryMeasurements("0001-01-01", "${day}T23:59:59.999999999", 5).forEach { measurement ->
+                    listOfNotNull(dao.latestMeasurement("weight", "${day}T23:59:59.999999999"), dao.latestMeasurement("fat", "${day}T23:59:59.999999999")).distinctBy { it.meta.id }.forEach { measurement ->
                         add(buildJsonObject {
                             put("module", "measurement"); put("id", measurement.meta.id); put("version", measurement.meta.version); put("measured_at", measurement.measuredAt)
                             measurement.weightGrams?.let { put("weight_kg", BigDecimal.valueOf(it, 3).stripTrailingZeros().toPlainString()) }
@@ -119,8 +119,13 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
             })
             if ("plan" in preferences.allowedModules) put("existing_arrangements", buildJsonArray {
                 dao.queryPlans(day.minusDays(7).toString(), day.plusDays(7).toString(), "%", 4).forEach { plan -> add(buildJsonObject {
-                    put("module", "plan"); put("id", plan.meta.id); put("version", plan.meta.version); put("title", plan.title); put("clock", plan.clock?.let(::JsonPrimitive) ?: JsonNull)
+                    put("module", "plan"); put("id", plan.meta.id); put("version", plan.meta.version); put("title", plan.title); put("base_clock", plan.clock?.let(::JsonPrimitive) ?: JsonNull)
                     put("repeat_weekdays", json.parseToJsonElement(plan.weekdaysJson)); put("state", dao.lastPlanEvent(plan.meta.id, day.toString())?.state ?: "active")
+                    val schedule = PlanSchedule(plan)
+                    put("recent_adjustments", json.encodeToJsonElement(schedule.rules.takeLast(3)))
+                    put("effective_today", buildJsonArray { schedule.sources(day).take(4).forEach { source -> val timing = schedule.timing(source); add(buildJsonObject {
+                        put("source_day", source.toString()); put("day", timing.day.toString()); put("clock", timing.clock?.let(::JsonPrimitive) ?: JsonNull); put("state", timing.state ?: "active")
+                    }) } })
                 }) }
             })
             if (value.topic == "budget") {
@@ -239,7 +244,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         if (value.topic == "fitness") {
             val allowed = records.allowedModules()
             val profile = if ("profile" in allowed) dao.profile()?.takeIf { it.meta.deletedAt == null } else null
-            val freshWeight = if ("measurement" in allowed) dao.queryMeasurements(LocalDate.now(clock).minusDays(30).toString(), "${LocalDate.now(clock)}T23:59:59.999999999", 5).any { it.weightGrams != null } else false
+            val freshWeight = if ("measurement" in allowed) dao.latestMeasurement("weight", "${LocalDate.now(clock)}T23:59:59.999999999")?.let { LocalDate.parse(it.measuredAt.take(10)) >= LocalDate.now(clock).minusDays(30) } == true else false
             if ((profile?.heightMm != null && Regex("身高.{0,6}(?:多少|多高)|(?:提供|告诉我|说下).{0,6}身高").containsMatchIn(answer)) ||
                 (profile?.birthday != null && Regex("年龄.{0,6}(?:多少|几岁)|(?:提供|告诉我).{0,6}年龄").containsMatchIn(answer)) ||
                 (freshWeight && Regex("体重.{0,6}(?:多少|多重)|(?:提供|告诉我|说下).{0,6}体重").containsMatchIn(answer))) return "相关健康记录已实际提供，请先使用已有身高、年龄或近期体重，不重复询问已知资料；只问目标、经验、伤痛和时间器械等真正缺项。"

@@ -61,13 +61,19 @@ class GuidanceServiceTest {
     @Test fun theFirstFitnessContextReadsExistingHealthAndImportantMemoryBeforeAnyWebRequest() = runBlocking {
         records.execute(MutationBatch("health", epoch, listOf(
             Mutation.Put(Profile(newMeta(epoch, id = "profile", now = clock.millis()), 1700, "1996-01-01"), 0),
-            Mutation.Put(Measurement(newMeta(epoch, id = "weight", now = clock.millis()), "2026-11-03T10:00", 80000, 1800, "Asia/Shanghai"), 0))))
+            Mutation.Put(Measurement(newMeta(epoch, id = "weight", now = clock.millis()), "2026-11-03T10:00", "Asia/Shanghai", weightGrams = 80000, fatBasisPoints = 1800), 0))))
+        records.execute(MutationBatch("recent-weight-only", epoch, (1..6).map { index -> Mutation.Put(Measurement(newMeta(epoch, id = "weight-$index", now = clock.millis()), "2026-11-03T11:0$index", "Asia/Shanghai", weightGrams = 80000), 0) }))
+        records.execute(MutationBatch("future-measurement", epoch, listOf(Mutation.Put(Measurement(newMeta(epoch, id = "future", now = clock.millis()), "2026-11-04T10:00", "Asia/Shanghai", weightGrams = 90000, fatBasisPoints = 2000), 0))))
         MemoryService(records, json, clock).correct(null, "膝盖以前受过伤，训练时尽量不跑跳", MemoryKind.FACT)
         val turn = conversations.create("我想健身")
         val context = guidance.prepare(turn, settings.read(), "我想健身")!!
         assertEquals("170.0", context.value["profile"]!!.jsonObject["height_cm"]!!.jsonPrimitive.content)
         assertEquals(30, context.value["profile"]!!.jsonObject["age_years"]!!.jsonPrimitive.int)
-        assertEquals("80", context.value["recent_measurements"]!!.jsonArray.single().jsonObject["weight_kg"]!!.jsonPrimitive.content)
+        val measurements = context.value["recent_measurements"]!!.jsonArray
+        assertEquals(2, measurements.size)
+        assertEquals("80", measurements.first().jsonObject["weight_kg"]!!.jsonPrimitive.content)
+        assertTrue(measurements.any { it.jsonObject["body_fat_percent"]?.jsonPrimitive?.content == "18" })
+        assertFalse(measurements.any { it.jsonObject["id"]!!.jsonPrimitive.content == "future" })
         assertTrue(context.value.toString().contains("膝盖"))
         assertTrue(context.sources.map { it.module }.containsAll(listOf("profile", "measurement", "memory")))
         assertEquals(0, gateway.searches)

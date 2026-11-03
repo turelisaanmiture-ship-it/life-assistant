@@ -108,6 +108,8 @@ interface AppDao {
     suspend fun queryNotes(query: String, limit: Int): List<Note>
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND measuredAt BETWEEN :from AND :until ORDER BY measuredAt DESC LIMIT :limit")
     suspend fun queryMeasurements(from: String, until: String, limit: Int): List<Measurement>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND measuredAt<=:until AND ((:metric='weight' AND weightGrams IS NOT NULL) OR (:metric='fat' AND fatBasisPoints IS NOT NULL)) ORDER BY measuredAt DESC,id DESC LIMIT 1")
+    suspend fun latestMeasurement(metric: String, until: String): Measurement?
     @Query("SELECT * FROM quota_revisions WHERE effectiveDate<=:day ORDER BY effectiveDate DESC,`order` DESC LIMIT 1")
     suspend fun quotaRevision(day: String): QuotaRevision?
     @Query("SELECT * FROM quota_revisions ORDER BY effectiveDate,`order`") fun observeQuotaRevisions(): Flow<List<QuotaRevision>>

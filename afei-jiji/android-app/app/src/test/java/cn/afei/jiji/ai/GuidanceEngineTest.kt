@@ -71,7 +71,7 @@ class GuidanceEngineTest {
     private suspend fun health() {
         records.execute(MutationBatch("health", epoch, listOf(
             Mutation.Put(Profile(newMeta(epoch, id = "profile", now = clock.millis()), 1700, "1996-01-01"), 0),
-            Mutation.Put(Measurement(newMeta(epoch, id = "weight", now = clock.millis()), "2026-11-03T10:00", 80000, null, "Asia/Shanghai"), 0))))
+            Mutation.Put(Measurement(newMeta(epoch, id = "weight", now = clock.millis()), "2026-11-03T10:00", "Asia/Shanghai", weightGrams = 80000), 0))))
     }
     @Test fun clarificationResearchProposalConfirmationAndReplyRetryKeepOneRealPlanBatch() = runBlocking {
         health()
