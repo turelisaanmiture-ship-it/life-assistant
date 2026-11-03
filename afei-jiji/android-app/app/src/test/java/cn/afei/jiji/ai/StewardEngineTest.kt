@@ -73,6 +73,69 @@ class StewardEngineTest {
     private fun add(ref: String, amount: String, quote: String) = """{"client_ref":"$ref","source_quote":"$quote","op":"add","module":"ledger","data":{"type":"expense","amount":"$amount","category":"伙食","note":"$ref","date":"2026-11-01"}}"""
 
     private val previousText = "今天吃了炸鸡花了20块钱然后买了5块钱的水"
+    @Test fun correctingTheMealAndRetractingWaterChangesTheOriginalRowsRatherThanAddingNewOnes() = runBlocking {
+        var mealId = ""; var waterId = ""
+        val (engine, calls) = makeEngine { request, index -> 200 to when (index) {
+            1 -> tools("""{"actions":[{"client_ref":"饭","source_quote":"饭25","op":"add","module":"ledger","data":{"amount":"25","category":"餐饮","note":"饭"}},{"client_ref":"水","source_quote":"水3","op":"add","module":"ledger","data":{"amount":"3","category":"餐饮","note":"水"}}]}""")
+            2 -> text("两笔记好了。")
+            3 -> {
+                assertTrue(body(request).toString().contains(mealId)); assertTrue(body(request).toString().contains(waterId))
+                tools("""{"actions":[{"client_ref":"改饭","source_quote":"饭其实28","op":"update","module":"ledger","id":"$mealId","expected_version":1,"data":{"amount":"28"}},{"client_ref":"撤水","source_quote":"水没买","op":"delete","module":"ledger","id":"$waterId","expected_version":1}]}""")
+            }
+            else -> text("饭钱改成28，水撤掉了。")
+        } }
+        engine.send("饭25，水3"); settled(engine)
+        mealId = db.dao().allLedger().single { it.note == "饭" }.meta.id
+        waterId = db.dao().allLedger().single { it.note == "水" }.meta.id
+        engine.send("饭其实28，水没买"); settled(engine)
+        assertTrue(db.dao().allTurns().any { it.state == "awaiting_confirmation" })
+        engine.send("对"); settled(engine)
+        assertEquals(4, calls.get()); assertEquals(2, db.dao().allLedger().size)
+        assertEquals(2800L, db.dao().ledger(mealId)!!.cents); assertNotNull(db.dao().ledger(waterId)!!.meta.deletedAt)
+        assertEquals(4, db.dao().allHistory().size)
+    }
+    @Test fun aFreshClientReferenceCannotTurnACorrectionIntoAnotherExpense() = runBlocking {
+        seedPaidExpenses()
+        val turn = ConversationStore(db, gate, clock).create("炸鸡其实28")
+        val call = RawToolCall("bad", "submit_operations", """{"actions":[{"client_ref":"fresh","source_quote":"炸鸡其实28","op":"add","module":"ledger","data":{"amount":"28","note":"炸鸡"}}]}""")
+        assertTrue(runCatching { AiTools(records, json, clock).mutations(listOf(call), turn, "炸鸡其实28") }.isFailure)
+        assertEquals(2, db.dao().allLedger().size)
+    }
+    @Test fun offlineRawMessagesMakeNoModelCallAndAnExplicitContinuationWritesExactlyOnce() = runBlocking {
+        val (engine, calls) = makeEngine { _, index -> 200 to if (index == 1) tools("{\"actions\":[${add("午饭", "12", "午饭12元")}]}") else text("午饭记好了。") }
+        val id = engine.queue("午饭12元"); val original = db.dao().turn(id)!!
+        assertEquals("queued", original.state); assertEquals(0, calls.get()); assertTrue(db.dao().allLedger().isEmpty())
+        db.dao().put(db.dao().state().let { it.copy(generation = it.generation + 1) })
+        engine.retry(id, recheck = true); settled(engine)
+        assertEquals(original.localDate, db.dao().turn(id)!!.localDate); assertEquals(original.createdAt, db.dao().turn(id)!!.createdAt)
+        engine.retry(id, recheck = true); settled(engine)
+        assertEquals(1, db.dao().allLedger().size); assertEquals(1, db.dao().allBatches().size); assertEquals(3, calls.get())
+    }
+    @Test fun anUnconfiguredSendPreservesTheTaskWithoutClaimingItWasRecorded() = runBlocking {
+        settings.update { it.copy(externalAiAcknowledged = false) }
+        val (engine, calls) = makeEngine { _, _ -> error("This must remain local") }
+        val id = engine.send("午饭12元")
+        assertEquals("queued", db.dao().turn(id)!!.state); assertEquals(0, calls.get()); assertTrue(db.dao().allLedger().isEmpty())
+        engine.cancelPending(id); assertEquals("cancelled", db.dao().turn(id)!!.state)
+    }
+    @Test fun aggregateAnswersKeepInspectableSourceReferences() = runBlocking {
+        seedPaidExpenses()
+        val (engine, _) = makeEngine { _, index -> 200 to if (index == 1) tools("""{"module":"ledger","from":"2026-11-01","until":"2026-11-01","aggregate":true}""", "query_records") else text("今天支出25元。") }
+        val id = engine.send("今天支出多少"); settled(engine)
+        val refs = json.decodeFromString<List<ReadSource>>(db.dao().turn(id)!!.readRefsJson)
+        assertEquals("ledger", refs.single().module); assertEquals(2L, refs.single().count); assertEquals("2026-11-01", refs.single().from)
+        assertFalse(db.dao().turn(id)!!.readRefsJson.contains("炸鸡"))
+    }
+    @Test fun pausingACompletedDailyPlanKeepsItsProgressAndStopsTheWeeksReminders() = runBlocking {
+        completedDailyPlan()
+        val (engine, calls) = makeEngine { _, index -> 200 to if (index == 1) tools("""{"id":"daily-water","expected_version":2,"op":"pause","day":"2026-11-01","until":"2026-11-07","source_quote":"喝水计划暂停一周"}""", "adjust_plan") else text("暂停到11月7日。") }
+        engine.send("喝水计划暂停一周"); settled(engine)
+        assertEquals(2L, db.dao().plan("daily-water")!!.meta.version)
+        engine.send("确认"); settled(engine)
+        assertEquals(2, calls.get()); assertEquals(3L, db.dao().plan("daily-water")!!.meta.version)
+        assertTrue(db.dao().progress("daily-water", "2026-11-01")!!.done)
+        assertEquals("2026-11-08", db.dao().pendingReminders().single { it.objectId == "daily-water" }.day)
+    }
     private val incomeText = "然后跑外卖赚了100"
     private fun ledger(ref: String, amount: String, note: String, quote: String?, type: String = "expense"): String = buildJsonObject {
         put("client_ref", ref); put("op", "add"); put("module", "ledger")

@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
@@ -100,6 +103,65 @@ class NativeUiTest {
     }
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
+    @Test fun globalSearchFindsLedgerPlanAndNoteWithoutCallingTheModel() {
+        runBlocking {
+            records.execute(MutationBatch("rent-seed", "ui-test", listOf(
+                Mutation.Put(LedgerEntry(newMeta("ui-test", id = "rent-ledger"), LedgerType.EXPENSE, 100000, "生活", "房租支出", "2026-11-01", zoneId = "Asia/Shanghai"), 0),
+                Mutation.Put(Plan(newMeta("ui-test", id = "rent-plan"), "交房租计划", PlanKind.DAY, "2026-11-01", "2026-11-01"), 0),
+                Mutation.Put(Note(newMeta("ui-test", id = "rent-note"), "房租字条", "房东账号", false), 0))))
+        }
+        launch(); compose.onNodeWithContentDescription("全局搜索").performClick()
+        compose.onNodeWithText("搜索记录").performTextInput("房租")
+        awaitUi(15_000) { compose.onAllNodesWithText("房租支出").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText("交房租计划").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText("房租字条").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(apiRequests.isEmpty()); capture("22-local-global-search", dialog = true)
+    }
+    @Test fun rawMessagesCanBeSavedAndDiscardedInThePendingSheetWithoutNetworkAccess() {
+        launch()
+        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("午饭12元，先留着")
+        awaitUi { chat.draft.value == "午饭12元，先留着" }
+        compose.onNodeWithContentDescription("存为待处理").performClick()
+        awaitUi { runBlocking { db.dao().allTurns().any { it.state == "queued" } } && compose.onAllNodesWithText("待处理 · 1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("待处理 · 1").performClick()
+        awaitUi { compose.onAllNodesWithText("原话已保留，尚未入账").fetchSemanticsNodes().isNotEmpty() }
+        capture("23-pending-raw-message", dialog = true)
+        compose.onNodeWithText("取消这次操作").performClick()
+        awaitUi { runBlocking { db.dao().allTurns().all { it.state == "cancelled" } } }
+        assertTrue(apiRequests.isEmpty()); assertTrue(runBlocking { db.dao().allLedger().isEmpty() })
+    }
+    @Test fun flingingThePersonaFormAtTheBottomSettlesWithoutMovingTheSheetAgain() {
+        launch(); compose.onNodeWithContentDescription("打开我的").performClick()
+        compose.onNodeWithText("管家的性格").performClick()
+        compose.onNodeWithText("保存性格").performScrollTo()
+        val scroll = hasScrollAction() and hasAnyDescendant(hasText("保存性格"))
+        repeat(3) { compose.onNode(scroll).performTouchInput { swipeUp() } }
+        compose.mainClock.advanceTimeBy(2000); compose.waitForIdle()
+        val title = hasText("管家的性格") and hasAnyAncestor(isDialog())
+        val top = compose.onNode(title).fetchSemanticsNode().boundsInRoot.top
+        repeat(12) { compose.mainClock.advanceTimeBy(100); compose.waitForIdle(); assertEquals(top, compose.onNode(title).fetchSemanticsNode().boundsInRoot.top, 0.5f) }
+        compose.onNodeWithText("保存性格").assertIsDisplayed(); capture("24-persona-scroll-stable", dialog = true)
+    }
+    @Test @Config(qualifiers = "w320dp-h720dp-xhdpi") fun largeFontsOnANarrowScreenKeepThePersonaSaveButtonAccessible() {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) }
+            }
+        }
+        compose.onNodeWithContentDescription("打开我的").performClick()
+        compose.onNodeWithText("管家的性格").performScrollTo().performClick()
+        compose.onNodeWithText("保存性格").performScrollTo().assertIsDisplayed()
+        capture("25-narrow-screen-large-font", dialog = true)
+    }
+    @Test fun skippingOnePlanOccurrenceKeepsTheNextDaysArrangement() {
+        runBlocking { records.execute(MutationBatch("skip-seed", "ui-test", listOf(Mutation.Put(Plan(newMeta("ui-test", id = "skip-water"), "喝水", PlanKind.DAILY, "2026-11-01", clock = "16:00"), 0)))) }
+        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        awaitUi { compose.onAllNodesWithContentDescription("调整计划喝水").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("调整计划喝水").performClick()
+        compose.onNodeWithText("确认调整").performScrollTo().performClick()
+        awaitUi { compose.onAllNodesWithText("这次已跳过").fetchSemanticsNodes().isNotEmpty() }
+        assertNull(runBlocking { PlanSchedule(db.dao().plan("skip-water")!!).timing(LocalDate.parse("2026-11-02")).state })
+        capture("26-plan-skip-once")
+    }
     private fun awaitUi(timeout: Long = 10_000, condition: () -> Boolean) {
         compose.waitUntil(timeout) { shadowOf(Looper.getMainLooper()).idle(); condition() }
     }

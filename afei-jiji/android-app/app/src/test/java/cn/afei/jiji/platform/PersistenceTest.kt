@@ -50,6 +50,28 @@ class PersistenceTest {
         val record = LedgerEntry(newMeta("disk-epoch", id = id, now = clock.millis()), LedgerType.EXPENSE, 30, "伙食", id, "2026-11-01", zoneId = clock.zone.id)
         records.execute(MutationBatch("add-$id", "disk-epoch", listOf(Mutation.Put(record, 0))))
     }
+    @Test fun upgradingRc6PreservesPlansTurnsAndRemindersWithSafeDefaults() = runBlocking {
+        db.close(); context.deleteDatabase(name)
+        val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/3.json").readText()).jsonObject["database"]!!.jsonObject
+        BundledSQLiteDriver().open(context.getDatabasePath(name).absolutePath).use { connection ->
+            for (entry in schema["entities"]!!.jsonArray) {
+                val table = entry.jsonObject; val tableName = table["tableName"]!!.jsonPrimitive.content
+                connection.execSQL(table["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                table["indices"]?.jsonArray?.forEach { index -> connection.execSQL(index.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)) }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+            connection.execSQL("INSERT INTO app_meta (id,epoch,writeSerial,generation,lastRestoreId,contextCutoffAt) VALUES (1,'disk-epoch',2,0,NULL,0)")
+            connection.execSQL("INSERT INTO plans (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,title,kind,startDate,endDate,clock,timeHint) VALUES ('water','disk-epoch',2,1,1,NULL,'AI','Asia/Shanghai','Asia/Shanghai','每天喝水','DAILY','2026-11-01',NULL,'10:00',NULL)")
+            connection.execSQL("INSERT INTO ai_turns (id,userMessageId,assistantMessageId,epoch,generation,localDate,zoneId,createdAt,state,frozenActions,batchId,error,confirmationOf) VALUES ('pending','user','assistant','disk-epoch',0,'2026-11-01','Asia/Shanghai',1,'queued',NULL,NULL,NULL,NULL)")
+            connection.execSQL("INSERT INTO reminder_outbox (id,objectId,day,epoch,recordVersion,dueAt,pending,delivered) VALUES ('reminder','water','2026-11-01','disk-epoch',2,100,1,0)")
+            connection.execSQL("PRAGMA user_version=3")
+        }
+        db = open(); bind()
+        assertEquals("[]", db.dao().plan("water")!!.adjustmentsJson)
+        assertEquals("[]", db.dao().turn("pending")!!.readRefsJson)
+        assertNull(db.dao().reminder("reminder")!!.sourceDay)
+        assertEquals(2L, db.dao().plan("water")!!.meta.version)
+    }
     @Test fun upgradingTheRealRc5SchemaKeepsPendingConfirmationsAndAddsANullLink() = runBlocking {
         db.close(); context.deleteDatabase(name)
         val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/2.json").readText()).jsonObject["database"]!!.jsonObject

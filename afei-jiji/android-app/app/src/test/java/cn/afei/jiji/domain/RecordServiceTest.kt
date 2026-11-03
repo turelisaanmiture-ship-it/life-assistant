@@ -96,6 +96,26 @@ class RecordServiceTest {
         assertEquals(2, db.dao().allLedger().size)
         assertEquals(2, db.dao().allHistory().size)
     }
+    @Test fun globalSearchFindsRelatedModulesAndExcludesDeletedRows() = runBlocking {
+        val ledger = expense("rent-ledger", 100000).copy(note = "房租支出")
+        val plan = Plan(newMeta(epoch, id = "rent-plan"), "交房租计划", PlanKind.DAY, "2026-11-01", "2026-11-01")
+        val note = Note(newMeta(epoch, id = "rent-note"), "房租字条", "房东账号", false)
+        service.execute(batch(Mutation.Put(ledger, 0), Mutation.Put(plan, 0), Mutation.Put(note, 0)))
+        suspend fun hits(): List<SearchHit> {
+            val page = db.dao().searchPages("%房租%", "2026-11-01").load(androidx.paging.PagingSource.LoadParams.Refresh<Int>(null, 30, false))
+            return (page as androidx.paging.PagingSource.LoadResult.Page<Int, SearchHit>).data
+        }
+        assertEquals(setOf("ledger", "plan", "note"), hits().map { it.kind }.toSet())
+        service.execute(batch(Mutation.Delete("note", "rent-note", 1)))
+        assertEquals(setOf("ledger", "plan"), hits().map { it.kind }.toSet())
+    }
+    @Test fun temporaryPersonalFactsExpireWithoutDeletingTheUnderlyingMemory() = runBlocking {
+        MemoryService(service, json, clock).correct(null, "这周上夜班", MemoryKind.FACT, validUntil = "2026-11-02")
+        val tools = cn.afei.jiji.ai.AiTools(service, json, clock)
+        assertTrue(tools.relevantMemories(settings.read(), LocalDate.parse("2026-11-01")).any { it.content == "这周上夜班" })
+        assertTrue(tools.relevantMemories(settings.read(), LocalDate.parse("2026-11-03")).none { it.content == "这周上夜班" })
+        assertEquals("这周上夜班", db.dao().allMemories().single().content)
+    }
     @Test fun planAdjustmentsAndTheirRemindersAreAtomicAndUndoRestoresTheSchedule() = runBlocking {
         val plan = Plan(newMeta(epoch, id = "daily", now = clock.millis()), "喝水", PlanKind.DAILY, "2026-11-01", clock = "16:00")
         service.execute(batch(Mutation.Put(plan, 0), id = "daily-create"))

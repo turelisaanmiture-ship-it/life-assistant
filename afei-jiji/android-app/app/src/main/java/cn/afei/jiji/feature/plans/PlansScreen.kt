@@ -11,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -61,7 +63,7 @@ import java.time.LocalDate
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(plan.title, fontSize = 16.sp, color = if (row.done) Muted else Ink, textDecoration = if (row.done) TextDecoration.LineThrough else null,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = plan.meta.id !in busy && !row.ended && row.scheduleState == null) { vm.complete(row) }.padding(vertical = 13.dp))
-                        IconButton(onClick = { adjusting = row }) { SketchIcon("more", Modifier.size(18.dp)) }
+                        IconButton(onClick = { adjusting = row }, modifier = Modifier.semantics { contentDescription = "调整计划${plan.title}" }) { SketchIcon("more", Modifier.size(18.dp)) }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(plan.kind.chinese(), fontSize = 12.sp, color = Forest, modifier = Modifier.background(Soft, RoundedCornerShape(5.dp)).padding(5.dp))
