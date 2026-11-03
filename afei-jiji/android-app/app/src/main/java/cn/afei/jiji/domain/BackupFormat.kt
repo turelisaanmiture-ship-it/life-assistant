@@ -95,8 +95,9 @@ data class BackupSnapshot(
         }
         val excludedSources = merged.flatMap { json.decodeFromString<List<MemoryEvidence>>(it.evidenceJson) }.map { it.sourceType to it.sourceId }.toSet()
         val sources = (ledger + plans + notes + measurements + quotas + profiles + messages).associateBy { it.kind to it.meta.id }
+        val evidenceByMemory = evidence.groupBy { it.memoryId }
         val cleaned = memories.map { memory ->
-            val refs = evidence.filter { it.memoryId == memory.meta.id }
+            val refs = evidenceByMemory[memory.meta.id].orEmpty()
             val reasserted = json.decodeFromString<List<String>>(memory.reassertedExclusionIdsJson).toSet()
             val forgotten = !includeMemories || merged.any { it.contentHash == memoryHash(memory.content) && it.id !in reasserted } || refs.any { (it.sourceType to it.sourceId) in excludedSources }
             if (forgotten) memory.copy(content = "", valid = false, meta = memory.meta.copy(deletedAt = memory.meta.deletedAt ?: now))

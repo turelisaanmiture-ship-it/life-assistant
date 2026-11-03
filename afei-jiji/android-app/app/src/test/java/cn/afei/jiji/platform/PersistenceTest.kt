@@ -34,7 +34,7 @@ class PersistenceTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-01T04:00:00Z"), ZoneId.of("Asia/Shanghai"))
     private val name = "afei-persistence-test.db"
     private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6)
+        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7)
         .setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO)
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).build()
     private fun bind() {
@@ -49,6 +49,31 @@ class PersistenceTest {
     private suspend fun add(id: String) {
         val record = LedgerEntry(newMeta("disk-epoch", id = id, now = clock.millis()), LedgerType.EXPENSE, 30, "伙食", id, "2026-11-01", zoneId = clock.zone.id)
         records.execute(MutationBatch("add-$id", "disk-epoch", listOf(Mutation.Put(record, 0))))
+    }
+    @Test fun upgradingRc9BuildsAResumableRecallIndexWithoutChangingOriginalHistory() = runBlocking {
+        db.close(); context.deleteDatabase(name)
+        val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/6.json").readText()).jsonObject["database"]!!.jsonObject
+        BundledSQLiteDriver().open(context.getDatabasePath(name).absolutePath).use { connection ->
+            for (entry in schema["entities"]!!.jsonArray) {
+                val table = entry.jsonObject; val tableName = table["tableName"]!!.jsonPrimitive.content
+                connection.execSQL(table["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                table["indices"]?.jsonArray?.forEach { index -> connection.execSQL(index.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)) }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+            connection.execSQL("INSERT INTO app_meta (id,epoch,writeSerial,generation,lastRestoreId,contextCutoffAt) VALUES (1,'disk-epoch',7,0,NULL,0)")
+            connection.execSQL("INSERT INTO memories (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,content,kind,valid,windowStart,windowEnd,reassertedExclusionIdsJson,slot) VALUES ('old','disk-epoch',3,1,2,NULL,'用户','Asia/Shanghai','Asia/Shanghai','点菜不吃香菜','FACT',1,NULL,NULL,'[]',NULL)")
+            connection.execSQL("INSERT INTO messages (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,role,text,turnId) VALUES ('user','disk-epoch',2,1,2,NULL,'用户','Asia/Shanghai','Asia/Shanghai','在青石镇修自行车',NULL)")
+            connection.execSQL("PRAGMA user_version=6")
+        }
+        db = open(); bind()
+        val memory = db.dao().memory("old"); val message = db.dao().message("user")
+        RecallIndex.backfill(db); RecallIndex.backfill(db)
+        assertEquals(memory, db.dao().memory("old")); assertEquals(message, db.dao().message("user"))
+        assertEquals(7L, db.dao().state().writeSerial)
+        assertEquals("old", db.dao().recall(RecallIndex.query("香菜"), "memory", "disk-epoch", Long.MIN_VALUE, Long.MAX_VALUE).single().sourceId)
+        assertEquals("user", db.dao().recall(RecallIndex.query("自行车"), "message", "disk-epoch", Long.MIN_VALUE, Long.MAX_VALUE).single().sourceId)
+        db.close(); db = open(); bind(); RecallIndex.backfill(db)
+        assertEquals(1, db.dao().recall(RecallIndex.query("自行车"), "message", "disk-epoch", Long.MIN_VALUE, Long.MAX_VALUE).size)
     }
     @Test fun upgradingRc8AddsAnEmptyBriefAndPreservesTheExistingDiscussion() = runBlocking {
         db.close(); context.deleteDatabase(name)

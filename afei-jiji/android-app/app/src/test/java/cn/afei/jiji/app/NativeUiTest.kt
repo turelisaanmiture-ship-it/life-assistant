@@ -295,7 +295,7 @@ class NativeUiTest {
         compose.onNodeWithText("它是什么样的管家").performTextReplacement("陪我记清日常，也能聊聊家常")
         capture("16-steward-persona", dialog = true)
         compose.onNodeWithText("智能").performScrollTo().performClick()
-        compose.onNodeWithText("Token消耗较高", substring = true).assertExists()
+        compose.onNodeWithText("智能模式不设固定工具轮数和检索次数配额", substring = true).assertExists()
         capture("17-steward-context-budget", dialog = true)
         compose.onNodeWithText("保存性格").performScrollTo().performClick()
         awaitUi { runBlocking { shell.settingsStore.read().let { it.persona.name == "阿飞" && it.contextMode == "balanced" } } }

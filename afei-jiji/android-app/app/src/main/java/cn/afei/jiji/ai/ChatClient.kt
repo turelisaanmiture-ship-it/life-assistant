@@ -18,6 +18,7 @@ import javax.inject.Singleton
 @Serializable data class RawToolCall(val id: String, val name: String, val arguments: String)
 data class ChatResponse(val text: String, val tools: List<RawToolCall>)
 data class ApiConfig(val base: String, val model: String, val key: String, val deepSeek: Boolean)
+class ProviderContextException : IOException("这次内容超过模型上下文容量，请缩小查询范围后继续；已有记录会保留")
 class ProviderException(val status: Int) : IOException(when (status) {
     400 -> "服务拒绝了模型或工具请求，请检查所选模型的工具能力（400）"
     401, 403 -> "密钥无效或没有访问权限（$status）"
@@ -107,7 +108,12 @@ class ChatClient @Inject constructor(private val http: OkHttpClient, private val
         register(call)
         try {
             call.execute().use { response ->
-                if (!response.isSuccessful) throw ProviderException(response.code)
+                if (!response.isSuccessful) {
+                    val detail = response.peekBody(8192).string()
+                    if (response.code == 413 || (response.code == 400 &&
+                        Regex("context_length_exceeded|maximum context|context window|too many tokens|上下文.{0,12}(超|长)", RegexOption.IGNORE_CASE).containsMatchIn(detail))) throw ProviderContextException()
+                    throw ProviderException(response.code)
+                }
                 val source = response.body?.source() ?: error("服务未返回回复")
                 val assembler = StreamAssembler(json)
                 val payload = StringBuilder()
@@ -123,7 +129,7 @@ class ChatClient @Inject constructor(private val http: OkHttpClient, private val
                 assembler.result()
             }
         } catch (error: IOException) {
-            if (error is ProviderException) throw error
+            if (error is ProviderException || error is ProviderContextException) throw error
             throw IOException(if (call.isCanceled()) "请求已停止；已保存的记录以本地回执为准" else "网络连接中断，请检查网络后重试", error)
         } finally { register(null) }
     }

@@ -6,11 +6,7 @@ import kotlin.math.pow
 
 /** Rank only memories whose evidence and permissions have already been checked. */
 object MemoryRecall {
-    private val weak = setOf("今天", "现在", "这个", "那个", "一下", "帮我", "记住", "记得", "什么", "怎么", "已经", "就是", "还是", "可以", "时候", "最近")
-    fun terms(text: String): Set<String> = Regex("[\\p{IsHan}]+|[a-zA-Z0-9]{2,}").findAll(text.lowercase()).flatMap { match ->
-        val word = match.value
-        if (word.first().code in 0x4e00..0x9fff) word.windowed(2).asSequence() else sequenceOf(word)
-    }.filter { it !in weak }.toSet()
+    fun terms(text: String): Set<String> = cn.afei.jiji.data.local.RecallIndex.terms(text)
 
     fun select(candidates: List<Memory>, query: String, now: Long): List<Memory> {
         val profile = candidates.filter { it.slot != null }.sortedByDescending { it.meta.updatedAt }.take(4)

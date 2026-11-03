@@ -72,6 +72,42 @@ class StewardEngineTest {
     private suspend fun settled(value: StewardEngine) { withTimeout(15_000) { value.live.first { it == null } } }
     private fun add(ref: String, amount: String, quote: String) = """{"client_ref":"$ref","source_quote":"$quote","op":"add","module":"ledger","data":{"type":"expense","amount":"$amount","category":"伙食","note":"$ref","date":"2026-11-01"}}"""
 
+    @Test fun providerContextOverflowRetriesOnceWithoutReplayingOrDeletingOriginalHistory() = runBlocking {
+        settings.update { it.copy(contextMode = "balanced") }
+        db.dao().put(db.dao().state().copy(contextCutoffAt = 0))
+        val before = clock.millis() - 60_000
+        db.dao().put(Message(newMeta(epoch, id = "old-user", now = before), "user", "青石镇今天的日常", "old"))
+        db.dao().put(Message(newMeta(epoch, id = "old-assistant", now = before + 1), "assistant", "今天镇上怎么样？", "old"))
+        val payloads = java.util.concurrent.CopyOnWriteArrayList<JsonObject>()
+        val (engine, calls) = makeEngine { request, index ->
+            payloads += body(request)
+            if (index == 1) 400 to "{\"error\":{\"code\":\"context_length_exceeded\"}}" else 200 to text("好呀，今天在镇上过得怎么样？")
+        }
+        val input = "青石镇今天不记账，只想聊天"
+        engine.send(input); settled(engine)
+        assertEquals(2, calls.get())
+        val first = payloads[0]["messages"]!!.jsonArray.toString(); val second = payloads[1]["messages"]!!.jsonArray.toString()
+        assertTrue(first.contains(ContextBudget.HISTORY)); assertTrue(first.contains(input)); assertTrue(second.contains(input))
+        assertFalse(second.contains(ContextBudget.HISTORY)); assertFalse(second.contains(ContextBudget.RECALL))
+        assertTrue(db.dao().allLedger().isEmpty()); assertNotNull(db.dao().message("old-user")); assertNotNull(db.dao().message("old-assistant"))
+        assertEquals("done", db.dao().allTurns().single().state)
+    }
+
+    @Test fun aHistoricalUserSearchIsReadOnlyAndCanFinishTheConversation() = runBlocking {
+        settings.update { it.copy(contextMode = "balanced") }
+        db.dao().put(db.dao().state().copy(contextCutoffAt = 0))
+        db.dao().put(Message(newMeta(epoch, id = "old-bicycle", now = clock.millis() - 365L * 86_400_000), "user", "去年在青石镇修过自行车", null))
+        val payloads = java.util.concurrent.CopyOnWriteArrayList<JsonObject>()
+        val (engine, calls) = makeEngine { request, index ->
+            payloads += body(request)
+            200 to if (index == 1) tools("{\"text\":\"青石镇自行车\"}", "search_user_history") else text("找到之前的原话了，你当时说在青石镇修过自行车。")
+        }
+        engine.send("我之前在哪里修过自行车？"); settled(engine)
+        assertEquals(2, calls.get()); assertTrue(payloads[1].toString().contains("old-bicycle"))
+        assertEquals("done", db.dao().allTurns().single().state)
+        assertTrue(db.dao().allLedger().isEmpty()); assertTrue(db.dao().allHistory().isEmpty())
+    }
+
     private val previousText = "今天吃了炸鸡花了20块钱然后买了5块钱的水"
     @Test fun correctingTheMealAndRetractingWaterChangesTheOriginalRowsRatherThanAddingNewOnes() = runBlocking {
         var mealId = ""; var waterId = ""
@@ -164,21 +200,22 @@ class StewardEngineTest {
         settings.update { it.copy(persona = it.persona.copy(name = "阿飞", identity = "熟悉日常的记录管家")) }
         val conversations = ConversationStore(db, gate, clock)
         repeat(20) { index -> val turn = conversations.create("过去的话题$index，" + "这是之前的生活琐事。".repeat(20)); conversations.persist(turn.copy(state = "done"), "之前的回应。".repeat(20)) }
-        val (engine, calls) = makeEngine { request, _ ->
-            val payload = body(request); val messages = payload["messages"]!!.jsonArray.map { it.jsonObject }
-            assertTrue(messages.first()["content"]!!.jsonPrimitive.content.contains("阿飞"))
-            assertTrue(messages.first()["content"]!!.jsonPrimitive.content.contains("熟悉日常的记录管家"))
-            assertTrue(ContextBudget.estimate(messages, payload["tools"]!!.jsonArray) <= ContextBudget.limits("economy").request)
-            val history = messages.filter { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(ContextBudget.HISTORY) == true }
-            assertTrue(history.isNotEmpty() && history.size <= 4)
-            history.forEach {
-                val rows = json.parseToJsonElement(it["content"]!!.jsonPrimitive.content.removePrefix(ContextBudget.HISTORY)).jsonArray
-                assertEquals(setOf("user", "assistant"), rows.map { row -> row.jsonObject["role"]!!.jsonPrimitive.content }.toSet())
-            }
-            200 to text("嗯，今天怎么样？")
-        }
+        val captured = java.util.concurrent.atomic.AtomicReference<JsonObject>()
+        val (engine, calls) = makeEngine { request, _ -> captured.set(body(request)); 200 to text("嗯，今天怎么样？") }
         engine.send("聊聊今天吧"); settled(engine)
         assertEquals(1, calls.get()); assertTrue(db.dao().allHistory().isEmpty())
+        val payload = captured.get(); val messages = payload["messages"]!!.jsonArray.map { it.jsonObject }
+        val system = messages.filter { it["role"]!!.jsonPrimitive.content == "system" }.joinToString { it["content"]!!.jsonPrimitive.content }
+        assertTrue(system.contains("阿飞")); assertTrue(system.contains("熟悉日常的记录管家"))
+        assertTrue(ContextBudget.estimate(messages, payload["tools"]!!.jsonArray) <= ContextBudget.limits("economy").request)
+        val history = messages.filter { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(ContextBudget.HISTORY) == true }
+        assertTrue(history.isNotEmpty() && history.size <= 4)
+        history.forEach {
+            val rows = json.parseToJsonElement(it["content"]!!.jsonPrimitive.content.removePrefix(ContextBudget.HISTORY)).jsonArray
+            assertEquals(setOf("user", "assistant"), rows.map { row -> row.jsonObject["role"]!!.jsonPrimitive.content }.toSet())
+        }
+        val current = db.dao().allMessages().single { it.role == "user" && it.text == "聊聊今天吧" }
+        assertEquals("done", db.dao().turn(current.turnId!!)!!.state)
     }
     @Test fun aChangedOccupationUpdatesOneFactAndOnlyTheNewEvidenceCanInvalidateIt() = runBlocking {
         val (engine, calls) = makeEngine { request, index ->

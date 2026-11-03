@@ -21,10 +21,31 @@ interface AppDao {
     @Upsert suspend fun put(value: Quota)
     @Upsert suspend fun put(value: QuotaRevision)
     @Upsert suspend fun put(value: Profile)
-    @Upsert suspend fun put(value: Memory)
+    @Upsert suspend fun upsertMemory(value: Memory)
+    @Transaction suspend fun put(value: Memory) {
+        upsertMemory(value); deleteRecall("memory", value.meta.id)
+        RecallIndex.document(value)?.let { insertRecall(it) }
+    }
     @Upsert suspend fun put(value: MemoryEvidence)
     @Upsert suspend fun put(value: MemoryExclusion)
-    @Upsert suspend fun put(value: Message)
+    @Upsert suspend fun upsertMessage(value: Message)
+    @Transaction suspend fun put(value: Message) {
+        upsertMessage(value); deleteRecall("message", value.meta.id)
+        RecallIndex.document(value)?.let { insertRecall(it) }
+    }
+    @Insert suspend fun insertRecall(value: RecallDocument)
+    @Query("DELETE FROM recall_documents WHERE sourceType=:type AND sourceId=:id") suspend fun deleteRecall(type: String, id: String)
+    @Query("DELETE FROM recall_documents WHERE sourceType=:type") suspend fun clearRecall(type: String)
+    @Query("DELETE FROM recall_documents WHERE sourceType='memory' AND sourceId IN (SELECT id FROM memories WHERE valid=0 OR deletedAt IS NOT NULL)") suspend fun clearInvalidRecall()
+    @Query("SELECT * FROM memories m WHERE valid=1 AND deletedAt IS NULL AND NOT EXISTS (SELECT 1 FROM recall_documents d WHERE d.sourceType='memory' AND d.sourceId=m.id) LIMIT 400")
+    suspend fun unindexedMemories(): List<Memory>
+    @Query("SELECT * FROM messages m WHERE role='user' AND deletedAt IS NULL AND trim(text)<>'' AND NOT EXISTS (SELECT 1 FROM recall_documents d WHERE d.sourceType='message' AND d.sourceId=m.id) LIMIT 400")
+    suspend fun unindexedMessages(): List<Message>
+    @Query("""SELECT d.* FROM recall_search JOIN recall_documents d ON d.rowid=recall_search.rowid
+        WHERE recall_search MATCH :query AND d.sourceType=:type AND d.epoch=:epoch AND d.createdAt>:since AND d.createdAt<=:until
+        AND (d.sourceType!='memory' OR EXISTS (SELECT 1 FROM memories m WHERE m.id=d.sourceId AND m.valid=1 AND m.deletedAt IS NULL AND (:day='' OR m.windowEnd IS NULL OR m.windowEnd>=:day)))
+        ORDER BY (length(offsets(recall_search))-length(replace(offsets(recall_search),' ',''))) DESC,d.updatedAt DESC,d.rowid DESC LIMIT :limit""")
+    suspend fun recall(query: String, type: String, epoch: String, since: Long, until: Long, limit: Int = 200, day: String = ""): List<RecallDocument>
     @Upsert suspend fun put(value: AiTurn)
     @Upsert suspend fun put(value: GuidanceSession)
     @Query("SELECT * FROM guidance_sessions WHERE id=:id") suspend fun guidance(id: String): GuidanceSession?
@@ -148,8 +169,10 @@ interface AppDao {
     @Query("SELECT * FROM memories WHERE deletedAt IS NULL ORDER BY updatedAt DESC") fun observeMemories(): Flow<List<Memory>>
     @Query("SELECT * FROM memory_evidence WHERE memoryId=:id") suspend fun evidence(id: String): List<MemoryEvidence>
     @Query("SELECT * FROM memory_exclusions") suspend fun exclusions(): List<MemoryExclusion>
-    @Query("UPDATE memories SET valid=0 WHERE id IN (SELECT memoryId FROM memory_evidence WHERE sourceType=:kind AND sourceId=:id)") suspend fun invalidateEvidence(kind: String, id: String)
-    @Query("UPDATE memories SET valid=0 WHERE kind='OBSERVATION' AND id IN (SELECT memoryId FROM memory_evidence WHERE module=:module)") suspend fun invalidateObservations(module: String)
+    @Query("UPDATE memories SET valid=0 WHERE id IN (SELECT memoryId FROM memory_evidence WHERE sourceType=:kind AND sourceId=:id)") suspend fun invalidateEvidenceRows(kind: String, id: String)
+    @Transaction suspend fun invalidateEvidence(kind: String, id: String) { invalidateEvidenceRows(kind, id); clearInvalidRecall() }
+    @Query("UPDATE memories SET valid=0 WHERE kind='OBSERVATION' AND id IN (SELECT memoryId FROM memory_evidence WHERE module=:module)") suspend fun invalidateObservationRows(module: String)
+    @Transaction suspend fun invalidateObservations(module: String) { invalidateObservationRows(module); clearInvalidRecall() }
     @Query("DELETE FROM memory_evidence WHERE memoryId=:id") suspend fun clearEvidence(id: String)
 
     @Query("SELECT * FROM change_log WHERE (:module='' OR module=:module) AND (:actor='' OR actor=:actor) AND at BETWEEN :from AND :until AND summary LIKE :query ORDER BY at DESC,id DESC")
@@ -196,9 +219,11 @@ interface AppDao {
     @Query("DELETE FROM quota") suspend fun clearQuota()
     @Query("DELETE FROM quota_revisions") suspend fun clearQuotaRevisions()
     @Query("DELETE FROM profile") suspend fun clearProfiles()
-    @Query("DELETE FROM memories") suspend fun clearMemories()
+    @Query("DELETE FROM memories") suspend fun clearMemoryRows()
+    @Transaction suspend fun clearMemories() { clearRecall("memory"); clearMemoryRows() }
     @Query("DELETE FROM memory_evidence") suspend fun clearAllEvidence()
-    @Query("DELETE FROM messages") suspend fun clearMessages()
+    @Query("DELETE FROM messages") suspend fun clearMessageRows()
+    @Transaction suspend fun clearMessages() { clearRecall("message"); clearMessageRows() }
     @Query("DELETE FROM ai_turns") suspend fun clearTurns()
     @Query("DELETE FROM change_batches") suspend fun clearBatches()
     @Query("DELETE FROM change_log") suspend fun clearHistory()

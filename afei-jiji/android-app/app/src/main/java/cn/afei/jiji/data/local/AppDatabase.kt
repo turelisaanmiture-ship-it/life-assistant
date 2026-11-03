@@ -10,14 +10,22 @@ import androidx.sqlite.execSQL
     entities = [LedgerEntry::class, Plan::class, PlanProgress::class, PlanEvent::class, Note::class,
         NoteDraft::class, Measurement::class, Quota::class, QuotaRevision::class, Profile::class,
         Memory::class, MemoryEvidence::class, MemoryExclusion::class, Message::class, AiTurn::class,
-        ChangeBatch::class, ChangeEvent::class, ReminderTask::class, AppMeta::class, GuidanceSession::class],
-    version = 6,
+        ChangeBatch::class, ChangeEvent::class, ReminderTask::class, AppMeta::class, GuidanceSession::class, RecallDocument::class, RecallSearch::class],
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
     companion object {
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("CREATE TABLE IF NOT EXISTS recall_documents (rowid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, sourceType TEXT NOT NULL, sourceId TEXT NOT NULL, sourceVersion INTEGER NOT NULL, epoch TEXT NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, tokens TEXT NOT NULL)")
+                connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_recall_documents_sourceType_sourceId ON recall_documents(sourceType,sourceId)")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_recall_documents_updatedAt ON recall_documents(updatedAt)")
+                connection.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `recall_search` USING FTS4(`tokens` TEXT NOT NULL, tokenize=unicode61, content=`recall_documents`)")
+            }
+        }
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE guidance_sessions ADD COLUMN briefJson TEXT NOT NULL DEFAULT '{}'")

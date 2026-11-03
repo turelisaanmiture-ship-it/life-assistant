@@ -36,6 +36,7 @@ class AfeiApplication : Application() {
                 privacy.erase(dao.exclusions())
                 settings.read()
                 conversations.recoverAfterRestart()
+                cn.afei.jiji.data.local.RecallIndex.backfill(database)
                 gate.ready()
                 reminders.start()
             }.onFailure { gate.fail("本地数据准备失败，请重试。已有记录不会被清除。") }
