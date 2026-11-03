@@ -6,6 +6,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+fun recordModuleLabel(kind: String): String = when (kind) { "ledger" -> "账目"; "plan" -> "计划"; "note" -> "字条"; "measurement" -> "健康测量"; "profile" -> "健康资料"; "quota" -> "支出配额"; "memory" -> "个人印象"; "message" -> "聊天原话"; else -> "记录" }
+
 fun timeText(at: Long, zone: String = ZoneId.systemDefault().id): String = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone)).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 fun recordText(record: BusinessRecord): String = when (record) {
     is LedgerEntry -> "${when (record.type) { LedgerType.EXPENSE -> "支出"; LedgerType.INCOME -> "收入"; LedgerType.REFUND -> "退款"; LedgerType.TRANSFER -> "转账" }} · ${record.category} ¥${Money.format(record.cents)}\n${record.note}\n发生：${record.occurredDate}${record.occurredTime?.let { " $it" }.orEmpty()}\n录入：${timeText(record.meta.createdAt, record.meta.createdZone)}"

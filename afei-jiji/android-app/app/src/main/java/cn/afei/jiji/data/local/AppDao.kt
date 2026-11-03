@@ -68,6 +68,8 @@ interface AppDao {
     suspend fun focusBatches(epoch: String, from: Long, until: Long): List<ChangeBatch>
     @Query("SELECT * FROM ai_turns WHERE state IN ('queued','querying','ready','awaiting_confirmation','confirming','replying','error','interrupted') AND userMessageId IN (SELECT id FROM messages WHERE deletedAt IS NULL) ORDER BY createdAt DESC,id DESC")
     fun pendingTurns(): Flow<List<AiTurn>>
+    @Query("SELECT COUNT(*) FROM ai_turns t WHERE t.state IN ('queued','querying','ready','awaiting_confirmation','confirming','replying','error','interrupted') AND t.userMessageId IN (SELECT id FROM messages WHERE deletedAt IS NULL) AND NOT(t.state='confirming' AND EXISTS(SELECT 1 FROM ai_turns c WHERE c.confirmationOf=t.id AND c.state NOT IN ('done','cancelled'))) ")
+    fun pendingCount(): Flow<Int>
     @Query("""SELECT * FROM (
         SELECT 'ledger' kind,id,CASE WHEN trim(note)='' THEN category ELSE note END title,category || ' · ' || CAST(cents / 100.0 AS TEXT) || '元 · ' || occurredDate preview,updatedAt FROM transactions WHERE deletedAt IS NULL AND (note LIKE :query ESCAPE '!' OR category LIKE :query ESCAPE '!' OR CAST(cents / 100.0 AS TEXT) LIKE :query ESCAPE '!')
         UNION ALL SELECT 'plan',id,title,startDate || ' · ' || COALESCE(clock,timeHint,''),updatedAt FROM plans WHERE deletedAt IS NULL AND (title LIKE :query ESCAPE '!' OR startDate LIKE :query ESCAPE '!')
@@ -93,7 +95,7 @@ interface AppDao {
     suspend fun queryLedger(from: String, until: String, category: String, text: String, limit: Int): List<LedgerEntry>
     @Query("SELECT COALESCE(SUM(CASE WHEN type='EXPENSE' THEN cents ELSE 0 END),0) expense, COALESCE(SUM(CASE WHEN type='INCOME' THEN cents ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN type='REFUND' THEN cents ELSE 0 END),0) refunds,COALESCE(SUM(CASE WHEN type='TRANSFER' THEN cents ELSE 0 END),0) transfers,COUNT(*) count FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until AND (:category='' OR category=:category) AND (note LIKE :text OR category LIKE :text)")
     suspend fun queryTotals(from: String, until: String, category: String, text: String): LedgerTotals
-    @Query("SELECT * FROM plans WHERE deletedAt IS NULL AND title LIKE :query AND startDate<=:until AND (endDate IS NULL OR endDate>=:from) ORDER BY createdAt DESC LIMIT :limit")
+    @Query("SELECT * FROM plans WHERE deletedAt IS NULL AND title LIKE :query AND startDate<=:until AND (endDate IS NULL OR endDate>=:from OR adjustmentsJson<>'[]') ORDER BY createdAt DESC LIMIT :limit")
     suspend fun queryPlans(from: String, until: String, query: String, limit: Int): List<Plan>
     @Query("SELECT * FROM notes WHERE deletedAt IS NULL AND (title LIKE :query OR body LIKE :query) ORDER BY updatedAt DESC LIMIT :limit")
     suspend fun queryNotes(query: String, limit: Int): List<Note>

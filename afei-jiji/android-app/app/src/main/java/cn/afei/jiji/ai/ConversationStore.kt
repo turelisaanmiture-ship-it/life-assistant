@@ -23,6 +23,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
             turns.forEach { turn -> dao.put(when {
                 turn.id == pending?.id -> turn.copy(state = "awaiting_confirmation", generation = state.generation + 1, error = null)
                 turn.confirmationOf == pending?.id && turn.confirmationOf != null -> turn.copy(state = "cancelled", frozenActions = null, error = "上次确认未完成，请重新确认具体操作")
+                turn.state == "queued" -> turn.copy(generation = state.generation + 1)
                 else -> turn.copy(state = "interrupted", error = "上次操作已中断，等待你主动继续；已提交内容保留原回执")
             }) }
         }
@@ -65,6 +66,18 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
             dao.put(turn.copy(readRefsJson = KnowledgeSources.mergeJson(current.readRefsJson, turn.readRefsJson)))
             if (text != null) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = AssistantText.visible(text), meta = message.meta.copy(updatedAt = clock.millis(), updatedZone = clock.zone.id, version = message.meta.version + 1))) }
             true
+        }
+    } }
+
+    suspend fun discard(id: String) = withContext(Dispatchers.IO) { gate.mutex.withLock {
+        gate.checkWritable()
+        db.writeTransaction {
+            val dao = db.dao(); val turn = dao.turn(id) ?: return@writeTransaction
+            if (turn.epoch != dao.state().epoch) return@writeTransaction
+            val receipt = dao.batch(turn.batchId ?: "auto:$id") ?: dao.confirmedBatch(turn.confirmationOf ?: id)
+            dao.put(turn.copy(state = if (receipt == null) "cancelled" else "done", frozenActions = null, batchId = receipt?.id, error = null))
+            if (receipt == null) turn.confirmationOf?.let { parent -> dao.turn(parent)?.let { dao.put(it.copy(state = "cancelled", frozenActions = null)) } }
+            dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = if (receipt == null) "这次操作已取消，没有提交变化。" else "操作已完成，实际结果见下方记录卡。", meta = message.meta.copy(version = message.meta.version + 1, updatedAt = clock.millis()))) }
         }
     } }
 

@@ -113,6 +113,19 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 put("record", document(plan)); put("progress", json.encodeToJsonElement(progress.take(31).asReversed()))
                 put("progress_limited", progress.size > 31)
                 put("goal_state", dao.lastPlanEvent(plan.meta.id, until.toString())?.state ?: "active")
+                val schedule = PlanSchedule(plan)
+                val first = maxOf(from, until.minusDays(6))
+                put("occurrences", buildJsonArray {
+                    var selected = first
+                    while (selected <= until) {
+                        for (source in schedule.sources(selected)) {
+                            val at = schedule.timing(source)
+                            add(buildJsonObject { put("day", selected.toString()); put("source_day", source.toString()); put("clock", at.clock?.let(::JsonPrimitive) ?: JsonNull); put("state", if (at.day != selected) "deferred_to_${at.day}" else at.state ?: "active"); put("done", dao.progress(plan.meta.id, source.toString())?.done == true) })
+                        }
+                        selected = selected.plusDays(1)
+                    }
+                })
+                put("occurrences_from", first.toString()); put("occurrences_limited", first > from)
             } })
             "note" -> JsonArray(dao.queryNotes("%$text%", limit).map { document(it, includeBody = false) })
             "measurement" -> JsonArray(dao.queryMeasurements(from.toString(), until.toString() + "T23:59:59.999999999", limit).map { document(it) })

@@ -38,14 +38,14 @@ import java.time.LocalDate
 }
 @Composable private fun SettingGroup(content: @Composable ColumnScope.() -> Unit) { Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)), content = content) }
 
-@Composable fun AccountScreen(vm: AccountViewModel, onOpen: (String) -> Unit) {
+@Composable fun AccountScreen(vm: AccountViewModel, onSearch: (() -> Unit)? = null, onOpen: (String) -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val key by vm.hasKey.collectAsStateWithLifecycle()
     var permissionEpoch by rememberSaveable { mutableStateOf<String?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> permissionEpoch?.let { epoch -> vm.updateSettings(epoch) { it.copy(notifications = granted) } }; permissionEpoch = null }
     fun toggleNotifications() { if (s.notifications) vm.updateSettings { it.copy(notifications = false) } else if (Build.VERSION.SDK_INT >= 33) { permissionEpoch = vm.currentEpoch(); if (permissionEpoch != null) permission.launch(Manifest.permission.POST_NOTIFICATIONS) } else vm.updateSettings { it.copy(notifications = true) } }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        PageHeader("我的", "让这里用起来，更像你自己的")
+        PageHeader("我的", "让这里用起来，更像你自己的", onSearch = onSearch)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 22.dp)) {
             Row(Modifier.padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(54.dp).background(Soft, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { SketchIcon("me", Modifier.size(28.dp)) }

@@ -24,7 +24,7 @@ import cn.afei.jiji.domain.Money
 import java.time.*
 import java.time.format.DateTimeFormatter
 
-@Composable fun LedgerScreen(vm: LedgerViewModel) {
+@Composable fun LedgerScreen(vm: LedgerViewModel, onSearch: (() -> Unit)? = null) {
     val month by vm.month.collectAsStateWithLifecycle()
     val totals by vm.totals.collectAsStateWithLifecycle()
     val quota by vm.quota.collectAsStateWithLifecycle()
@@ -37,7 +37,7 @@ import java.time.format.DateTimeFormatter
     var from by rememberSaveable { mutableStateOf("") }
     var until by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        PageHeader("记账", "把每一笔记清楚", vm::newEntry)
+        PageHeader("记账", "把每一笔记清楚", vm::newEntry, onSearch = onSearch)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { vm.shiftMonth(-1) }) { SketchIcon("back", Modifier.size(17.dp)) }

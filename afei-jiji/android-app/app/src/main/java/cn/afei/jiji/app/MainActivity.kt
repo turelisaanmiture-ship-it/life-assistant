@@ -27,6 +27,7 @@ import cn.afei.jiji.feature.plans.PlansScreen
 import cn.afei.jiji.feature.health.HealthScreen
 import cn.afei.jiji.feature.notes.NoteEditorHost
 import cn.afei.jiji.feature.chat.ChatScreen
+import cn.afei.jiji.feature.search.SearchSheet
 import cn.afei.jiji.feature.account.AccountScreen
 import cn.afei.jiji.feature.account.AccountOverlays
 import kotlinx.coroutines.delay
@@ -87,6 +88,7 @@ val Soft = Color(0xFFEAF0E3)
     health: HealthViewModel = hiltViewModel(), chat: ChatViewModel = hiltViewModel(), account: AccountViewModel = hiltViewModel()) {
     val backStack = rememberNavBackStack(MainTab.AI)
     var accountPage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var searchOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val editorOpen by remember(ledger, plans, notes, health, chat) {
@@ -136,14 +138,15 @@ val Soft = Color(0xFFEAF0E3)
     }) { padding ->
         NavDisplay(backStack = backStack, modifier = Modifier.padding(padding), onBack = { if (backStack.last() != MainTab.AI) { backStack.clear(); backStack.add(MainTab.AI) } },
             entryProvider = { key -> NavEntry(key) { holder.SaveableStateProvider((key as MainTab).name) { when (key) {
-                MainTab.LEDGER -> LedgerScreen(ledger)
-                MainTab.PLAN -> PlansScreen(plans, notes)
-                MainTab.HEALTH -> HealthScreen(health)
-                MainTab.AI -> ChatScreen(chat, { accountPage = "memory" }, { notes.open(it) })
-                MainTab.ME -> AccountScreen(account) { accountPage = it }
+                MainTab.LEDGER -> LedgerScreen(ledger, { searchOpen = true })
+                MainTab.PLAN -> PlansScreen(plans, notes, { searchOpen = true })
+                MainTab.HEALTH -> HealthScreen(health, { searchOpen = true })
+                MainTab.AI -> ChatScreen(chat, { accountPage = "memory" }, { notes.open(it) }, { searchOpen = true })
+                MainTab.ME -> AccountScreen(account, { searchOpen = true }) { accountPage = it }
             } } } })
     }
     AccountOverlays(account, accountPage) { accountPage = null }
+    if (searchOpen) SearchSheet(account, { searchOpen = false; notes.open(it) }, { searchOpen = false; accountPage = "memory" }) { searchOpen = false; account.closeEditor() }
     NoteEditorHost(notes)
     }
 }

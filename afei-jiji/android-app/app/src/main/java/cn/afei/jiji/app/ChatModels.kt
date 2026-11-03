@@ -14,7 +14,9 @@ import java.util.UUID
 import javax.inject.Inject
 
 data class ChatCards(val epoch: String = "", val turns: Map<String, AiTurn> = emptyMap(), val events: Map<String, List<ChangeEvent>> = emptyMap(),
-    val current: Map<Pair<String, String>, BusinessRecord> = emptyMap(), val frozen: Map<String, List<Mutation>> = emptyMap())
+    val current: Map<Pair<String, String>, BusinessRecord> = emptyMap(), val frozen: Map<String, List<Mutation>> = emptyMap(), val sources: Map<String, List<ReadSource>> = emptyMap())
+data class PendingItem(val turn: AiTurn, val text: String, val committed: Boolean, val previews: List<String>, val confirmationCurrent: Boolean)
+data class SourceInspection(val title: String, val explanation: String, val records: List<BusinessRecord>)
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
@@ -38,6 +40,28 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     private val dataEpoch = dao.observeState().filterNotNull().map { it.epoch }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val draftChanges = MutableSharedFlow<Pair<String?, String>>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     val live = engine.live
+    val inspection = MutableStateFlow<SourceInspection?>(null)
+    val pendingCount = dao.pendingCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+    val pending = combine(dao.pendingTurns(), service.db.invalidationTracker.createFlow("app_meta")) { turns, _ -> turns }.mapLatest { turns -> withContext(Dispatchers.IO) {
+        val state = dao.state()
+        turns.filter { it.epoch == state.epoch && !(it.state == "confirming" && turns.any { child -> child.confirmationOf == it.id }) }.map { turn ->
+            val changes = turn.frozenActions?.let { json.decodeFromString<List<Mutation>>(it) }.orEmpty()
+            var current = turn.generation == state.generation && changes.isNotEmpty()
+            val previews = changes.map { change ->
+                if (change is Mutation.Revert) {
+                    val events = dao.batchEvents(change.batchId).filter { !it.undone && (change.eventId == null || it.id == change.eventId) }
+                    if (events.isEmpty()) current = false
+                    for (event in events) if (dao.getRecord(event.targetType, event.targetId)?.meta?.version != event.afterVersion) current = false
+                    events.joinToString("\n") { "撤销${it.action}：${it.summary}" }
+                } else {
+                    val record = dao.getRecord(change.target.first, change.target.second)
+                    if ((record?.meta?.version ?: 0) != change.expectedVersion) current = false
+                    mutationText(change, record)
+                }
+            }
+            PendingItem(turn, dao.message(turn.userMessageId)?.text.orEmpty(), (dao.batch(turn.batchId ?: "auto:${turn.id}") ?: dao.confirmedBatch(turn.confirmationOf ?: turn.id)) != null, previews, current)
+        }
+    } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val latest = dao.observeLatestTurn().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val latestReply = combine(latest, live) { turn, active ->
         (active?.messageId?.takeIf { it.isNotBlank() } ?: turn?.assistantMessageId) to (active != null)
@@ -47,16 +71,17 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
         .mapLatest { ids -> withContext(Dispatchers.IO) {
             val turns = if (ids.isEmpty()) emptyList() else dao.turns(ids)
             val frozen = turns.mapNotNull { t -> t.frozenActions?.let { raw -> t.id to runCatching { json.decodeFromString<List<Mutation>>(raw) }.getOrDefault(emptyList()) } }.toMap()
+            val sources = turns.associate { t -> t.id to runCatching { json.decodeFromString<List<ReadSource>>(t.readRefsJson) }.getOrDefault(emptyList()) }
             val batchIds = (turns.flatMap { listOfNotNull(it.batchId, "auto:${it.id}", "confirm:${it.id}") } + frozen.values.flatten().filterIsInstance<Mutation.Revert>().map { it.batchId }).distinct()
             val events = if (batchIds.isEmpty()) emptyList() else dao.eventsForBatches(batchIds)
-            val targets = (events.map { it.targetType to it.targetId } + frozen.values.flatten().map { it.target }).distinct().groupBy({ it.first }, { it.second })
+            val targets = (events.map { it.targetType to it.targetId } + frozen.values.flatten().map { it.target } + sources.values.flatten().mapNotNull { source -> source.id?.let { source.module to it } }).distinct().groupBy({ it.first }, { it.second })
             val current = mutableListOf<BusinessRecord>()
             for ((type, values) in targets) current += when (type) {
                 "ledger" -> dao.ledgerByIds(values); "plan" -> dao.plansByIds(values); "note" -> dao.notesByIds(values)
                 "measurement" -> dao.measurementsByIds(values); "memory" -> dao.memoriesByIds(values)
                 "profile" -> dao.profilesByIds(values); "quota" -> dao.quotaByIds(values); else -> emptyList()
             }
-            ChatCards(dao.state().epoch, turns.associateBy { it.id }, events.groupBy { it.batchId }, current.associateBy { it.kind to it.meta.id }, frozen)
+            ChatCards(dao.state().epoch, turns.associateBy { it.id }, events.groupBy { it.batchId }, current.associateBy { it.kind to it.meta.id }, frozen, sources)
         } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ChatCards())
     init {
         viewModelScope.launch { draft.value = settings.read().chatDraft }
@@ -75,6 +100,27 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
         if (scrollToTurn.value == turnId) { scrollToTurn.value = null; refreshFromNewest.value = false }
     }
     fun retry(id: String) = action("chat-retry") { engine.retry(id) }
+    fun continuePending(id: String) = action("chat-retry") { engine.retry(id, recheck = true) }
+    fun queueDraft() = action("chat-send") {
+        val text = draft.value
+        refreshFromNewest.value = true
+        try { scrollToTurn.value = engine.queue(text) } catch (e: Exception) { refreshFromNewest.value = false; throw e }
+        if (draft.value == text) changeDraft("")
+    }
+    fun inspectSource(source: ReadSource) = action("source-open") {
+        inspection.value = withContext(Dispatchers.IO) {
+            if (source.id == null && source.module == "ledger") {
+                val rows = dao.queryLedger(source.from ?: error("来源日期不完整"), source.until ?: error("来源日期不完整"), source.category.orEmpty(), "%${source.text.orEmpty()}%", 100)
+                SourceInspection("统计来源", "${source.from} 至 ${source.until} · 当时共 ${source.count ?: rows.size} 笔。这里为当前明细，最多显示100笔，后续修改会影响当前合计。", rows)
+            } else {
+                val current = source.id?.let { dao.getRecord(source.module, it) }
+                val rows = mutableListOf<BusinessRecord>()
+                if (current != null && current.meta.deletedAt == null) rows += current
+                if (current is Memory && current.valid && current.meta.deletedAt == null) for (e in dao.evidence(current.meta.id).filter { it.sourceType != "manual" }) dao.getRecord(e.sourceType, e.sourceId)?.takeIf { it.meta.deletedAt == null && it.meta.version == e.sourceVersion }?.let(rows::add)
+                SourceInspection("回答参考来源", when { current == null || current.meta.deletedAt != null -> "原记录已删除，旧回答不代表当前数据。"; current.meta.version != source.version -> "记录后来有变化。回答引用版本 ${source.version}，以下为当前版本 ${current.meta.version}。"; current is Memory -> "这是本轮参考的个人印象及有效原依据；可以在‘它记得的我’纠正或设置有效期。"; else -> "这是本轮查询过的原始记录。" }, rows)
+            }
+        }
+    }
     fun confirm(id: String) = action("chat-confirm") { engine.confirm(id) }
     fun cancel(id: String) = action("chat-confirm") { engine.cancelPending(id) }
     fun undo(batchId: String, epoch: String, eventId: String? = null) = action("undo:${eventId ?: batchId}") {

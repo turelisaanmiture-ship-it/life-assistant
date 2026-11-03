@@ -57,9 +57,10 @@ private val iconPaths = mapOf(
     } }
 }
 
-@Composable fun PageHeader(title: String, subtitle: String, action: (() -> Unit)? = null, icon: String = "plus") {
+@Composable fun PageHeader(title: String, subtitle: String, action: (() -> Unit)? = null, icon: String = "plus", onSearch: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleLarge); Text(subtitle, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp)) }
+        if (onSearch != null) IconButton(onClick = onSearch, modifier = Modifier.semantics { contentDescription = "全局搜索" }) { SketchIcon("search") }
         if (action != null) IconButton(onClick = action, modifier = Modifier.size(48.dp).semantics { contentDescription = if (icon == "plus") "添加$title" else "查看$title" }) { Box(Modifier.size(34.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) { SketchIcon(icon, Modifier.size(18.dp)) } }
     }
 }

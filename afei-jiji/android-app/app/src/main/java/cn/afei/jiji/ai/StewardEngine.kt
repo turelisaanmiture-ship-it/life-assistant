@@ -81,15 +81,31 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         } catch (e: Throwable) { _live.value = null; throw e }
     }
 
-    suspend fun retry(id: String) = launchMutex.withLock {
+    suspend fun queue(text: String): String = launchMutex.withLock {
+        require(text.isNotBlank() && text.length <= 5000) { "请先输入要保留的原话，最多5000字" }
+        check(_live.value?.running != true) { "请先等当前操作结束，或点停止" }
+        val turn = conversations.create(text.trim())
+        check(conversations.persist(turn.copy(state = "queued"), "原话已保留，尚未入账。需要时从待处理列表继续。"))
+        turn.id
+    }
+
+    suspend fun retry(id: String, recheck: Boolean = false) = launchMutex.withLock {
         check(_live.value?.running != true) { "管家正在处理" }
         config()
-        val original = dao.turn(id) ?: error("对话已不存在")
-        val receipt = dao.batch(original.batchId ?: "auto:$id") ?: dao.confirmedBatch(id)
+        var original = dao.turn(id) ?: error("对话已不存在")
+        val receipt = dao.batch(original.batchId ?: "auto:$id") ?: dao.confirmedBatch(original.confirmationOf ?: id)
         if (receipt == null && original.error?.startsWith("备份中的") == true) error("这是恢复前未完成的请求，请重新发送需要的任务")
         val current = dao.state()
         check(original.epoch == current.epoch) { "数据已恢复，请重新核对任务" }
-        val turn = original.copy(generation = current.generation, state = if (receipt == null) "querying" else "replying", error = null)
+        val queryAgain = receipt == null && (recheck || original.generation != current.generation || original.state == "awaiting_confirmation")
+        if (queryAgain && original.confirmationOf != null) {
+            val parent = dao.turn(original.confirmationOf!!) ?: error("原任务已不存在")
+            check(parent.state != "cancelled") { "原确认已经取消，请重新发送需要的任务" }
+            conversations.persist(original.copy(generation = current.generation, state = "cancelled", frozenActions = null))
+            original = parent
+        }
+        val turn = original.copy(generation = current.generation, state = if (receipt == null) "querying" else "replying", error = null,
+            frozenActions = if (queryAgain) null else original.frozenActions, batchId = if (queryAgain) null else original.batchId, confirmationOf = if (queryAgain) null else original.confirmationOf)
         check(conversations.persist(turn)) { "对话状态已变化" }
         _live.value = LiveReply(turn.id, turn.assistantMessageId, turn.epoch, turn.generation)
         running = scope.launch { execute(turn, receipt?.let { Receipt(it, dao.batchEvents(it.id)) }) }
@@ -121,8 +137,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
     }
 
     suspend fun cancelPending(id: String) {
-        val turn = dao.turn(id) ?: return
-        conversations.persist(turn.copy(state = "cancelled", frozenActions = null), "这次操作已取消，没有提交这些变化。")
+        conversations.discard(id)
     }
 
     private suspend fun execute(initial: AiTurn, committed: Receipt? = null) {

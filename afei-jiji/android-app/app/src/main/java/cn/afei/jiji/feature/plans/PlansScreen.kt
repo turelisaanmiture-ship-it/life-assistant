@@ -24,7 +24,7 @@ import cn.afei.jiji.feature.notes.NotesGrid
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun PlansScreen(vm: PlansViewModel, notes: NotesViewModel) {
+@Composable fun PlansScreen(vm: PlansViewModel, notes: NotesViewModel, onSearch: (() -> Unit)? = null) {
     val week by vm.week.collectAsStateWithLifecycle()
     val notesMode by vm.notesMode.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
@@ -33,7 +33,7 @@ import java.time.LocalDate
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf<PlanDay?>(null) }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        PageHeader(if (notesMode) "小字条" else "计划", "一件一件来，慢慢也会完成", { if (notesMode) notes.open(null) else vm.newPlan() })
+        PageHeader(if (notesMode) "小字条" else "计划", "一件一件来，慢慢也会完成", { if (notesMode) notes.open(null) else vm.newPlan() }, onSearch = onSearch)
         ChoiceRow(listOf(false to "计划", true to "小字条"), notesMode) { vm.notesMode.value = it }
         if (notesMode) NotesGrid(notes)
         else LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {

@@ -27,10 +27,11 @@ import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.domain.*
 import cn.afei.jiji.ai.AssistantText
+import cn.afei.jiji.ai.ReadSource
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalFoundationApi::class)
-@Composable fun ChatScreen(vm: ChatViewModel, onMemory: () -> Unit, onNote: (Note) -> Unit) {
+@Composable fun ChatScreen(vm: ChatViewModel, onMemory: () -> Unit, onNote: (Note) -> Unit, onSearch: (() -> Unit)? = null) {
     val messages = vm.messages.collectAsLazyPagingItems()
     val cards by vm.cards.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
@@ -39,6 +40,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     val busy by vm.busy.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
     val scrollToTurn by vm.scrollToTurn.collectAsStateWithLifecycle()
+    val pendingCount by vm.pendingCount.collectAsStateWithLifecycle()
+    val inspection by vm.inspection.collectAsStateWithLifecycle()
+    var pendingOpen by remember { mutableStateOf(false) }
+    var sourceChoices by remember { mutableStateOf<List<ReadSource>?>(null) }
     val list = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboard = LocalClipboardManager.current
@@ -70,7 +75,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(35.dp).background(Soft, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { SketchIcon("ai", Modifier.size(22.dp)) }
-            Column(Modifier.weight(1f).padding(start = 10.dp)) { PageHeader("AI 管家", "懂你一点，再懂你一点") }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) { PageHeader("AI 管家", "懂你一点，再懂你一点", onSearch = onSearch) }
             IconButton(onClick = onMemory) { SketchIcon("more") }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().onSizeChanged { viewportHeight = it.height }.semantics { contentDescription = "聊天记录" }, state = list, reverseLayout = true,
@@ -90,6 +95,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                             color = Ink, fontSize = 16.sp, lineHeight = 25.sp, modifier = Modifier.padding(13.dp))
                     }
                     if (!user && turn != null) {
+                        val sources = cards.sources[turn.id].orEmpty()
+                        if (sources.isNotEmpty()) TextButton(onClick = { sourceChoices = sources }) { Text("查看参考来源 · ${sources.size}") }
                         if (active != null) Text(active.phase, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
                         if (turn.state == "awaiting_confirmation") {
                             val changes = cards.frozen[turn.id].orEmpty()
@@ -144,6 +151,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
             if (messages.loadState.refresh is LoadState.Error || messages.loadState.append is LoadState.Error) item { TextButton(onClick = { messages.retry() }) { Text("重新读取聊天记录") } }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            SuggestionChip(onClick = { pendingOpen = true }, label = { Text("待处理${if (pendingCount > 0) " · $pendingCount" else ""}", fontSize = 12.sp) })
             listOf("试试：一句话记两笔" to "公交2元，吃饭12元", "今天别念我了" to "今天就想吃，别念我了", "帮我记个计划" to "明天晚上8点跑步").forEach { (label, text) ->
                 SuggestionChip(onClick = { vm.changeDraft(text) }, label = { Text(label, fontSize = 12.sp) })
             }
@@ -151,12 +159,19 @@ import kotlinx.coroutines.flow.distinctUntilChanged
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(Color.White, RoundedCornerShape(24.dp)).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextField(draft, vm::changeDraft, Modifier.weight(1f).heightIn(min = 48.dp, max = 140.dp), placeholder = { Text("记一笔、说件事，或者随便聊聊…", fontSize = 14.sp) }, maxLines = 5,
                 colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
+            IconButton(onClick = { keyboard?.hide(); vm.queueDraft() }, enabled = live == null && draft.isNotBlank() && "chat-send" !in busy, modifier = Modifier.semantics { contentDescription = "存为待处理" }) { SketchIcon("note") }
             IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || (draft.isNotBlank() && "chat-send" !in busy), modifier = Modifier.semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {
                 if (live != null) Text("停止", fontSize = 14.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { SketchIcon("send", Modifier.size(19.dp), Color.White) }
             }
         }
     }
     RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)
+    if (pendingOpen) PendingSheet(vm) { pendingOpen = false }
+    sourceChoices?.let { sources -> SourceChoices(sources, cards.current, { sourceChoices = null; vm.inspectSource(it) }, { sourceChoices = null }) }
+    inspection?.let { value -> SourceInspectionSheet(value, { record ->
+        vm.inspection.value = null
+        when (record) { is Note -> onNote(record); is Memory -> onMemory(); is Message -> Unit; else -> vm.edit(record) }
+    }, { vm.inspection.value = null }) }
     selected?.let { message -> AlertDialog(onDismissRequest = { selected = null }, title = { Text("聊天记录") }, text = { Text("可以复制正文，或移到回收站。删除后关联印象立即失效。", fontSize = 16.sp) },
         confirmButton = { TextButton(onClick = { clipboard.setText(AnnotatedString(message.text)); selected = null }) { Text("复制") } },
         dismissButton = { TextButton(onClick = { deleting = message; selected = null }) { Text("删除") } }) }

@@ -43,7 +43,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
     else fatBasisPoints?.let { BigDecimal.valueOf(it.toLong(), 2).stripTrailingZeros().toPlainString() + " %" } ?: "未记录"
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun HealthScreen(vm: HealthViewModel) {
+@Composable fun HealthScreen(vm: HealthViewModel, onSearch: (() -> Unit)? = null) {
     val metric by vm.metric.collectAsStateWithLifecycle()
     val range by vm.range.collectAsStateWithLifecycle()
     val series by vm.series.collectAsStateWithLifecycle()
@@ -60,7 +60,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
     val index = points.indexOfFirst { it.meta.id == selectedId }.takeIf { it >= 0 } ?: (points.size - 1)
     val selected = points.getOrNull(index)
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        PageHeader("健康", "留意变化，也照顾好自己", vm::newMeasurement)
+        PageHeader("健康", "留意变化，也照顾好自己", vm::newMeasurement, onSearch = onSearch)
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetricCard("体重", "weight", overview.firstWeight, overview.latestWeight, metric == "weight", Modifier.weight(1f)) { vm.metric.value = "weight" }
