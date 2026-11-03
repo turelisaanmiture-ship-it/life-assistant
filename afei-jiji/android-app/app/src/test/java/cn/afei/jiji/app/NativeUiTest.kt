@@ -210,6 +210,7 @@ class NativeUiTest {
     @Test fun flingingThePersonaFormAtTheBottomSettlesWithoutMovingTheSheetAgain() {
         launch(); compose.onNodeWithContentDescription("打开我的").performClick()
         compose.onNodeWithText("管家的性格").performClick()
+        compose.onNodeWithText("智能", substring = false).performScrollTo().performClick()
         compose.onNodeWithText("保存性格").performScrollTo()
         val scroll = hasScrollAction() and hasAnyDescendant(hasText("保存性格"))
         repeat(3) { compose.onNode(scroll).performTouchInput { swipeUp() } }
@@ -228,6 +229,7 @@ class NativeUiTest {
         }
         compose.onNodeWithContentDescription("打开我的").performClick()
         compose.onNodeWithText("管家的性格").performScrollTo().performClick()
+        compose.onNodeWithText("智能", substring = false).performScrollTo().performClick()
         compose.onNodeWithText("保存性格").performScrollTo().assertIsDisplayed()
         capture("25-narrow-screen-large-font", dialog = true)
     }

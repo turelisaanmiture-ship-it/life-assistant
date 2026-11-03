@@ -202,7 +202,12 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                         val quote = value.string("source_quote")?.takeIf { it.isNotBlank() } ?: error("每项操作都需要source_quote引用当前用户消息的原文；不能重放历史任务")
                         require(userText.contains(quote)) { "操作依据不在当前用户消息中，请只提交本轮新增或明确要求修改的内容，历史已提交记录不得重记" }
                         val ref = value.string("client_ref")?.takeIf { it.length in 1..100 } ?: error("操作缺少明确项目编号")
-                        val key = if (value.string("op") == "add") "new:$ref" else "${value.string("module")}:${value.string("id")}" 
+                        val key = when (value.string("op")) {
+                            "add" -> "new:$ref"
+                            // Distinct action references must reach the typed checklist merge below.
+                            "step_progress" -> "steps:${value.string("module")}:${value.string("id")}:$ref"
+                            else -> "${value.string("module")}:${value.string("id")}"
+                        }
                         val previous = operations[key]
                         require(previous == null || previous.string("op") == value.string("op")) { "同一记录存在相互冲突的操作，请明确最终状态" }
                         operations[key] = if (previous == null) value else JsonObject(previous + value + ("data" to JsonObject(previous["data"]?.jsonObject.orEmpty() + value["data"]?.jsonObject.orEmpty())))
