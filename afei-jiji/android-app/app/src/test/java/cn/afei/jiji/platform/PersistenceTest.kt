@@ -62,7 +62,7 @@ class PersistenceTest {
             schema["setupQueries"]!!.jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
             connection.execSQL("INSERT INTO app_meta (id,epoch,writeSerial,generation,lastRestoreId,contextCutoffAt) VALUES (1,'disk-epoch',7,0,NULL,0)")
             connection.execSQL("INSERT INTO memories (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,content,kind,valid,windowStart,windowEnd,reassertedExclusionIdsJson,slot) VALUES ('old','disk-epoch',3,1,2,NULL,'用户','Asia/Shanghai','Asia/Shanghai','点菜不吃香菜','FACT',1,NULL,NULL,'[]',NULL)")
-            connection.execSQL("INSERT INTO messages (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,role,text,turnId) VALUES ('user','disk-epoch',2,1,2,NULL,'用户','Asia/Shanghai','Asia/Shanghai','在青石镇修自行车',NULL)")
+            connection.execSQL("INSERT INTO messages (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,role,text,turnId) VALUES ('user','disk-epoch',2,1,2,NULL,'用户','Asia/Shanghai','Asia/Shanghai','user','在青石镇修自行车',NULL)")
             connection.execSQL("PRAGMA user_version=6")
         }
         db = open(); bind()
