@@ -9,14 +9,14 @@ class ContextBudgetTest {
         val call = ChatResponse("", listOf(RawToolCall("call", "query_records", "{}"))).asMessage()
         val result = buildJsonObject { put("role", "tool"); put("tool_call_id", "call"); put("content", "本次查询的真实结果") }
         val required = listOf(apiMessage("system", "记录规则"), apiMessage("user", "今天花了多少"), call, result)
-        val optional = listOf(apiMessage("system", ContextBudget.HISTORY + "早先一整轮".repeat(100)), apiMessage("system", ContextBudget.MEMORY + "过去的兴趣".repeat(50)))
+        val optional = listOf(apiMessage("system", ContextBudget.HISTORY + "早先一整轮".repeat(100)), apiMessage("system", ContextBudget.MEMORY + "过去的兴趣".repeat(50)), apiMessage("system", ContextBudget.FOCUS + "定位背景".repeat(100)))
         val schemas = buildJsonArray { add("tool definitions") }
         val input = required.take(1) + optional + required.drop(1)
         val cap = ContextBudget.estimate(required, schemas) + 10
         val fitted = ContextBudget.fit(input, schemas, cap)
         assertEquals(required, fitted)
         assertTrue(ContextBudget.estimate(fitted, schemas) <= cap)
-        assertEquals(6, input.size)
+        assertEquals(7, input.size)
     }
     @Test fun anOversizedCurrentRequestIsRejectedWithoutTruncatingItsMeaningOrToolArguments() {
         val original = listOf(apiMessage("user", "每一笔金额都要完整".repeat(300)))

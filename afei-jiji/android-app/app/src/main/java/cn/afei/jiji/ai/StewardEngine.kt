@@ -319,7 +319,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val memories = MemoryRecall.select(tools.relevantMemories(preferences, LocalDate.parse(turn.localDate)), source.text, clock.millis())
         val lastForget = maxOf(dao.exclusions().maxOfOrNull { it.at } ?: 0, dao.state().contextCutoffAt)
         val messages = mutableListOf(apiMessage("system", systemPrompt(turn, preferences)))
-        if (RecordFocus.correcting(source.text)) messages += apiMessage("system", "本轮纠正对象（真实回执定位）：" + RecordFocus(records, tools).context(turn, preferences))
+        if (RecordFocus.correcting(source.text)) messages += apiMessage("system", ContextBudget.FOCUS + RecordFocus(records, tools).context(turn, preferences))
         val recent = dao.recentMessages(60).filter { it.turnId != turn.id && it.meta.createdAt > lastForget }
         var historyBudget = limits.history
         val history = mutableListOf<JsonObject>()

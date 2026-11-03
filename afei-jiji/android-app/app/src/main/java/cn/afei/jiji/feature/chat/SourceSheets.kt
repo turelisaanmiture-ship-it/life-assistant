@@ -14,7 +14,7 @@ import cn.afei.jiji.feature.account.AppSheet
 
 @Composable fun SourceChoices(sources: List<ReadSource>, records: Map<Pair<String, String>, BusinessRecord>, select: (ReadSource) -> Unit, close: () -> Unit) {
     AppSheet("本轮参考来源", close) {
-        Text("列出本轮实际查询或提供过的背景，不代表每条都被用于回答。", color = Muted)
+        Text("最多列出20项本轮查询或提供过的背景，不代表每条都被用于回答。", color = Muted)
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp)) {
             items(sources) { source -> TextButton(onClick = { select(source) }, modifier = Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth()) {
                 Text(recordModuleLabel(source.module), color = Forest)

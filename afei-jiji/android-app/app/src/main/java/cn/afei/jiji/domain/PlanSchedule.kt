@@ -75,3 +75,5 @@ fun Mutation.Schedule.description(): String = when (op) {
     "time" -> "仅 $day 这一次改为 ${clock ?: timeHint ?: "不设提醒"}"
     else -> "从 $day 起，后续安排改为 ${clock ?: timeHint ?: "不设提醒"}"
 }
+
+fun PlanAdjustment.description(): String = Mutation.Schedule("", op, day, until, targetDay, clock, timeHint, 0).description()

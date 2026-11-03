@@ -4,6 +4,7 @@ import kotlinx.serialization.json.*
 
 /** Conservative local estimate, not a provider tokenizer or a billing measurement. */
 object ContextBudget {
+    const val FOCUS = "本轮纠正对象（真实回执定位）："
     const val HISTORY = "只读历史背景："
     const val MEMORY = "已核验的个人记忆："
     data class Limits(val request: Int, val history: Int, val memories: Int, val turns: Int)
@@ -14,9 +15,9 @@ object ContextBudget {
     /** Remove whole old turns, then optional memories. Current input and tool pairs stay intact. */
     fun fit(messages: List<JsonObject>, schemas: JsonArray?, limit: Int): List<JsonObject> {
         val result = messages.toMutableList()
-        for (prefix in listOf(HISTORY, MEMORY)) {
+        for (prefix in listOf(HISTORY, MEMORY, FOCUS)) {
             while (estimate(result, schemas) > limit) {
-                val index = if (prefix == HISTORY) result.indexOfFirst { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(prefix) == true }
+                val index = if (prefix != MEMORY) result.indexOfFirst { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(prefix) == true }
                     else result.indexOfLast { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(prefix) == true }
                 if (index < 0) break
                 result.removeAt(index)

@@ -110,11 +110,11 @@ class AiTools @Inject constructor(private val records: RecordService, private va
             }
             "plan" -> JsonArray(dao.queryPlans(from.toString(), until.toString(), "%$text%", limit).map { plan -> buildJsonObject {
                 val progress = dao.queryProgress(plan.meta.id, from.toString(), until.toString(), 32)
-                put("record", document(plan)); put("progress", json.encodeToJsonElement(progress.take(31).asReversed()))
-                put("progress_limited", progress.size > 31)
+                put("record", document(plan, includeBody = false)); put("progress", json.encodeToJsonElement(progress.take(7).asReversed()))
+                put("progress_limited", progress.size > 7)
                 put("goal_state", dao.lastPlanEvent(plan.meta.id, until.toString())?.state ?: "active")
                 val schedule = PlanSchedule(plan)
-                val first = maxOf(from, until.minusDays(6))
+                val first = if (args.string("from") == null) until else maxOf(from, until.minusDays(6))
                 put("occurrences", buildJsonArray {
                     var selected = first
                     while (selected <= until) {
@@ -371,7 +371,16 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         put("recorded_at", Instant.ofEpochMilli(record.meta.createdAt).atZone(ZoneId.of(record.meta.createdZone)).toOffsetDateTime().toString())
         when (record) {
             is LedgerEntry -> { put("type", record.type.name.lowercase()); put("amount", Money.format(record.cents)); put("category", record.category); put("note", record.note); put("date", record.occurredDate); put("time", record.occurredTime?.let(::JsonPrimitive) ?: JsonNull) }
-            is Plan -> { put("title", record.title); put("kind", record.kind.name.lowercase()); put("start_date", record.startDate); put("end_date", record.endDate?.let(::JsonPrimitive) ?: JsonNull); put("clock", record.clock?.let(::JsonPrimitive) ?: JsonNull); put("time_hint", record.timeHint?.let(::JsonPrimitive) ?: JsonNull) }
+            is Plan -> { put("title", record.title); put("kind", record.kind.name.lowercase()); put("start_date", record.startDate); put("end_date", record.endDate?.let(::JsonPrimitive) ?: JsonNull); put("clock", record.clock?.let(::JsonPrimitive) ?: JsonNull); put("time_hint", record.timeHint?.let(::JsonPrimitive) ?: JsonNull)
+                val schedule = PlanSchedule(record); val today = LocalDate.now(clock)
+                put("base_clock_note", "clock为基础时刻，有调整时以指定日期的occurrences为准")
+                val shownRules = if (includeBody) 10 else 3
+                put("recent_adjustments", json.encodeToJsonElement(schedule.rules.takeLast(shownRules))); put("adjustments_limited", schedule.rules.size > shownRules)
+                put("effective_on", today.toString()); put("occurrences_today_limited", schedule.sources(today).size > 20)
+                put("occurrences_today", buildJsonArray { schedule.sources(today).take(20).forEach { source -> val at = schedule.timing(source)
+                    add(buildJsonObject { put("source_day", source.toString()); put("day", at.day.toString()); put("clock", at.clock?.let(::JsonPrimitive) ?: JsonNull); put("state", at.state ?: "active") })
+                } })
+            }
             is Note -> { put("title", record.title); put("body", if (includeBody) record.body else record.body.take(160)); put("body_truncated", !includeBody && record.body.length > 160); put("title_auto", record.titleAuto) }
             is Measurement -> { put("measured_at", record.measuredAt); put("weight", record.weightGrams?.let { JsonPrimitive(BigDecimal.valueOf(it, 3).toPlainString()) } ?: JsonNull); put("fat", record.fatBasisPoints?.let { JsonPrimitive(BigDecimal.valueOf(it.toLong(), 2).toPlainString()) } ?: JsonNull) }
             is Profile -> { put("height", record.heightMm?.let { JsonPrimitive(BigDecimal.valueOf(it.toLong(), 1).toPlainString()) } ?: JsonNull); put("birthday", record.birthday?.let(::JsonPrimitive) ?: JsonNull) }

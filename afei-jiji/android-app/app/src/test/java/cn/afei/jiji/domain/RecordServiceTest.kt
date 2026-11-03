@@ -106,6 +106,10 @@ class RecordServiceTest {
             return (page as androidx.paging.PagingSource.LoadResult.Page<Int, SearchHit>).data
         }
         assertEquals(setOf("ledger", "plan", "note"), hits().map { it.kind }.toSet())
+        for (query in listOf("%2026-11-01%", "%1000.00%")) {
+            val page = db.dao().searchPages(query, "2026-11-01").load(androidx.paging.PagingSource.LoadParams.Refresh<Int>(null, 30, false)) as androidx.paging.PagingSource.LoadResult.Page<Int, SearchHit>
+            assertTrue(page.data.any { it.id == "rent-ledger" })
+        }
         service.execute(batch(Mutation.Delete("note", "rent-note", 1)))
         assertEquals(setOf("ledger", "plan"), hits().map { it.kind }.toSet())
     }

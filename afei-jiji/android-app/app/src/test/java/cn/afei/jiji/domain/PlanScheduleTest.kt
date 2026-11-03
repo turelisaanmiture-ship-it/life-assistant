@@ -30,6 +30,7 @@ class PlanScheduleTest {
     @Test fun changingFutureTimesPreservesTheOldTimeAndEarlierDays() {
         val plan = PlanSchedule(daily()).adjusted(change("future_time", "2026-11-02", clock = "21:00"), today)
         assertEquals("10:00", plan.clock)
+        assertTrue(cn.afei.jiji.app.recordText(plan).contains("21:00"))
         assertEquals("10:00", PlanSchedule(plan).timing(today).clock)
         assertEquals("21:00", PlanSchedule(plan).timing(today.plusDays(1)).clock)
         val cleared = PlanSchedule(plan).adjusted(change("future_time", "2026-11-03"), today)

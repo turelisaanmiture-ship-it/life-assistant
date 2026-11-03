@@ -134,6 +134,9 @@ class StewardEngineTest {
         engine.send("确认"); settled(engine)
         assertEquals(2, calls.get()); assertEquals(3L, db.dao().plan("daily-water")!!.meta.version)
         assertTrue(db.dao().progress("daily-water", "2026-11-01")!!.done)
+        val current = AiTools(records, json, clock).document(db.dao().plan("daily-water")!!)
+        assertTrue(current["recent_adjustments"]!!.toString().contains("pause"))
+        assertTrue(current["occurrences_today"]!!.toString().contains("paused"))
         assertEquals("2026-11-08", db.dao().pendingReminders().single { it.objectId == "daily-water" }.day)
     }
     private val incomeText = "然后跑外卖赚了100"
