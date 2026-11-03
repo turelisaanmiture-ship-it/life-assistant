@@ -36,9 +36,9 @@ import cn.afei.jiji.data.settings.*
             Field("示例一 · 希望它回应", firstReply, { firstReply = it.take(160) }, singleLine = false)
             Field("示例二 · 你说", secondUser, { secondUser = it.take(100) }, singleLine = false)
             Field("示例二 · 希望它回应", secondReply, { secondReply = it.take(160) }, singleLine = false)
-            Text("聊天上下文用量", fontSize = 16.sp)
-            ChoiceRow(listOf("economy" to "节省（默认）", "balanced" to "多一点上下文"), mode) { mode = it }
-            Text("节省模式带入更少的近期聊天和个人印象；需要账目、计划或旧细节时再查。原始记录照常保留，不在后台调用模型整理。", fontSize = 12.sp, lineHeight = 23.sp, color = Muted)
+            Text("管家模式", fontSize = 16.sp)
+            ChoiceRow(listOf("economy" to "节省（默认）", "balanced" to "智能"), mode) { mode = it }
+            Text(if (mode == "balanced") "带入更多近期对话和重要记忆，更完整地理解你的习惯与需求。需要建议时，先看已授权的记录、只问关键缺项，再按需联网查证，和你一起完善可执行的方案；确认后再保存计划。上下文和工具调用更多，Token消耗较高。" else "日常记事更简洁，带入较少的近期对话和个人印象；需要账目、计划或旧细节时再查，Token消耗较少。原始记录照常保留。", fontSize = 12.sp, lineHeight = 23.sp, color = Muted)
             Button(onClick = {
                 val examples = listOf(PersonaExample(firstUser.trim(), firstReply.trim()), PersonaExample(secondUser.trim(), secondReply.trim())).filter { it.user.isNotBlank() && it.assistant.isNotBlank() }
                 vm.updateSettings { it.copy(personality = style.trim(), persona = StewardPersona(name.trim(), identity.trim(), boundaries.trim(), examples), contextMode = mode) }

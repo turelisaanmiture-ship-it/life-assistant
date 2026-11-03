@@ -103,6 +103,44 @@ class NativeUiTest {
     }
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
+    @Test fun ledgerFiltersShareOneRowAndAnOverQuotaMonthHasAClearStatus() {
+        runBlocking {
+            records.execute(MutationBatch("quota-ui-seed", "ui-test", listOf(
+                Mutation.Put(Quota(newMeta("ui-test", id = "quota"), "day", 2500, "[]", false), 0),
+                Mutation.Put(LedgerEntry(newMeta("ui-test", id = "water-over-quota"), LedgerType.EXPENSE, 3000, "饮品", "买水", "2026-11-01", zoneId = "Asia/Shanghai"), 0))))
+        }
+        launch(); compose.onNodeWithContentDescription("打开记账").performClick()
+        awaitUi { compose.onAllNodesWithText("超出 ¥5.00").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("已超额").assertIsDisplayed()
+        compose.onNodeWithText("已使用 120%").assertIsDisplayed()
+        val tops = listOf("全部", "支出", "收入", "退款", "转账", "其他").map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
+        assertTrue("All six filters must share one row", tops.max() - tops.min() < .5f)
+        capture("27-ledger-filters-and-over-quota")
+        compose.onNodeWithText("其他").performClick()
+        compose.onNodeWithText("分类、备注或金额").performTextInput("买水")
+        compose.onNodeWithText("应用筛选").performClick()
+        awaitUi { ledger.filter.value.query == "买水" }
+        compose.onNodeWithContentDescription("下个月").performClick()
+        awaitUi { ledger.month.value == YearMonth.of(2026, 12) }
+        compose.onNodeWithText("本月").assertDoesNotExist()
+        val heading = compose.onNodeWithText("2026年12月").fetchSemanticsNode().boundsInRoot.center.x
+        val center = compose.onRoot().fetchSemanticsNode().boundsInRoot.center.x
+        assertEquals(center, heading, .5f)
+        capture("28-ledger-other-month")
+    }
+    @Test fun theSelectedDateAndTheRealTodayHaveIndependentMarkers() {
+        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        awaitUi { plans.week.value.selected == LocalDate.parse("2026-11-01") }
+        compose.onNodeWithText("今天").assertIsDisplayed()
+        compose.onNodeWithContentDescription("2026-10-31").performClick()
+        awaitUi { plans.week.value.selected == LocalDate.parse("2026-10-31") }
+        compose.onNodeWithText("今天").assertDoesNotExist()
+        compose.onNodeWithContentDescription("2026-10-31").assertIsSelected()
+        compose.onNodeWithContentDescription("2026-11-01，今天").assertIsNotSelected()
+        val heading = compose.onNodeWithText("2026年10月").fetchSemanticsNode().boundsInRoot.center.x
+        assertEquals(compose.onRoot().fetchSemanticsNode().boundsInRoot.center.x, heading, .5f)
+        capture("29-plan-selected-date-and-today")
+    }
     @Test fun globalSearchFindsLedgerPlanAndNoteWithoutCallingTheModel() {
         runBlocking {
             records.execute(MutationBatch("rent-seed", "ui-test", listOf(
@@ -213,7 +251,8 @@ class NativeUiTest {
         compose.onNodeWithText("管家的名字").performTextReplacement("阿飞")
         compose.onNodeWithText("它是什么样的管家").performTextReplacement("陪我记清日常，也能聊聊家常")
         capture("16-steward-persona", dialog = true)
-        compose.onNodeWithText("多一点上下文").performScrollTo().performClick()
+        compose.onNodeWithText("智能").performScrollTo().performClick()
+        compose.onNodeWithText("Token消耗较高", substring = true).assertExists()
         capture("17-steward-context-budget", dialog = true)
         compose.onNodeWithText("保存性格").performScrollTo().performClick()
         awaitUi { runBlocking { shell.settingsStore.read().let { it.persona.name == "阿飞" && it.contextMode == "balanced" } } }

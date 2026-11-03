@@ -37,8 +37,8 @@ android {
         applicationId = "cn.afei.jiji"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.0-rc7"
+        versionCode = 8
+        versionName = "1.0.0-rc8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

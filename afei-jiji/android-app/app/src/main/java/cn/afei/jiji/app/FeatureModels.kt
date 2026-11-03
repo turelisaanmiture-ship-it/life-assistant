@@ -64,6 +64,7 @@ data class LedgerFilter(val type: String = "", val query: String = "", val from:
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LedgerViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val ticker: DateTicker, private val clock: Clock) : FeatureModel(service, notices) {
+    val today = ticker.today
     val month = MutableStateFlow(YearMonth.from(ticker.today.value))
     val filter = MutableStateFlow(LedgerFilter())
     private var followsToday = true
@@ -79,7 +80,7 @@ class LedgerViewModel @Inject constructor(service: RecordService, notices: Notic
     val currentQuota = dao.observeQuota().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     fun shiftMonth(offset: Long) { followsToday = false; month.value = month.value.plusMonths(offset); filter.value = LedgerFilter() }
     fun thisMonth() { followsToday = true; month.value = YearMonth.from(ticker.today.value); filter.value = LedgerFilter() }
-    fun search(value: LedgerFilter) {
+    fun search(value: LedgerFilter, completed: () -> Unit = {}) {
         action("filter") {
             val from = value.from.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
             val until = value.until.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
@@ -87,6 +88,7 @@ class LedgerViewModel @Inject constructor(service: RecordService, notices: Notic
             require(until == null || YearMonth.from(until) == month.value) { "请在当前月份内选择日期" }
             require(from == null || until == null || from <= until) { "开始日期不能晚于结束日期" }
             filter.value = value
+            completed()
         }
     }
     fun newEntry() = action("new") {
@@ -101,6 +103,7 @@ data class WeekState(val monday: LocalDate, val selected: LocalDate?)
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlansViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val settings: SettingsStore, private val clock: Clock, ticker: DateTicker) : FeatureModel(service, notices) {
+    val today = ticker.today
     val notesMode = MutableStateFlow(false)
     val week = settings.flow.map { s ->
         val start = s.browsedWeek?.let(LocalDate::parse) ?: monday(ticker.today.value)

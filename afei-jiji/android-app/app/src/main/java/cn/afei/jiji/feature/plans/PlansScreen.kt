@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -13,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -28,6 +30,7 @@ import java.time.LocalDate
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun PlansScreen(vm: PlansViewModel, notes: NotesViewModel, onSearch: (() -> Unit)? = null) {
     val week by vm.week.collectAsStateWithLifecycle()
+    val today by vm.today.collectAsStateWithLifecycle()
     val notesMode by vm.notesMode.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
@@ -39,19 +42,19 @@ import java.time.LocalDate
         ChoiceRow(listOf(false to "计划", true to "小字条"), notesMode) { vm.notesMode.value = it }
         if (notesMode) NotesGrid(notes)
         else LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-            item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { vm.shiftWeek(-1) }) { SketchIcon("back", Modifier.size(17.dp)) }
-                Text("${week.monday.year}年${week.monday.monthValue}月", modifier = Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = { vm.select(LocalDate.now()) }) { Text("今天", fontSize = 12.sp) }
-                IconButton(onClick = { vm.shiftWeek(1) }) { SketchIcon("next", Modifier.size(17.dp)) }
-            } }
+            item {
+                val heading = week.selected ?: week.monday.plusDays(3)
+                DateHeader("${heading.year}年${heading.monthValue}月", if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
+            }
             item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 (0..6).forEach { offset ->
                     val day = week.monday.plusDays(offset.toLong())
                     val selected = week.selected == day
-                    Column(Modifier.weight(1f).heightIn(min = 55.dp).background(if (selected) Forest else Color.Transparent, RoundedCornerShape(13.dp)).clickable { vm.select(day) }.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).heightIn(min = 55.dp).background(if (selected) Forest else Color.Transparent, RoundedCornerShape(13.dp)).semantics { this.selected = selected; contentDescription = "$day" + if (day == today) "，今天" else "" }.clickable { vm.select(day) }.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("一二三四五六日"[offset].toString(), fontSize = 12.sp, color = if (selected) Color.White else Muted)
                         Text(day.dayOfMonth.toString(), fontSize = 18.sp, color = if (selected) Color.White else Ink, modifier = Modifier.padding(top = 4.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Box(Modifier.size(5.dp).background(if (day != today) Color.Transparent else if (selected) Color.White else Forest, CircleShape))
                     }
                 }
             } }

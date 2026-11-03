@@ -1,0 +1,51 @@
+package cn.afei.jiji.feature.ledger
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cn.afei.jiji.domain.Money
+import cn.afei.jiji.domain.QuotaStatus
+
+@Composable fun QuotaMeter(value: QuotaStatus) {
+    val limit = value.quota?.limitCents ?: return
+    val fraction = (value.used.toDouble() / limit.coerceAtLeast(1)).toFloat()
+    val over = value.over > 0
+    val state = when { over -> "已超额"; value.remaining == 0L -> "配额已用完"; fraction >= .8f -> "接近配额"; else -> "配额内" }
+    val accent = when { over -> Color(0xFFFF928A); fraction >= .8f -> Color(0xFFFFD28E); else -> Color(0xFFD5E7B4) }
+    val progress by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "quota-spending")
+    val percent = if (fraction >= 10f) "999%+" else "${if (value.used < limit) minOf(99, (fraction * 100).toInt()) else (fraction * 100).toInt()}%"
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(Color.White.copy(alpha = .07f), RoundedCornerShape(13.dp)).padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("已花 ¥${Money.format(value.used)}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text("配额 ¥${Money.format(limit)}", color = Color.White.copy(alpha = .78f), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+            }
+            Text(state, color = accent, fontSize = 12.sp, modifier = Modifier.background(accent.copy(alpha = .13f), RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
+        }
+        Box(Modifier.padding(top = 12.dp, bottom = 9.dp).fillMaxWidth().height(10.dp)
+            .background(Color.White.copy(alpha = .13f), RoundedCornerShape(5.dp)).semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+                stateDescription = "$state，已使用$percent"
+            }) {
+            if (progress > 0f) Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(accent, RoundedCornerShape(5.dp)))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(if (over) "超出 ¥${Money.format(value.over)}" else "还可花 ¥${Money.format(value.remaining)}", color = accent, fontSize = 12.sp)
+            Text("已使用 $percent", color = accent, fontSize = 12.sp)
+        }
+        Text("统计至 ${value.cutoff}", color = Color.White.copy(alpha = .65f), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    }
+}
