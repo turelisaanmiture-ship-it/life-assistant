@@ -26,6 +26,13 @@ interface AppDao {
     @Upsert suspend fun put(value: MemoryExclusion)
     @Upsert suspend fun put(value: Message)
     @Upsert suspend fun put(value: AiTurn)
+    @Upsert suspend fun put(value: GuidanceSession)
+    @Query("SELECT * FROM guidance_sessions WHERE id=:id") suspend fun guidance(id: String): GuidanceSession?
+    @Query("SELECT * FROM guidance_sessions WHERE id IN (:ids)") suspend fun guidances(ids: List<String>): List<GuidanceSession>
+    @Query("SELECT * FROM guidance_sessions WHERE epoch=:epoch AND generation=:generation AND updatedAt>=:since AND stage!='closed' ORDER BY updatedAt DESC,rowid DESC LIMIT 1")
+    suspend fun latestGuidance(epoch: String, generation: Long, since: Long): GuidanceSession?
+    @Query("DELETE FROM guidance_sessions") suspend fun clearGuidance()
+    @Query("DELETE FROM guidance_sessions WHERE updatedAt<:before") suspend fun expireGuidance(before: Long)
     @Insert suspend fun put(value: ChangeBatch)
     @Upsert suspend fun put(value: ChangeEvent)
     @Upsert suspend fun put(value: ReminderTask)

@@ -49,7 +49,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
             val user = Message(newMeta(state.epoch, id = UUID.randomUUID().toString(), now = timestamp).copy(version = 1, createdZone = zone.id, updatedZone = zone.id), "user", text, id)
             val assistant = Message(newMeta(state.epoch, "AI", now = timestamp + 1).copy(version = 1, createdZone = zone.id, updatedZone = zone.id), "assistant", "", id)
             val turn = AiTurn(id, user.meta.id, assistant.meta.id, state.epoch, state.generation, Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate().toString(), zone.id, timestamp,
-                if (approved == null) "querying" else "ready", frozenActions = approved?.frozenActions, batchId = approved?.let { "confirm:${it.id}" }, confirmationOf = confirmationOf)
+                if (approved == null) "querying" else "ready", frozenActions = approved?.frozenActions, batchId = approved?.let { "confirm:${it.id}" }, confirmationOf = confirmationOf, guidanceId = approved?.guidanceId)
             dao.put(user); dao.put(assistant); dao.put(turn)
             dao.put(state.copy(writeSerial = state.writeSerial + 1))
             turn
@@ -63,7 +63,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
             if (state.epoch != turn.epoch || state.generation != turn.generation) return@writeTransaction false
             val current = dao.turn(turn.id) ?: return@writeTransaction false
             if (current.state == "cancelled") return@writeTransaction false
-            dao.put(turn.copy(readRefsJson = KnowledgeSources.mergeJson(current.readRefsJson, turn.readRefsJson)))
+            dao.put(turn.copy(readRefsJson = KnowledgeSources.mergeJson(current.readRefsJson, turn.readRefsJson), guidanceId = turn.guidanceId ?: current.guidanceId))
             if (text != null) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = AssistantText.visible(text), meta = message.meta.copy(updatedAt = clock.millis(), updatedZone = clock.zone.id, version = message.meta.version + 1))) }
             true
         }

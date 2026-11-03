@@ -103,6 +103,47 @@ class NativeUiTest {
     }
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
+    @Test fun aTrainingPlanLetsTheUserCheckOneActionWithoutCompletingTheOthers() {
+        runBlocking {
+            val plan = Plan(newMeta("ui-test", id = "workout"), "推日训练", PlanKind.DAY, "2026-11-01", "2026-11-01", "16:00",
+                stepsJson = Json.encodeToString(listOf(PlanStep("warmup", "热身", "舒适活动5分钟"), PlanStep("press", "推举", "按确认的方案完成"))))
+            records.execute(MutationBatch("training-ui", "ui-test", listOf(Mutation.Put(plan, 0))))
+        }
+        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        awaitUi { compose.onAllNodesWithText("动作 0/2 · 展开").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("动作 0/2 · 展开").performClick()
+        compose.onNodeWithContentDescription("动作：热身").performClick()
+        awaitUi { runBlocking { db.dao().progress("workout", "2026-11-01")?.completedStepsJson?.contains("warmup") == true } }
+        compose.onNodeWithContentDescription("动作：热身").assertIsOn()
+        compose.onNodeWithContentDescription("动作：推举").assertIsOff()
+        assertFalse(runBlocking { db.dao().progress("workout", "2026-11-01")!!.done })
+        assertTrue(apiRequests.isEmpty()); capture("30-training-action-checklist")
+    }
+    @Test fun aGuidanceReportShowsActualSourceTypesAndDisappearsWhenItsGoalIsRemoved() {
+        val value = runBlocking {
+            val turn = conversations.create("我想健身")
+            val sentence = "Use relevant guidance to adapt activity to individual needs."
+            val sources = listOf(
+                WebSource("S1", "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html", "CDC · 公开活动资料", sentence, "public_institution", "cdc.gov", turn.createdAt, content = sentence, read = true),
+                WebSource("S2", "https://www.nhs.uk/live-well/exercise/how-to-improve-strength-flexibility/", "NHS · 力量与柔韧性", sentence, "public_institution", "nhs.uk", turn.createdAt, content = sentence, read = true))
+            val findings = listOf(WebEvidence.assess(ResearchFinding("建议需要结合个人条件", "consistent", sources.map { EvidenceQuote(it.id, sentence) }), sources))
+            val guide = GuidanceSession("ui-guidance", "ui-test", turn.generation, "fitness", turn.userMessageId, turn.createdAt, turn.createdAt,
+                stage = "advice", summary = "先确认目标、训练经验和能安排的时间，再完善具体计划。", sourcesJson = Json.encodeToString(sources), findingsJson = Json.encodeToString(findings))
+            db.dao().put(guide)
+            conversations.persist(turn.copy(state = "done", guidanceId = guide.id), "先看看目标和时间安排，建议可以继续完善。")
+            turn
+        }
+        launch()
+        awaitUi { compose.onAllNodesWithText("查看方案与公开资料").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("查看方案与公开资料").performClick()
+        compose.onNodeWithText("讨论概要").assertIsDisplayed()
+        compose.onNodeWithText("不同机构资料已对照 · 模型判断一致").assertIsDisplayed()
+        capture("31-guidance-report-and-sources", dialog = true)
+        runBlocking { records.execute(MutationBatch("remove-guidance-goal", "ui-test", listOf(Mutation.Delete("message", value.userMessageId, 1)))) }
+        awaitUi { compose.onAllNodesWithText("方案讨论与资料").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("查看方案与公开资料").assertDoesNotExist()
+        assertNull(runBlocking { db.dao().guidance("ui-guidance") })
+    }
     @Test fun ledgerFiltersShareOneRowAndAnOverQuotaMonthHasAClearStatus() {
         runBlocking {
             records.execute(MutationBatch("quota-ui-seed", "ui-test", listOf(

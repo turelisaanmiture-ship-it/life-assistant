@@ -8,14 +8,14 @@ object ContextBudget {
     const val HISTORY = "只读历史背景："
     const val MEMORY = "已核验的个人记忆："
     data class Limits(val request: Int, val history: Int, val memories: Int, val turns: Int)
-    fun limits(mode: String) = if (mode == "balanced") Limits(16_000, 4500, 2400, 8) else Limits(10_000, 2000, 1200, 4)
+    fun limits(mode: String) = if (mode == "balanced") Limits(28_000, 6500, 3600, 12) else Limits(10_000, 2000, 1200, 4)
     fun estimate(text: String): Int = (text.toByteArray(Charsets.UTF_8).size + 1) / 2
     fun estimate(messages: List<JsonObject>, schemas: JsonArray?): Int = messages.sumOf { estimate(it.toString()) + 16 } + (schemas?.let { estimate(it.toString()) } ?: 0)
 
     /** Remove whole old turns, then optional memories. Current input and tool pairs stay intact. */
     fun fit(messages: List<JsonObject>, schemas: JsonArray?, limit: Int): List<JsonObject> {
         val result = messages.toMutableList()
-        for (prefix in listOf(HISTORY, MEMORY, FOCUS)) {
+        for (prefix in listOf(HISTORY, MEMORY, FOCUS, GuidanceTools.CONTEXT)) {
             while (estimate(result, schemas) > limit) {
                 val index = if (prefix != MEMORY) result.indexOfFirst { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(prefix) == true }
                     else result.indexOfLast { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(prefix) == true }
@@ -23,7 +23,7 @@ object ContextBudget {
                 result.removeAt(index)
             }
         }
-        require(estimate(result, schemas) <= limit) { "这次输入或查询结果较多，请缩小范围，或在管家设置中选择更多上下文" }
+        require(estimate(result, schemas) <= limit) { "这次输入或查询结果较多，请缩小范围，或在管家设置中选择智能模式" }
         return result
     }
 }

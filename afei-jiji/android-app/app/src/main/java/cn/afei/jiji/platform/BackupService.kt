@@ -214,12 +214,12 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
     private suspend fun replaceDatabase(value: BackupSnapshot, marker: RestoreMarker, before: AppMeta) = db.writeTransaction {
         dao.clearLedger(); dao.clearPlans(); dao.clearProgress(); dao.clearPlanEvents(); dao.clearNotes(); dao.clearDrafts()
         dao.clearMeasurements(); dao.clearQuota(); dao.clearQuotaRevisions(); dao.clearProfiles(); dao.clearMemories(); dao.clearAllEvidence()
-        dao.clearMessages(); dao.clearTurns(); dao.clearBatches(); dao.clearHistory(); dao.clearReminders()
+        dao.clearMessages(); dao.clearTurns(); dao.clearBatches(); dao.clearHistory(); dao.clearReminders(); dao.clearGuidance()
         fun BusinessRecord.rebased() = withMeta(meta.copy(epoch = marker.epoch))
         (value.ledger + value.plans + value.notes + value.measurements + value.quotas + value.profiles + value.memories + value.messages).forEach { dao.putRecord(it.rebased()) }
         value.progress.forEach { dao.put(it) }; value.planEvents.forEach { dao.put(it) }; value.drafts.forEach { dao.put(it) }
         value.quotaRevisions.forEach { dao.put(it) }; value.evidence.forEach { dao.put(it) }; value.exclusions.forEach { dao.put(it) }
-        value.turns.forEach { dao.put(it.copy(epoch = marker.epoch, state = if (it.state == "done") "done" else "interrupted", frozenActions = null)) }
+        value.turns.forEach { dao.put(it.copy(epoch = marker.epoch, state = if (it.state == "done") "done" else "interrupted", frozenActions = null, guidanceId = null)) }
         value.batches.forEach { dao.put(it) }; value.history.forEach { dao.put(it) }
         // Old reminder tasks are not replayed. The coordinator rebuilds future valid plans.
         val batchId = "restore:${marker.id}"

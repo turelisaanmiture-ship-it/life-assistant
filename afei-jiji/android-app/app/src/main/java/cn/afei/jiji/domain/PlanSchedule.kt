@@ -13,7 +13,7 @@ data class PlanAdjustment(val op: String, val day: String, val until: String? = 
 class PlanSchedule(private val plan: Plan) {
     val rules = Json.decodeFromString<List<PlanAdjustment>>(plan.adjustmentsJson)
     data class Timing(val sourceDay: LocalDate, val day: LocalDate, val clock: String?, val timeHint: String?, val state: String?, val pauseUntil: String? = null)
-    private fun inRange(day: LocalDate) = day.toString() >= plan.startDate && (plan.endDate == null || day.toString() <= plan.endDate)
+    fun containsSource(day: LocalDate) = day.toString() >= plan.startDate && (plan.endDate == null || day.toString() <= plan.endDate) && (PlanContent.weekdays(plan).isEmpty() || day.dayOfWeek.value in PlanContent.weekdays(plan))
     fun timing(source: LocalDate): Timing {
         val one = rules.lastOrNull { it.op in setOf("skip", "move", "time") && it.day == source.toString() }
         val day = one?.targetDay?.let(LocalDate::parse) ?: source
@@ -23,8 +23,8 @@ class PlanSchedule(private val plan: Plan) {
         val pause = rules.filter { it.op == "pause" && it.day <= day.toString() && (it.until == null || it.until >= day.toString()) }.maxByOrNull { it.until ?: "9999-12-31" }
         return Timing(source, day, clock, hint, if (one?.op == "skip") "skipped" else if (pause != null) "paused" else null, pause?.until)
     }
-    fun sources(day: LocalDate): List<LocalDate> = (listOfNotNull(day.takeIf(::inRange)) + rules.filter { it.op in setOf("move", "time") && it.targetDay == day.toString() }.map { LocalDate.parse(it.day) }).distinct()
-    fun rows(day: LocalDate, progress: List<PlanProgress>, event: PlanEvent?): List<PlanDay> = sources(day).map { source ->
+    fun sources(day: LocalDate): List<LocalDate> = (listOfNotNull(day.takeIf(::containsSource)) + rules.filter { it.op in setOf("move", "time") && it.targetDay == day.toString() }.map { LocalDate.parse(it.day) }).distinct()
+    fun rows(day: LocalDate, progress: List<PlanProgress>, event: PlanEvent?): List<PlanDay> = (sources(day) + progress.filter { it.planId == plan.meta.id && it.day == day.toString() }.map { day }).distinct().map { source ->
         val at = timing(source)
         PlanDay(plan, day, progress.firstOrNull { it.planId == plan.meta.id && it.day == source.toString() }, event,
             sourceDay = source, displayClock = at.clock, displayHint = at.timeHint,
@@ -38,7 +38,7 @@ class PlanSchedule(private val plan: Plan) {
             require(rule.op in setOf("pause", "skip", "move", "time", "future_time")) { "计划调整类型不正确" }
             val day = LocalDate.parse(rule.day); rule.until?.let { require(LocalDate.parse(it) >= day) }
             rule.clock?.let(LocalTime::parse); require(rule.timeHint == null || rule.timeHint.length <= 100)
-            if (rule.op in setOf("skip", "move", "time")) require(inRange(day)) { "原安排日期不在计划范围内" }
+            if (rule.op in setOf("skip", "move", "time")) require(containsSource(day)) { "原安排日期不在计划范围内" }
             if (rule.op == "move") require(rule.targetDay != null && LocalDate.parse(rule.targetDay) > day) { "推迟日期需要晚于原安排" }
             rule.targetDay?.let { require(rule.op in setOf("move", "time") && LocalDate.parse(it) > day) { "改期日期不正确" } }
         }
@@ -47,7 +47,7 @@ class PlanSchedule(private val plan: Plan) {
         val day = LocalDate.parse(change.day)
         require(change.op in setOf("pause", "resume", "skip", "reset", "move", "time", "future_time")) { "不支持这种计划调整" }
         if (change.op in setOf("pause", "resume", "future_time")) require(day >= today) { "后续调整不能覆盖过去的安排" }
-        if (change.op in setOf("skip", "reset", "move", "time")) require(inRange(day)) { "请选择这项计划的原安排日期" }
+        if (change.op in setOf("skip", "reset", "move", "time")) require(containsSource(day)) { "请选择这项计划的原安排日期" }
         if (change.op == "move") require(change.targetDay != null && LocalDate.parse(change.targetDay) >= today) { "推迟后的日期不能早于今天" }
         if (change.op == "time") require(timing(day).state != "skipped") { "这次已跳过，请先恢复原安排再改时间" }
         val next = when (change.op) {

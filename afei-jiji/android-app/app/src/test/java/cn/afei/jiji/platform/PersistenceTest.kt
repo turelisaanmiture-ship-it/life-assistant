@@ -34,7 +34,7 @@ class PersistenceTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-01T04:00:00Z"), ZoneId.of("Asia/Shanghai"))
     private val name = "afei-persistence-test.db"
     private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
         .setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO)
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).build()
     private fun bind() {
@@ -49,6 +49,32 @@ class PersistenceTest {
     private suspend fun add(id: String) {
         val record = LedgerEntry(newMeta("disk-epoch", id = id, now = clock.millis()), LedgerType.EXPENSE, 30, "伙食", id, "2026-11-01", zoneId = clock.zone.id)
         records.execute(MutationBatch("add-$id", "disk-epoch", listOf(Mutation.Put(record, 0))))
+    }
+    @Test fun upgradingRc7KeepsScheduleHistoryAndAddsEmptyChecklistsAndGuidance() = runBlocking {
+        db.close(); context.deleteDatabase(name)
+        val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/4.json").readText()).jsonObject["database"]!!.jsonObject
+        BundledSQLiteDriver().open(context.getDatabasePath(name).absolutePath).use { connection ->
+            for (entry in schema["entities"]!!.jsonArray) {
+                val table = entry.jsonObject; val tableName = table["tableName"]!!.jsonPrimitive.content
+                connection.execSQL(table["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                table["indices"]?.jsonArray?.forEach { index -> connection.execSQL(index.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)) }
+            }
+            connection.execSQL("INSERT INTO plans (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,title,kind,startDate,endDate,clock,timeHint,adjustmentsJson) VALUES ('water','disk-epoch',2,1,1,NULL,'AI','Asia/Shanghai','Asia/Shanghai','每天喝水','DAILY','2026-11-01',NULL,'10:00',NULL,'[{\"op\":\"skip\",\"day\":\"2026-11-02\"}]')")
+            connection.execSQL("INSERT INTO plan_progress (planId,day,done,completedAt,`order`,version) VALUES ('water','2026-11-01',1,1,1,1)")
+            connection.execSQL("INSERT INTO ai_turns (id,userMessageId,assistantMessageId,epoch,generation,localDate,zoneId,createdAt,state) VALUES ('pending','user','assistant','disk-epoch',0,'2026-11-01','Asia/Shanghai',1,'queued')")
+            connection.execSQL("PRAGMA user_version=4")
+        }
+        db = open(); bind()
+        val plan = db.dao().plan("water")!!
+        assertEquals(2L, plan.meta.version); assertTrue(plan.adjustmentsJson.contains("skip"))
+        assertEquals("[]", plan.stepsJson); assertEquals("[]", plan.weekdaysJson)
+        val progress = db.dao().progress("water", "2026-11-01")!!
+        assertTrue(progress.done); assertEquals("[]", progress.completedStepsJson); assertNull(progress.stepsSnapshotJson)
+        assertNull(db.dao().turn("pending")!!.guidanceId)
+        val guidance = GuidanceSession("new-guidance", "disk-epoch", 0, "fitness", "user", 1, 1)
+        db.dao().put(guidance); assertEquals(guidance, db.dao().guidance(guidance.id))
+        db.close(); db = open(); bind()
+        assertEquals(guidance, db.dao().guidance(guidance.id)); assertTrue(db.dao().progress("water", "2026-11-01")!!.done)
     }
     @Test fun upgradingRc6PreservesPlansTurnsAndRemindersWithSafeDefaults() = runBlocking {
         db.close(); context.deleteDatabase(name)

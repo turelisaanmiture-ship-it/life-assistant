@@ -81,6 +81,7 @@ class SettingsStore @Inject constructor(
             cn.afei.jiji.domain.validateSettings(next)
             if (before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality || before.persona != next.persona || before.contextMode != next.contextMode || before.externalAiAcknowledged != next.externalAiAcknowledged) {
                 val state = db.dao().state()
+                db.dao().clearGuidance()
                 db.dao().put(state.copy(generation = state.generation + 1,
                     contextCutoffAt = if (before.allowedModules != next.allowedModules) System.currentTimeMillis() else state.contextCutoffAt))
             }

@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     val inspection by vm.inspection.collectAsStateWithLifecycle()
     var pendingOpen by remember { mutableStateOf(false) }
     var sourceChoices by remember { mutableStateOf<List<ReadSource>?>(null) }
+    var guidanceChoice by remember { mutableStateOf<String?>(null) }
     val list = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboard = LocalClipboardManager.current
@@ -97,6 +98,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                     if (!user && turn != null) {
                         val sources = cards.sources[turn.id].orEmpty()
                         if (sources.isNotEmpty()) TextButton(onClick = { sourceChoices = sources }) { Text("查看参考来源 · ${sources.size}") }
+                        turn.guidanceId?.takeIf { it in cards.guidance }?.let { id -> TextButton(onClick = { guidanceChoice = id }) { Text("查看方案与公开资料") } }
                         if (active != null) Text(active.phase, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
                         if (turn.state == "awaiting_confirmation") {
                             val changes = cards.frozen[turn.id].orEmpty()
@@ -168,6 +170,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)
     if (pendingOpen) PendingSheet(vm) { pendingOpen = false }
     sourceChoices?.let { sources -> SourceChoices(sources, cards.current, { sourceChoices = null; vm.inspectSource(it) }, { sourceChoices = null }) }
+    guidanceChoice?.let { id -> cards.guidance[id]?.let { GuidanceReportSheet(it) { guidanceChoice = null } } }
     inspection?.let { value -> SourceInspectionSheet(value, { record ->
         vm.inspection.value = null
         when (record) { is Note -> onNote(record); is Memory -> onMemory(); is Message -> Unit; else -> vm.edit(record) }

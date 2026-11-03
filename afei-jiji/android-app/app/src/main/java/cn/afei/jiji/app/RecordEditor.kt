@@ -70,6 +70,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     Submit(busy, onSave) { record.copy(type = type, cents = Money.parse(amount), category = category.trim(), note = memo.trim(), occurredDate = LocalDate.parse(date).toString(), occurredTime = time.takeIf { it.isNotBlank() }?.let { LocalTime.parse(it).toString() }) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun PlanForm(record: Plan, busy: Boolean, onSave: (BusinessRecord) -> Unit) {
     var title by rememberSaveable(record.meta.id) { mutableStateOf(record.title) }
     var kind by rememberSaveable(record.meta.id) { mutableStateOf(record.kind) }
@@ -77,8 +78,10 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     var end by rememberSaveable(record.meta.id) { mutableStateOf(record.endDate.orEmpty()) }
     var clock by rememberSaveable(record.meta.id) { mutableStateOf(record.clock.orEmpty()) }
     var timeHint by rememberSaveable(record.meta.id) { mutableStateOf(record.timeHint.orEmpty()) }
+    var stepsJson by rememberSaveable(record.meta.id) { mutableStateOf(record.stepsJson) }
+    var weekdaysJson by rememberSaveable(record.meta.id) { mutableStateOf(record.weekdaysJson) }
     Field("计划内容", title, { title = it }, singleLine = false)
-    ChoiceRow(PlanKind.entries.map { it to it.chinese() }, kind) { chosen ->
+    ChoiceRow(PlanKind.entries.map { it to if (it == PlanKind.DAILY) "重复计划" else it.chinese() }, kind) { chosen ->
         kind = chosen
         val day = runCatching { LocalDate.parse(start) }.getOrDefault(LocalDate.now())
         if (chosen == PlanKind.DAY) end = start
@@ -88,8 +91,23 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     if (kind != PlanKind.DAY) DateField("结束日期", end, { end = it }, optional = kind == PlanKind.DAILY)
     TimeField("安排时分", clock, { clock = it })
     if (clock.isBlank()) Field("时段（可选）", timeHint, { timeHint = it }, placeholder = "例如早晨；不自动推测具体分钟")
+    if (kind == PlanKind.DAILY) {
+        Text("每周安排（不选则每天）", fontSize = 12.sp, color = Muted)
+        val selected = Json.decodeFromString<List<Int>>(weekdaysJson)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..7).forEach { day -> FilterChip(day in selected, { weekdaysJson = Json.encodeToString((if (day in selected) selected - day else selected + day).sorted()) }, label = { Text("周${"一二三四五六日"[day - 1]}", fontSize = 12.sp) }, modifier = Modifier.heightIn(min = 48.dp)) }
+        }
+    }
+    val steps = Json.decodeFromString<List<PlanStep>>(stepsJson)
+    steps.forEachIndexed { index, step ->
+        HorizontalDivider()
+        Field("动作${index + 1}", step.title, { text -> stepsJson = Json.encodeToString(steps.mapIndexed { n, item -> if (n == index) item.copy(title = text.take(80)) else item }) })
+        Field("动作${index + 1}说明（可选）", step.detail, { text -> stepsJson = Json.encodeToString(steps.mapIndexed { n, item -> if (n == index) item.copy(detail = text.take(200)) else item }) }, singleLine = false, placeholder = "例如组数、次数、休息或注意事项")
+        TextButton(onClick = { stepsJson = Json.encodeToString(steps.filterIndexed { n, _ -> n != index }) }) { Text("移除这个动作", fontSize = 12.sp) }
+    }
+    if (steps.size < 12) TextButton(onClick = { stepsJson = Json.encodeToString(steps + PlanStep(java.util.UUID.randomUUID().toString(), "")) }) { Text("添加动作（可选）", fontSize = 12.sp) }
     Text(if (kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) "点计划文字只代表当天做过；达到整体目标时再点“达成目标”。" else "没有具体安排时分时，不安排定时通知。", color = Muted, fontSize = 12.sp)
-    Submit(busy, onSave) { record.copy(title = title.trim(), kind = kind, startDate = LocalDate.parse(start).toString(), endDate = if (kind == PlanKind.DAY) LocalDate.parse(start).toString() else end.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it).toString() }, clock = clock.takeIf { it.isNotBlank() }?.let { LocalTime.parse(it).toString() }, timeHint = timeHint.takeIf { clock.isBlank() && it.isNotBlank() }) }
+    Submit(busy, onSave) { record.copy(title = title.trim(), kind = kind, startDate = LocalDate.parse(start).toString(), endDate = if (kind == PlanKind.DAY) LocalDate.parse(start).toString() else end.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it).toString() }, clock = clock.takeIf { it.isNotBlank() }?.let { LocalTime.parse(it).toString() }, timeHint = timeHint.takeIf { clock.isBlank() && it.isNotBlank() }, stepsJson = stepsJson, weekdaysJson = if (kind == PlanKind.DAILY) weekdaysJson else "[]") }
 }
 
 @Composable private fun MeasurementForm(record: Measurement, busy: Boolean, onSave: (BusinessRecord) -> Unit) {

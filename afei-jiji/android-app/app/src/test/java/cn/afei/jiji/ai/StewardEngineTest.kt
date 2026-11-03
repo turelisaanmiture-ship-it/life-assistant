@@ -141,7 +141,7 @@ class StewardEngineTest {
         assertTrue(db.dao().progress("daily-water", "2026-11-01")!!.done)
         val current = AiTools(records, json, clock).document(db.dao().plan("daily-water")!!)
         assertTrue(current["recent_adjustments"]!!.toString().contains("pause"))
-        assertTrue(current["occurrences_today"]!!.toString().contains("paused"))
+        assertTrue(current["occurrences"]!!.toString().contains("paused"))
         assertEquals("2026-11-08", db.dao().pendingReminders().single { it.objectId == "daily-water" }.day)
         val paused = db.dao().plan("daily-water")!!
         engine.send(rename); settled(engine)

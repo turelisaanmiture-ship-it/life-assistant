@@ -66,7 +66,14 @@ data class BackupSnapshot(
             require(exclusion.id.isNotBlank() && exclusion.at >= 0 && Regex("[0-9a-f]{64}").matches(exclusion.contentHash)) { "遗忘约束不正确" }
             json.decodeFromString<List<MemoryEvidence>>(exclusion.evidenceJson)
         }
-        progress.forEach { require(it.planId in planIds && it.version > 0); LocalDate.parse(it.day) }
+        progress.forEach {
+            require(it.planId in planIds && it.version > 0); LocalDate.parse(it.day)
+            val plan = plans.single { plan -> plan.meta.id == it.planId }
+            val steps = PlanContent.steps(plan, it); PlanContent.validateSteps(steps)
+            val checked = json.decodeFromString<List<String>>(it.completedStepsJson)
+            require(checked.distinct().size == checked.size && checked.all { id -> steps.any { step -> step.id == id } }) { "动作进度不对应这次安排" }
+            if (steps.isNotEmpty()) require(it.done == (checked.size == steps.size)) { "整体完成状态与动作不一致" }
+        }
         planEvents.forEach { require(it.planId in planIds && it.state in setOf("active", "achieved", "ended")); LocalDate.parse(it.day) }
         drafts.forEach { require(it.revision >= 0 && it.body.length <= 2000 && it.title.length <= 50) }
         quotaRevisions.forEach { LocalDate.parse(it.effectiveDate); val rule = json.decodeFromString<BusinessRecord>(it.quotaJson); require(rule is Quota); validateRecord(rule, today) }

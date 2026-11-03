@@ -56,11 +56,15 @@ data class Plan(
     val clock: String? = null,
     val timeHint: String? = null,
     @ColumnInfo(defaultValue = "'[]'") val adjustmentsJson: String = "[]",
+    @ColumnInfo(defaultValue = "'[]'") val stepsJson: String = "[]",
+    @ColumnInfo(defaultValue = "'[]'") val weekdaysJson: String = "[]",
 ) : BusinessRecord
 
 @Serializable
 @Entity(tableName = "plan_progress", primaryKeys = ["planId", "day"], indices = [Index("day")])
-data class PlanProgress(val planId: String, val day: String, val done: Boolean, val completedAt: Long?, val order: Long, val version: Long)
+data class PlanProgress(val planId: String, val day: String, val done: Boolean, val completedAt: Long?, val order: Long, val version: Long,
+    @ColumnInfo(defaultValue = "'[]'") val completedStepsJson: String = "[]",
+    val stepsSnapshotJson: String? = null)
 
 @Serializable
 @Entity(tableName = "plan_events", indices = [Index("planId", "day", "at")])
@@ -162,6 +166,7 @@ data class AiTurn(
     val error: String? = null,
     val confirmationOf: String? = null,
     @ColumnInfo(defaultValue = "'[]'") val readRefsJson: String = "[]",
+    val guidanceId: String? = null,
 )
 
 @Serializable

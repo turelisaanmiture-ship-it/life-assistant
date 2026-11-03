@@ -65,16 +65,18 @@ import java.time.LocalDate
                 Column(Modifier.animateItem().fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(plan.title, fontSize = 16.sp, color = if (row.done) Muted else Ink, textDecoration = if (row.done) TextDecoration.LineThrough else null,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = plan.meta.id !in busy && !row.ended && row.scheduleState == null) { vm.complete(row) }.padding(vertical = 13.dp))
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = PlanContent.steps(plan, row.progress).isEmpty() && plan.meta.id !in busy && !row.ended && row.scheduleState == null) { vm.complete(row) }.padding(vertical = 13.dp))
                         IconButton(onClick = { adjusting = row }, modifier = Modifier.semantics { contentDescription = "调整计划${plan.title}" }) { SketchIcon("more", Modifier.size(18.dp)) }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(plan.kind.chinese(), fontSize = 12.sp, color = Forest, modifier = Modifier.background(Soft, RoundedCornerShape(5.dp)).padding(5.dp))
+                        Text(if (PlanContent.weekdays(plan).isNotEmpty()) "每周安排" else plan.kind.chinese(), fontSize = 12.sp, color = Forest, modifier = Modifier.background(Soft, RoundedCornerShape(5.dp)).padding(5.dp))
                         Text(if (plan.kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) " 截止 ${plan.endDate}" else " ${row.displayClock ?: row.displayHint.orEmpty()}", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         if (row.ended) Text(if (row.goalDone) "已达成" else "已结束", color = Muted, fontSize = 12.sp)
-                        else if (row.day >= LocalDate.now() && plan.kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) TextButton(onClick = { vm.goal(plan, "achieved") }, enabled = plan.meta.id !in busy) { Text("达成目标", fontSize = 12.sp) }
+                        else if (row.day >= today && plan.kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) TextButton(onClick = { vm.goal(plan, "achieved") }, enabled = plan.meta.id !in busy) { Text("达成目标", fontSize = 12.sp) }
                     }
                     row.scheduleDetail?.let { Text(it, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 6.dp)) }
+                    PlanContent.scheduleText(plan).takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Muted) }
+                    PlanChecklist(row, plan.meta.id !in busy && !row.ended && row.scheduleState == null && (row.day <= today || plan.kind == PlanKind.DAY), { step, done -> vm.step(row, step, done) }, { vm.complete(row) })
                 }
                 Spacer(Modifier.height(9.dp))
             }

@@ -50,7 +50,7 @@ data class PlanDay(val plan: Plan, val day: LocalDate, val progress: PlanProgres
     val done: Boolean get() = progress?.done == true || ended
     val order: Long get() = maxOf(progress?.order ?: 0, latestEvent?.order ?: 0)
     val inRange: Boolean get() = sourceDay >= LocalDate.parse(plan.startDate) && (plan.endDate == null || sourceDay <= LocalDate.parse(plan.endDate))
-    val visible: Boolean get() = plan.meta.deletedAt == null && (inRange || progress?.done == true) && !(ended && latestEvent!!.day < day.toString())
+    val visible: Boolean get() = plan.meta.deletedAt == null && (inRange || progress != null) && !(ended && latestEvent!!.day < day.toString())
 }
 
 fun sortedPlans(plans: List<Plan>, progresses: List<PlanProgress>, events: List<PlanEvent>, day: LocalDate): List<PlanDay> {
@@ -91,6 +91,7 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
             require(record.kind !in setOf(PlanKind.WEEK, PlanKind.MONTH) || end != null) { "目标需要截止日期" }
             record.clock?.let(LocalTime::parse)
             require(record.timeHint == null || record.timeHint.length <= 30)
+            PlanContent.validate(record)
             PlanSchedule(record).validate()
         }
         is Note -> require(record.title.isNotBlank() && record.title.length <= 50 && record.body.isNotBlank() && record.body.length <= 2000) { "字条正文最多2000字，标题最多50字" }

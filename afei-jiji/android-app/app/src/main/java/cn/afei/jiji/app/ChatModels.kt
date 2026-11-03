@@ -14,7 +14,7 @@ import java.util.UUID
 import javax.inject.Inject
 
 data class ChatCards(val epoch: String = "", val turns: Map<String, AiTurn> = emptyMap(), val events: Map<String, List<ChangeEvent>> = emptyMap(),
-    val current: Map<Pair<String, String>, BusinessRecord> = emptyMap(), val frozen: Map<String, List<Mutation>> = emptyMap(), val sources: Map<String, List<ReadSource>> = emptyMap())
+    val current: Map<Pair<String, String>, BusinessRecord> = emptyMap(), val frozen: Map<String, List<Mutation>> = emptyMap(), val sources: Map<String, List<ReadSource>> = emptyMap(), val guidance: Map<String, GuidanceSession> = emptyMap())
 data class PendingItem(val turn: AiTurn, val text: String, val committed: Boolean, val previews: List<String>, val confirmationCurrent: Boolean)
 data class SourceInspection(val title: String, val explanation: String, val records: List<BusinessRecord>)
 
@@ -67,7 +67,7 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
         (active?.messageId?.takeIf { it.isNotBlank() } ?: turn?.assistantMessageId) to (active != null)
     }.distinctUntilChanged().flatMapLatest { (id, _) -> if (id == null) flowOf(null) else dao.observeMessage(id) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-    val cards = combine(visibleTurns, service.db.invalidationTracker.createFlow("app_meta", "ai_turns", "change_log", "transactions", "plans", "notes", "measurements", "memories", "quota", "profile")) { ids, _ -> ids }
+    val cards = combine(visibleTurns, service.db.invalidationTracker.createFlow("app_meta", "ai_turns", "change_log", "transactions", "plans", "notes", "measurements", "memories", "quota", "profile", "guidance_sessions")) { ids, _ -> ids }
         .mapLatest { ids -> withContext(Dispatchers.IO) {
             val turns = if (ids.isEmpty()) emptyList() else dao.turns(ids)
             val frozen = turns.mapNotNull { t -> t.frozenActions?.let { raw -> t.id to runCatching { json.decodeFromString<List<Mutation>>(raw) }.getOrDefault(emptyList()) } }.toMap()
@@ -81,7 +81,9 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
                 "measurement" -> dao.measurementsByIds(values); "memory" -> dao.memoriesByIds(values)
                 "profile" -> dao.profilesByIds(values); "quota" -> dao.quotaByIds(values); else -> emptyList()
             }
-            ChatCards(dao.state().epoch, turns.associateBy { it.id }, events.groupBy { it.batchId }, current.associateBy { it.kind to it.meta.id }, frozen, sources)
+            val guidanceIds = turns.mapNotNull { it.guidanceId }.distinct()
+            val guidance = if (guidanceIds.isEmpty()) emptyMap() else dao.guidances(guidanceIds).associateBy { it.id }
+            ChatCards(dao.state().epoch, turns.associateBy { it.id }, events.groupBy { it.batchId }, current.associateBy { it.kind to it.meta.id }, frozen, sources, guidance)
         } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ChatCards())
     init {
         viewModelScope.launch { draft.value = settings.read().chatDraft }

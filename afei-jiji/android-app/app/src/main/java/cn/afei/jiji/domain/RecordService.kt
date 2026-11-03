@@ -72,7 +72,8 @@ class RecordService @Inject constructor(
                 if (batch.actor == "AI") {
                     require(batch.mutations.all { it.target.first in preferences.allowedModules }) { "管家没有操作此模块的权限" }
                     require(batch.confirmationId != null || !hasSimilarAddition(batch.mutations)) { "发现与已有账目日期、金额和备注相同的新增项，请核对是否已记过；确实是另一笔时需由用户确认" }
-                    val destructive = batch.mutations.any { it is Mutation.Delete || it is Mutation.Schedule } || batch.mutations.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
+                    val guided = batch.turnId?.let { dao.turn(it)?.guidanceId } != null
+                    val destructive = batch.mutations.any { it is Mutation.Delete || it is Mutation.Schedule || (it is Mutation.Put && it.record is Plan && (guided || PlanContent.steps(it.record).isNotEmpty() || PlanContent.weekdays(it.record).isNotEmpty())) } || batch.mutations.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
                     require(!destructive || batch.confirmationId != null) { "这些操作需要先确认具体记录" }
                 }
                 var sequence = state.writeSerial
@@ -86,11 +87,12 @@ class RecordService @Inject constructor(
                 for (mutation in batch.mutations) {
                     val old = dao.getRecord(mutation.target.first, mutation.target.second)
                     checkVersion(old, mutation.expectedVersion)
-                    val progressDay = (mutation as? Mutation.Progress)?.day
+                    val progressDay = when (mutation) { is Mutation.Progress -> mutation.day; is Mutation.StepProgress -> mutation.day; else -> null }
                     val goalChanged = mutation is Mutation.Goal
                     val before = old?.let { snapshot(it, progressDay, goalChanged) }
                     val timestamp = now()
                     var action = "修改"
+                    var summary: String? = null
                     val changed: BusinessRecord? = when (mutation) {
                         is Mutation.Put -> {
                             require(mutation.record !is Memory) { "印象必须提供有效依据" }
@@ -117,16 +119,44 @@ class RecordService @Inject constructor(
                         is Mutation.Progress -> {
                             val plan = activePlan(old)
                             val day = LocalDate.parse(mutation.day)
-                            require(day >= LocalDate.parse(plan.startDate) && (plan.endDate == null || day <= LocalDate.parse(plan.endDate))) { "这一天不在计划范围内" }
+                            require(PlanSchedule(plan).containsSource(day) || dao.progress(plan.meta.id, mutation.day) != null) { "这一天不在计划安排内" }
                             val scheduled = PlanSchedule(plan).timing(day)
                             require(scheduled.day <= today() || plan.kind == PlanKind.DAY) { "这次安排还没到" }
                             require(!mutation.done || scheduled.state == null) { "这次已跳过或处于暂停中，请先恢复安排" }
                             require(dao.lastPlanEvent(plan.meta.id, scheduled.day.toString())?.state !in setOf("achieved", "ended")) { "计划已经结束，请先撤回目标状态" }
                             val previous = dao.progress(plan.meta.id, mutation.day)
                             action = if (mutation.done) "完成" else "取消完成"
-                            if ((previous?.done ?: false) == mutation.done) null else {
+                            if ((previous?.done ?: false) == mutation.done && (mutation.done || PlanContent.checked(previous).isEmpty())) null else {
                                 sequence++
-                                dao.put(PlanProgress(plan.meta.id, mutation.day, mutation.done, if (mutation.done) timestamp else null, if (mutation.done) sequence else 0, (previous?.version ?: 0) + 1))
+                                val steps = PlanContent.steps(plan, previous)
+                                dao.put(PlanProgress(plan.meta.id, mutation.day, mutation.done, if (mutation.done) timestamp else null, if (mutation.done) sequence else 0, (previous?.version ?: 0) + 1,
+                                    json.encodeToString(if (mutation.done) steps.map { it.id } else emptyList<String>()), previous?.stepsSnapshotJson ?: plan.stepsJson.takeIf { steps.isNotEmpty() }))
+                                plan
+                            }
+                        }
+                        is Mutation.StepProgress -> {
+                            val plan = activePlan(old)
+                            val day = LocalDate.parse(mutation.day)
+                            val schedule = PlanSchedule(plan)
+                            require(schedule.containsSource(day) || dao.progress(plan.meta.id, mutation.day) != null) { "这一天不在计划安排内" }
+                            val scheduled = schedule.timing(day)
+                            require(scheduled.day <= today() || plan.kind == PlanKind.DAY) { "这次安排还没到" }
+                            require(mutation.checks.none { it.done } || scheduled.state == null) { "这次已跳过或暂停，请先恢复安排" }
+                            require(dao.lastPlanEvent(plan.meta.id, scheduled.day.toString())?.state !in setOf("achieved", "ended")) { "计划已经结束" }
+                            val previous = dao.progress(plan.meta.id, mutation.day)
+                            val steps = PlanContent.steps(plan, previous)
+                            require(mutation.checks.size in 1..12 && mutation.checks.map { it.id }.distinct().size == mutation.checks.size) { "动作打卡需要1至12个不同动作" }
+                            require(mutation.checks.all { check -> steps.any { it.id == check.id } }) { "这次安排没有这个动作，请重新查看" }
+                            val checked = if (previous?.done == true) steps.map { it.id }.toSet() else PlanContent.checked(previous)
+                            var next = checked
+                            mutation.checks.forEach { next = if (it.done) next + it.id else next - it.id }
+                            action = "更新动作打卡"
+                            summary = plan.title + " · " + mutation.checks.joinToString("、") { check -> (if (check.done) "完成" else "取消") + steps.single { it.id == check.id }.title }
+                            if (next == checked) null else {
+                                sequence++
+                                val done = next.size == steps.size
+                                dao.put(PlanProgress(plan.meta.id, mutation.day, done, if (done) timestamp else null, if (done) sequence else 0, (previous?.version ?: 0) + 1,
+                                    json.encodeToString(next.sorted()), previous?.stepsSnapshotJson ?: json.encodeToString(steps)))
                                 plan
                             }
                         }
@@ -208,7 +238,7 @@ class RecordService @Inject constructor(
                     if (record is Quota) dao.put(QuotaRevision(UUID.randomUUID().toString(), today().toString(), sequence, json.encodeToString<BusinessRecord>(record), timestamp))
                     if (record is Plan) enqueuePlan(record)
                     val after = snapshot(record, progressDay, goalChanged)
-                    val event = ChangeEvent(UUID.randomUUID().toString(), batch.id, batch.actor, record.kind, record.kind, record.meta.id, action, if (record is Memory) action else record.label,
+                    val event = ChangeEvent(UUID.randomUUID().toString(), batch.id, batch.actor, record.kind, record.kind, record.meta.id, action, if (record is Memory) action else summary ?: record.label,
                         before?.let { json.encodeToString(it.redacted()) }, json.encodeToString(after.redacted()), old?.meta?.version, newMeta.version, timestamp, zoneId = clock.zone.id)
                     dao.put(event)
                     events += event
@@ -230,6 +260,7 @@ class RecordService @Inject constructor(
                 val deletedSources = batch.mutations.any { it is Mutation.Delete }
                 val invalidateRequest = forgetting || (deletedSources && batch.actor != "AI")
                 val nextState = state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0, contextCutoffAt = if (forgetting || deletedSources) now() else state.contextCutoffAt)
+                if (forgetting || deletedSources) dao.clearGuidance()
                 dao.put(nextState)
                 batch.turnId?.let { id -> dao.turn(id)?.let { turn ->
                     dao.put(turn.copy(batchId = receipt.id, frozenActions = null, state = if (forgetting) "done" else "replying", generation = nextState.generation))
@@ -308,6 +339,7 @@ class RecordService @Inject constructor(
                 val receipt = ChangeBatch(commandId, sha256("undo:$batchId:$eventId"), turnId, confirmationId, actor, state.epoch, now(), json.encodeToString(events.map { it.id }))
                 dao.put(receipt)
                 val invalidateRequest = privacyChanged && actor != "AI"
+                if (privacyChanged) dao.clearGuidance()
                 dao.put(state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0,
                     contextCutoffAt = if (privacyChanged) now() else state.contextCutoffAt))
                 turnId?.let { id -> dao.turn(id)?.let { dao.put(it.copy(batchId = receipt.id, frozenActions = null, state = "replying", generation = state.generation + if (invalidateRequest) 1 else 0)) } }

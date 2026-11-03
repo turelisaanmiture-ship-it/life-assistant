@@ -11,7 +11,7 @@ fun recordModuleLabel(kind: String): String = when (kind) { "ledger" -> "账目"
 fun timeText(at: Long, zone: String = ZoneId.systemDefault().id): String = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone)).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 fun recordText(record: BusinessRecord): String = when (record) {
     is LedgerEntry -> "${when (record.type) { LedgerType.EXPENSE -> "支出"; LedgerType.INCOME -> "收入"; LedgerType.REFUND -> "退款"; LedgerType.TRANSFER -> "转账" }} · ${record.category} ¥${Money.format(record.cents)}\n${record.note}\n发生：${record.occurredDate}${record.occurredTime?.let { " $it" }.orEmpty()}\n录入：${timeText(record.meta.createdAt, record.meta.createdZone)}"
-    is Plan -> "${record.title}\n${when (record.kind) { PlanKind.DAY -> "日计划"; PlanKind.DAILY -> "每日计划"; PlanKind.WEEK -> "周目标"; PlanKind.MONTH -> "月目标" }} · ${record.startDate}${record.endDate?.let { "—$it" }.orEmpty()} ${record.clock ?: record.timeHint ?: "未指定时分"}" + if (record.adjustmentsJson == "[]") "" else "\n基础时间如上，最近调整：\n" + PlanSchedule(record).rules.takeLast(3).joinToString("\n") { it.description() }
+    is Plan -> "${record.title}\n${when (record.kind) { PlanKind.DAY -> "日计划"; PlanKind.DAILY -> "重复计划"; PlanKind.WEEK -> "周目标"; PlanKind.MONTH -> "月目标" }} · ${record.startDate}${record.endDate?.let { "—$it" }.orEmpty()} ${record.clock ?: record.timeHint ?: "未指定时分"}" + PlanContent.describe(record) + if (record.adjustmentsJson == "[]") "" else "\n基础时间如上，最近调整：\n" + PlanSchedule(record).rules.takeLast(3).joinToString("\n") { it.description() }
     is Note -> "${record.title}\n${record.body}"
     is Measurement -> "测量：${record.measuredAt.replace('T', ' ')}\n体重 ${record.weightGrams?.let { java.math.BigDecimal.valueOf(it, 3).stripTrailingZeros().toPlainString() + " kg" } ?: "未测"} · 体脂 ${record.fatBasisPoints?.let { java.math.BigDecimal.valueOf(it.toLong(), 2).stripTrailingZeros().toPlainString() + "%" } ?: "未测"}\n录入：${timeText(record.meta.createdAt, record.meta.createdZone)}"
     is Quota -> "${when (record.period) { "day" -> "每日"; "week" -> "每周"; else -> "每月" }}配额 ¥${Money.format(record.limitCents)}\n${record.categoriesJson} · 提醒${if (record.remind) "开" else "关"}"
@@ -26,6 +26,7 @@ fun mutationText(mutation: Mutation, current: BusinessRecord?): String = when (m
     is Mutation.Delete -> "删除：${current?.let(::recordText) ?: mutation.id}"
     is Mutation.Restore -> "恢复：${current?.label ?: mutation.id}"
     is Mutation.Progress -> "${if (mutation.done) "完成" else "取消完成"} ${mutation.day}：${current?.label.orEmpty()}"
+    is Mutation.StepProgress -> "${mutation.day}：${current?.label.orEmpty()}\n" + mutation.checks.joinToString("\n") { check -> "${if (check.done) "完成动作" else "取消动作完成"} ${check.id}" }
     is Mutation.Goal -> "${when (mutation.state) { "achieved" -> "达成目标"; "ended" -> "结束目标"; else -> "撤回目标状态" }}：${current?.label.orEmpty()}"
     is Mutation.Remember -> "保存印象：${mutation.record.content}"
     is Mutation.Forget -> "遗忘印象：${current?.label.orEmpty()}"

@@ -25,7 +25,8 @@ data class LiveReply(val turnId: String, val messageId: String, val epoch: Strin
 @Singleton
 class StewardEngine @Inject constructor(private val conversations: ConversationStore, private val records: RecordService,
     private val settings: SettingsStore, private val secrets: ApiKeyStore, private val client: ChatClient, private val tools: AiTools,
-    private val gate: WriteGate, private val json: Json, private val clock: Clock) : AutoCloseable {
+    private val gate: WriteGate, private val json: Json, private val clock: Clock,
+    private val guidance: GuidanceService = GuidanceService(records, tools, tools.research, gate, json, clock)) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _live = MutableStateFlow<LiveReply?>(null)
     val live = _live.asStateFlow()
@@ -153,12 +154,22 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
             }
             if (receipt != null) { finalReply(turn, receipt, config, preferences); return }
             val messages = context(turn, preferences).toMutableList()
+            turn = dao.turn(turn.id) ?: turn
             var duplicateReviewSent = false
             var replyRepairSent = false
-            repeat(4) {
+            var guidanceRepairSent = false
+            val researchBudget = ResearchBudget()
+            repeat(if (preferences.contextMode == "balanced") 8 else 4) {
                 ensureCurrent(turn)
                 val response = request(config, messages, tools.schemasFor(preferences), turn)
                 if (response.tools.isEmpty()) {
+                    val visible = AssistantText.visible(response.text)
+                    val issue = if (preferences.contextMode == "balanced") guidance.answerIssue(turn, visible) else null
+                    if (issue != null) {
+                        if (!guidanceRepairSent) { guidanceRepairSent = true; messages += apiMessage("system", issue); return@repeat }
+                        check(conversations.persist(turn.copy(state = "done", frozenActions = null), "这轮还没有形成可靠的查证结果，资料不足的部分需要继续核对，计划尚未保存。"))
+                        return
+                    }
                     if (AssistantText.needsTools(user.text, response.text)) {
                         if (!replyRepairSent) {
                             replyRepairSent = true
@@ -168,10 +179,20 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                         check(conversations.persist(turn.copy(state = "done", frozenActions = null), "这次操作没有完成，记录没有改动。可以告诉我具体要处理哪一条，我会重新核对。"))
                         return
                     }
-                    check(conversations.persist(turn.copy(state = "done", frozenActions = null), AssistantText.visible(response.text).ifBlank { "这次没有修改记录。" })) { "请求状态已变化" }
+                    if (preferences.contextMode == "balanced") guidance.answered(turn, visible)
+                    check(conversations.persist(turn.copy(state = "done", frozenActions = null), visible.ifBlank { "这次没有修改记录。" })) { "请求状态已变化" }
                     return
                 }
                 messages += response.copy(text = AssistantText.visible(response.text)).asMessage()
+                val guidanceResults = linkedMapOf<String, String>()
+                for (tool in response.tools.filter { it.name in GuidanceTools.names }) {
+                    ensureCurrent(turn)
+                    _live.value = _live.value?.copy(phase = when (tool.name) { "search_web" -> "正在查公开资料"; "read_web_sources" -> "正在读参考资料"; else -> "正在整理你的需求" })
+                    guidanceResults[tool.id] = try { guidance.invoke(tool, turn, preferences, researchBudget) }
+                        catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { buildJsonObject { put("error", e.message ?: "这次资料核对未完成"); put("business_records_changed", false) }.toString() }
+                }
+                turn = dao.turn(turn.id) ?: turn
                 val toneResults = response.tools.filter { it.name == "set_conversation_tone" }.associate { tool -> tool.id to runCatching {
                     require("memory" in preferences.allowedModules) { "当前未启用印象，不保存聊天氛围" }
                     val args = json.parseToJsonElement(tool.arguments).jsonObject
@@ -182,18 +203,21 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                         user.meta.id, user.meta.version, turn.epoch, turn.generation, clock.millis()))
                     "{\"status\":\"tone_updated\",\"business_records_changed\":false}"
                 }.getOrElse { buildJsonObject { put("error", it.message ?: "未更新聊天氛围") }.toString() } }
-                val writes = response.tools.filter { it.name !in setOf("query_records", "query_trash", "query_recent_receipts", "get_current_time", "set_conversation_tone") }
+                val writes = response.tools.filter { it.name !in setOf("query_records", "query_trash", "query_recent_receipts", "get_current_time", "set_conversation_tone") && it.name !in GuidanceTools.names }
                 var writeResult: String? = null
                 if (writes.isNotEmpty()) {
                     try {
                         val changes = tools.mutations(writes, turn, user.text)
+                        val guidedPlan = if (preferences.contextMode == "balanced") guidance.validateChanges(turn, changes, user.text) else false
                         ensureCurrent(turn)
                         val possibleRepeat = records.needsAdditionReview(changes)
                         if (possibleRepeat && !duplicateReviewSent) {
                             duplicateReviewSent = true
                             error("新增项与已有账目日期、金额和备注相同，疑似重复。尚未提交任何变化。请对照当前用户消息移除历史已记项目，只提交本轮新内容；若确实是另一笔相同消费，可再次提出，由用户确认后保存。")
                         }
-                        val confirm = possibleRepeat || changes.any { it is Mutation.Delete || it is Mutation.Revert || it is Mutation.Schedule } || changes.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
+                        val structuredPlan = changes.any { it is Mutation.Put && it.record is Plan && (it.record.stepsJson != "[]" || it.record.weekdaysJson != "[]") }
+                        val confirm = possibleRepeat || structuredPlan || guidedPlan || changes.any { it is Mutation.Delete || it is Mutation.Revert || it is Mutation.Schedule } || changes.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
+                        if (confirm && (structuredPlan || guidedPlan) && preferences.contextMode == "balanced") guidance.stage(turn, "proposal")
                         turn = turn.copy(state = if (confirm) "awaiting_confirmation" else "ready", frozenActions = json.encodeToString(changes), batchId = if (confirm) null else "auto:${turn.id}")
                         val explanation = if (possibleRepeat) "以下新增项与已有账目相似，尚未保存。若确实是另一笔，请回复‘对’或点确认；若是历史记录，请取消。" else if (confirm) confirmationText(changes) else "正在处理这次操作…"
                         check(conversations.persist(turn, explanation)) { "请求已停止或数据状态已变化" }
@@ -212,7 +236,8 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                 }
                 for (tool in response.tools) {
                     ensureCurrent(turn)
-                    val result = if (tool.name == "set_conversation_tone") toneResults.getValue(tool.id)
+                    val result = if (tool.name in GuidanceTools.names) guidanceResults.getValue(tool.id)
+                    else if (tool.name == "set_conversation_tone") toneResults.getValue(tool.id)
                     else if (tool.name in setOf("query_records", "query_trash", "query_recent_receipts", "get_current_time")) runCatching {
                         if (tool.name == "get_current_time") { require(json.parseToJsonElement(tool.arguments).jsonObject.isEmpty()); tools.currentTime().toString() }
                         else if (tool.name == "query_recent_receipts") tools.recentReceipts(settings.read(), json.parseToJsonElement(tool.arguments).jsonObject)
@@ -227,7 +252,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                     }
                     messages += buildJsonObject { put("role", "tool"); put("tool_call_id", tool.id); put("content", result) }
                 }
-                require(messages.sumOf { it.toString().length } <= 60_000) { "本轮上下文较长，请缩小任务范围" }
+                require(messages.sumOf { it.toString().length } <= if (preferences.contextMode == "balanced") 110_000 else 60_000) { "本轮上下文较长，请缩小任务范围" }
             }
             error("本次查询达到轮数上限，未继续自动操作；可以缩小范围后再试")
         } catch (e: CancellationException) { throw e }
@@ -245,6 +270,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                     is Mutation.Delete -> if (change.kind == "plan") "取消整个计划：${label(title)}（移除后续提醒，可从回收站恢复）" else "删除：${label(title)}"
                     is Mutation.Restore -> "恢复：${label(title)}"
                     is Mutation.Schedule -> "${label(title)}\n${change.description()}"
+                    is Mutation.Put -> if (change.record is Plan) "${if (change.expectedVersion == 0L) "新增" else "修改"}计划：${cn.afei.jiji.app.recordText(change.record)}" else "修改：${label(title)}"
                     else -> "修改：${label(title)}"
                 })
             }
@@ -292,6 +318,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
     private suspend fun finalReply(turn: AiTurn, receipt: Receipt, config: ApiConfig, preferences: AppSettings) {
         val updated = turn.copy(state = "replying", batchId = receipt.batch.id, frozenActions = null)
         check(conversations.persist(updated)) { "回复状态已变化；已提交记录仍保留" }
+        if (preferences.contextMode == "balanced" && receipt.events.any { it.targetType == "plan" }) guidance.stage(updated, "active")
         val messages = context(updated, preferences).toMutableList()
         val results = buildJsonArray { receipt.events.forEach { event -> add(buildJsonObject {
             put("action", event.action)
@@ -319,6 +346,11 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val memories = MemoryRecall.select(tools.relevantMemories(preferences, LocalDate.parse(turn.localDate)), source.text, clock.millis())
         val lastForget = maxOf(dao.exclusions().maxOfOrNull { it.at } ?: 0, dao.state().contextCutoffAt)
         val messages = mutableListOf(apiMessage("system", systemPrompt(turn, preferences)))
+        guidance.prepare(turn, preferences, source.text)?.let { prepared ->
+            val current = dao.turn(turn.id) ?: turn
+            check(conversations.persist(current.copy(readRefsJson = json.encodeToString(KnowledgeSources.merge(json.decodeFromString(current.readRefsJson), prepared.sources))))) { "方案依据已变化" }
+            messages += apiMessage("system", GuidanceTools.CONTEXT + prepared.value)
+        }
         if (RecordFocus.correcting(source.text)) messages += apiMessage("system", ContextBudget.FOCUS + RecordFocus(records, tools).context(turn, preferences))
         val recent = dao.recentMessages(60).filter { it.turnId != turn.id && it.meta.createdAt > lastForget }
         var historyBudget = limits.history
@@ -379,6 +411,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         ${if ("profile" in preferences.allowedModules) "profile: height(cm), birthday(YYYY-MM-DD)。生日必须明确提供，不按年龄推算。" else ""}
         ${if ("quota" in preferences.allowedModules) "quota: period(day/week/month), amount, categories(空数组为全部支出), remind。不擅自改通知。" else ""}
         ${if ("memory" in preferences.allowedModules) "个人记忆：明确长期偏好、称呼、工作可随正常工具流remember_fact，不为每笔消费或短期心情建记忆。fact需本轮用户消息依据及source_quote。单值资料用slot：name称呼、occupation目前工作、home_city常住城市、reply_style回复偏好；工作变了就更新该slot，不保留互相矛盾的当前值。兴趣、忌口、多个目标分别记，不能塞进单值资料。纠正其他印象传已知id/expected_version；原文重复会合并。观察要窗口、真实业务依据及查询read_serial作为based_on_serial，查询后有新记录先重查，不与本轮新增混写。单次吃过不能推断习惯；unconfirmed不是事实。印象带更新时间，新说明优先；不确定就直说，需要旧细节可按关键词查memory。已遗忘不重建，只有用户明确重新提供才更新决定。" else ""}
+        ${if (preferences.contextMode == "balanced") GuidanceTools.instructions else ""}
     """.trimIndent()
 
     private suspend fun fail(turn: AiTurn, error: Exception) {

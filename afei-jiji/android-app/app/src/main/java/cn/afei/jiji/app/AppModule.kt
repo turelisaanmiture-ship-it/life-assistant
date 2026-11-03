@@ -18,6 +18,7 @@ import javax.inject.Singleton
 
 @Module @InstallIn(SingletonComponent::class)
 object AppModule {
+    @Provides @Singleton fun research(http: OkHttpClient, clock: Clock): cn.afei.jiji.ai.ResearchGateway = cn.afei.jiji.ai.WebResearchClient(http, clock)
     @Provides fun apiKeys(store: cn.afei.jiji.platform.SecretStore): cn.afei.jiji.platform.ApiKeyStore = store
     @Provides fun apiSecrets(store: cn.afei.jiji.platform.SecretStore): cn.afei.jiji.platform.ApiSecretStore = store
     @Provides fun restoreCheckpoints(): cn.afei.jiji.platform.RestoreCheckpoints = cn.afei.jiji.platform.RestoreCheckpoints { }
@@ -29,7 +30,7 @@ object AppModule {
     }
     @Provides @Singleton fun database(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "afei-jiji.db")
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .setJournalMode(androidx.room.RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)

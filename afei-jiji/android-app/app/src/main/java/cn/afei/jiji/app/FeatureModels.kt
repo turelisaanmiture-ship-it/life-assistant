@@ -158,6 +158,11 @@ class PlansViewModel @Inject constructor(service: RecordService, notices: Notice
         val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), plan.meta.epoch, listOf(Mutation.Goal(plan.meta.id, state, plan.meta.version))))
         if (receipt.events.isNotEmpty()) notices.show(when (state) { "achieved" -> "目标已达成，真棒！"; "active" -> "已撤回目标状态，原截止日期保持不变"; else -> "计划已结束" }, UndoRef(receipt.batch.id, receipt.batch.epoch))
     }
+    fun step(value: PlanDay, stepId: String, done: Boolean) = action(value.plan.meta.id) {
+        val plan = value.plan
+        val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), plan.meta.epoch, listOf(Mutation.StepProgress(plan.meta.id, value.sourceDay.toString(), stepId, done, plan.meta.version))))
+        if (receipt.events.isNotEmpty()) notices.show(if (done) "动作已打卡" else "已取消这个动作的打卡", UndoRef(receipt.batch.id, receipt.batch.epoch))
+    }
     fun adjust(plan: Plan, change: Mutation.Schedule, done: () -> Unit) = action(plan.meta.id) {
         val receipt = service.execute(MutationBatch(UUID.randomUUID().toString(), plan.meta.epoch, listOf(change)))
         notices.show(if (receipt.events.isEmpty()) "安排已经是这个状态" else change.description(), UndoRef(receipt.batch.id, receipt.batch.epoch))
