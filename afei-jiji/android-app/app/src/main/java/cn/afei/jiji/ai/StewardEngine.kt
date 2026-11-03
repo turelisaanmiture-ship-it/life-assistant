@@ -219,7 +219,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                         val confirm = possibleRepeat || structuredPlan || guidedPlan || changes.any { it is Mutation.Delete || it is Mutation.Revert || it is Mutation.Schedule } || changes.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
                         if (confirm && (structuredPlan || guidedPlan) && preferences.contextMode == "balanced") guidance.stage(turn, "proposal")
                         turn = turn.copy(state = if (confirm) "awaiting_confirmation" else "ready", frozenActions = json.encodeToString(changes), batchId = if (confirm) null else "auto:${turn.id}")
-                        val explanation = if (possibleRepeat) "以下新增项与已有账目相似，尚未保存。若确实是另一笔，请回复‘对’或点确认；若是历史记录，请取消。" else if (confirm) confirmationText(changes) else "正在处理这次操作…"
+                        val explanation = if (possibleRepeat) "以下新增项与已有账目相似，尚未保存。若确实是另一笔，请回复‘对’或点确认；若是历史记录，请取消。" else if (confirm) (if (guidedPlan) guidance.proposalNote(turn) else "") + confirmationText(changes) else "正在处理这次操作…"
                         check(conversations.persist(turn, explanation)) { "请求已停止或数据状态已变化" }
                         if (confirm) return
                         _live.value = _live.value?.copy(phase = "正在保存")
@@ -405,7 +405,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         只补“12.55”按12:55，或“就按现在”：可用source_message_id关联最近24小时内尚未保存的健康用户消息补齐体重身高；不得引用助手或已提交任务。已保存的查询后update，只补时间不能改体重/金额。不要让用户重说刚提供的资料。
         submit_operations.data约定（仅授权模块可用）：
         ${if ("ledger" in preferences.allowedModules) "ledger: type(expense/income/refund/transfer), amount(元十进制字符串), category, note, date(YYYY-MM-DD), time(可空HH:mm)。自动保留录入时间，消费时分未说可空，不追问不编造；退款转账不算普通收支。" else ""}
-        ${if ("plan" in preferences.allowedModules) "plan: title, kind(day/daily/week/month), start_date, end_date(每日可空), clock(可空HH:mm), time_hint。明早保留时段；progress用day/done，goal用state(active/achieved/ended)，当天完成不等于目标达成。" else ""}
+        ${if ("plan" in preferences.allowedModules) "plan: title, kind(day/daily/week/month), start_date, end_date(重复计划可空), clock(可空HH:mm), time_hint, steps([{id,title,detail}]最多12项), repeat_weekdays(周一=1至周日=7，daily可用，空数组每天)。progress用day/done；step_progress用day/checks([{id,done}])修改具体动作，或step_id/done单项；goal用state(active/achieved/ended)，当天完成不等于目标达成。明早保留时段，修改时保留未要求改的字段。" else ""}
         ${if ("note" in preferences.allowedModules) "note: title, body(最多2000字), append(与body二选一), title_auto。自动标题取首行；改长字条先按ID读全文，保留未要求改的字段。" else ""}
         ${if ("measurement" in preferences.allowedModules) "measurement: measured_at(YYYY-MM-DDTHH:mm), weight(kg), fat(百分比)，均可空但不能都无。当前测量未说时间按首次发送时刻；过去测量未说时分只问缺的时间。缺测不是0，不凭一次读数诊断。" else ""}
         ${if ("profile" in preferences.allowedModules) "profile: height(cm), birthday(YYYY-MM-DD)。生日必须明确提供，不按年龄推算。" else ""}

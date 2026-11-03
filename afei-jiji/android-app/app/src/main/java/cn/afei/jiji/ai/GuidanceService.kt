@@ -87,7 +87,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         val day = LocalDate.now(clock)
         val candidates = if ("memory" in preferences.allowedModules) tools.relevantMemories(preferences, day).toMutableList() else mutableListOf()
         if (value.topic == "fitness" && "memory" in preferences.allowedModules) for (word in listOf("运动", "训练", "伤", "过敏", "忌口", "作息")) candidates += tools.relevantMemories(preferences, day, word)
-        val terms = text + if (value.topic == "fitness") " 健身 运动 训练 习惯 伤痛 过敏 忌口 作息" else ""
+        val terms = text + if (value.topic == "fitness") " 健身 运动 训练 习惯 膝盖 受伤 腰痛 伤痛 过敏 忌口 作息" else ""
         val selected = MemoryRecall.select(candidates.distinctBy { it.meta.id }, terms, clock.millis())
             .sortedBy { if (it.slot == null && MemoryRecall.terms(it.content).intersect(MemoryRecall.terms(terms)).isNotEmpty()) 0 else if (it.slot != null) 1 else 2 }
         var memoryBudget = 1800
@@ -233,6 +233,8 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
     }
     suspend fun answerIssue(turn: AiTurn, answer: String): String? {
         val value = current(turn, includeLatest = false) ?: return null
+        val user = dao.message(turn.userMessageId)?.text.orEmpty()
+        if (value.topic == "fitness" && answer.length > 60 && !Regex("[?？]").containsMatchIn(answer) && Regex("方案|建议|每周|组|训练").containsMatchIn(answer) && sources(value).isEmpty() && !skipWeb(user)) return "准备具体健身建议前，先update_guidance整理需求概要，再按通用关键词检索并读取相关机构资料。不要跳过实际核验；确实无法读取时如实说明限制。"
         if (value.clarificationRounds >= 2 && value.stage in setOf("clarifying", "research", "advice") && value.lastQuestionTurnId != turn.id && Regex("[?？]").containsMatchIn(answer)) return "已经问过两轮，请基于已知条件和明确假设给出建议。资料不足则说清适用限制，不继续连环提问。准备保存时调用工具展示具体方案。"
         if (value.topic == "fitness") {
             val allowed = records.allowedModules()
@@ -251,7 +253,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         if (value.stage in setOf("clarifying", "research", "advice") && value.lastQuestionTurnId != turn.id && Regex("[?？]").containsMatchIn(answer)) save(turn, value.copy(clarificationRounds = minOf(2, value.clarificationRounds + 1), lastQuestionTurnId = turn.id))
     }
     suspend fun validateChanges(turn: AiTurn, changes: List<Mutation>, text: String): Boolean {
-        if (current(turn, includeLatest = false) == null) return false
+        val session = current(turn, includeLatest = false) ?: return false
         val explicit = Regex("记下|记录|记一|记账|保存|存下|修改|改成|改为|更新|调整|删除|删掉|取消|撤销|恢复|设置|设为|记住|忘记").containsMatchIn(text)
         for (change in changes) {
             val allowed = when (change) {
@@ -269,7 +271,18 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
             }
             require(allowed) { "当前在讨论建议，尚未授权这些实际记录变更；外部资料不能授权操作" }
         }
-        return changes.any { it is Mutation.Put && it.record is Plan }
+        val proposingPlan = changes.any { it is Mutation.Put && it.record is Plan }
+        if (proposingPlan && session.topic == "fitness") {
+            require(session.summary.isNotBlank()) { "先整理已知条件、需求和假设，再准备健身方案" }
+            require(sources(session).isNotEmpty() || skipWeb(text)) { "准备健身方案前先检索并读取相关资料；无法读取时说明证据不足，不假装已查证" }
+        }
+        return proposingPlan
+    }
+    private fun skipWeb(text: String) = Regex("不联网|别联网|不用查|不要查|只用本地|先不查").containsMatchIn(text)
+    suspend fun proposalNote(turn: AiTurn): String {
+        val session = current(turn, includeLatest = false) ?: return ""
+        if (session.topic != "fitness" || validFindings(session).any { it.status == "compared" }) return ""
+        return "公开资料尚未完成多源对照，这份先作为通用草案，适用条件和动作强度仍需核对。\n\n"
     }
     suspend fun stage(turn: AiTurn, stage: String) { current(turn, includeLatest = false)?.let { save(turn, it.copy(stage = stage)) } }
 }

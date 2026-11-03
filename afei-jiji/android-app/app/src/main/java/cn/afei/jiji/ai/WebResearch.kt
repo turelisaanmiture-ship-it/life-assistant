@@ -50,6 +50,8 @@ object WebEvidence {
         return listOf("who.int", "cdc.gov", "nih.gov", "nhs.uk", "acsm.org").firstOrNull { host == it || host.endsWith(".$it") } ?: host
     }
     fun authority(url: String): String {
+        val raw = WebEvidence.url(url).host.removePrefix("www.")
+        if (raw in setOf("pubmed.ncbi.nlm.nih.gov", "pmc.ncbi.nlm.nih.gov", "europepmc.org", "www.ebi.ac.uk", "ebi.ac.uk")) return "academic"
         val host = organization(url)
         return when {
             host.endsWith(".gov") || host.endsWith(".gov.cn") || host in setOf("who.int", "nhs.uk", "acsm.org") -> "public_institution"
@@ -80,13 +82,13 @@ object WebEvidence {
 /** Keyless public search; results are leads until fetched. Search never receives the local profile. */
 class WebResearchClient @Inject constructor(http: OkHttpClient, private val clock: Clock) : ResearchGateway {
     private val http = http.newBuilder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).callTimeout(25, TimeUnit.SECONDS)
-        .followRedirects(false).followSslRedirects(false).dns { host ->
-            InetAddress.getAllByName(host).toList().also { addresses ->
+        .followRedirects(false).followSslRedirects(false).dns(object : Dns {
+            override fun lookup(hostname: String): List<InetAddress> = InetAddress.getAllByName(hostname).toList().also { addresses ->
                 require(addresses.isNotEmpty() && addresses.none { address -> address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress || address.isSiteLocalAddress || address.isMulticastAddress ||
                     (address.address.size == 16 && (address.address[0].toInt() and 254) == 252) ||
                     (address.address.size == 4 && (address.address[0].toInt() and 255) == 100 && (address.address[1].toInt() and 255) in 64..127) }) { "无法读取这个公开资料地址" }
             }
-        }.build()
+        }).build()
     override suspend fun search(query: String, health: Boolean): List<WebSource> {
         WebEvidence.validateQuery(query)
         val found = mutableListOf<WebSource>()
