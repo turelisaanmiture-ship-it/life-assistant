@@ -1,0 +1,1634 @@
+{
+  "source_commit": "cbeaa8ca10243fa98a0f65c87b139cff6ec2aff2",
+  "workflow_run": "https://github.com/shidifu/life-assistant/actions/runs/41661954075",
+  "junit": {
+    "tests": 215,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "uncaught_async_errors": [],
+  "lint": [
+    {
+      "file": "lint-results-debug.xml",
+      "errors": 0,
+      "warnings": 13,
+      "issues": [
+        {
+          "id": "EmptySuperCall",
+          "severity": "Warning",
+          "message": "No need to call `super.onCleared`; the super method is defined to be empty"
+        },
+        {
+          "id": "ApplySharedPref",
+          "severity": "Warning",
+          "message": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        },
+        {
+          "id": "OldTargetApi",
+          "severity": "Warning",
+          "message": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
+        },
+        {
+          "id": "AndroidGradlePluginVersion",
+          "severity": "Warning",
+          "message": "A newer version of com.android.application than 9.4.1 is available: 9.5.0"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.9.0 is available: 1.12.0"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.squareup.okhttp3:mockwebserver than 4.12.0 is available: 5.5.1"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlin.plugin.compose than 2.4.20 is available: 2.4.21"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlin.plugin.serialization than 2.4.20 is available: 2.4.21"
+        },
+        {
+          "id": "ModifierParameter",
+          "severity": "Warning",
+          "message": "Optional Modifier parameter should have a default value of `Modifier`"
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?"
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `SharedPreferences.edit` instead?"
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?"
+        }
+      ]
+    },
+    {
+      "file": "lint-results-release.xml",
+      "errors": 0,
+      "warnings": 13,
+      "issues": [
+        {
+          "id": "EmptySuperCall",
+          "severity": "Warning",
+          "message": "No need to call `super.onCleared`; the super method is defined to be empty"
+        },
+        {
+          "id": "ApplySharedPref",
+          "severity": "Warning",
+          "message": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        },
+        {
+          "id": "OldTargetApi",
+          "severity": "Warning",
+          "message": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
+        },
+        {
+          "id": "AndroidGradlePluginVersion",
+          "severity": "Warning",
+          "message": "A newer version of com.android.application than 9.4.1 is available: 9.5.0"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.9.0 is available: 1.12.0"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.squareup.okhttp3:mockwebserver than 4.12.0 is available: 5.5.1"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlin.plugin.compose than 2.4.20 is available: 2.4.21"
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlin.plugin.serialization than 2.4.20 is available: 2.4.21"
+        },
+        {
+          "id": "ModifierParameter",
+          "severity": "Warning",
+          "message": "Optional Modifier parameter should have a default value of `Modifier`"
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?"
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `SharedPreferences.edit` instead?"
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?"
+        }
+      ]
+    }
+  ],
+  "stress": {
+    "synthetic": true,
+    "ledger_rows": 100000,
+    "memory_rows": 20001,
+    "user_messages": 100001,
+    "initial_history_rows": 100000,
+    "history_from": "2021-11-02",
+    "history_until": "2026-11-01",
+    "seed_ms": 7137,
+    "index_backfill_ms": 17511,
+    "ten_queries_ms": 727,
+    "backup_export_ms": 6185,
+    "backup_restore_ms": 39759,
+    "backup_bytes": 6708684,
+    "exact_ledger_totals": true,
+    "duplicate_submission_saved_once": true,
+    "stale_index_removed_after_restore": true
+  },
+  "screenshots": [
+    {
+      "file": "01-ai-empty.png",
+      "sha256": "fe721552cd8791d57c40148a71232c4faa238df1b2d66493c6ba439a0f5847bf",
+      "bytes": 101921
+    },
+    {
+      "file": "02-ledger-empty.png",
+      "sha256": "681101b202288a5cbbbcb7cacd3577cdb4730212f2b2452b5a04d4f4e68652f0",
+      "bytes": 94146
+    },
+    {
+      "file": "03-plans-empty.png",
+      "sha256": "7a6f164c20818d3d6c2adfee39b04292c7ea6ac2895ba8baba79a31236c70c34",
+      "bytes": 78187
+    },
+    {
+      "file": "04-health-empty.png",
+      "sha256": "96388b1ba131a68ed8255c46face38441a65371c4217398fbae60bfb7ac90344",
+      "bytes": 127059
+    },
+    {
+      "file": "05-account.png",
+      "sha256": "41b3a98184ef30952adfb06c32819a1358264f042b485def68c5fa54ce7226ac",
+      "bytes": 146737
+    },
+    {
+      "file": "06-ledger-saved.png",
+      "sha256": "636f63ccee9d50380f07e41fc42e0f1952869dda769b700af10ab57603a13803",
+      "bytes": 111852
+    },
+    {
+      "file": "07-plan-completed-today.png",
+      "sha256": "00b40e78ab057f466855f30be559c8360139da5dcef82f6647d66ec992efb43b",
+      "bytes": 95593
+    },
+    {
+      "file": "08-note-grid.png",
+      "sha256": "730f3f329d1bad65e87a99e1aa9e5e42cd7e134b1df6c770fd0bd63d8e2c04fa",
+      "bytes": 69079
+    },
+    {
+      "file": "09-health-weight-only.png",
+      "sha256": "c49cdb33cf2ae438765af9dc3b5879c3fabd69812766475f83c1a829ae35ff11",
+      "bytes": 109906
+    },
+    {
+      "file": "10-chat-current-record.png",
+      "sha256": "efe1428b75b3742128551983b4e16514b0e0180a59cf0d31fc1d5ac684a74fbd",
+      "bytes": 121459
+    },
+    {
+      "file": "11-api-connected.png",
+      "sha256": "35a332506489c765f3580f06309e234a7e2da6d8d6d421550b1b13529f3d07b6",
+      "bytes": 192190
+    },
+    {
+      "file": "12-api-failed.png",
+      "sha256": "6473c4523c6928d9c086c64e56ab755cd4ba94e7ec6266dc17cb74d685f35028",
+      "bytes": 195640
+    },
+    {
+      "file": "13-api-chat-reply.png",
+      "sha256": "61f9de61498f10b21019b2f9dd60b36c85357f5c03cf61427735d2448bf05adb",
+      "bytes": 88135
+    },
+    {
+      "file": "14-chat-send-from-history.png",
+      "sha256": "6e7798311cfc3f37e6499ab3adaa089812af71a5a431c1ce082f564db99b8b24",
+      "bytes": 172391
+    },
+    {
+      "file": "15-chat-viewport-resize.png",
+      "sha256": "c93a77b062bed9eb09f5349085ce3348af623b7e89bc8bd90a43a3e94788e5e8",
+      "bytes": 100145
+    },
+    {
+      "file": "16-steward-persona.png",
+      "sha256": "c0c2f2a6cd173f8020fae97d4c3bf28bf39c254f0164b77a654ff2438e71db4c",
+      "bytes": 202098
+    },
+    {
+      "file": "17-steward-context-budget.png",
+      "sha256": "155189e5de9a771a2d4bce1874d12708c648361614d84798bc9e5731b40c2fa5",
+      "bytes": 187857
+    },
+    {
+      "file": "18-steward-profile-memory.png",
+      "sha256": "a0e712a103aced11550cc0a61cf0c7ea486a6e46625720efc8f222f6b008bff5",
+      "bytes": 81107
+    },
+    {
+      "file": "19-plan-cancel-confirmation.png",
+      "sha256": "7319c231860a01fb196f83aec03f359fe5cf22e289ee66633f4e455158b52432",
+      "bytes": 127664
+    },
+    {
+      "file": "20-plan-cancel-receipt.png",
+      "sha256": "ed1070e8e6e5d03dde003274281df3cba1cf8749af0148bdf166275b41583d2c",
+      "bytes": 139431
+    },
+    {
+      "file": "21-plan-canceled-list.png",
+      "sha256": "aca7a64e1dfef1756c3ec44c3e2e9e9e454b40a07d9cf0f9363e8835738d9764",
+      "bytes": 77526
+    },
+    {
+      "file": "22-local-global-search.png",
+      "sha256": "f7349bffc9d09dc16a6e311841fa9c94427caa5ecdf1536c7c23869b9cad201c",
+      "bytes": 64593
+    },
+    {
+      "file": "23-pending-raw-message.png",
+      "sha256": "820a47d515f74f5e1a8a3a3a311931ab69de651b132b1908b6271c4240ab4bfa",
+      "bytes": 66119
+    },
+    {
+      "file": "24-persona-scroll-stable.png",
+      "sha256": "f909dfe060cdcead01ee55d2cc44f56b3b70c96e95179ad78a8df0d113f5a5c3",
+      "bytes": 183913
+    },
+    {
+      "file": "25-narrow-screen-large-font.png",
+      "sha256": "75f7fcecc789bb45953fd2702c3aed7afe1115dc3e271e6a117e6ee20cf2a84f",
+      "bytes": 155119
+    },
+    {
+      "file": "26-plan-skip-once.png",
+      "sha256": "c57d5b291d3cdb065b31b7e299973b0bd8bc1e0369764640cf6abf3fc6a07a09",
+      "bytes": 96108
+    },
+    {
+      "file": "27-ledger-filters-and-over-quota.png",
+      "sha256": "9f541f53b65c8d90f43471b5182e7db9c96aab1661ebd07909059f94cd24e5b0",
+      "bytes": 111369
+    },
+    {
+      "file": "28-ledger-other-month.png",
+      "sha256": "c4dd64d37753aedf8cfd77530032470397987d1ba6a959ec85d8546d4580c552",
+      "bytes": 93694
+    },
+    {
+      "file": "29-plan-selected-date-and-today.png",
+      "sha256": "469cded07beca668d22b29b9ce2dd231266deba595896f510605092b4e4a48f0",
+      "bytes": 77394
+    },
+    {
+      "file": "30-training-action-checklist.png",
+      "sha256": "f32140cd31e5557690e5b3bb46b2e1337e8ef726daad9ffa87be5d2e19d9ff78",
+      "bytes": 112533
+    },
+    {
+      "file": "31-guidance-report-and-sources.png",
+      "sha256": "e7775b7bc2f12e0e3eb3bcae1e51567a265ca991e0e5cbd6ca3fdc76dcac8123",
+      "bytes": 178232
+    }
+  ],
+  "tests": [
+    {
+      "classname": "cn.afei.jiji.ai.AssistantTextTest",
+      "name": "cancelingAPlanAndReversingItsDailyCompletionAreDifferentIntents",
+      "seconds": "0.039",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.AssistantTextTest",
+      "name": "screenshotMetadataAndReasoningBlocksNeverAppearInAssistantProse",
+      "seconds": "0.111",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.AssistantTextTest",
+      "name": "toolJsonIsNotAnAnswerOrAnExecutableCommand",
+      "seconds": "0.281",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.AssistantTextTest",
+      "name": "legitimateJsonAndCodeRemainAvailableAndUserDataIsNotRewritten",
+      "seconds": "0.0",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.AssistantTextTest",
+      "name": "reasoningContentIsNeverMixedWithTheProviderContentChannel",
+      "seconds": "0.009",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.AssistantTextTest",
+      "name": "everyStreamingPrefixOfReservedBlocksIsHiddenIncludingSplitOpeningTags",
+      "seconds": "0.08",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.AssistantTextTest",
+      "name": "shortConfirmationsRequireAnExactAnswerNotAnAccidentalSubstring",
+      "seconds": "0.005",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "aCompleteFirstToolCannotExecuteWhenTheProviderTruncatesTheRestOfTheTurn",
+      "seconds": "0.348",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "malformedAndDuplicateToolCallsNeverBecomeAnExecutableResult",
+      "seconds": "0.017",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "allInterleavedToolFragmentsAreFrozenTogetherOnlyAtEnd",
+      "seconds": "0.004",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "quietHoursCrossMidnightAndExpiredRemindersDoNotBurst",
+      "seconds": "0.004",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "malformedWireDataNeverAppearsInTheErrorStoredForTheUser",
+      "seconds": "0.005",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "sseHandlesCommentsChineseAndDoneWithoutWaitingForSocketClose",
+      "seconds": "1.226",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "providerErrorDoesNotExposeSecretOrRawServerBody",
+      "seconds": "0.087",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "aNonStreamingOnlyEndpointCannotPassTheConnectionTest",
+      "seconds": "0.043",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "emptyOrMalformedModelListsFailWithoutEchoingTheRawBody",
+      "seconds": "0.037",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "connectionTestExercisesTheSameStreamingToolsAsRealChat",
+      "seconds": "0.025",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ChatProtocolTest",
+      "name": "modelDiscoveryUsesActualIdsInsteadOfDisplayNames",
+      "seconds": "0.016",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ContextBudgetTest",
+      "name": "fittingDropsWholeOldExchangesAndKeepsTheCurrentUserAndToolPair",
+      "seconds": "0.195",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ContextBudgetTest",
+      "name": "anOversizedCurrentRequestIsRejectedWithoutTruncatingItsMeaningOrToolArguments",
+      "seconds": "0.018",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ContextBudgetTest",
+      "name": "providerOverflowKeepsCurrentInputAndTheLatestCompleteToolExchange",
+      "seconds": "0.018",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ConversationFlowTest",
+      "name": "usefulToolRequestsContinueWellPastTheOldEightRoundWall",
+      "seconds": "0.32",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ConversationFlowTest",
+      "name": "equivalentArgumentsAndRepeatedCyclesAreDetectedWithoutATotalTurnLimit",
+      "seconds": "0.009",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ConversationFlowTest",
+      "name": "answeringQuestionsOrDiscussingADraftDoesNotAuthorizeCalendarChanges",
+      "seconds": "0.02",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ConversationFlowTest",
+      "name": "personaExamplesAreRealExchangesClearlySeparateFromUserEvidence",
+      "seconds": "0.049",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.ConversationFlowTest",
+      "name": "feedbackIsConversationRatherThanAnUnansweredFormField",
+      "seconds": "0.087",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceEngineTest",
+      "name": "answeringTheCoachKeepsTheConversationOpenInsteadOfFreezingAPlan",
+      "seconds": "16.052",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceEngineTest",
+      "name": "aRepeatedKnownHealthQuestionIsRepairedBeforeItCanBeDisplayed",
+      "seconds": "0.569",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceEngineTest",
+      "name": "twoActionsFromOneMessageBecomeOneAtomicPlanProgressUpdate",
+      "seconds": "0.509",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceEngineTest",
+      "name": "clarificationResearchProposalConfirmationAndReplyRetryKeepOneRealPlanBatch",
+      "seconds": "1.153",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceEngineTest",
+      "name": "smartConversationCanUseMoreThanEightDistinctToolSteps",
+      "seconds": "0.65",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceEngineTest",
+      "name": "learningANameDoesNotEndTheFitnessConversationOrCreateAPlan",
+      "seconds": "0.457",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceServiceTest",
+      "name": "realSourceReadsAndValidatedQuotesProduceAReportWithoutBusinessWrites",
+      "seconds": "15.216",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceServiceTest",
+      "name": "missingInformationCanBeClarifiedLaterWithoutAutomaticallyCreatingAPlan",
+      "seconds": "0.433",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceServiceTest",
+      "name": "confirmedDetailsStopRepeatedFactQuestionsButAllowFeedbackAndLaterMissingDetails",
+      "seconds": "0.41",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceServiceTest",
+      "name": "smartResearchCanContinueWithoutTheOldQuotasWhilePrivateQueriesNeverReachTheGateway",
+      "seconds": "0.296",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceServiceTest",
+      "name": "theFirstFitnessContextReadsExistingHealthAndImportantMemoryBeforeAnyWebRequest",
+      "seconds": "0.339",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceServiceTest",
+      "name": "aLateNetworkResultCannotRestoreGuidanceAfterPermissionChanges",
+      "seconds": "0.208",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.GuidanceServiceTest",
+      "name": "permissionsAreRespectedAndSimpleBookkeepingDoesNotStartGuidance",
+      "seconds": "0.144",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.KnowledgeSourcesTest",
+      "name": "recordReferencesDoNotCopyPersonalContentsOrParseJsonInsideNotes",
+      "seconds": "0.18",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.KnowledgeSourcesTest",
+      "name": "mergingIsBoundedWhilePreservingTheVersionsActuallyRead",
+      "seconds": "0.017",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.KnowledgeSourcesTest",
+      "name": "aggregationKeepsTheExactDateAndCategoryScope",
+      "seconds": "0.032",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.LongTermRecallTest",
+      "name": "correctionsInvalidationsAndDeletionImmediatelyRemoveStaleSearchTerms",
+      "seconds": "15.018",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.LongTermRecallTest",
+      "name": "disabledPermissionsAndForgettingBlockRecallWithoutErasingTheOriginalUserMessage",
+      "seconds": "0.441",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.LongTermRecallTest",
+      "name": "assistantOutputCannotBecomeHistoricalUserEvidenceOrAVerifiedPersonalFact",
+      "seconds": "0.249",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.LongTermRecallTest",
+      "name": "aRolledBackWriteCannotLeaveARecallDocumentBehind",
+      "seconds": "0.19",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.LongTermRecallTest",
+      "name": "longOriginalMessagesReturnTheMatchingPassageWithExplicitTruncation",
+      "seconds": "0.211",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.LongTermRecallTest",
+      "name": "expiredMatchesDoNotCrowdAnOlderValidPreferenceOutOfTheSearchLimit",
+      "seconds": "0.575",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.LongTermRecallTest",
+      "name": "aYearOldPreferenceAndOriginalMessageSurviveHundredsOfNewerUnrelatedRows",
+      "seconds": "0.878",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.MemoryRecallTest",
+      "name": "singleChineseCharacterDoesNotRecallUnrelatedLongerWordsAndBudgetIsBounded",
+      "seconds": "0.322",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.MemoryRecallTest",
+      "name": "olderEventsFadeWithoutDeletingFactsOrTheUnderlyingMemories",
+      "seconds": "0.017",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.MemoryRecallTest",
+      "name": "dottedTimeSupplementIsRecognizedWithoutTreatingDecimalWeightAsAClock",
+      "seconds": "0.007",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.MemoryRecallTest",
+      "name": "conversationalToneReturnsTowardNeutralWithElapsedTime",
+      "seconds": "0.001",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.MemoryRecallTest",
+      "name": "lastingFactsStayAvailableAndRelatedEventsDoNotCompeteWithIrrelevantRecentEvents",
+      "seconds": "0.003",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "proseOnlyFakeSuccessGetsOneToolRepairAndNeverBecomesAReceipt",
+      "seconds": "15.108",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "committedReplyFailureAndRetryNeverRepeatsTheBusinessBatch",
+      "seconds": "0.715",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aNewIncomeDoesNotReplayPreviouslyPaidChickenAndWaterWithNewOperationIds",
+      "seconds": "0.597",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "legacyUndoToolForCancelingACompletedPlanTargetsItsCurrentVersion",
+      "seconds": "0.389",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aTimeOnlyQuoteCannotAuthorizeAnUnlinkedNewMeasurementOrChangeAmounts",
+      "seconds": "0.224",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "anUncorrectedRepeatedProposalStaysUncommittedAndCanBeCancelled",
+      "seconds": "0.358",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "correctedClientReferenceProducesOnlyTheFinalOneRecord",
+      "seconds": "0.31",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "stopBeforeCommitRejectsFrozenCallbackAndStopAfterCommitKeepsReceipt",
+      "seconds": "0.232",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aChangedOccupationUpdatesOneFactAndOnlyTheNewEvidenceCanInvalidateIt",
+      "seconds": "0.641",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "queryingTodayUsesProgramTotalsAndDoesNotReexecuteHistory",
+      "seconds": "0.295",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "providerContextOverflowRetriesOnceWithoutReplayingOrDeletingOriginalHistory",
+      "seconds": "0.396",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "modelSelectedToneCarriesToTheNextReplyWithoutWritingBusinessHistoryAndDeletedSourcesInvalidateIt",
+      "seconds": "0.376",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "fullControlUpgradeRunsOnceAndSubsequentExplicitPermissionRestrictionsRemainEffective",
+      "seconds": "0.196",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "restartingKeepsOneValidReviewAndRequiresAFreshConfirmationForAnUncommittedAnswer",
+      "seconds": "0.295",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "forgedCurrentQuotesCannotAutomaticallyReplayOldExpensesAndTheModelCanCorrectItsProposal",
+      "seconds": "0.297",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "normalConversationUsesThePersonaAndABoundedContextWithoutBackgroundModelCalls",
+      "seconds": "0.421",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "sayingDuiWithoutAPendingDraftNeverAuthorizesARecordChange",
+      "seconds": "0.2",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aTimeSupplementCannotReplayACommittedHealthRequestOrReferenceAnAssistant",
+      "seconds": "0.233",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "disablingMemoryRemovesItsToolsAndFactsFromTheOutgoingContext",
+      "seconds": "0.24",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "naturalRejectionCancelsTheDraftWithoutAnyModelRequestOrRecordChange",
+      "seconds": "0.142",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "correctingTheMealAndRetractingWaterChangesTheOriginalRowsRatherThanAddingNewOnes",
+      "seconds": "0.265",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "phoneTimeIsAvailableInEveryRequestAndThroughAReadOnlyTool",
+      "seconds": "0.136",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aRealSecondIdenticalPurchaseCanBeConfirmedOnceInsteadOfBeingDropped",
+      "seconds": "0.294",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aHistoricalUserSearchIsReadOnlyAndCanFinishTheConversation",
+      "seconds": "0.243",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aTimeOnlyReplyCompletesTheRecentUnsavedWeightAndHeightWithoutRequiringRepetition",
+      "seconds": "0.278",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "manualOperationReceiptsCanBeQueriedAndUndoneThroughTheSameConfirmationFlow",
+      "seconds": "0.281",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "currentMeasurementUsesTheSendTimeAndLedgerCardsAlwaysExposeRecordedTime",
+      "seconds": "0.257",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "theStewardCanUpdateDeleteFindAndRestoreEveryBusinessRecordModule",
+      "seconds": "0.358",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aPermissionGenerationChangeCannotBeRevivedAsAConfirmationOnRestart",
+      "seconds": "0.17",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aFreshClientReferenceCannotTurnACorrectionIntoAnotherExpense",
+      "seconds": "0.204",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "anUnboundDuiCannotAuthorizeEvenAModelProposedUpdate",
+      "seconds": "0.162",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "unrelatedNewMessageInvalidatesTheOldConfirmationInsteadOfAccidentallyApprovingIt",
+      "seconds": "0.155",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "rawToolJsonIsNeverParsedAsAnOperationAndOldAssistantMetadataIsRemovedFromContext",
+      "seconds": "0.178",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aggregateAnswersKeepInspectableSourceReferences",
+      "seconds": "0.21",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "offlineRawMessagesMakeNoModelCallAndAnExplicitContinuationWritesExactlyOnce",
+      "seconds": "0.228",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "anUnconfiguredSendPreservesTheTaskWithoutClaimingItWasRecorded",
+      "seconds": "0.221",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "searchingOldMemoryDoesNotDependOnTheFiftyMostRecentlyUpdatedRows",
+      "seconds": "0.291",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "retryAfterCorrectedIncomeCommitOnlyCompletesTheReply",
+      "seconds": "0.248",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aDottedTimeCanUpdateAnExistingMeasurementInsteadOfCreatingAnother",
+      "seconds": "0.145",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "deleteWaitsForOneConfirmationAndDoubleConfirmationCannotDuplicateIt",
+      "seconds": "0.181",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "completedDailyPlanCanBeCanceledBySayingDuiAndItsRemindersAndListEntryDisappear",
+      "seconds": "0.241",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "pausingACompletedDailyPlanSurvivesATitleChangeAndStopsTheWeeksReminders",
+      "seconds": "0.302",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.StewardEngineTest",
+      "name": "aPlanEditedAfterThePromptCannotBeSilentlyDeletedByAnOldDuiConfirmation",
+      "seconds": "0.185",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.WebEvidenceTest",
+      "name": "readingUsesMainContentAndCachedReadsDoNotRepeatNetworkCalls",
+      "seconds": "11.552",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.WebEvidenceTest",
+      "name": "onePublisherOrOnePaperAtDifferentLinksDoesNotBecomeIndependentVerification",
+      "seconds": "0.143",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.WebEvidenceTest",
+      "name": "aRedirectCannotReadALocalServerAndUnavailableSearchIsNotClaimedAsRead",
+      "seconds": "0.27",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.WebEvidenceTest",
+      "name": "onlyReadSourcesAndExactQuotesFromDifferentOrganizationsCanBeCompared",
+      "seconds": "0.105",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.WebEvidenceTest",
+      "name": "searchKeywordsCannotContainContactDetailsBirthdaysOrPersonalMeasurements",
+      "seconds": "0.065",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.WebEvidenceTest",
+      "name": "rssResultsAreSearchLeadsAndNoChatAuthorizationIsSent",
+      "seconds": "0.133",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.ai.WebEvidenceTest",
+      "name": "publicSourceValidationRejectsLocalAddressesAndLookalikeAuthorityNames",
+      "seconds": "0.066",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.ApiSetupTest",
+      "name": "lateModelResultsCannotReplaceEditedInputsOrStartAPaidProbe",
+      "seconds": "11.877",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.ApiSetupTest",
+      "name": "theOfficialDeepSeekAddressUsesItsProtocolEvenWhenTheCustomPresetWasChosen",
+      "seconds": "0.408",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.ApiSetupTest",
+      "name": "selectingAnotherModelTestsItAndRejectsSavingThePreviouslyVerifiedModel",
+      "seconds": "0.328",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.ApiSetupTest",
+      "name": "keyStorageFailureStaysInlineAndDoesNotFalselyEnableTheConfiguration",
+      "seconds": "0.331",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.ApiSetupTest",
+      "name": "editingConfigurationInvalidatesTheOldSuccessfulCheck",
+      "seconds": "0.264",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.ApiSetupTest",
+      "name": "fetchAutomaticallyTestsRealIdsWithoutAHiddenAcknowledgementGateAndSaveEnablesChat",
+      "seconds": "0.315",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.ApiSetupTest",
+      "name": "authenticationFailureIsVisibleInlineAndCannotBeSaved",
+      "seconds": "0.267",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.ApiSetupTest",
+      "name": "missingKeyAndInvalidAddressProduceInlineFeedbackBeforeAnyRequest",
+      "seconds": "0.234",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "skippingOnePlanOccurrenceKeepsTheNextDaysArrangement",
+      "seconds": "23.893",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "nativeLedgerFormSavesExactCentsAndKeepsUnknownOccurrenceTimeEmpty",
+      "seconds": "2.898",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "flingingThePersonaFormAtTheBottomSettlesWithoutMovingTheSheetAgain",
+      "seconds": "1.863",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "aChatReceiptShowsLaterManualChangesAndProtectsThemFromOldUndo",
+      "seconds": "1.083",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "aDayPlanCompletesByTextWithoutEndingTheWholeWeeklyGoal",
+      "seconds": "1.314",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "personaAndContextPreferencesSaveAndAnExplicitProfileFactIsVisibleInMemory",
+      "seconds": "3.411",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "apiSetupAutomaticallyTestsThenSavesAndTheStewardCanReply",
+      "seconds": "2.676",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "weightOnlyEntryDoesNotCreateAFakeBodyFatPoint",
+      "seconds": "1.631",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "aTrainingPlanLetsTheUserCheckOneActionWithoutCompletingTheOthers",
+      "seconds": "1.164",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "rawMessagesCanBeSavedAndDiscardedInThePendingSheetWithoutNetworkAccess",
+      "seconds": "1.274",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "fiveNativeTabsOpenWithAnEmptyFirstInstall",
+      "seconds": "2.648",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "apiAuthenticationFailureIsVisibleInsideTheSheetAndSaveStaysDisabled",
+      "seconds": "1.441",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "aGuidanceReportShowsActualSourceTypesAndDisappearsWhenItsGoalIsRemoved",
+      "seconds": "1.06",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "largeFontsOnANarrowScreenKeepThePersonaSaveButtonAccessible",
+      "seconds": "1.221",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "aTallReceiptAndChangingViewportDoNotHideTheNewUserMessage",
+      "seconds": "1.002",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "aNativeNoteSavesWhenCollapsedAndUnchangedReopenAddsNoHistory",
+      "seconds": "1.786",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "sendingWhileReadingOlderPagedMessagesShowsTheNewUserBubbleAboveTheComposer",
+      "seconds": "1.342",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "ledgerFiltersShareOneRowAndAnOverQuotaMonthHasAClearStatus",
+      "seconds": "1.426",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "theSelectedDateAndTheRealTodayHaveIndependentMarkers",
+      "seconds": "0.761",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "globalSearchFindsLedgerPlanAndNoteWithoutCallingTheModel",
+      "seconds": "1.079",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.app.NativeUiTest",
+      "name": "replyingDuiToTheNativeConfirmationRemovesACompletedDailyPlanAndHidesOldInternalTags",
+      "seconds": "1.453",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "receiptCannotPointToAnUnrelatedHistoryEvent",
+      "seconds": "0.204",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "futureVersionAndOrphanProgressAreRejected",
+      "seconds": "0.013",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "historyMergePreservesCompletedUndoButRejectsDifferentActions",
+      "seconds": "0.006",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "erasedMemoryStillNeedsAValidIdentity",
+      "seconds": "0.009",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "exclusionIdentityCannotBeOverwrittenByAnImportedValue",
+      "seconds": "0.001",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "orphanMemoryEvidenceCannotPassValidation",
+      "seconds": "0.021",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "forgottenFactDoesNotReturnFromAnOldBackup",
+      "seconds": "0.04",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "malformedForgetConstraintIsRejectedBeforeRestorePreview",
+      "seconds": "0.006",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "conflictingProfileSlotsAreRejectedBeforeRestore",
+      "seconds": "0.002",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "emptyBackupIsAValidFirstInstallation",
+      "seconds": "0.001",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "oldSettingsKeepTheirStyleWhileNewPersonaAndProfileFieldsRoundTrip",
+      "seconds": "0.108",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanChecklistTest",
+      "name": "oneBatchCanSetSeveralActionsAndAnInvalidActionRollsBackOtherRecords",
+      "seconds": "9.697",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanChecklistTest",
+      "name": "anAiCannotBypassConfirmationWhenCreatingAStructuredTrainingPlan",
+      "seconds": "0.218",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanChecklistTest",
+      "name": "actionsCompleteOneOccurrenceAndUndoRestoresThePartialStateAndReminder",
+      "seconds": "0.18",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanChecklistTest",
+      "name": "repeatedTrainingHonorsRestDaysPauseAndSkipWithoutInventingCheckins",
+      "seconds": "0.173",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanChecklistTest",
+      "name": "changingFutureActionsAndWeekdaysKeepsTheStartedOccurrencesOriginalChecklist",
+      "seconds": "0.566",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanScheduleTest",
+      "name": "skippingOneOccurrenceKeepsTomorrowAndCanBeRestoredWithoutInventingCompletion",
+      "seconds": "0.165",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanScheduleTest",
+      "name": "anExplicitOneTimeClockOverridesTheFutureRuleOnlyForThatOccurrence",
+      "seconds": "0.009",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanScheduleTest",
+      "name": "movingADailyOccurrenceDoesNotMergeItWithTheNextDaysOriginalOccurrence",
+      "seconds": "0.025",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanScheduleTest",
+      "name": "resumingHalfwayThroughAPausePreservesPausedHistoryAndOtherFuturePauses",
+      "seconds": "0.005",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanScheduleTest",
+      "name": "invalidPastFutureRulesAndBackwardMovesAreRejected",
+      "seconds": "0.005",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanScheduleTest",
+      "name": "aMovedDayPlanIsVisibleBeyondItsOriginalEndDate",
+      "seconds": "0.011",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.PlanScheduleTest",
+      "name": "changingFutureTimesPreservesTheOldTimeAndEarlierDays",
+      "seconds": "0.055",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "invalidSecondOperationRollsBackWholeBatchAndReceipt",
+      "seconds": "9.138",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "aNewRecordAfterAQueryPreventsSavingAnAlreadyStaleObservation",
+      "seconds": "0.169",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "singleThenGroupUndoOnlyHandlesRemainingItems",
+      "seconds": "0.131",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "exactAmountTextCanBeSearchedWithoutChangingTheStoredCents",
+      "seconds": "0.084",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "historicalQuotaKeepsItsOwnRuleWhenLateExpenseArrives",
+      "seconds": "0.094",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "refundTransferAndReminderSettingsDoNotDistortQuota",
+      "seconds": "0.105",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "anotherAiTurnCannotSilentlyAddAnExistingLedgerEntryButExplicitConfirmationCan",
+      "seconds": "0.085",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "aQuotaCanBeConfiguredAgainAfterUndoingItsCreation",
+      "seconds": "0.073",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "oldDraftRevisionCannotReappearAfterDismissal",
+      "seconds": "0.061",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "planAdjustmentsAndTheirRemindersAreAtomicAndUndoRestoresTheSchedule",
+      "seconds": "0.067",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "staleProfileEditsAndTwoConcurrentSlotCreationsCannotOverwriteAnotherFact",
+      "seconds": "0.087",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "globalSearchFindsRelatedModulesAndExcludesDeletedRows",
+      "seconds": "0.056",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "laterModificationBlocksOldUndoAndLeavesWholeGroupIntact",
+      "seconds": "0.066",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "profileCorrectionsReuseIdentityAndReplaceEvidenceWhileRepeatedFactsDoNotMultiply",
+      "seconds": "0.083",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "forgettingAProfileSlotDoesNotPreventANewExplicitFactAndOldEvidenceStaysExcluded",
+      "seconds": "0.065",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "identicalTextInDifferentProfileFieldsDoesNotMergeTheirMeanings",
+      "seconds": "0.057",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "observationsInvalidateOnNewEvidenceAndAssistantRepliesCannotProveFacts",
+      "seconds": "0.056",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "planRestorePreservesIdentityAndDailyProgressWithIncreasingParentVersion",
+      "seconds": "0.093",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "forgottenMemoryIsErasedAndCannotRegenerateFromSameEvidence",
+      "seconds": "0.057",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "parentVersionChangesWithDailyProgress",
+      "seconds": "0.06",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "explicitlyDiscardingAStaleDraftWorksWithoutErasingAnImportedNewDraft",
+      "seconds": "0.049",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "restoredEpochRejectsOldEditorEvenIfVersionWouldMatch",
+      "seconds": "0.05",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "anOldSettingsCallbackCannotCrossADataRestore",
+      "seconds": "0.026",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "invalidNoteDoesNotConsumeTheDraft",
+      "seconds": "0.03",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "aFreshUserInstructionCanReassertAForgottenFactWithoutDependingOnClockOrder",
+      "seconds": "0.05",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "deletedRecordIsNotMistakenForAnUntouchedCreationDuringUndo",
+      "seconds": "0.044",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "temporaryPersonalFactsExpireWithoutDeletingTheUnderlyingMemory",
+      "seconds": "0.191",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "movedDailyOccurrencesRetainSeparateProgressAndStaleScheduleEditsCannotOverwriteThem",
+      "seconds": "0.091",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "receiptPreventsDuplicateWrites",
+      "seconds": "0.055",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RecordServiceTest",
+      "name": "newNoteAndItsDraftCompletionShareOneIdempotentTransaction",
+      "seconds": "0.043",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RulesTest",
+      "name": "decimalAmountsRemainExact",
+      "seconds": "0.034",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RulesTest",
+      "name": "goalStateDoesNotRewritePastDailyProgress",
+      "seconds": "0.056",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RulesTest",
+      "name": "dailyPlanEndsNaturallyAndUnknownTimesStayNull",
+      "seconds": "0.012",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RulesTest",
+      "name": "completionMovesAfterAllExistingCompletedRows",
+      "seconds": "0.003",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RulesTest",
+      "name": "naturalQuotaPeriodsAndCutoffs",
+      "seconds": "0.004",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.domain.RulesTest",
+      "name": "measurementsAllowMissingMetricWithoutInventingZero",
+      "seconds": "0.003",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.BackupServiceTest",
+      "name": "forgetCleansPrivateRestoreCopiesAndOldBackupCannotBringMemoryBack",
+      "seconds": "5.59",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.BackupServiceTest",
+      "name": "restartCompletesAfterMarkerBeforeDatabase",
+      "seconds": "0.206",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.BackupServiceTest",
+      "name": "restartCompletesAfterDatabaseBeforeSettings",
+      "seconds": "0.133",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.BackupServiceTest",
+      "name": "aLegitimateArchiveOverTwentyMegabytesRoundTrips",
+      "seconds": "3.996",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.BackupServiceTest",
+      "name": "restartCompletesAfterPointBeforeMarkerRemoval",
+      "seconds": "0.08",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.BackupServiceTest",
+      "name": "restartCompletesAfterSettingsBeforePoint",
+      "seconds": "0.095",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.BackupServiceTest",
+      "name": "snapshotWithoutDurableMarkerLeavesOriginalDataOnFailure",
+      "seconds": "0.064",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.BackupServiceTest",
+      "name": "invalidAndTruncatedBackupNeverChangesTheDatabase",
+      "seconds": "0.074",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.BackupServiceTest",
+      "name": "restoreCanBeUndoneOnlyBeforeSubsequentWritesOrSettingsChanges",
+      "seconds": "0.102",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.LongTermStressTest",
+      "name": "fiveYearsOfRecordsRemainSearchableExactIdempotentAndRestorable",
+      "seconds": "85.264",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "reopeningTheActualDatabaseKeepsIdentityRecordsDraftsAndReceipts",
+      "seconds": "5.242",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "upgradingRc6PreservesPlansTurnsAndRemindersWithSafeDefaults",
+      "seconds": "0.218",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "consistentWalSnapshotAllowsANewWriteAndExcludesThatLaterWrite",
+      "seconds": "0.127",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "upgradingRc9BuildsAResumableRecallIndexWithoutChangingOriginalHistory",
+      "seconds": "0.194",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "upgradingTheRealRc5SchemaKeepsPendingConfirmationsAndAddsANullLink",
+      "seconds": "0.146",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "upgradingTheRealRc4SchemaPreservesRecordsEvidenceAndIdentity",
+      "seconds": "0.16",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "upgradingRc8AddsAnEmptyBriefAndPreservesTheExistingDiscussion",
+      "seconds": "0.123",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "upgradingRc7KeepsScheduleHistoryAndAddsEmptyChecklistsAndGuidance",
+      "seconds": "0.123",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.ReminderCoordinatorTest",
+      "name": "oneDueValidPlanNotifiesOnceAndCarriesItsRealRecordTarget",
+      "seconds": "5.415",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.ReminderCoordinatorTest",
+      "name": "permissionDenialAndQuietHoursEachSuppressSending",
+      "seconds": "0.141",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.ReminderCoordinatorTest",
+      "name": "notificationsAreOffOnFirstInstall",
+      "seconds": "0.08",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.ReminderCoordinatorTest",
+      "name": "rebuildingAfterADataRestoreSchedulesOnlyFutureOccurrences",
+      "seconds": "0.093",
+      "outcome": "passed"
+    },
+    {
+      "classname": "cn.afei.jiji.platform.ReminderCoordinatorTest",
+      "name": "completionInvalidatesTheOldScheduledTaskBeforeDelivery",
+      "seconds": "0.066",
+      "outcome": "passed"
+    }
+  ],
+  "runtime_inventory": {
+    "artifacts": 114,
+    "sha256": "a09974e6e181d468626c139c5248b5a4cd1eba33ddc5a0dea5f99fb7e6ab0a37",
+    "matches_baseline": true,
+    "row_comparison_ignores_line_endings": true
+  },
+  "builds": {
+    "release": "success",
+    "debug": "success"
+  }
+}

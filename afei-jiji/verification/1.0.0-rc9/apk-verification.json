@@ -1,0 +1,168 @@
+{
+  "delivered_apk": {
+    "filename": "afei-jiji-1.0.0-rc9.apk",
+    "bytes": 7426013,
+    "sha256": "89a727e8943eede630d8a1a0b723e91cc604e1b7d017a5476f7441e2aa1fd754"
+  },
+  "rebuilt_unsigned_apk": {
+    "filename": "app-release-unsigned.apk",
+    "bytes": 7419825,
+    "sha256": "0637ece8becdd7d97701d0b465767d1758be58ad72cd32beba16fc04a6bec39c"
+  },
+  "source_commit": "cbeaa8ca10243fa98a0f65c87b139cff6ec2aff2",
+  "workflow_run": "https://github.com/shidifu/life-assistant/actions/runs/41661954075",
+  "zip_crc_passes": true,
+  "member_comparison": {
+    "delivered_member_count": 133,
+    "identical_members": 131,
+    "added": [],
+    "removed": [],
+    "changed": [
+      {
+        "path": "assets/dexopt/baseline.prof",
+        "delivered_sha256": "1c0f7d728fbfc63845c35c6c6eddefdf07d93a48cf1cb6d46e5bc41560058ab0",
+        "rebuilt_sha256": "683298c99dfdd020244257a52fef2203941b77c88e09233e00043052dc207f7f"
+      },
+      {
+        "path": "classes.dex",
+        "delivered_sha256": "72e689baca46e2c02a167236019d8b210f665c07ac2ccde600cbfaf53e523174",
+        "rebuilt_sha256": "19e05ae841906b16c3b66bb4b535d6fbde02a2687c50d1e72cfeb5d8b056b11a"
+      }
+    ],
+    "all_identical": false
+  },
+  "zip_alignment": [
+    {
+      "path": "assets/dexopt/baseline.prof",
+      "data_offset": 320,
+      "alignment": 4,
+      "passes": true
+    },
+    {
+      "path": "assets/dexopt/baseline.profm",
+      "data_offset": 9880,
+      "alignment": 4,
+      "passes": true
+    },
+    {
+      "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "data_offset": 2129920,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "data_offset": 2146304,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/arm64-v8a/libsqliteJni.so",
+      "data_offset": 2162688,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/armeabi-v7a/libandroidx.graphics.path.so",
+      "data_offset": 3457024,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/armeabi-v7a/libdatastore_shared_counter.so",
+      "data_offset": 3473408,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/armeabi-v7a/libsqliteJni.so",
+      "data_offset": 3489792,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/x86/libandroidx.graphics.path.so",
+      "data_offset": 4751360,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/x86/libdatastore_shared_counter.so",
+      "data_offset": 4767744,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/x86/libsqliteJni.so",
+      "data_offset": 4784128,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/x86_64/libandroidx.graphics.path.so",
+      "data_offset": 5931008,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/x86_64/libdatastore_shared_counter.so",
+      "data_offset": 5947392,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "lib/x86_64/libsqliteJni.so",
+      "data_offset": 5963776,
+      "alignment": 16384,
+      "passes": true
+    },
+    {
+      "path": "resources.arsc",
+      "data_offset": 7263360,
+      "alignment": 4,
+      "passes": true
+    }
+  ],
+  "arm64_elf_alignment": [
+    {
+      "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "passes": true
+    },
+    {
+      "path": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "passes": true
+    },
+    {
+      "path": "lib/arm64-v8a/libsqliteJni.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "passes": true
+    }
+  ],
+  "signature": {
+    "v2": true,
+    "v3": true,
+    "certificate_sha256": "79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d",
+    "matches_committed_certificate": true
+  },
+  "schema": {
+    "version": 7,
+    "identity_hash": "eb3e285bcaae1b62cd651bcfec2f264e",
+    "identity_hash_present_in_delivered_apk": true
+  }
+}
