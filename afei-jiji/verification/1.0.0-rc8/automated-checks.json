@@ -1,0 +1,1004 @@
+{
+  "totals": {
+    "tests": 193,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "suite": "cn.afei.jiji.ai.AssistantTextTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "cancelingAPlanAndReversingItsDailyCompletionAreDifferentIntents",
+        "screenshotMetadataAndReasoningBlocksNeverAppearInAssistantProse",
+        "toolJsonIsNotAnAnswerOrAnExecutableCommand",
+        "legitimateJsonAndCodeRemainAvailableAndUserDataIsNotRewritten",
+        "reasoningContentIsNeverMixedWithTheProviderContentChannel",
+        "everyStreamingPrefixOfReservedBlocksIsHiddenIncludingSplitOpeningTags",
+        "shortConfirmationsRequireAnExactAnswerNotAnAccidentalSubstring"
+      ],
+      "junitSha256": "d6e7302402d4e098659617ae8a4c758330a7d539185e090f524447b0c22aa7be"
+    },
+    {
+      "suite": "cn.afei.jiji.ai.ChatProtocolTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "aCompleteFirstToolCannotExecuteWhenTheProviderTruncatesTheRestOfTheTurn",
+        "malformedAndDuplicateToolCallsNeverBecomeAnExecutableResult",
+        "allInterleavedToolFragmentsAreFrozenTogetherOnlyAtEnd",
+        "quietHoursCrossMidnightAndExpiredRemindersDoNotBurst",
+        "malformedWireDataNeverAppearsInTheErrorStoredForTheUser",
+        "sseHandlesCommentsChineseAndDoneWithoutWaitingForSocketClose",
+        "providerErrorDoesNotExposeSecretOrRawServerBody",
+        "aNonStreamingOnlyEndpointCannotPassTheConnectionTest",
+        "emptyOrMalformedModelListsFailWithoutEchoingTheRawBody",
+        "connectionTestExercisesTheSameStreamingToolsAsRealChat",
+        "modelDiscoveryUsesActualIdsInsteadOfDisplayNames"
+      ],
+      "junitSha256": "099cca21a0d59145e0842eba26d1c917015db82dd9cdded5075cebd5a782a040"
+    },
+    {
+      "suite": "cn.afei.jiji.ai.ContextBudgetTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "fittingDropsWholeOldExchangesAndKeepsTheCurrentUserAndToolPair",
+        "anOversizedCurrentRequestIsRejectedWithoutTruncatingItsMeaningOrToolArguments"
+      ],
+      "junitSha256": "0b73eecac8aec38ad9cf2ccdbf8f80c1becf343231219ee16fb72f4a2325f88e"
+    },
+    {
+      "suite": "cn.afei.jiji.ai.GuidanceEngineTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "aRepeatedKnownHealthQuestionIsRepairedBeforeItCanBeDisplayed",
+        "twoActionsFromOneMessageBecomeOneAtomicPlanProgressUpdate",
+        "clarificationResearchProposalConfirmationAndReplyRetryKeepOneRealPlanBatch"
+      ],
+      "junitSha256": "6aeb3a8651e103c65ba2ff9e09a75fd02836e9775246d28b05bccab5b757ab57"
+    },
+    {
+      "suite": "cn.afei.jiji.ai.GuidanceServiceTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "twoClarificationRoundsCannotBeResetAndUnresearchedFitnessPlansStayUncommitted",
+        "realSourceReadsAndValidatedQuotesProduceAReportWithoutBusinessWrites",
+        "searchAndReadBudgetsAreBoundedAndPrivateQueriesNeverReachTheGateway",
+        "theFirstFitnessContextReadsExistingHealthAndImportantMemoryBeforeAnyWebRequest",
+        "aLateNetworkResultCannotRestoreGuidanceAfterPermissionChanges",
+        "permissionsAreRespectedAndSimpleBookkeepingDoesNotStartGuidance"
+      ],
+      "junitSha256": "709aed669ace065a39749c041609a5406b490c0da041088fc25471989caf5ea2"
+    },
+    {
+      "suite": "cn.afei.jiji.ai.KnowledgeSourcesTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "recordReferencesDoNotCopyPersonalContentsOrParseJsonInsideNotes",
+        "mergingIsBoundedWhilePreservingTheVersionsActuallyRead",
+        "aggregationKeepsTheExactDateAndCategoryScope"
+      ],
+      "junitSha256": "3a6ca2920752bcfc85b700f94d0dafe7d90681b2798e89046f09a2be375af416"
+    },
+    {
+      "suite": "cn.afei.jiji.ai.MemoryRecallTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "singleChineseCharacterDoesNotRecallUnrelatedLongerWordsAndBudgetIsBounded",
+        "olderEventsFadeWithoutDeletingFactsOrTheUnderlyingMemories",
+        "dottedTimeSupplementIsRecognizedWithoutTreatingDecimalWeightAsAClock",
+        "conversationalToneReturnsTowardNeutralWithElapsedTime",
+        "lastingFactsStayAvailableAndRelatedEventsDoNotCompeteWithIrrelevantRecentEvents"
+      ],
+      "junitSha256": "77989f597d3dc94649a1c91b3721833a5f42a25d6758f9a358bcf8034453af24"
+    },
+    {
+      "suite": "cn.afei.jiji.ai.StewardEngineTest",
+      "tests": 41,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "proseOnlyFakeSuccessGetsOneToolRepairAndNeverBecomesAReceipt",
+        "committedReplyFailureAndRetryNeverRepeatsTheBusinessBatch",
+        "aNewIncomeDoesNotReplayPreviouslyPaidChickenAndWaterWithNewOperationIds",
+        "legacyUndoToolForCancelingACompletedPlanTargetsItsCurrentVersion",
+        "aTimeOnlyQuoteCannotAuthorizeAnUnlinkedNewMeasurementOrChangeAmounts",
+        "anUncorrectedRepeatedProposalStaysUncommittedAndCanBeCancelled",
+        "correctedClientReferenceProducesOnlyTheFinalOneRecord",
+        "stopBeforeCommitRejectsFrozenCallbackAndStopAfterCommitKeepsReceipt",
+        "aChangedOccupationUpdatesOneFactAndOnlyTheNewEvidenceCanInvalidateIt",
+        "queryingTodayUsesProgramTotalsAndDoesNotReexecuteHistory",
+        "modelSelectedToneCarriesToTheNextReplyWithoutWritingBusinessHistoryAndDeletedSourcesInvalidateIt",
+        "fullControlUpgradeRunsOnceAndSubsequentExplicitPermissionRestrictionsRemainEffective",
+        "restartingKeepsOneValidReviewAndRequiresAFreshConfirmationForAnUncommittedAnswer",
+        "forgedCurrentQuotesCannotAutomaticallyReplayOldExpensesAndTheModelCanCorrectItsProposal",
+        "normalConversationUsesThePersonaAndABoundedContextWithoutBackgroundModelCalls",
+        "sayingDuiWithoutAPendingDraftNeverAuthorizesARecordChange",
+        "aTimeSupplementCannotReplayACommittedHealthRequestOrReferenceAnAssistant",
+        "disablingMemoryRemovesItsToolsAndFactsFromTheOutgoingContext",
+        "naturalRejectionCancelsTheDraftWithoutAnyModelRequestOrRecordChange",
+        "correctingTheMealAndRetractingWaterChangesTheOriginalRowsRatherThanAddingNewOnes",
+        "phoneTimeIsAvailableInEveryRequestAndThroughAReadOnlyTool",
+        "aRealSecondIdenticalPurchaseCanBeConfirmedOnceInsteadOfBeingDropped",
+        "aTimeOnlyReplyCompletesTheRecentUnsavedWeightAndHeightWithoutRequiringRepetition",
+        "manualOperationReceiptsCanBeQueriedAndUndoneThroughTheSameConfirmationFlow",
+        "currentMeasurementUsesTheSendTimeAndLedgerCardsAlwaysExposeRecordedTime",
+        "theStewardCanUpdateDeleteFindAndRestoreEveryBusinessRecordModule",
+        "aPermissionGenerationChangeCannotBeRevivedAsAConfirmationOnRestart",
+        "aFreshClientReferenceCannotTurnACorrectionIntoAnotherExpense",
+        "anUnboundDuiCannotAuthorizeEvenAModelProposedUpdate",
+        "unrelatedNewMessageInvalidatesTheOldConfirmationInsteadOfAccidentallyApprovingIt",
+        "rawToolJsonIsNeverParsedAsAnOperationAndOldAssistantMetadataIsRemovedFromContext",
+        "aggregateAnswersKeepInspectableSourceReferences",
+        "offlineRawMessagesMakeNoModelCallAndAnExplicitContinuationWritesExactlyOnce",
+        "anUnconfiguredSendPreservesTheTaskWithoutClaimingItWasRecorded",
+        "searchingOldMemoryDoesNotDependOnTheFiftyMostRecentlyUpdatedRows",
+        "retryAfterCorrectedIncomeCommitOnlyCompletesTheReply",
+        "aDottedTimeCanUpdateAnExistingMeasurementInsteadOfCreatingAnother",
+        "deleteWaitsForOneConfirmationAndDoubleConfirmationCannotDuplicateIt",
+        "completedDailyPlanCanBeCanceledBySayingDuiAndItsRemindersAndListEntryDisappear",
+        "pausingACompletedDailyPlanSurvivesATitleChangeAndStopsTheWeeksReminders",
+        "aPlanEditedAfterThePromptCannotBeSilentlyDeletedByAnOldDuiConfirmation"
+      ],
+      "junitSha256": "11fe506af8b858914967f99dbcbb265f7fab5b9b5293b8a91324fb50b02a7d99"
+    },
+    {
+      "suite": "cn.afei.jiji.ai.WebEvidenceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "readingUsesMainContentAndCachedReadsDoNotRepeatNetworkCalls",
+        "onePublisherOrOnePaperAtDifferentLinksDoesNotBecomeIndependentVerification",
+        "aRedirectCannotReadALocalServerAndUnavailableSearchIsNotClaimedAsRead",
+        "onlyReadSourcesAndExactQuotesFromDifferentOrganizationsCanBeCompared",
+        "searchKeywordsCannotContainContactDetailsBirthdaysOrPersonalMeasurements",
+        "rssResultsAreSearchLeadsAndNoChatAuthorizationIsSent",
+        "publicSourceValidationRejectsLocalAddressesAndLookalikeAuthorityNames"
+      ],
+      "junitSha256": "08b67cbdd9a25d26ee0aaf9376c965ab8c2af15a621b9b74351243cb5af212e5"
+    },
+    {
+      "suite": "cn.afei.jiji.app.ApiSetupTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "lateModelResultsCannotReplaceEditedInputsOrStartAPaidProbe",
+        "theOfficialDeepSeekAddressUsesItsProtocolEvenWhenTheCustomPresetWasChosen",
+        "selectingAnotherModelTestsItAndRejectsSavingThePreviouslyVerifiedModel",
+        "keyStorageFailureStaysInlineAndDoesNotFalselyEnableTheConfiguration",
+        "editingConfigurationInvalidatesTheOldSuccessfulCheck",
+        "fetchAutomaticallyTestsRealIdsWithoutAHiddenAcknowledgementGateAndSaveEnablesChat",
+        "authenticationFailureIsVisibleInlineAndCannotBeSaved",
+        "missingKeyAndInvalidAddressProduceInlineFeedbackBeforeAnyRequest"
+      ],
+      "junitSha256": "f930e9aa40101a2a018229b0500f3ba44aeb8f12b409c986d62d4ffdfab48b77"
+    },
+    {
+      "suite": "cn.afei.jiji.app.NativeUiTest",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "skippingOnePlanOccurrenceKeepsTheNextDaysArrangement",
+        "nativeLedgerFormSavesExactCentsAndKeepsUnknownOccurrenceTimeEmpty",
+        "flingingThePersonaFormAtTheBottomSettlesWithoutMovingTheSheetAgain",
+        "aChatReceiptShowsLaterManualChangesAndProtectsThemFromOldUndo",
+        "aDayPlanCompletesByTextWithoutEndingTheWholeWeeklyGoal",
+        "personaAndContextPreferencesSaveAndAnExplicitProfileFactIsVisibleInMemory",
+        "apiSetupAutomaticallyTestsThenSavesAndTheStewardCanReply",
+        "weightOnlyEntryDoesNotCreateAFakeBodyFatPoint",
+        "aTrainingPlanLetsTheUserCheckOneActionWithoutCompletingTheOthers",
+        "rawMessagesCanBeSavedAndDiscardedInThePendingSheetWithoutNetworkAccess",
+        "fiveNativeTabsOpenWithAnEmptyFirstInstall",
+        "apiAuthenticationFailureIsVisibleInsideTheSheetAndSaveStaysDisabled",
+        "aGuidanceReportShowsActualSourceTypesAndDisappearsWhenItsGoalIsRemoved",
+        "largeFontsOnANarrowScreenKeepThePersonaSaveButtonAccessible",
+        "aTallReceiptAndChangingViewportDoNotHideTheNewUserMessage",
+        "aNativeNoteSavesWhenCollapsedAndUnchangedReopenAddsNoHistory",
+        "sendingWhileReadingOlderPagedMessagesShowsTheNewUserBubbleAboveTheComposer",
+        "ledgerFiltersShareOneRowAndAnOverQuotaMonthHasAClearStatus",
+        "theSelectedDateAndTheRealTodayHaveIndependentMarkers",
+        "globalSearchFindsLedgerPlanAndNoteWithoutCallingTheModel",
+        "replyingDuiToTheNativeConfirmationRemovesACompletedDailyPlanAndHidesOldInternalTags"
+      ],
+      "junitSha256": "51830245ab97f62b875e7201b6f558d772ebc2b15b4f7a78158bc3ba065a6fc2"
+    },
+    {
+      "suite": "cn.afei.jiji.domain.BackupFormatTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "receiptCannotPointToAnUnrelatedHistoryEvent",
+        "futureVersionAndOrphanProgressAreRejected",
+        "historyMergePreservesCompletedUndoButRejectsDifferentActions",
+        "erasedMemoryStillNeedsAValidIdentity",
+        "exclusionIdentityCannotBeOverwrittenByAnImportedValue",
+        "orphanMemoryEvidenceCannotPassValidation",
+        "forgottenFactDoesNotReturnFromAnOldBackup",
+        "malformedForgetConstraintIsRejectedBeforeRestorePreview",
+        "conflictingProfileSlotsAreRejectedBeforeRestore",
+        "emptyBackupIsAValidFirstInstallation",
+        "oldSettingsKeepTheirStyleWhileNewPersonaAndProfileFieldsRoundTrip"
+      ],
+      "junitSha256": "4678d4a9c339597b7f98af52d43a4f70b36ca90d0080e10608cec2208bd79c9f"
+    },
+    {
+      "suite": "cn.afei.jiji.domain.PlanChecklistTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "oneBatchCanSetSeveralActionsAndAnInvalidActionRollsBackOtherRecords",
+        "anAiCannotBypassConfirmationWhenCreatingAStructuredTrainingPlan",
+        "actionsCompleteOneOccurrenceAndUndoRestoresThePartialStateAndReminder",
+        "repeatedTrainingHonorsRestDaysPauseAndSkipWithoutInventingCheckins",
+        "changingFutureActionsAndWeekdaysKeepsTheStartedOccurrencesOriginalChecklist"
+      ],
+      "junitSha256": "270ff0d5a8baf1458e4ae1c2c2a5409b7a5820fd90c0ea0664a00f23d504aaa6"
+    },
+    {
+      "suite": "cn.afei.jiji.domain.PlanScheduleTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "skippingOneOccurrenceKeepsTomorrowAndCanBeRestoredWithoutInventingCompletion",
+        "anExplicitOneTimeClockOverridesTheFutureRuleOnlyForThatOccurrence",
+        "movingADailyOccurrenceDoesNotMergeItWithTheNextDaysOriginalOccurrence",
+        "resumingHalfwayThroughAPausePreservesPausedHistoryAndOtherFuturePauses",
+        "invalidPastFutureRulesAndBackwardMovesAreRejected",
+        "aMovedDayPlanIsVisibleBeyondItsOriginalEndDate",
+        "changingFutureTimesPreservesTheOldTimeAndEarlierDays"
+      ],
+      "junitSha256": "859fa7b42afdaef5f6d431ff47d67861b9cc7ccf98ea3640d30c8e36df217c12"
+    },
+    {
+      "suite": "cn.afei.jiji.domain.RecordServiceTest",
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "invalidSecondOperationRollsBackWholeBatchAndReceipt",
+        "aNewRecordAfterAQueryPreventsSavingAnAlreadyStaleObservation",
+        "singleThenGroupUndoOnlyHandlesRemainingItems",
+        "exactAmountTextCanBeSearchedWithoutChangingTheStoredCents",
+        "historicalQuotaKeepsItsOwnRuleWhenLateExpenseArrives",
+        "refundTransferAndReminderSettingsDoNotDistortQuota",
+        "anotherAiTurnCannotSilentlyAddAnExistingLedgerEntryButExplicitConfirmationCan",
+        "aQuotaCanBeConfiguredAgainAfterUndoingItsCreation",
+        "oldDraftRevisionCannotReappearAfterDismissal",
+        "planAdjustmentsAndTheirRemindersAreAtomicAndUndoRestoresTheSchedule",
+        "staleProfileEditsAndTwoConcurrentSlotCreationsCannotOverwriteAnotherFact",
+        "globalSearchFindsRelatedModulesAndExcludesDeletedRows",
+        "laterModificationBlocksOldUndoAndLeavesWholeGroupIntact",
+        "profileCorrectionsReuseIdentityAndReplaceEvidenceWhileRepeatedFactsDoNotMultiply",
+        "forgettingAProfileSlotDoesNotPreventANewExplicitFactAndOldEvidenceStaysExcluded",
+        "identicalTextInDifferentProfileFieldsDoesNotMergeTheirMeanings",
+        "observationsInvalidateOnNewEvidenceAndAssistantRepliesCannotProveFacts",
+        "planRestorePreservesIdentityAndDailyProgressWithIncreasingParentVersion",
+        "forgottenMemoryIsErasedAndCannotRegenerateFromSameEvidence",
+        "parentVersionChangesWithDailyProgress",
+        "explicitlyDiscardingAStaleDraftWorksWithoutErasingAnImportedNewDraft",
+        "restoredEpochRejectsOldEditorEvenIfVersionWouldMatch",
+        "anOldSettingsCallbackCannotCrossADataRestore",
+        "invalidNoteDoesNotConsumeTheDraft",
+        "aFreshUserInstructionCanReassertAForgottenFactWithoutDependingOnClockOrder",
+        "deletedRecordIsNotMistakenForAnUntouchedCreationDuringUndo",
+        "temporaryPersonalFactsExpireWithoutDeletingTheUnderlyingMemory",
+        "movedDailyOccurrencesRetainSeparateProgressAndStaleScheduleEditsCannotOverwriteThem",
+        "receiptPreventsDuplicateWrites",
+        "newNoteAndItsDraftCompletionShareOneIdempotentTransaction"
+      ],
+      "junitSha256": "81aa29ccfa1405640606d59a15d1cfbc730accc3bf1d6cf4b18a96c13ece8766"
+    },
+    {
+      "suite": "cn.afei.jiji.domain.RulesTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "decimalAmountsRemainExact",
+        "goalStateDoesNotRewritePastDailyProgress",
+        "dailyPlanEndsNaturallyAndUnknownTimesStayNull",
+        "completionMovesAfterAllExistingCompletedRows",
+        "naturalQuotaPeriodsAndCutoffs",
+        "measurementsAllowMissingMetricWithoutInventingZero"
+      ],
+      "junitSha256": "f540bd06f3fba08835222a716e892d0e7fdb7f33fa8f10f549f2f1652b2b26a8"
+    },
+    {
+      "suite": "cn.afei.jiji.platform.BackupServiceTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "forgetCleansPrivateRestoreCopiesAndOldBackupCannotBringMemoryBack",
+        "restartCompletesAfterMarkerBeforeDatabase",
+        "restartCompletesAfterDatabaseBeforeSettings",
+        "aLegitimateArchiveOverTwentyMegabytesRoundTrips",
+        "restartCompletesAfterPointBeforeMarkerRemoval",
+        "restartCompletesAfterSettingsBeforePoint",
+        "snapshotWithoutDurableMarkerLeavesOriginalDataOnFailure",
+        "invalidAndTruncatedBackupNeverChangesTheDatabase",
+        "restoreCanBeUndoneOnlyBeforeSubsequentWritesOrSettingsChanges"
+      ],
+      "junitSha256": "a2aadb9ed74ae4c7670432e7b12139dbe5adcd3bb1ba542ec8d0a7aea2e172f2"
+    },
+    {
+      "suite": "cn.afei.jiji.platform.PersistenceTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "reopeningTheActualDatabaseKeepsIdentityRecordsDraftsAndReceipts",
+        "upgradingRc6PreservesPlansTurnsAndRemindersWithSafeDefaults",
+        "consistentWalSnapshotAllowsANewWriteAndExcludesThatLaterWrite",
+        "upgradingTheRealRc5SchemaKeepsPendingConfirmationsAndAddsANullLink",
+        "upgradingTheRealRc4SchemaPreservesRecordsEvidenceAndIdentity",
+        "upgradingRc7KeepsScheduleHistoryAndAddsEmptyChecklistsAndGuidance"
+      ],
+      "junitSha256": "f05fdadab67428621edce0e4a5069cf3b7a93a8bb19531489de32f27221a5c7c"
+    },
+    {
+      "suite": "cn.afei.jiji.platform.ReminderCoordinatorTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "oneDueValidPlanNotifiesOnceAndCarriesItsRealRecordTarget",
+        "permissionDenialAndQuietHoursEachSuppressSending",
+        "notificationsAreOffOnFirstInstall",
+        "rebuildingAfterADataRestoreSchedulesOnlyFutureOccurrences",
+        "completionInvalidatesTheOldScheduledTaskBeforeDelivery"
+      ],
+      "junitSha256": "e9f869550de5d2b80f0938aff9af5c8607fddc0d7dfe4b169f8353c77488de06"
+    }
+  ],
+  "lint": {
+    "debug": {
+      "errors": 0,
+      "warnings": 13,
+      "sarifSha256": "1675e50af45e3335e3bc12f2a21147b6614d6996fa027e1d744f9b21b05c16bb"
+    },
+    "release": {
+      "errors": 0,
+      "warnings": 13,
+      "sarifSha256": "1675e50af45e3335e3bc12f2a21147b6614d6996fa027e1d744f9b21b05c16bb"
+    }
+  },
+  "screenshots": [
+    {
+      "file": "01-ai-empty.png",
+      "sha256": "fe721552cd8791d57c40148a71232c4faa238df1b2d66493c6ba439a0f5847bf"
+    },
+    {
+      "file": "02-ledger-empty.png",
+      "sha256": "681101b202288a5cbbbcb7cacd3577cdb4730212f2b2452b5a04d4f4e68652f0"
+    },
+    {
+      "file": "03-plans-empty.png",
+      "sha256": "23a7af4458a437e010ba9284a0e09171edc5d00e417889243477579938b3a43f"
+    },
+    {
+      "file": "04-health-empty.png",
+      "sha256": "86d8b9e126f00ee4bb8b2484a0f4be952b736fafb24316c0c7768657f813e0bf"
+    },
+    {
+      "file": "05-account.png",
+      "sha256": "496a8e13ec7489cb9753c98cfbcdef2baf4b35a7ae790f79e0c945d52765eb40"
+    },
+    {
+      "file": "06-ledger-saved.png",
+      "sha256": "636f63ccee9d50380f07e41fc42e0f1952869dda769b700af10ab57603a13803"
+    },
+    {
+      "file": "07-plan-completed-today.png",
+      "sha256": "00b40e78ab057f466855f30be559c8360139da5dcef82f6647d66ec992efb43b"
+    },
+    {
+      "file": "08-note-grid.png",
+      "sha256": "730f3f329d1bad65e87a99e1aa9e5e42cd7e134b1df6c770fd0bd63d8e2c04fa"
+    },
+    {
+      "file": "09-health-weight-only.png",
+      "sha256": "c49cdb33cf2ae438765af9dc3b5879c3fabd69812766475f83c1a829ae35ff11"
+    },
+    {
+      "file": "10-chat-current-record.png",
+      "sha256": "efe1428b75b3742128551983b4e16514b0e0180a59cf0d31fc1d5ac684a74fbd"
+    },
+    {
+      "file": "11-api-connected.png",
+      "sha256": "35a332506489c765f3580f06309e234a7e2da6d8d6d421550b1b13529f3d07b6"
+    },
+    {
+      "file": "12-api-failed.png",
+      "sha256": "6473c4523c6928d9c086c64e56ab755cd4ba94e7ec6266dc17cb74d685f35028"
+    },
+    {
+      "file": "13-api-chat-reply.png",
+      "sha256": "61f9de61498f10b21019b2f9dd60b36c85357f5c03cf61427735d2448bf05adb"
+    },
+    {
+      "file": "14-chat-send-from-history.png",
+      "sha256": "6e7798311cfc3f37e6499ab3adaa089812af71a5a431c1ce082f564db99b8b24"
+    },
+    {
+      "file": "15-chat-viewport-resize.png",
+      "sha256": "6c710a81b922f902d18d3c5283656e3f0edfc6fdd94472df72d92d9123ddda49"
+    },
+    {
+      "file": "16-steward-persona.png",
+      "sha256": "c0c2f2a6cd173f8020fae97d4c3bf28bf39c254f0164b77a654ff2438e71db4c"
+    },
+    {
+      "file": "17-steward-context-budget.png",
+      "sha256": "155189e5de9a771a2d4bce1874d12708c648361614d84798bc9e5731b40c2fa5"
+    },
+    {
+      "file": "18-steward-profile-memory.png",
+      "sha256": "a0e712a103aced11550cc0a61cf0c7ea486a6e46625720efc8f222f6b008bff5"
+    },
+    {
+      "file": "19-plan-cancel-confirmation.png",
+      "sha256": "7319c231860a01fb196f83aec03f359fe5cf22e289ee66633f4e455158b52432"
+    },
+    {
+      "file": "20-plan-cancel-receipt.png",
+      "sha256": "ed1070e8e6e5d03dde003274281df3cba1cf8749af0148bdf166275b41583d2c"
+    },
+    {
+      "file": "21-plan-canceled-list.png",
+      "sha256": "aca7a64e1dfef1756c3ec44c3e2e9e9e454b40a07d9cf0f9363e8835738d9764"
+    },
+    {
+      "file": "22-local-global-search.png",
+      "sha256": "f7349bffc9d09dc16a6e311841fa9c94427caa5ecdf1536c7c23869b9cad201c"
+    },
+    {
+      "file": "23-pending-raw-message.png",
+      "sha256": "820a47d515f74f5e1a8a3a3a311931ab69de651b132b1908b6271c4240ab4bfa"
+    },
+    {
+      "file": "24-persona-scroll-stable.png",
+      "sha256": "4ffeef59b11f23a815a268cf5628cb548f3754bd79f1a3aab5ced9812c13ccba"
+    },
+    {
+      "file": "25-narrow-screen-large-font.png",
+      "sha256": "f00ae1f8efb0b2de831334332d19806208ed62cc311096359522ab792c8a559d"
+    },
+    {
+      "file": "26-plan-skip-once.png",
+      "sha256": "c57d5b291d3cdb065b31b7e299973b0bd8bc1e0369764640cf6abf3fc6a07a09"
+    },
+    {
+      "file": "27-ledger-filters-and-over-quota.png",
+      "sha256": "9f541f53b65c8d90f43471b5182e7db9c96aab1661ebd07909059f94cd24e5b0"
+    },
+    {
+      "file": "28-ledger-other-month.png",
+      "sha256": "32402420b03865808d34247ada4c350e5b678c45bb4d7ebc86ab3bbbf539a5ed"
+    },
+    {
+      "file": "29-plan-selected-date-and-today.png",
+      "sha256": "469cded07beca668d22b29b9ce2dd231266deba595896f510605092b4e4a48f0"
+    },
+    {
+      "file": "30-training-action-checklist.png",
+      "sha256": "f32140cd31e5557690e5b3bb46b2e1337e8ef726daad9ffa87be5d2e19d9ff78"
+    },
+    {
+      "file": "31-guidance-report-and-sources.png",
+      "sha256": "e7775b7bc2f12e0e3eb3bcae1e51567a265ca991e0e5cbd6ca3fdc76dcac8123"
+    }
+  ],
+  "sourceFiles": [
+    {
+      "path": "android-app/THIRD_PARTY_NOTICES.md",
+      "sha256": "19468308988f4b4a58e4c87c9d090a16702564cd089af305b19efe029f8a084f"
+    },
+    {
+      "path": "android-app/app/build.gradle.kts",
+      "sha256": "6bc410090aa07474de5da4b9f93da45975402f985b3eaaedf1b20123c8498501"
+    },
+    {
+      "path": "android-app/app/proguard-rules.pro",
+      "sha256": "64a395a4e83f61a2dd8afc69941e4e552fc5e3773452ae13ff59cee878642deb"
+    },
+    {
+      "path": "android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/1.json",
+      "sha256": "014aea4c210830041124ebc351b5cc66871e9434fe6f63c5ee69a939863b27a7"
+    },
+    {
+      "path": "android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/2.json",
+      "sha256": "67bfea1f3add21751499ee9e5647546f0048acde06dd40adb78059cdec0509a2"
+    },
+    {
+      "path": "android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/3.json",
+      "sha256": "ab95b92999d726be76cd4659a5ddc6313188b2a756ae26128c0a33c8d8701ff2"
+    },
+    {
+      "path": "android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/4.json",
+      "sha256": "81bca7df4cf7b13cffa54b48ca1b5c2f08686afa6bc983cbe1eaf0d6e1ade141"
+    },
+    {
+      "path": "android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/5.json",
+      "sha256": "0852417e8b56b807d1c2b125a0686fbd6d23d123fff1aecacd9d6ca210f5ec93"
+    },
+    {
+      "path": "android-app/app/src/main/AndroidManifest.xml",
+      "sha256": "41ffff74ee2697fa85cbdf2dceb754ed7fe93565931632b992d78503a27568f9"
+    },
+    {
+      "path": "android-app/app/src/main/assets/open-source-notices.txt",
+      "sha256": "fe3f48090470aaece0af8121259357fcd933731866e74c1eaa2f9752fc91b94d"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/AiTools.kt",
+      "sha256": "3d6da02a57ec7de6962c7dcc59ebd6f0f136a9754b7fcfbfeb3a5277ce6cdd3e"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/AssistantText.kt",
+      "sha256": "4f38e22e6ea2be55f1cd82436222a822f038d8728dc52ceda53b827bea6b9cfd"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/ChatClient.kt",
+      "sha256": "708d5ac53e59039d07f97151a8c8be894f337dd8903ea6bf78651247b8206d13"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/ContextBudget.kt",
+      "sha256": "a10effb965d35ae2d9c63c52e5387fec90a396ca7bfa1331e333e9c8aff0ebc1"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/ConversationStore.kt",
+      "sha256": "7419eb8a2ba6e305edd88ad29987247addb3dfd2e57b937bd9fe7a20225a669c"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/GuidanceService.kt",
+      "sha256": "a779e951cb7078d4a2ec1e5a25ac631212a03fce630e50da9b0dcaed89fd4f4b"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/GuidanceTools.kt",
+      "sha256": "72649ec44661ccaa10ebcc62c064c247f0c148f3b4db9ab44166aab662d6852c"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/KnowledgeSources.kt",
+      "sha256": "945f9e285a08fff1d44d6459dbc01f101368d90a0a4eec39d5cf816eb3ac4d5e"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/MemoryRecall.kt",
+      "sha256": "4a7a47f25e29f5ea107b409ea8370cdc7fed171027156b62bf502b984a0f37e6"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/RecordFocus.kt",
+      "sha256": "23a73d43af11fb6e13a189789fc62d795ef1eeaecbb0108fab4a9dded1e4eaeb"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/StewardEngine.kt",
+      "sha256": "1e7123fc1d89188b9ec78f62a27a81f111a38315d14c10d6b1870897dad52823"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/ai/WebResearch.kt",
+      "sha256": "5014bd451220c2d04b0f4b38621ba5ab53d96e881ef4a52491a582c8a9df6ddd"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/AccountModels.kt",
+      "sha256": "6200760d5f578a722257f5e1a08c8256f1510556908a1d85a7032ca80981dfc6"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/AfeiApplication.kt",
+      "sha256": "1949a3b535cb634b2ce7eb7d0e147d09c02a7a6ffe7d2c61330b568fea2ad688"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/AppModule.kt",
+      "sha256": "2275a14c3a2afe4f94edcb1cfb8f78110459d6dcfeb77b82d3c309560989f398"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/ChatModels.kt",
+      "sha256": "37643f244b37617b8b3fdb1154d75e101b0121fd0c26272e640968c64086acc4"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/Components.kt",
+      "sha256": "968a0026d7fb84f2c7fabfbcfa97d8cdf80210bbb8621b113040541a232bde01"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/DateHeader.kt",
+      "sha256": "87acefecdeb5273a793b322944b72c0e16eea789981ff22e110fdd980d110cd1"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/FeatureModels.kt",
+      "sha256": "c671b1fec420c3171052bad294cae19537bbe907b2f961296546d22a7ebb817e"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/MainActivity.kt",
+      "sha256": "fb0deedad3c06d03299ac962588b2043fb303d3a1c6d4e4f90a715e9bdf81f95"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/RecordEditor.kt",
+      "sha256": "1d4070ec5d28b0e31d91622060b1dfe196cf9d1cf7af2faab8c24ee718e02ef5"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/app/RecordText.kt",
+      "sha256": "e70f6e7c7e2a18b2f485d619264036cea9bcbbd3847c527e516c76150338c687"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/data/local/AppDao.kt",
+      "sha256": "3cfdad99871ccb85b2e73afb812bb0edae800831abc616592002568591036ed6"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/data/local/AppDatabase.kt",
+      "sha256": "0c8831dc0bb2e6d16d4f449f45c87fdf814e9bb779c466c4455d2ed7ddce941c"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/data/local/Entities.kt",
+      "sha256": "95873a8cb96a948d20d95bf0f22814f901e7efd3db18da319f945c98adbe007d"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/data/local/GuidanceSession.kt",
+      "sha256": "b2c55bd7112ab742667a8cb50288fa5cebce1991ee4c30332305d5e9fcb3b943"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/data/local/Transactions.kt",
+      "sha256": "459ac6ba5c2c1db3a97f3e7a6038b7619d92a1f82f69f83d81e48da8dd1a0692"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/data/settings/ConversationTone.kt",
+      "sha256": "5880fb2244270379dcc2ad5718f173b401978b5bfd913dfca886645e6e586e46"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/data/settings/SettingsStore.kt",
+      "sha256": "de0d1e7df6cfa3394340f877cb746d17068d9ebf56de7187efdff03cd3755578"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/data/settings/StewardPersona.kt",
+      "sha256": "fd03fe31c1d5265a6c9cc987ebace7fc3b506087cb802636e0d3047e930d1f82"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/BackupFormat.kt",
+      "sha256": "b754f46c6107417df8f4ced912d2b5d1c779200fcf0f22c9f9d17cff76cf29cf"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/Commands.kt",
+      "sha256": "41301704ee172653f2611bc4c6e22c0861793ec6a2ed2a9e2ff8a8a0ab1fcb8a"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/MemoryPrivacy.kt",
+      "sha256": "fbfd50608b1ed538928b6b5c0e452480f90855ce1d0df91cb05794b64691ff5f"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/MemoryService.kt",
+      "sha256": "0020b5f02137a61b4069aa4999f2e6dd86af0fbaf85e060ac3056c90635ff8b1"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/MemorySlot.kt",
+      "sha256": "cb2a31e87b6503d80b163a2acd74c531427cb64c6e301377c3c1f9483b5488e2"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/PlanContent.kt",
+      "sha256": "ef1946ebc63d92199a0001049c82a03a641e938b434af4c1a9abb80682a216cf"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/PlanSchedule.kt",
+      "sha256": "119f53cdb04b80d82c5208a165c96c8fff42750e6069c40d771bfc79e1bf92e7"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/RecordService.kt",
+      "sha256": "5f5b8578fb1b1e1702351d7a2da13943ff9a2b6f4fcd8b09f15b72bb71ae2c84"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/ReminderRules.kt",
+      "sha256": "37b86c5b209281710a6d38dbf1f67e546feb9cd36b3e9ef753e68e3be392df20"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/Rules.kt",
+      "sha256": "197f9485a1f07043739c784735d22409197bbe5a71a353ce23438a83f7600fbd"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/domain/WriteGate.kt",
+      "sha256": "eb92deeb58fa4e963ffb5dc99e0bf7025e2e9b63e4f6641a1e87b31ed25be28d"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/account/AccountScreen.kt",
+      "sha256": "69a9a30380e042840d16bc2ff1a87aa4f18c1646b8c197f415d63f5e3c1e0a09"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/account/ApiSheet.kt",
+      "sha256": "cd1e8a6a8e9c053537669f97c55010cb7a55a221c2c96360a675e79c41615101"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/account/HistorySheet.kt",
+      "sha256": "e35eb0e6b41eda85c3eac8d0109063d3bdc7ea8f70cb0fe17bd29452e1b5985d"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/account/MemorySheet.kt",
+      "sha256": "6822f6a09ff7b0afec3435c8f2753e85e2afa9a78713d52b90972181600574d5"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/account/PersonaSheet.kt",
+      "sha256": "7e6050274b7775e7e5527dfc0f57e5c64a462c3ec1caa9422475faaae17437a9"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/chat/ChatScreen.kt",
+      "sha256": "a93642371cd8a82e9ce4e13fbddf8f2070fb6066df353162e0e9e176a3db46ba"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/chat/GuidanceReportSheet.kt",
+      "sha256": "9030251d23912bb8c6443356fc35d97c1d729918efd2aeff07dd3712a087b20f"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/chat/PendingSheet.kt",
+      "sha256": "8f5072f745ef67832509745e02f7c261ab3c049675236df641429fa6a517f2f4"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/chat/SourceSheets.kt",
+      "sha256": "a37b253c5326d4a0923604286869d49ed60edd6e3dfd9141d60036eac67ffbe0"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/health/HealthScreen.kt",
+      "sha256": "b78c935f63aad4879196d6d3d319559bd701563b407af36e6a96d0791794d5b4"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/ledger/LedgerFilters.kt",
+      "sha256": "893276546fbbd59ddc5fced1dfd400bdaaa0b2d616f7ffa36ce8c2787fdb5377"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/ledger/LedgerScreen.kt",
+      "sha256": "c6e2f27ea7e025ae935fe534b003ee7b6d6dc3583bd5127704f1248b9f5586ba"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/ledger/QuotaMeter.kt",
+      "sha256": "36090ab474c456662556317373f9881ec51b38d59e00acca1e085f06f8d03375"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/notes/NotesScreen.kt",
+      "sha256": "e3870f488c68d9dfea7953e6a79dcdc5cabdf2917aabeff3d66c0e0faef20da2"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/plans/PlanActionsSheet.kt",
+      "sha256": "a3e6a3969a4560df1470c1d45a5b1695840853eed775768c66b6fb5ca60bea27"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/plans/PlanChecklist.kt",
+      "sha256": "c027e540cf19f2c667bfa6bda7ca467fcee205b2d3fe2f470dd09ab5ff6bb132"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/plans/PlansScreen.kt",
+      "sha256": "3fed0505c8a6adca3cafb27aadf05a144782dd63eb979d3e9f9a7c723e36efde"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/feature/search/SearchSheet.kt",
+      "sha256": "23f4b167e0e6d84af5804542b0c1a27938b36ab88ad4739f1ec3426844abf50e"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/platform/BackupService.kt",
+      "sha256": "7feed4ee13a14fb074da782d325e12e058f4b99ba90e04773b8735ba1ddd3e59"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/platform/Receivers.kt",
+      "sha256": "a2ddf642a58a3ed58a452c592d4a980dfe5b116f00ea72a266ea031f93715493"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+      "sha256": "f518996d9da2bcb1588fb0721d536a1af0a988f97b29a1489f1aea8ea5dd330d"
+    },
+    {
+      "path": "android-app/app/src/main/java/cn/afei/jiji/platform/SecretStore.kt",
+      "sha256": "48c12e96ad1e98dfdda2f3cef3268ff05957fae8763553c898643da86f60b7f7"
+    },
+    {
+      "path": "android-app/app/src/main/res/drawable/ic_app.xml",
+      "sha256": "0de6cced157f7e3918d449aa6d9e2f9e7c41e05c4f1dabb9b0a82263c73e362d"
+    },
+    {
+      "path": "android-app/app/src/main/res/values/styles.xml",
+      "sha256": "fbc43677856c8726494d9450026baa54ca8cc01d0d878a7360d0138f8bfbf35c"
+    },
+    {
+      "path": "android-app/app/src/main/res/xml/backup_rules.xml",
+      "sha256": "c1f2b5897d3bfff079807a847400d44df6eac6d9aa8acb37159e86aca08879bf"
+    },
+    {
+      "path": "android-app/app/src/main/res/xml/data_extraction_rules.xml",
+      "sha256": "9c152ca9a1ffcd70aed9381e5925110fbd6963b08525d3448b59641317751b6c"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/ai/AssistantTextTest.kt",
+      "sha256": "93719d43fa54acc65b573aea66fa17c1f99c8d9d1f4418e3d6ff5a7735cc13f8"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/ai/ChatProtocolTest.kt",
+      "sha256": "65dd46bf3bcebdd1bf66d84661204ca45b2ec7d91343911acb196fbc9f07f100"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/ai/ContextBudgetTest.kt",
+      "sha256": "83d6f3809d658d1eb998379ca3f6e37bc061c5a5526e68899ff358bee2985db5"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/ai/GuidanceEngineTest.kt",
+      "sha256": "b9e7d6d43aa2b29943a412d687ba3813147e00eea34680d0788fdaf66f0ffe3d"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/ai/GuidanceServiceTest.kt",
+      "sha256": "5ec584dc47f76f50bb9172d33d79fa5a5cc0cc59a0da4738c784f1481561328d"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/ai/KnowledgeSourcesTest.kt",
+      "sha256": "cf4102ab72e1733d09eccadfcdde8537d5fba9cffce1c5e3ff81e49532e2a70e"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/ai/MemoryRecallTest.kt",
+      "sha256": "1b0342d418e4873c800a0e8e6b3128c6177c070938ba3a71702ff54eed9bf470"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/ai/StewardEngineTest.kt",
+      "sha256": "04260c6d85ab648732462a1035ad0a86f798f45bf0b19831b2e7cc69af281553"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/ai/WebEvidenceTest.kt",
+      "sha256": "8cc75d5b91fc43aa43514b0d3a4513f05271320bb0b3437a426a6a3b4a5a6f37"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/app/ApiSetupTest.kt",
+      "sha256": "ab43debd65c7822cba00037326c3641bdefebbb2a96a016ea4a36068e97025e2"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/app/NativeUiTest.kt",
+      "sha256": "4f4fb663baf0d5a00d5f031bfcb3644c4a3f72eab222ed6406e008900ba85f27"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/domain/BackupFormatTest.kt",
+      "sha256": "e2b091260aef34c7ffd54224dbe7bfcda9fccec885a86bb65962fb7efb6d24a7"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/domain/PlanChecklistTest.kt",
+      "sha256": "19bb4bd098327c6d678ab9928865f874f3ac1d9db844a80119c333dd68600abc"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/domain/PlanScheduleTest.kt",
+      "sha256": "d7b7564cbfc0e42fd54be44805509e485344be8c5a26e591907b4c256666c40d"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/domain/RecordServiceTest.kt",
+      "sha256": "95858b26e40bad979c4a3a9d66d38d451d1722eb4594b8de3da1f2f2459aa5bd"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/domain/RulesTest.kt",
+      "sha256": "f764fcff1a274c642b8a1baeec3d3d0255287e73f688f184ea8ecade51ea9f41"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/platform/BackupServiceTest.kt",
+      "sha256": "1c182ca072976d631106ad0a620250df571aeee767c3b48aa4679134205cba21"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/platform/PersistenceTest.kt",
+      "sha256": "67c34b84ebfae86e52592b090863fe43d070c90c24737eb60af120a8196848f8"
+    },
+    {
+      "path": "android-app/app/src/test/java/cn/afei/jiji/platform/ReminderCoordinatorTest.kt",
+      "sha256": "caf6274f089f2430fbf4ab0d1cdee0344342ce54adbf8d09020eb93daa4e0709"
+    },
+    {
+      "path": "android-app/build.gradle.kts",
+      "sha256": "3762b9ccbd2395574b846584caae2ac1a2bbeed89c8cbd22dbfb75b8a6ba05f4"
+    },
+    {
+      "path": "android-app/gradle.properties",
+      "sha256": "e7303532b28fc4a34b1103147ee47448cab40879266f80b2ac1488679f7bd0ff"
+    },
+    {
+      "path": "android-app/gradle/libs.versions.toml",
+      "sha256": "88241f17e5f39c391b72db6551d0561c5919293547e4763f090729e78e35ce35"
+    },
+    {
+      "path": "android-app/licenses/architecture-templates-APACHE-2.0.txt",
+      "sha256": "8c6db340475136df3c1201d458fa5755698eace76e510471ecc9d857d6083dac"
+    },
+    {
+      "path": "android-app/licenses/datastore-protobuf-BSD-3-Clause.txt",
+      "sha256": "a01b712fbb30f80b86851468b6fa58e80eab68f69f325e88bbc7ddf47cf1b063"
+    },
+    {
+      "path": "android-app/licenses/release-runtime.tsv",
+      "sha256": "e81089f110804af7d13ed1e06c9d9dfd8a5675df018f6eb3e16c6c8654122f1e"
+    },
+    {
+      "path": "android-app/licenses/runtime-dependencies.json",
+      "sha256": "9497efe8954107829e21c99ab9e3d5726e980e754151f469f5d9cca1293e5326"
+    },
+    {
+      "path": "android-app/settings.gradle.kts",
+      "sha256": "720133d7a7ac2fea2a163a0f8e156ac1907881bf5bc7d7b24f217b1176800979"
+    },
+    {
+      "path": "android-app/signing-certificate.pem",
+      "sha256": "fe8c5e2e7010a3aec9f1615f7a05f205de24a7a9fd7efab8b0fce47dae876716"
+    },
+    {
+      "path": "tools/bootstrap_android.py",
+      "sha256": "6c750add6f6c680d3bb2b69218dd70672e356b63ee020ae32549bbf1c86c3bb3"
+    },
+    {
+      "path": "tools/build_notices.py",
+      "sha256": "66f7c590beb2e043b078ff6e08d1af16d382ed1e2575df232256257248d54d11"
+    },
+    {
+      "path": "tools/gradle.sh",
+      "sha256": "6d6f78f2ed30dcc704e3b8cfeb6c18d4911d68edff08d544edd87a22b73862e4"
+    },
+    {
+      "path": "tools/maven_proxy.py",
+      "sha256": "cd7013329c061bbd79f07fca41358ccafe3aa6655ffd5f0db63172847c15f470"
+    },
+    {
+      "path": "tools/sign_release.py",
+      "sha256": "5099a7071bcbb7e55a1c90f2ceaaa7ea54795431535fc1b5a31a45feea12c98a"
+    }
+  ],
+  "roomDatabaseVersion": 5,
+  "roomSchemaSha256": "0852417e8b56b807d1c2b125a0686fbd6d23d123fff1aecacd9d6ca210f5ec93",
+  "migration1To5Tested": true,
+  "migration2To5Tested": true,
+  "migration3To5Tested": true,
+  "migration4To5Tested": true,
+  "runtimeInventoryEntries": 114,
+  "runtimeInventoryMatches": true,
+  "ciSourceCommit": "49c4c1952ad8902e7f1587ef24aac372ac26a2b9",
+  "workflowRunId": 41586118744,
+  "realModelOrPhoneAcceptance": false,
+  "reviewedNewScreenshots": [
+    "24-persona-scroll-stable.png",
+    "25-narrow-screen-large-font.png",
+    "27-ledger-filters-and-over-quota.png",
+    "28-ledger-other-month.png",
+    "29-plan-selected-date-and-today.png",
+    "30-training-action-checklist.png",
+    "31-guidance-report-and-sources.png"
+  ],
+  "referenceAdaptation": {
+    "Open Deep Research": "bounded clarification, research and source workflow; independently implemented in Kotlin",
+    "Khoj": "separate personal records and public sources; no AGPL implementation copied"
+  },
+  "networkBudgetPerTurn": {
+    "searches": 2,
+    "reads": 4
+  },
+  "clarificationRoundsPerDiscussion": 2,
+  "usesConfiguredChatModel": true,
+  "backgroundModelSummaries": false
+}
