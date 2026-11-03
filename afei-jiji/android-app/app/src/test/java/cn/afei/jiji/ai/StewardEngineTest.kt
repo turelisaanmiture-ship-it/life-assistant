@@ -126,9 +126,14 @@ class StewardEngineTest {
         assertEquals("ledger", refs.single().module); assertEquals(2L, refs.single().count); assertEquals("2026-11-01", refs.single().from)
         assertFalse(db.dao().turn(id)!!.readRefsJson.contains("炸鸡"))
     }
-    @Test fun pausingACompletedDailyPlanKeepsItsProgressAndStopsTheWeeksReminders() = runBlocking {
+    @Test fun pausingACompletedDailyPlanSurvivesATitleChangeAndStopsTheWeeksReminders() = runBlocking {
         completedDailyPlan()
-        val (engine, calls) = makeEngine { _, index -> 200 to if (index == 1) tools("""{"id":"daily-water","expected_version":2,"op":"pause","day":"2026-11-01","until":"2026-11-07","source_quote":"喝水计划暂停一周"}""", "adjust_plan") else text("暂停到11月7日。") }
+        val rename = "喝水计划标题改成按时喝水"
+        val (engine, calls) = makeEngine { _, index -> 200 to when (index) {
+            1 -> tools("""{"id":"daily-water","expected_version":2,"op":"pause","day":"2026-11-01","until":"2026-11-07","source_quote":"喝水计划暂停一周"}""", "adjust_plan")
+            3 -> tools("""{"actions":[{"client_ref":"rename","op":"update","module":"plan","id":"daily-water","expected_version":3,"source_quote":"$rename","data":{"title":"按时喝水"}}]}""")
+            else -> text(if (index == 2) "暂停到11月7日。" else "名称改好了。")
+        } }
         engine.send("喝水计划暂停一周"); settled(engine)
         assertEquals(2L, db.dao().plan("daily-water")!!.meta.version)
         engine.send("确认"); settled(engine)
@@ -137,6 +142,13 @@ class StewardEngineTest {
         val current = AiTools(records, json, clock).document(db.dao().plan("daily-water")!!)
         assertTrue(current["recent_adjustments"]!!.toString().contains("pause"))
         assertTrue(current["occurrences_today"]!!.toString().contains("paused"))
+        assertEquals("2026-11-08", db.dao().pendingReminders().single { it.objectId == "daily-water" }.day)
+        val paused = db.dao().plan("daily-water")!!
+        engine.send(rename); settled(engine)
+        val renamed = db.dao().plan("daily-water")!!
+        assertEquals(4, calls.get()); assertEquals(4L, renamed.meta.version)
+        assertEquals("按时喝水", renamed.title); assertEquals(paused.adjustmentsJson, renamed.adjustmentsJson)
+        assertTrue(db.dao().progress("daily-water", "2026-11-01")!!.done)
         assertEquals("2026-11-08", db.dao().pendingReminders().single { it.objectId == "daily-water" }.day)
     }
     private val incomeText = "然后跑外卖赚了100"

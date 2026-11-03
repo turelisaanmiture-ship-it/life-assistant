@@ -334,7 +334,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 Plan(meta, data.string("title") ?: previous?.title ?: error("计划内容尚未明确"), planKind, start,
                     if (planKind == PlanKind.DAY) start else if (data.containsKey("end_date")) data.string("end_date") else previous?.endDate,
                     if (data.containsKey("clock") && IntentPolicy.hasExplicitClock(userText)) data.string("clock") else previous?.clock,
-                    data.string("time_hint") ?: previous?.timeHint)
+                    data.string("time_hint") ?: previous?.timeHint, previous?.adjustmentsJson ?: "[]")
             }
             "note" -> {
                 val previous = old as? Note
