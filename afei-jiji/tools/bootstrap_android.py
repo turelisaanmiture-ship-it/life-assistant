@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DEV = ROOT / '.android-dev'
 DOWNLOADS = DEV / 'downloads'
 TOOLS = DEV / 'tools'
-JDK_URL = 'https://corretto.aws/downloads/resources/17.0.21.0.11/amazon-corretto-17.0.21.0.11-linux-x64.tar.gz'
+JDK_URL = 'https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13_9.tar.gz'
+JDK_SHA256 = 'd7f5d5cf865a2902b70ff549b97586a7d3f234e016f041ab447ea740c7d66d1c'
 GRADLE_URL = 'https://downloads.gradle.org/distributions/gradle-9.6.0-bin.zip'
 GOOGLE = 'https://dl.google.com/android/repository/'
 
@@ -37,10 +38,10 @@ def download(url, destination, checksum=None, algorithm='sha256'):
     return destination
 
 def install_jdk():
-    target = TOOLS / 'jdk-17'
+    target = TOOLS / 'jdk-21'
     if (target / 'bin/javac').exists():
         return target
-    archive = download(JDK_URL, DOWNLOADS / 'jdk-17.0.21.tar.gz')
+    archive = download(JDK_URL, DOWNLOADS / 'jdk-21.0.13.tar.gz', JDK_SHA256)
     staging = TOOLS / 'jdk-unpack'
     staging.mkdir(exist_ok=True)
     with tarfile.open(archive) as bundle:

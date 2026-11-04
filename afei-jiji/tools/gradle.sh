@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-export JAVA_HOME="$PROJECT_ROOT/.android-dev/tools/jdk-17"
+export JAVA_HOME="$PROJECT_ROOT/.android-dev/tools/jdk-21"
 export ANDROID_HOME="$PROJECT_ROOT/.android-dev/tools/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export GRADLE_USER_HOME="$PROJECT_ROOT/.android-dev/gradle"

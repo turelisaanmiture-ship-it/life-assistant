@@ -34,7 +34,7 @@ jobs:
             afei-jiji/.android-dev/tools
             afei-jiji/.android-dev/downloads
             afei-jiji/.android-dev/gradle
-          key: afei-native-${{ runner.os }}-gradle96-sdk37-${{ hashFiles('afei-jiji/android-app/gradle/libs.versions.toml', 'afei-jiji/android-app/app/build.gradle.kts') }}
+          key: afei-native-${{ runner.os }}-gradle96-sdk37-${{ hashFiles('afei-jiji/android-app/gradle/libs.versions.toml', 'afei-jiji/android-app/app/build.gradle.kts', 'afei-jiji/tools/bootstrap_android.py') }}
           restore-keys: afei-native-${{ runner.os }}-gradle96-sdk37-
       - name: Prepare pinned Android tools
         id: tools
@@ -76,7 +76,7 @@ jobs:
             afei-jiji/.android-dev/tools
             afei-jiji/.android-dev/downloads
             afei-jiji/.android-dev/gradle
-          key: afei-native-${{ runner.os }}-gradle96-sdk37-${{ hashFiles('afei-jiji/android-app/gradle/libs.versions.toml', 'afei-jiji/android-app/app/build.gradle.kts') }}
+          key: afei-native-${{ runner.os }}-gradle96-sdk37-${{ hashFiles('afei-jiji/android-app/gradle/libs.versions.toml', 'afei-jiji/android-app/app/build.gradle.kts', 'afei-jiji/tools/bootstrap_android.py') }}
       - name: Keep internal APK after automatic checks pass
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
