@@ -211,13 +211,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
             Text("图片需要所选 AI 模型支持识图", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(horizontal = 20.dp))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(Color.White, RoundedCornerShape(24.dp)).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { imageMenu = true }, enabled = live == null && "chat-clear" !in busy && "chat-images" !in busy, modifier = Modifier.size(40.dp).semantics { contentDescription = "添加图片" }) { SketchIcon("image") }
+            IconButton(onClick = { imageMenu = true }, enabled = live == null && "chat-clear" !in busy && "chat-images" !in busy, modifier = Modifier.size(48.dp).semantics { contentDescription = "添加图片" }) { SketchIcon("image") }
             IconButton(onClick = {
                 try { speech.launch(speechInputIntent()) }
                 catch (_: ActivityNotFoundException) { vm.mediaNotice("手机没有可用的系统语音识别服务，可以先用输入法语音，或安装系统识别服务") }
                 catch (_: SecurityException) { vm.mediaNotice("系统拒绝了语音识别，请检查识别服务权限") }
-            }, enabled = live == null && "chat-clear" !in busy && "chat-images" !in busy, modifier = Modifier.size(40.dp).semantics { contentDescription = "语音转文字" }) { SketchIcon("mic") }
-            TextField(draft, vm::changeDraft, Modifier.weight(1f).heightIn(min = 48.dp, max = 140.dp), enabled = "chat-clear" !in busy, placeholder = { Text("记一笔、说件事，或者随便聊聊…", fontSize = 14.sp) }, maxLines = 5,
+            }, enabled = live == null && "chat-clear" !in busy && "chat-images" !in busy, modifier = Modifier.size(48.dp).semantics { contentDescription = "语音转文字" }) { SketchIcon("mic") }
+            TextField(draft, vm::changeDraft, Modifier.weight(1f).heightIn(min = 48.dp, max = 140.dp), enabled = "chat-clear" !in busy, placeholder = { Text("说点什么…", fontSize = 14.sp) }, maxLines = 5,
                 colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
             IconButton(onClick = { keyboard?.hide(); vm.queueDraft() }, enabled = live == null && (draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy, modifier = Modifier.semantics { contentDescription = "存为待处理" }) { SketchIcon("note") }
             IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || ((draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy), modifier = Modifier.semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {

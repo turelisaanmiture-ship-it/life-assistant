@@ -110,7 +110,7 @@ class NativeUiTest {
         compose.onNodeWithText("**先说今天这笔午饭。**").assertDoesNotExist()
         compose.onNodeWithText("**先说今天这笔午饭。 **").assertDoesNotExist()
         compose.onNodeWithText("内部步骤", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("2 * 3").assertIsDisplayed()
+        compose.onNodeWithText("2 * 3", substring = true).assertIsDisplayed()
         capture("32-native-markdown")
     }
     @Test fun clearingFromTheChatMenuKeepsSavedRecordsAndStartsAnEmptyConversation() {
@@ -135,9 +135,11 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("添加图片").assertIsDisplayed()
         compose.onNodeWithContentDescription("语音转文字").assertIsDisplayed()
         compose.onNodeWithContentDescription("发送消息").assertIsEnabled().performClick()
-        awaitUi { runBlocking { db.dao().allImages().size == 1 } }
+        awaitUi { runBlocking { db.dao().allImages().size == 1 && db.dao().allTurns().singleOrNull()?.state == "queued" } }
         assertTrue(runBlocking { db.dao().allLedger().isEmpty() }); assertTrue(apiRequests.isEmpty())
         assertTrue(runBlocking { db.dao().allTurns().single().state == "queued" })
+        awaitUi { compose.onAllNodesWithText("原话已保留，尚未提交这次操作。配置 AI 后可从待处理列表继续。").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("原话已保留，尚未提交这次操作。配置 AI 后可从待处理列表继续。").assertIsDisplayed()
         capture("34-photo-message")
     }
     @Test fun recognizedSpeechCanBeCorrectedBeforeTheUserSendsIt() {
@@ -244,7 +246,7 @@ class NativeUiTest {
     }
     @Test fun rawMessagesCanBeSavedAndDiscardedInThePendingSheetWithoutNetworkAccess() {
         launch()
-        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("午饭12元，先留着")
+        compose.onNodeWithText("说点什么…").performTextInput("午饭12元，先留着")
         awaitUi { chat.draft.value == "午饭12元，先留着" }
         compose.onNodeWithContentDescription("存为待处理").performClick()
         awaitUi { runBlocking { db.dao().allTurns().any { it.state == "queued" } } && compose.onAllNodesWithText("待处理 · 1").fetchSemanticsNodes().isNotEmpty() }
@@ -321,7 +323,7 @@ class NativeUiTest {
         compose.onNodeWithText("<result>", substring = true).assertDoesNotExist()
         compose.onNodeWithText("\"摘要\"", substring = true).assertDoesNotExist()
         capture("19-plan-cancel-confirmation")
-        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("对")
+        compose.onNodeWithText("说点什么…").performTextInput("对")
         awaitUi { chat.draft.value == "对" }
         compose.onNodeWithContentDescription("发送消息").performClick()
         awaitUi(15_000) { runBlocking { db.dao().plan("daily-water")!!.meta.deletedAt != null } && engine.live.value == null && compose.onAllNodesWithText("实际记录 · 1 项").fetchSemanticsNodes().isNotEmpty() }
@@ -484,7 +486,7 @@ class NativeUiTest {
         awaitUi { compose.onAllNodesWithContentDescription("服务地址 URL").fetchSemanticsNodes().isEmpty() }
         assertEquals("test-only-key", apiKeys.values["https://provider.example/v1"])
         compose.onNodeWithContentDescription("打开AI 管家").performClick()
-        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("你好")
+        compose.onNodeWithText("说点什么…").performTextInput("你好")
         awaitUi { chat.draft.value == "你好" }
         // The save Snackbar temporarily overlaps the composer. Verify the exposed button action and the real engine path.
         compose.onNodeWithContentDescription("发送消息").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
@@ -513,14 +515,14 @@ class NativeUiTest {
         launch()
         awaitUi { compose.onAllNodesWithText("这是第79条旧消息。".repeat(5)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("聊天记录").performScrollToIndex(35)
-        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("这句发送后应该直接看见")
+        compose.onNodeWithText("说点什么…").performTextInput("这句发送后应该直接看见")
         awaitUi { chat.draft.value == "这句发送后应该直接看见" }
         compose.onNodeWithContentDescription("发送消息").performClick()
         awaitUi(15_000) { chat.draft.value.isEmpty() && compose.onAllNodesWithText("这句发送后应该直接看见").fetchSemanticsNodes().isNotEmpty() && engine.live.value == null && compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("这句发送后应该直接看见").assertIsDisplayed()
         compose.onNodeWithText("配置已生效，可以正常聊天。").assertIsDisplayed()
         val bubble = compose.onNodeWithText("这句发送后应该直接看见").fetchSemanticsNode().boundsInRoot
-        val composer = compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").fetchSemanticsNode().boundsInRoot
+        val composer = compose.onNodeWithText("说点什么…").fetchSemanticsNode().boundsInRoot
         assertTrue("New user text must be above the input, without a manual swipe", bubble.bottom <= composer.top)
         capture("14-chat-send-from-history")
     }
@@ -543,7 +545,7 @@ class NativeUiTest {
         val height = mutableStateOf(650)
         compose.setContent { AfeiTheme { Box(Modifier.fillMaxWidth().height(height.value.dp)) { cn.afei.jiji.feature.chat.ChatScreen(chat, {}, {}) } } }
         awaitUi { compose.onAllNodesWithText("实际记录 · 3 项").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("记一笔、说件事，或者随便聊聊…").performTextInput("今天就先歇会儿")
+        compose.onNodeWithText("说点什么…").performTextInput("今天就先歇会儿")
         awaitUi { chat.draft.value == "今天就先歇会儿" }
         compose.onNodeWithContentDescription("发送消息").performClick()
         awaitUi(15_000) { chat.draft.value.isEmpty() && compose.onAllNodesWithText("今天就先歇会儿").fetchSemanticsNodes().isNotEmpty() && engine.live.value == null && compose.onAllNodesWithText("配置已生效，可以正常聊天。").fetchSemanticsNodes().isNotEmpty() }

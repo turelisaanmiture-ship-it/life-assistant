@@ -63,7 +63,7 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
         draftImages.value = emptyList(); changeDraft("")
         inspection.value = null; visibleTurns.value = emptyList(); scrollToTurn.value = null; refreshFromNewest.value = true
         settings.update { it.copy(chatDraft = "") }
-        notices.show("对话已清理，已有记忆和业务记录保留")
+        notices.show("对话已清理，记忆和已有记录都保留")
     }
     private val dataEpoch = dao.observeState().filterNotNull().map { it.epoch }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val draftChanges = MutableSharedFlow<Pair<String?, String>>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
