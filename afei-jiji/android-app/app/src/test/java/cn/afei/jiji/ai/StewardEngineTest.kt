@@ -20,10 +20,12 @@ import org.junit.Assert.*
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.*
 import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class) @Config(sdk = [35], application = Application::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StewardEngineTest {
     private lateinit var db: AppDatabase
     private lateinit var settings: SettingsStore
@@ -71,6 +73,80 @@ class StewardEngineTest {
     private fun text(value: String) = "data: " + buildJsonObject { put("choices", buildJsonArray { add(buildJsonObject { put("delta", buildJsonObject { put("content", value) }); put("finish_reason", "stop") }) }) } + "\n\ndata: [DONE]\n\n"
     private suspend fun settled(value: StewardEngine) { withTimeout(15_000) { value.live.first { it == null } } }
     private fun add(ref: String, amount: String, quote: String) = """{"client_ref":"$ref","source_quote":"$quote","op":"add","module":"ledger","data":{"type":"expense","amount":"$amount","category":"伙食","note":"$ref","date":"2026-11-01"}}"""
+
+    @Test fun anInitialFitnessRequestDoesNotReceivePersonaExamplesAsPastUserSpeech() = runBlocking {
+        settings.update { it.copy(persona = it.persona.copy(examples = LegacyPersonaExamples.defaults), personaExamplesVersion = 0) }
+        val captured = java.util.concurrent.atomic.AtomicReference<JsonObject>()
+        val (engine, calls) = makeEngine { request, _ -> captured.set(body(request)); 200 to text("你想以减脂还是增强体力为主？") }
+        val input = "帮我设计一个健身计划"
+        engine.send(input); settled(engine)
+        val messages = captured.get()["messages"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(listOf(input), messages.filter { it["role"]!!.jsonPrimitive.content == "user" }.map(ChatInput::text))
+        assertFalse(messages.any { it["role"]!!.jsonPrimitive.content == "assistant" })
+        assertFalse(messages.any { ChatInput.text(it).contains("今天别劝我了") })
+        assertTrue(settings.read().persona.examples.isEmpty())
+        assertEquals(1, calls.get()); assertTrue(db.dao().allPlans().isEmpty()); assertTrue(db.dao().allHistory().isEmpty())
+    }
+
+    @Test fun clearingRemovesOldRawConversationFromTheActualRequestButKeepsSavedMemory() = runBlocking {
+        settings.update { it.copy(contextMode = "balanced") }
+        db.dao().put(db.dao().state().copy(contextCutoffAt = 0))
+        val conversations = ConversationStore(db, gate, clock)
+        val old = conversations.create("我不吃香菜，今天去了青石镇")
+        conversations.persist(old.copy(state = "done"), "青石镇那家店我记着。")
+        db.dao().put(Memory(newMeta(epoch, id = "diet", now = clock.millis()).copy(version = 1), "我不吃香菜", MemoryKind.FACT))
+        db.dao().put(MemoryEvidence("diet", "message", old.userMessageId, 1, "memory"))
+        val captured = java.util.concurrent.atomic.AtomicReference<JsonObject>()
+        val (engine, _) = makeEngine { request, _ -> captured.set(body(request)); 200 to text("可以，避开香菜。") }
+        engine.clearConversation()
+        engine.send("香菜这类忌口你还记得吗？"); settled(engine)
+        val messages = captured.get()["messages"]!!.jsonArray.map { it.jsonObject }
+        assertTrue(messages.any { ChatInput.text(it).contains("我不吃香菜") })
+        assertFalse(messages.any { ChatInput.text(it).contains("青石镇") || ChatInput.text(it).startsWith(ContextBudget.HISTORY) || ChatInput.text(it).startsWith(ContextBudget.RECALL) })
+        assertEquals(1, messages.count { it["role"]!!.jsonPrimitive.content == "user" })
+        assertTrue(db.dao().message(old.userMessageId)!!.archived)
+        assertNotNull(db.dao().memory("diet"))
+    }
+
+    @Test fun aPhotoCanReachTheUnifiedWritePathAndItsBytesRemainAvailableForTheFinalReply() = runBlocking {
+        val requests = java.util.concurrent.CopyOnWriteArrayList<JsonObject>()
+        val image = testChatImage()
+        val input = "这张收据帮我记账"
+        val (engine, calls) = makeEngine { request, index ->
+            requests += body(request)
+            200 to if (index == 1) tools("{\"actions\":[${add("午饭", "12.34", input)}]}") else text("午饭记好了。")
+        }
+        engine.send(input, listOf(image)); settled(engine)
+        assertEquals(2, calls.get()); assertEquals(1234L, db.dao().allLedger().single().cents)
+        assertEquals(1, db.dao().allImages().size)
+        for (request in requests) {
+            val source = request["messages"]!!.jsonArray.map { it.jsonObject }.last { it["role"]!!.jsonPrimitive.content == "user" }
+            assertEquals(input, ChatInput.text(source)); assertEquals(1, ChatInput.imageCount(source))
+            assertEquals(image.dataUrl(), source["content"]!!.jsonArray[1].jsonObject["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content)
+        }
+        assertEquals("done", db.dao().allTurns().single().state)
+    }
+
+    @Test fun aRejectedPhotoRequestKeepsThePictureAndDoesNotEchoProviderInternals() = runBlocking {
+        val (engine, calls) = makeEngine { _, _ -> 400 to "{\"error\":{\"message\":\"server-echo-sensitive-detail image unsupported\"}}" }
+        engine.send("请看看这张图片", listOf(testChatImage())); settled(engine)
+        assertEquals(1, calls.get()); assertEquals(1, db.dao().allImages().size)
+        val turn = db.dao().allTurns().single()
+        assertEquals("error", turn.state); assertTrue(turn.error!!.contains("图片"))
+        assertFalse(turn.error!!.contains("server-echo-sensitive-detail"))
+        assertTrue(db.dao().allLedger().isEmpty()); assertTrue(db.dao().allHistory().isEmpty())
+    }
+
+    @Test fun aPictureWithoutARecordingRequestCannotSilentlyCreateAnExpense() = runBlocking {
+        val images = listOf(testChatImage())
+        val caption = ChatInput.caption("", images)
+        val (engine, calls) = makeEngine { _, index ->
+            200 to if (index == 1) tools("{\"actions\":[${add("午饭", "12.34", caption)}]}") else text("图片看完了，需要记录时再告诉我。")
+        }
+        engine.send("", images); settled(engine)
+        assertEquals(2, calls.get()); assertTrue(db.dao().allLedger().isEmpty()); assertTrue(db.dao().allHistory().isEmpty())
+        assertEquals(1, db.dao().allImages().size); assertEquals("done", db.dao().allTurns().single().state)
+    }
 
     @Test fun providerContextOverflowRetriesOnceWithoutReplayingOrDeletingOriginalHistory() = runBlocking {
         settings.update { it.copy(contextMode = "balanced") }

@@ -37,8 +37,8 @@ android {
         applicationId = "cn.afei.jiji"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.0.0-rc9"
+        versionCode = 10
+        versionName = "1.0.0-rc10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -117,6 +117,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
+    implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.45.0")
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

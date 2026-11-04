@@ -27,7 +27,7 @@ object RecallIndex {
     fun document(record: BusinessRecord): RecallDocument? {
         val text = when (record) {
             is Memory -> record.content.takeIf { record.valid && record.meta.deletedAt == null }
-            is Message -> record.text.takeIf { record.role == "user" && record.meta.deletedAt == null && it.isNotBlank() }
+            is Message -> record.text.takeIf { record.role == "user" && !record.archived && record.meta.deletedAt == null && it.isNotBlank() }
             else -> null
         } ?: return null
         return RecallDocument(sourceType = record.kind, sourceId = record.meta.id, sourceVersion = record.meta.version,

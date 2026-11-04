@@ -19,6 +19,7 @@ import javax.inject.Singleton
 data class ChatResponse(val text: String, val tools: List<RawToolCall>)
 data class ApiConfig(val base: String, val model: String, val key: String, val deepSeek: Boolean)
 class ProviderContextException : IOException("这次内容超过模型上下文容量，请缩小查询范围后继续；已有记录会保留")
+class ProviderImageException(large: Boolean = false) : IOException(if (large) "图片请求较大，请裁剪或减少图片后重试；原图片仍保留" else "服务拒绝了图片请求，请检查所选模型是否支持识图，或更换支持图片的模型；原图片仍保留")
 class ProviderException(val status: Int) : IOException(when (status) {
     400 -> "服务拒绝了模型或工具请求，请检查所选模型的工具能力（400）"
     401, 403 -> "密钥无效或没有访问权限（$status）"
@@ -110,8 +111,11 @@ class ChatClient @Inject constructor(private val http: OkHttpClient, private val
             call.execute().use { response ->
                 if (!response.isSuccessful) {
                     val detail = response.peekBody(8192).string()
+                    val hasImages = messages.any { ChatInput.imageCount(it) > 0 }
+                    if (response.code == 413 && hasImages) throw ProviderImageException(large = true)
                     if (response.code == 413 || (response.code == 400 &&
                         Regex("context_length_exceeded|maximum context|context window|too many tokens|上下文.{0,12}(超|长)", RegexOption.IGNORE_CASE).containsMatchIn(detail))) throw ProviderContextException()
+                    if (hasImages && response.code in setOf(400, 415, 422)) throw ProviderImageException()
                     throw ProviderException(response.code)
                 }
                 val source = response.body?.source() ?: error("服务未返回回复")
@@ -129,7 +133,7 @@ class ChatClient @Inject constructor(private val http: OkHttpClient, private val
                 assembler.result()
             }
         } catch (error: IOException) {
-            if (error is ProviderException || error is ProviderContextException) throw error
+            if (error is ProviderException || error is ProviderContextException || error is ProviderImageException) throw error
             throw IOException(if (call.isCanceled()) "请求已停止；已保存的记录以本地回执为准" else "网络连接中断，请检查网络后重试", error)
         } finally { register(null) }
     }

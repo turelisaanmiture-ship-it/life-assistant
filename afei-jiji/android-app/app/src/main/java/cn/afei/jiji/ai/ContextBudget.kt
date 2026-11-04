@@ -11,12 +11,15 @@ object ContextBudget {
     data class Limits(val request: Int, val history: Int, val memories: Int, val turns: Int)
     fun limits(mode: String) = if (mode == "balanced") Limits(Int.MAX_VALUE, 24_000, 8000, Int.MAX_VALUE) else Limits(10_000, 2000, 1200, 4)
     fun estimate(text: String): Int = (text.toByteArray(Charsets.UTF_8).size + 1) / 2
-    fun estimate(messages: List<JsonObject>, schemas: JsonArray?): Int = messages.sumOf { estimate(it.toString()) + 16 } + (schemas?.let { estimate(it.toString()) } ?: 0)
+    fun estimate(messages: List<JsonObject>, schemas: JsonArray?): Int = messages.sumOf {
+        (if (it["content"] is JsonArray) estimate(ChatInput.text(it)) + ChatInput.imageCount(it) * ChatInput.IMAGE_ESTIMATE else estimate(it.toString())) + 16
+    } + (schemas?.let { estimate(it.toString()) } ?: 0)
+    fun requestLimit(mode: String, messages: List<JsonObject>): Int = if (mode == "balanced") Int.MAX_VALUE else limits(mode).request + messages.sumOf { ChatInput.imageCount(it) } * ChatInput.IMAGE_ESTIMATE
 
     fun afterOverflow(messages: List<JsonObject>): List<JsonObject> {
         val result = messages.filterNot { message ->
             message["role"]?.jsonPrimitive?.contentOrNull == "system" &&
-                listOf(RECALL, HISTORY, MEMORY).any { message["content"]?.jsonPrimitive?.contentOrNull?.startsWith(it) == true }
+                listOf(RECALL, HISTORY, MEMORY).any { ChatInput.text(message).startsWith(it) }
         }.toMutableList()
         val calls = result.indices.filter { result[it]["tool_calls"] != null }
         for (index in calls.dropLast(1).asReversed()) {
@@ -32,8 +35,8 @@ object ContextBudget {
         val result = messages.toMutableList()
         for (prefix in listOf(RECALL, HISTORY, MEMORY, FOCUS, GuidanceTools.CONTEXT)) {
             while (estimate(result, schemas) > limit) {
-                val index = if (prefix != MEMORY) result.indexOfFirst { it["role"]?.jsonPrimitive?.contentOrNull == "system" && it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(prefix) == true }
-                    else result.indexOfLast { it["role"]?.jsonPrimitive?.contentOrNull == "system" && it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(prefix) == true }
+                val index = if (prefix != MEMORY) result.indexOfFirst { it["role"]?.jsonPrimitive?.contentOrNull == "system" && ChatInput.text(it).startsWith(prefix) }
+                    else result.indexOfLast { it["role"]?.jsonPrimitive?.contentOrNull == "system" && ChatInput.text(it).startsWith(prefix) }
                 if (index < 0) break
                 result.removeAt(index)
             }

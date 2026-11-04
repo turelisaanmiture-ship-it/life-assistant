@@ -30,12 +30,22 @@ class ConversationFlowTest {
         assertEquals(2, questions.size); assertTrue(GuidanceQuestions.topics(questions.first()).contains("schedule"))
         assertTrue(GuidanceQuestions.repeated(questions.first(), listOf(AskedDetail(questions.first(), "one"), AskedDetail(questions.first(), "two"))))
     }
-    @Test fun personaExamplesAreRealExchangesClearlySeparateFromUserEvidence() {
+    @Test fun personaExamplesRemainStyleInstructionsWithoutFabricatingConversationTurns() {
         val settings = AppSettings(persona = StewardPersona(name = "阿飞", examples = listOf(PersonaExample("虚构示例", "轻松一点"))), personality = "坦率自然")
         val messages = PersonaContext.messages(settings)
-        assertEquals(listOf("system", "user", "assistant", "system"), messages.map { it["role"]!!.jsonPrimitive.content })
-        assertEquals("虚构示例", messages[1]["content"]!!.jsonPrimitive.content)
+        assertEquals(listOf("system", "system", "system"), messages.map { it["role"]!!.jsonPrimitive.content })
+        assertTrue(messages[1]["content"]!!.jsonPrimitive.content.contains("虚构情境"))
+        assertTrue(messages[1]["content"]!!.jsonPrimitive.content.contains("不得拿来回忆"))
         assertTrue(messages.first()["content"]!!.jsonPrimitive.content.contains("坦率自然"))
         assertTrue(messages.last()["content"]!!.jsonPrimitive.content.contains("只有最后一条用户消息"))
+    }
+    @Test fun defaultPersonaExamplesAreRemovedOnceWithoutErasingCustomExamplesOrPermissions() {
+        val previous = AppSettings(persona = StewardPersona(examples = LegacyPersonaExamples.defaults), allowedModules = setOf("ledger"), stewardControlVersion = 1)
+        val migrated = StewardAccess.upgrade(previous)
+        assertTrue(migrated.persona.examples.isEmpty()); assertEquals(1, migrated.personaExamplesVersion)
+        assertEquals(setOf("ledger"), migrated.allowedModules)
+        val custom = listOf(PersonaExample("虚构的打招呼", "早呀"))
+        assertEquals(custom, StewardAccess.upgrade(previous.copy(persona = previous.persona.copy(examples = custom))).persona.examples)
+        assertEquals(LegacyPersonaExamples.defaults, StewardAccess.upgrade(migrated.copy(persona = migrated.persona.copy(examples = LegacyPersonaExamples.defaults))).persona.examples)
     }
 }

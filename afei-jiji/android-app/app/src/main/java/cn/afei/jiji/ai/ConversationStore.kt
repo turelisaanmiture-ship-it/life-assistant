@@ -18,7 +18,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
         check(!gate.ready.value) { "对话恢复只能在打开本地数据前进行" }
         db.writeTransaction {
             val dao = db.dao(); val state = dao.state(); val turns = dao.unfinishedTurns()
-            val pending = turns.filter { it.state in setOf("awaiting_confirmation", "confirming") && it.frozenActions != null && it.epoch == state.epoch && it.generation == state.generation && dao.confirmedBatch(it.id) == null && dao.message(it.userMessageId)?.let { m -> m.role == "user" && m.meta.deletedAt == null } == true }.singleOrNull()
+            val pending = turns.filter { it.state in setOf("awaiting_confirmation", "confirming") && it.frozenActions != null && it.epoch == state.epoch && it.generation == state.generation && dao.confirmedBatch(it.id) == null && dao.message(it.userMessageId)?.let { m -> m.role == "user" && !m.archived && m.meta.deletedAt == null } == true }.singleOrNull()
             dao.put(state.copy(generation = state.generation + 1))
             turns.forEach { turn -> dao.put(when {
                 turn.id == pending?.id -> turn.copy(state = "awaiting_confirmation", generation = state.generation + 1, error = null)
@@ -34,23 +34,25 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
         db.dao().unfinishedTurns().singleOrNull { it.state == "awaiting_confirmation" && it.frozenActions != null && it.epoch == state.epoch && it.generation == state.generation }
     }
 
-    suspend fun create(text: String, confirmationOf: String? = null): AiTurn = withContext(Dispatchers.IO) { gate.mutex.withLock {
+    suspend fun create(text: String, confirmationOf: String? = null, images: List<ChatImage> = emptyList()): AiTurn = withContext(Dispatchers.IO) { gate.mutex.withLock {
         gate.checkWritable()
         db.writeTransaction {
             val dao = db.dao(); val state = dao.state()
+            require(images.size <= 3 && images.map { it.id }.distinct().size == images.size) { "一次最多发送3张不同的图片" }
+            images.forEach { it.validate() }
             val approved = confirmationOf?.let { dao.turn(it) ?: error("这次确认已不存在") }
             if (approved != null) {
                 check(approved.state == "awaiting_confirmation" && approved.frozenActions != null && approved.epoch == state.epoch && approved.generation == state.generation) { "确认内容已变化，请重新核对" }
-                check(dao.message(approved.userMessageId)?.meta?.deletedAt == null) { "原消息已移除" }
+                check(dao.message(approved.userMessageId)?.let { !it.archived && it.meta.deletedAt == null } == true) { "原消息已移除" }
             }
             dao.unfinishedTurns().filter { it.state in setOf("awaiting_confirmation", "confirming") && it.id != confirmationOf }.forEach { dao.put(it.copy(state = "cancelled", frozenActions = null, error = "已有新的用户消息，旧确认已失效")) }
             approved?.let { dao.put(it.copy(state = "confirming")) }
             val id = UUID.randomUUID().toString(); val timestamp = clock.millis(); val zone = clock.zone
-            val user = Message(newMeta(state.epoch, id = UUID.randomUUID().toString(), now = timestamp).copy(version = 1, createdZone = zone.id, updatedZone = zone.id), "user", text, id)
+            val user = Message(newMeta(state.epoch, id = UUID.randomUUID().toString(), now = timestamp).copy(version = 1, createdZone = zone.id, updatedZone = zone.id), "user", text, id, imageCount = images.size)
             val assistant = Message(newMeta(state.epoch, "AI", now = timestamp + 1).copy(version = 1, createdZone = zone.id, updatedZone = zone.id), "assistant", "", id)
             val turn = AiTurn(id, user.meta.id, assistant.meta.id, state.epoch, state.generation, Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate().toString(), zone.id, timestamp,
                 if (approved == null) "querying" else "ready", frozenActions = approved?.frozenActions, batchId = approved?.let { "confirm:${it.id}" }, confirmationOf = confirmationOf, guidanceId = approved?.guidanceId)
-            dao.put(user); dao.put(assistant); dao.put(turn)
+            dao.put(user); images.forEachIndexed { position, image -> dao.putImage(image.copy(messageId = user.meta.id, position = position)) }; dao.put(assistant); dao.put(turn)
             dao.put(state.copy(writeSerial = state.writeSerial + 1))
             turn
         }
@@ -66,6 +68,17 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
             dao.put(turn.copy(readRefsJson = KnowledgeSources.mergeJson(current.readRefsJson, turn.readRefsJson), guidanceId = turn.guidanceId ?: current.guidanceId))
             if (text != null) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = AssistantText.visible(text), meta = message.meta.copy(updatedAt = clock.millis(), updatedZone = clock.zone.id, version = message.meta.version + 1))) }
             true
+        }
+    } }
+
+    /** Clear conversation visibility/context while preserving original evidence for saved memories. */
+    suspend fun clearConversation() = withContext(Dispatchers.IO) { gate.mutex.withLock {
+        gate.checkWritable()
+        db.writeTransaction {
+            val dao = db.dao(); val state = dao.state()
+            dao.unfinishedTurns().forEach { dao.put(it.copy(state = "cancelled", frozenActions = null, error = null)) }
+            dao.archiveConversation(); dao.clearGuidance()
+            dao.put(state.copy(generation = state.generation + 1, writeSerial = state.writeSerial + 1))
         }
     } }
 
@@ -86,7 +99,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
         db.writeTransaction {
             val dao = db.dao(); val turn = dao.turn(id) ?: return@writeTransaction
             val state = dao.state()
-            if (turn.epoch != state.epoch) return@writeTransaction
+            if (turn.epoch != state.epoch || turn.generation != state.generation || dao.message(turn.userMessageId)?.archived != false) return@writeTransaction
             val receipt = dao.batch(turn.batchId ?: "auto:$id") ?: dao.confirmedBatch(id)
             dao.put(state.copy(generation = state.generation + 1))
             dao.put(turn.copy(state = if (receipt == null) "cancelled" else "done", frozenActions = null, batchId = receipt?.id, error = null))

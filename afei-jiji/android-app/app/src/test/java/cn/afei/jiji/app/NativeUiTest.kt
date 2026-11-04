@@ -103,6 +103,54 @@ class NativeUiTest {
     }
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
+    @Test fun assistantMarkdownRendersBoldWithoutShowingDelimitersOrInternalBlocks() {
+        compose.setContent { AfeiTheme { cn.afei.jiji.feature.chat.AssistantBody(AssistantText.visible("<analysis>内部步骤</analysis>**先说今天这笔午饭。 **\n\n- 午饭15元\n\n`2 * 3`"), Modifier.fillMaxWidth()) } }
+        awaitUi { compose.onAllNodesWithText("先说今天这笔午饭。").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("先说今天这笔午饭。").assertIsDisplayed()
+        compose.onNodeWithText("**先说今天这笔午饭。**").assertDoesNotExist()
+        compose.onNodeWithText("**先说今天这笔午饭。 **").assertDoesNotExist()
+        compose.onNodeWithText("内部步骤", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("2 * 3").assertIsDisplayed()
+        capture("32-native-markdown")
+    }
+    @Test fun clearingFromTheChatMenuKeepsSavedRecordsAndStartsAnEmptyConversation() {
+        runBlocking {
+            val turn = conversations.create("这是待清理的旧聊天")
+            conversations.persist(turn.copy(state = "done"), "旧回复")
+            records.execute(MutationBatch("clear-kept-ledger", "ui-test", listOf(Mutation.Put(LedgerEntry(newMeta("ui-test", id = "kept"), LedgerType.EXPENSE, 1500, "餐饮", "午饭", "2026-11-01", zoneId = "Asia/Shanghai"), 0))))
+        }
+        launch(); awaitUi { compose.onAllNodesWithText("这是待清理的旧聊天").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("管家更多选项").performClick()
+        compose.onNodeWithText("清理对话").performClick()
+        compose.onNodeWithText("清理这段对话？").assertIsDisplayed()
+        compose.onNodeWithText("清理对话").performClick()
+        awaitUi { runBlocking { db.dao().recentMessages().isEmpty() } }
+        compose.onNodeWithText("这是待清理的旧聊天").assertDoesNotExist()
+        assertEquals(1500L, runBlocking { db.dao().ledger("kept")!!.cents })
+        capture("33-cleared-chat")
+    }
+    @Test fun imageDraftCanBeQueuedWithoutTextAndTheVoiceAndPhotoEntrypointsAreVisible() {
+        launch(); compose.runOnIdle { chat.draftImages.value = listOf(testChatImage()) }
+        awaitUi { compose.onAllNodesWithContentDescription("聊天图片1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("添加图片").assertIsDisplayed()
+        compose.onNodeWithContentDescription("语音转文字").assertIsDisplayed()
+        compose.onNodeWithContentDescription("发送消息").assertIsEnabled().performClick()
+        awaitUi { runBlocking { db.dao().allImages().size == 1 } }
+        assertTrue(runBlocking { db.dao().allLedger().isEmpty() }); assertTrue(apiRequests.isEmpty())
+        assertTrue(runBlocking { db.dao().allTurns().single().state == "queued" })
+        capture("34-photo-message")
+    }
+    @Test fun recognizedSpeechCanBeCorrectedBeforeTheUserSendsIt() {
+        launch(); compose.runOnIdle { chat.appendSpeech("午饭五十元") }
+        awaitUi { compose.onAllNodesWithText("午饭五十元").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(runBlocking { db.dao().allTurns().isEmpty() }); assertTrue(apiRequests.isEmpty())
+        compose.onNode(hasSetTextAction()).performTextReplacement("午饭十五元")
+        compose.onNodeWithContentDescription("存为待处理").performClick()
+        awaitUi { runBlocking { db.dao().allTurns().size == 1 } }
+        val source = runBlocking { db.dao().message(db.dao().allTurns().single().userMessageId)!! }
+        assertEquals("午饭十五元", source.text)
+        assertTrue(runBlocking { db.dao().allLedger().isEmpty() }); assertTrue(apiRequests.isEmpty())
+    }
     @Test fun aTrainingPlanLetsTheUserCheckOneActionWithoutCompletingTheOthers() {
         runBlocking {
             val plan = Plan(newMeta("ui-test", id = "workout"), "推日训练", PlanKind.DAY, "2026-11-01", "2026-11-01", "16:00",

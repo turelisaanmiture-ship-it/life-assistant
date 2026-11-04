@@ -313,7 +313,7 @@ class RecordService @Inject constructor(
                         dao.clearEvidence(current.meta.id); dao.clearFrozenActions()
                         restored = current.copy(content = "", valid = false, meta = current.meta.copy(deletedAt = now()))
                     }
-                    if (restored is Message && current is Message) restored = restored.copy(text = current.text)
+                    if (restored is Message && current is Message) restored = restored.copy(text = current.text, archived = current.archived, imageCount = current.imageCount)
                     val metadata = current.meta.copy(version = current.meta.version + 1, updatedAt = now(), updatedZone = clock.zone.id, deletedAt = restored.meta.deletedAt)
                     restored = restored.withMeta(metadata)
                     privacyChanged = privacyChanged || current is Memory || current is Message || restored.meta.deletedAt != null

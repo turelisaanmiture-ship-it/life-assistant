@@ -182,7 +182,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         val found = mutableListOf<JsonObject>()
         for (hit in rows) {
             val message = dao.message(hit.sourceId) ?: continue
-            if (message.meta.id == turn.userMessageId || message.role != "user" || message.meta.deletedAt != null || message.meta.epoch != turn.epoch || message.meta.version != hit.sourceVersion) continue
+            if (message.meta.id == turn.userMessageId || message.role != "user" || message.archived || message.meta.deletedAt != null || message.meta.epoch != turn.epoch || message.meta.version != hit.sourceVersion) continue
             val match = RecallIndex.terms(text).map { message.text.indexOf(it, ignoreCase = true) }.filter { it >= 0 }.minOrNull() ?: 0
             val start = (match - 200).coerceAtLeast(0)
             val end = (start + 1500).coerceAtMost(message.text.length)

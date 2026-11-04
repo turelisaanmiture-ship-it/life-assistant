@@ -30,12 +30,13 @@ data class BackupSnapshot(
     val batches: List<ChangeBatch>,
     val history: List<ChangeEvent>,
     val reminders: List<ReminderTask>,
+    val images: List<ChatImage> = emptyList(),
 ) {
     fun counts(): Map<String, Int> = linkedMapOf("账目" to ledger.size, "计划" to plans.size, "逐日进度" to progress.size,
         "目标状态" to planEvents.size, "字条" to notes.size, "草稿" to drafts.size, "测量" to measurements.size,
         "配额" to quotas.size, "配额规则" to quotaRevisions.size, "个人资料" to profiles.size, "印象" to memories.size,
         "依据" to evidence.size, "遗忘约束" to exclusions.size, "聊天" to messages.size, "对话轮次" to turns.size,
-        "操作批次" to batches.size, "操作历史" to history.size, "提醒任务" to reminders.size)
+        "操作批次" to batches.size, "操作历史" to history.size, "提醒任务" to reminders.size).apply { if (images.isNotEmpty()) put("聊天图片", images.size) }
 
     fun validate(json: Json, today: LocalDate) {
         require(formatVersion == 1) { "暂不支持这个备份版本" }
@@ -59,6 +60,12 @@ data class BackupSnapshot(
         unique(turns.map { it.id }, "对话轮次"); unique(batches.map { it.id }, "操作批次"); unique(history.map { it.id }, "操作历史")
         unique(evidence.map { it.memoryId + ":" + it.sourceType + ":" + it.sourceId }, "记忆依据")
         unique(reminders.map { it.id }, "提醒任务")
+        unique(images.map { it.id }, "聊天图片")
+        val messageIds = messages.filter { it.role == "user" }.map { it.meta.id }.toSet()
+        images.forEach { require(it.messageId in messageIds) { "图片没有对应的聊天消息" }; it.validate() }
+        images.groupBy { it.messageId }.values.forEach { group -> require(group.map { it.position }.sorted() == group.indices.toList()) { "聊天图片顺序不正确" } }
+        val imageCounts = images.groupingBy { it.messageId }.eachCount()
+        messages.forEach { require(it.imageCount in 0..3 && it.imageCount == (imageCounts[it.meta.id] ?: 0)) { "聊天图片数量不对应" } }
         val planIds = plans.map { it.meta.id }.toSet()
         val memoryIds = memories.map { it.meta.id }.toSet()
         evidence.forEach { require(it.memoryId in memoryIds && it.sourceId.isNotBlank() && it.sourceVersion > 0) { "印象依据身份不正确" } }

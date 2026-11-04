@@ -1,5 +1,10 @@
 package cn.afei.jiji.app
 
+import android.content.Context
+import android.net.Uri
+import java.io.File
+import cn.afei.jiji.platform.ChatMedia
+
 import androidx.lifecycle.viewModelScope
 import androidx.paging.*
 import cn.afei.jiji.ai.*
@@ -37,6 +42,29 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     }.flow.cachedIn(viewModelScope)
     val visibleTurns = MutableStateFlow<List<String>>(emptyList())
     val draft = MutableStateFlow("")
+    val draftImages = MutableStateFlow<List<ChatImage>>(emptyList())
+    fun imagesFor(messageId: String) = dao.observeMessageImages(messageId)
+    fun removeImage(id: String) { draftImages.value = draftImages.value.filterNot { it.id == id } }
+    fun mediaNotice(text: String) { viewModelScope.launch { notices.show(text) } }
+    fun appendSpeech(text: String?) = action("speech-result") { changeDraft(ChatInput.appendSpeech(draft.value, text)) }
+    fun attachImages(context: Context, uris: List<Uri>, capturedFile: File? = null) = action("chat-images") {
+        try {
+            val selected = uris.distinct()
+            require(draftImages.value.size + selected.size <= 3) { "一次最多发送3张图片，可以先移除不需要的图片" }
+            val state = withContext(Dispatchers.IO) { dao.state() }
+            val imported = selected.map { ChatMedia.importImage(context, it) }
+            val current = withContext(Dispatchers.IO) { dao.state() }
+            check(current.epoch == state.epoch && current.generation == state.generation) { "对话已更新，请重新选择图片" }
+            draftImages.value = (draftImages.value + imported).distinctBy { it.base64 }
+        } finally { capturedFile?.delete() }
+    }
+    fun clearConversation() = action("chat-clear") {
+        engine.clearConversation()
+        draftImages.value = emptyList(); changeDraft("")
+        inspection.value = null; visibleTurns.value = emptyList(); scrollToTurn.value = null; refreshFromNewest.value = true
+        settings.update { it.copy(chatDraft = "") }
+        notices.show("对话已清理，已有记忆和业务记录保留")
+    }
     private val dataEpoch = dao.observeState().filterNotNull().map { it.epoch }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val draftChanges = MutableSharedFlow<Pair<String?, String>>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     val live = engine.live
@@ -92,11 +120,12 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     fun changeDraft(text: String) { draft.value = text.take(5000); draftChanges.tryEmit(dataEpoch.value to draft.value) }
     fun persistDraft() { val epoch = dataEpoch.value ?: return; val text = draft.value; action("chat-draft") { settings.update(expectedEpoch = epoch) { it.copy(chatDraft = text) } } }
     fun send() = action("chat-send") {
-        val text = draft.value
+        val text = draft.value; val images = draftImages.value
         refreshFromNewest.value = true
-        try { scrollToTurn.value = engine.send(text) }
+        try { scrollToTurn.value = engine.send(text, images) }
         catch (error: Exception) { refreshFromNewest.value = false; throw error }
         if (draft.value == text) changeDraft("")
+        if (draftImages.value == images) draftImages.value = emptyList()
     }
     fun acknowledgeScroll(turnId: String) {
         if (scrollToTurn.value == turnId) { scrollToTurn.value = null; refreshFromNewest.value = false }
@@ -104,10 +133,11 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     fun retry(id: String) = action("chat-retry") { engine.retry(id) }
     fun continuePending(id: String) = action("chat-retry") { engine.retry(id, recheck = true) }
     fun queueDraft() = action("chat-send") {
-        val text = draft.value
+        val text = draft.value; val images = draftImages.value
         refreshFromNewest.value = true
-        try { scrollToTurn.value = engine.queue(text) } catch (e: Exception) { refreshFromNewest.value = false; throw e }
+        try { scrollToTurn.value = engine.queue(text, images) } catch (e: Exception) { refreshFromNewest.value = false; throw e }
         if (draft.value == text) changeDraft("")
+        if (draftImages.value == images) draftImages.value = emptyList()
     }
     fun inspectSource(source: ReadSource) = action("source-open") {
         inspection.value = withContext(Dispatchers.IO) {

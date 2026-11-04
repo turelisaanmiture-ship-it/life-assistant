@@ -504,6 +504,16 @@ Guava ListenableFuture only
 POM: https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/1.0/listenablefuture-1.0.pom
 The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
 
+component: com.mikepenz:multiplatform-markdown-renderer-android:0.45.0
+Multiplatform Markdown Renderer
+POM: https://repo.maven.apache.org/maven2/com/mikepenz/multiplatform-markdown-renderer-android/0.45.0/multiplatform-markdown-renderer-android-0.45.0.pom
+Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: com.mikepenz:multiplatform-markdown-renderer-m3-android:0.45.0
+Multiplatform Markdown Renderer - Material 3
+POM: https://repo.maven.apache.org/maven2/com/mikepenz/multiplatform-markdown-renderer-m3-android/0.45.0/multiplatform-markdown-renderer-m3-android-0.45.0.pom
+Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
 component: com.squareup.okhttp3:okhttp:4.12.0
 okhttp
 POM: https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0.pom
@@ -529,6 +539,11 @@ JetBrains Java Annotations
 POM: https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom
 The Apache Software License, Version 2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
 
+component: org.jetbrains:markdown-jvm:0.7.9
+markdown
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/markdown-jvm/0.7.9/markdown-jvm-0.7.9.pom
+The Apache Software License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.txt
+
 component: org.jetbrains.kotlin:kotlin-stdlib:2.4.20
 Kotlin Stdlib
 POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.pom
@@ -547,6 +562,11 @@ The Apache License, Version 2.0 — http://www.apache.org/licenses/LICENSE-2.0.t
 component: org.jetbrains.kotlinx:atomicfu-jvm:0.28.0
 atomicfu
 POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/atomicfu-jvm/0.28.0/atomicfu-jvm-0.28.0.pom
+Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
+
+component: org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.5.1
+kotlinx-collections-immutable
+POM: https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-collections-immutable-jvm/0.5.1/kotlinx-collections-immutable-jvm-0.5.1.pom
 Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0.txt
 
 component: org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0

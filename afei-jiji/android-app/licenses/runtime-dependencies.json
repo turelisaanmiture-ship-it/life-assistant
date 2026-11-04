@@ -1796,6 +1796,42 @@
     "developers": []
   },
   {
+    "group": "com.mikepenz",
+    "artifact": "multiplatform-markdown-renderer-android",
+    "version": "0.45.0",
+    "file": "multiplatform-markdown-renderer.aar",
+    "sha256": "0af920b8a9d29edc320fb1fc5ffcfe80fb4a5a3bd74adc3e1a181deb34db96f7",
+    "pom": "https://repo.maven.apache.org/maven2/com/mikepenz/multiplatform-markdown-renderer-android/0.45.0/multiplatform-markdown-renderer-android-0.45.0.pom",
+    "name": "Multiplatform Markdown Renderer",
+    "licenses": [
+      {
+        "name": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+      }
+    ],
+    "developers": [
+      "Mike Penz"
+    ]
+  },
+  {
+    "group": "com.mikepenz",
+    "artifact": "multiplatform-markdown-renderer-m3-android",
+    "version": "0.45.0",
+    "file": "multiplatform-markdown-renderer-m3.aar",
+    "sha256": "c0068e989ed60f5a3bf76daa914c2526ea43b57b016ed3d0b6c2f0028f9edd0f",
+    "pom": "https://repo.maven.apache.org/maven2/com/mikepenz/multiplatform-markdown-renderer-m3-android/0.45.0/multiplatform-markdown-renderer-m3-android-0.45.0.pom",
+    "name": "Multiplatform Markdown Renderer - Material 3",
+    "licenses": [
+      {
+        "name": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+      }
+    ],
+    "developers": [
+      "Mike Penz"
+    ]
+  },
+  {
     "group": "com.squareup.okhttp3",
     "artifact": "okhttp",
     "version": "4.12.0",
@@ -1887,6 +1923,24 @@
     ]
   },
   {
+    "group": "org.jetbrains",
+    "artifact": "markdown-jvm",
+    "version": "0.7.9",
+    "file": "markdown-jvm-0.7.9.jar",
+    "sha256": "9b1ca85117f982f2b8d9e940f8738478946dd235775d3802beb2b1b79b4bb0a8",
+    "pom": "https://repo.maven.apache.org/maven2/org/jetbrains/markdown-jvm/0.7.9/markdown-jvm-0.7.9.pom",
+    "name": "markdown",
+    "licenses": [
+      {
+        "name": "The Apache Software License, Version 2.0",
+        "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+      }
+    ],
+    "developers": [
+      "Valentin Fondaratov"
+    ]
+  },
+  {
     "group": "org.jetbrains.kotlin",
     "artifact": "kotlin-stdlib",
     "version": "2.4.20",
@@ -1948,6 +2002,24 @@
     "sha256": "39576ec46b83412ff7a2909d24cccbba90400e91f9aa67b250309bc0872ecf52",
     "pom": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/atomicfu-jvm/0.28.0/atomicfu-jvm-0.28.0.pom",
     "name": "atomicfu",
+    "licenses": [
+      {
+        "name": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+      }
+    ],
+    "developers": [
+      "JetBrains Team"
+    ]
+  },
+  {
+    "group": "org.jetbrains.kotlinx",
+    "artifact": "kotlinx-collections-immutable-jvm",
+    "version": "0.5.1",
+    "file": "kotlinx-collections-immutable-jvm-0.5.1.jar",
+    "sha256": "d5e4bb25d6e90f7471662b3500259e247523a410e6a820dcc4000d386b0c248c",
+    "pom": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-collections-immutable-jvm/0.5.1/kotlinx-collections-immutable-jvm-0.5.1.pom",
+    "name": "kotlinx-collections-immutable",
     "licenses": [
       {
         "name": "Apache-2.0",

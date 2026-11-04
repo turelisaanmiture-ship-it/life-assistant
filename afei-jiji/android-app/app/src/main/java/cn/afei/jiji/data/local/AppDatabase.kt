@@ -9,15 +9,24 @@ import androidx.sqlite.execSQL
 @Database(
     entities = [LedgerEntry::class, Plan::class, PlanProgress::class, PlanEvent::class, Note::class,
         NoteDraft::class, Measurement::class, Quota::class, QuotaRevision::class, Profile::class,
-        Memory::class, MemoryEvidence::class, MemoryExclusion::class, Message::class, AiTurn::class,
+        Memory::class, MemoryEvidence::class, MemoryExclusion::class, Message::class, ChatImage::class, AiTurn::class,
         ChangeBatch::class, ChangeEvent::class, ReminderTask::class, AppMeta::class, GuidanceSession::class, RecallDocument::class, RecallSearch::class],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
     companion object {
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE messages ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+                connection.execSQL("ALTER TABLE messages ADD COLUMN imageCount INTEGER NOT NULL DEFAULT 0")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_messages_archived_createdAt ON messages(archived,createdAt)")
+                connection.execSQL("CREATE TABLE IF NOT EXISTS chat_images (id TEXT NOT NULL, messageId TEXT NOT NULL, mimeType TEXT NOT NULL, base64 TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, position INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(id), FOREIGN KEY(messageId) REFERENCES messages(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_chat_images_messageId ON chat_images(messageId)")
+            }
+        }
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("CREATE TABLE IF NOT EXISTS recall_documents (rowid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, sourceType TEXT NOT NULL, sourceId TEXT NOT NULL, sourceVersion INTEGER NOT NULL, epoch TEXT NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, tokens TEXT NOT NULL)")

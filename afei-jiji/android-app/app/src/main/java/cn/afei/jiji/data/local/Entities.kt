@@ -146,8 +146,9 @@ data class MemoryEvidence(val memoryId: String, val sourceType: String, val sour
 data class MemoryExclusion(@PrimaryKey val id: String, val contentHash: String, val evidenceJson: String, val at: Long)
 
 @Serializable @SerialName("message")
-@Entity(tableName = "messages", primaryKeys = ["id"], indices = [Index("createdAt"), Index("turnId")])
-data class Message(@Embedded override val meta: RecordMeta, val role: String, val text: String, val turnId: String?) : BusinessRecord
+@Entity(tableName = "messages", primaryKeys = ["id"], indices = [Index("createdAt"), Index("turnId"), Index(value = ["archived", "createdAt"])])
+data class Message(@Embedded override val meta: RecordMeta, val role: String, val text: String, val turnId: String?,
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false, @ColumnInfo(defaultValue = "0") val imageCount: Int = 0) : BusinessRecord
 
 @Serializable
 @Entity(tableName = "ai_turns", indices = [Index("createdAt")])

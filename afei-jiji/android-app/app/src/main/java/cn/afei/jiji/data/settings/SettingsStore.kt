@@ -41,12 +41,18 @@ data class AppSettings(
     val weekSelections: Map<String, String> = emptyMap(),
     val externalAiAcknowledged: Boolean = false,
     val chatDraft: String = "",
+    val personaExamplesVersion: Int = 0,
 )
 
 object StewardAccess {
     val modules = setOf("ledger", "plan", "note", "measurement", "profile", "quota", "memory")
     // rc6 enables the user's requested complete record control once. Later explicit restrictions persist.
-    fun upgrade(value: AppSettings): AppSettings = if (value.stewardControlVersion == 0) value.copy(allowedModules = modules, stewardControlVersion = 1) else value
+    fun upgrade(value: AppSettings): AppSettings {
+        val access = if (value.stewardControlVersion == 0) value.copy(allowedModules = modules, stewardControlVersion = 1) else value
+        if (access.personaExamplesVersion != 0) return access
+        val persona = if (access.persona.examples == LegacyPersonaExamples.defaults) access.persona.copy(examples = emptyList()) else access.persona
+        return access.copy(persona = persona, personaExamplesVersion = 1)
+    }
 }
 
 @Singleton

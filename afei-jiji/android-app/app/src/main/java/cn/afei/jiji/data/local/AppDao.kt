@@ -39,13 +39,22 @@ interface AppDao {
     @Query("DELETE FROM recall_documents WHERE sourceType='memory' AND sourceId IN (SELECT id FROM memories WHERE valid=0 OR deletedAt IS NOT NULL)") suspend fun clearInvalidRecall()
     @Query("SELECT * FROM memories WHERE valid=1 AND deletedAt IS NULL AND NOT EXISTS(SELECT 1 FROM recall_documents d WHERE d.sourceType='memory' AND d.sourceId=memories.id) LIMIT 400")
     suspend fun unindexedMemories(): List<Memory>
-    @Query("SELECT * FROM messages WHERE role='user' AND deletedAt IS NULL AND trim(text)<>'' AND NOT EXISTS(SELECT 1 FROM recall_documents d WHERE d.sourceType='message' AND d.sourceId=messages.id) LIMIT 400")
+    @Query("SELECT * FROM messages WHERE role='user' AND archived=0 AND deletedAt IS NULL AND trim(text)<>'' AND NOT EXISTS(SELECT 1 FROM recall_documents d WHERE d.sourceType='message' AND d.sourceId=messages.id) LIMIT 400")
     suspend fun unindexedMessages(): List<Message>
     @Query("""SELECT d.* FROM recall_search JOIN recall_documents d ON d.rowid=recall_search.rowid
         WHERE recall_search MATCH :query AND d.sourceType=:type AND d.epoch=:epoch AND d.createdAt>:since AND d.createdAt<=:until
         AND (d.sourceType!='memory' OR EXISTS(SELECT 1 FROM memories m WHERE m.id=d.sourceId AND m.valid=1 AND m.deletedAt IS NULL AND (:day='' OR m.windowEnd IS NULL OR m.windowEnd>=:day)))
         ORDER BY (length(offsets(recall_search))-length(replace(offsets(recall_search),' ',''))) DESC,d.updatedAt DESC,d.rowid DESC LIMIT :limit""")
     suspend fun recall(query: String, type: String, epoch: String, since: Long, until: Long, limit: Int = 200, day: String = ""): List<RecallDocument>
+    @Insert suspend fun putImage(value: ChatImage)
+    @Query("SELECT * FROM chat_images WHERE messageId=:id ORDER BY position,id") suspend fun messageImages(id: String): List<ChatImage>
+    @Query("SELECT * FROM chat_images WHERE messageId=:id ORDER BY position,id") fun observeMessageImages(id: String): Flow<List<ChatImage>>
+    @Query("SELECT * FROM chat_images") suspend fun allImages(): List<ChatImage>
+    @Query("DELETE FROM chat_images") suspend fun clearImages()
+    @Query("UPDATE messages SET archived=1 WHERE archived=0") suspend fun archiveMessageRows()
+    @Transaction suspend fun archiveConversation() { archiveMessageRows(); clearRecall("message") }
+    @Query("SELECT * FROM messages WHERE role='user' AND imageCount>0 AND archived=0 AND deletedAt IS NULL AND epoch=:epoch AND createdAt>:since AND createdAt<=:until ORDER BY createdAt DESC,id DESC LIMIT 1")
+    suspend fun latestImageMessage(epoch: String, since: Long, until: Long): Message?
     @Upsert suspend fun put(value: AiTurn)
     @Upsert suspend fun put(value: GuidanceSession)
     @Query("SELECT * FROM guidance_sessions WHERE id=:id") suspend fun guidance(id: String): GuidanceSession?
@@ -87,16 +96,16 @@ interface AppDao {
     @Query("SELECT * FROM memories WHERE id IN (:ids)") suspend fun memoriesByIds(ids: List<String>): List<Memory>
     @Query("SELECT * FROM profile WHERE id IN (:ids)") suspend fun profilesByIds(ids: List<String>): List<Profile>
     @Query("SELECT * FROM quota WHERE id IN (:ids)") suspend fun quotaByIds(ids: List<String>): List<Quota>
-    @Query("SELECT * FROM ai_turns ORDER BY createdAt DESC LIMIT 1") fun observeLatestTurn(): Flow<AiTurn?>
+    @Query("SELECT * FROM ai_turns WHERE userMessageId IN (SELECT id FROM messages WHERE archived=0 AND deletedAt IS NULL) ORDER BY createdAt DESC LIMIT 1") fun observeLatestTurn(): Flow<AiTurn?>
     @Query("SELECT * FROM change_batches WHERE id=:id") suspend fun batch(id: String): ChangeBatch?
     @Query("SELECT * FROM change_batches WHERE actor='AI' AND turnId IN (SELECT id FROM ai_turns ORDER BY createdAt DESC LIMIT 15) ORDER BY at DESC LIMIT 5") suspend fun recentAiBatches(): List<ChangeBatch>
     @Query("SELECT * FROM change_batches b WHERE (:includeManual OR b.actor='AI') AND EXISTS (SELECT 1 FROM change_log e WHERE e.batchId=b.id AND (:module='' OR e.targetType=:module) AND (:targetId='' OR e.targetId=:targetId)) ORDER BY b.at DESC,b.id DESC LIMIT :limit")
     suspend fun queryBatches(module: String, targetId: String, includeManual: Boolean, limit: Int): List<ChangeBatch>
     @Query("SELECT * FROM change_batches WHERE epoch=:epoch AND at BETWEEN :from AND :until ORDER BY at DESC,rowid DESC LIMIT 3")
     suspend fun focusBatches(epoch: String, from: Long, until: Long): List<ChangeBatch>
-    @Query("SELECT * FROM ai_turns WHERE state IN ('queued','querying','ready','awaiting_confirmation','confirming','replying','error','interrupted') AND userMessageId IN (SELECT id FROM messages WHERE deletedAt IS NULL) ORDER BY createdAt DESC,id DESC")
+    @Query("SELECT * FROM ai_turns WHERE state IN ('queued','querying','ready','awaiting_confirmation','confirming','replying','error','interrupted') AND userMessageId IN (SELECT id FROM messages WHERE archived=0 AND deletedAt IS NULL) ORDER BY createdAt DESC,id DESC")
     fun pendingTurns(): Flow<List<AiTurn>>
-    @Query("SELECT COUNT(*) FROM ai_turns t WHERE t.state IN ('queued','querying','ready','awaiting_confirmation','confirming','replying','error','interrupted') AND t.userMessageId IN (SELECT id FROM messages WHERE deletedAt IS NULL) AND NOT(t.state='confirming' AND EXISTS(SELECT 1 FROM ai_turns c WHERE c.confirmationOf=t.id AND c.state NOT IN ('done','cancelled'))) ")
+    @Query("SELECT COUNT(*) FROM ai_turns t WHERE t.state IN ('queued','querying','ready','awaiting_confirmation','confirming','replying','error','interrupted') AND t.userMessageId IN (SELECT id FROM messages WHERE archived=0 AND deletedAt IS NULL) AND NOT(t.state='confirming' AND EXISTS(SELECT 1 FROM ai_turns c WHERE c.confirmationOf=t.id AND c.state NOT IN ('done','cancelled'))) ")
     fun pendingCount(): Flow<Int>
     @Query("""SELECT * FROM (
         SELECT 'ledger' kind,id,CASE WHEN trim(note)='' THEN category ELSE note END title,CASE type WHEN 'EXPENSE' THEN '支出' WHEN 'INCOME' THEN '收入' WHEN 'REFUND' THEN '退款' ELSE '转账' END || ' · ' || category || ' · ' || printf('%.2f',cents / 100.0) || '元 · ' || occurredDate preview,updatedAt FROM transactions WHERE deletedAt IS NULL AND (note LIKE :query ESCAPE '!' OR category LIKE :query ESCAPE '!' OR printf('%.2f',cents / 100.0) LIKE :query ESCAPE '!' OR occurredDate LIKE :query ESCAPE '!')
@@ -161,8 +170,8 @@ interface AppDao {
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id DESC LIMIT 2") fun observeRecentMeasurements(): Flow<List<Measurement>>
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id") fun measurementPages(): PagingSource<Int, Measurement>
 
-    @Query("SELECT * FROM messages WHERE deletedAt IS NULL ORDER BY createdAt DESC,id DESC") fun messagePages(): PagingSource<Int, Message>
-    @Query("SELECT * FROM messages WHERE deletedAt IS NULL ORDER BY createdAt DESC,id DESC LIMIT :limit") suspend fun recentMessages(limit: Int = 30): List<Message>
+    @Query("SELECT * FROM messages WHERE archived=0 AND deletedAt IS NULL ORDER BY createdAt DESC,id DESC") fun messagePages(): PagingSource<Int, Message>
+    @Query("SELECT * FROM messages WHERE archived=0 AND deletedAt IS NULL ORDER BY createdAt DESC,id DESC LIMIT :limit") suspend fun recentMessages(limit: Int = 30): List<Message>
     @Query("SELECT * FROM ai_turns WHERE state NOT IN ('done','cancelled','interrupted','error')") suspend fun unfinishedTurns(): List<AiTurn>
     @Query("UPDATE ai_turns SET frozenActions=NULL WHERE frozenActions IS NOT NULL") suspend fun clearFrozenActions()
     @Query("SELECT * FROM memories WHERE valid=1 AND deletedAt IS NULL AND (windowEnd IS NULL OR windowEnd>=:day) ORDER BY updatedAt DESC LIMIT 50") suspend fun activeMemories(day: String): List<Memory>
