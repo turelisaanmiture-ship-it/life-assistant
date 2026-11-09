@@ -236,7 +236,8 @@ class NativeUiTest {
             val center = compose.onNodeWithContentDescription("按住说话，上滑取消").fetchSemanticsNode().boundsInRoot.center
             compose.onRoot().performTouchInput { down(center) }
             awaitUi { harness.capture?.closed == false && (harness.capture?.samples ?: 0) >= 6400 }
-            compose.onNodeWithContentDescription("录音覆盖层").performSemanticsAction(SemanticsActions.CustomActions) { actions -> actions.first { it.label == "取消这段语音" }.action() }
+            val actions = compose.onNodeWithContentDescription("录音覆盖层").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+            compose.runOnIdle { assertTrue(actions.first { it.label == "取消这段语音" }.action()) }
             compose.onRoot().performTouchInput { up() }
             awaitUi { harness.capture?.closed == true }
             assertTrue(runBlocking { db.dao().allMessages().isEmpty() })
