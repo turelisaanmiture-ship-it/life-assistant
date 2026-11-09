@@ -18,6 +18,7 @@ interface SpeechDecoder : AutoCloseable {
     fun begin()
     fun accept(samples: FloatArray): String
     fun finish(): String
+    fun discard() { }
 }
 
 interface SpeechCapture : AutoCloseable {
@@ -32,7 +33,7 @@ data class VoiceState(val phase: VoicePhase = VoicePhase.IDLE, val text: String 
 class OfflineSpeech(context: Context) : SpeechDecoder {
     private val recognizer = OnlineRecognizer(context.assets, config("asr-zh/"))
     private var stream: OnlineStream? = null
-    override fun begin() { stream?.release(); stream = recognizer.createStream() }
+    override fun begin() { discard(); stream = recognizer.createStream() }
     override fun accept(samples: FloatArray): String {
         val current = checkNotNull(stream)
         current.acceptWaveform(samples, SAMPLE_RATE)
@@ -46,7 +47,8 @@ class OfflineSpeech(context: Context) : SpeechDecoder {
         while (recognizer.isReady(current)) recognizer.decode(current)
         return clean(recognizer.getResult(current).text).also { current.release(); stream = null }
     }
-    override fun close() { stream?.release(); stream = null; recognizer.release() }
+    override fun discard() { stream?.release(); stream = null }
+    override fun close() { discard(); recognizer.release() }
     companion object {
         const val SAMPLE_RATE = 16000
         // Same pinned 14M int8 model/config is used in the host-native smoke check.
@@ -154,7 +156,7 @@ class VoiceInputController(
             catch (_: SecurityException) { withContext(main) { if (!closed && !discarded.get()) state.value = VoiceState(VoicePhase.ERROR, error = "麦克风权限已关闭，请在应用权限中允许麦克风") } }
             catch (e: Exception) { withContext(main) { if (!closed && !discarded.get()) state.value = VoiceState(VoicePhase.ERROR, error = e.message ?: "这次没有识别成功，请再试一次") } }
             finally {
-                capture = null; runCatching { local?.close() }
+                capture = null; runCatching { local?.close() }; runCatching { decoder?.discard() }
                 withContext(NonCancellable + main) {
                     if (!closed && serial == id && state.value.phase != VoicePhase.ERROR) state.value = VoiceState(VoicePhase.READY)
                 }

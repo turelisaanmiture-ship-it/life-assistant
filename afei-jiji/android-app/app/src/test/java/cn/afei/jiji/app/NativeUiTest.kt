@@ -26,6 +26,7 @@ import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.*
 import cn.afei.jiji.domain.*
 import cn.afei.jiji.platform.*
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import okhttp3.*
@@ -125,12 +126,12 @@ class NativeUiTest {
         awaitUi { runBlocking { shell.settingsStore.read().memoryActive } }
         compose.onNodeWithText("亲自补充").performClick(); compose.onNodeWithText("你的说明").performTextInput("我喜欢简洁自然的回答")
         compose.onNodeWithText("保存").performClick()
-        awaitUi { compose.onAllNodesWithText("我喜欢简洁自然的回答").fetchSemanticsNodes().isNotEmpty() }
+        awaitUi { compose.onAllNodesWithText("记忆").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithContentDescription("启用记忆").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText("我喜欢简洁自然的回答").fetchSemanticsNodes().isNotEmpty() && runBlocking { db.dao().allMemories().singleOrNull()?.content == "我喜欢简洁自然的回答" } }
         capture("38-memory")
         compose.onNodeWithContentDescription("启用记忆").performClick(); awaitUi { runBlocking { !shell.settingsStore.read().memoryActive } }
         assertEquals("我喜欢简洁自然的回答", runBlocking { db.dao().allMemories().single().content })
     }
-    @Test fun aLateVoiceResultCannotReviveAClearedConversationAndNormalSpeechRemainsEditableOnSetupFailure() {
+    @Test fun aLateVoiceResultCannotReviveAClearedConversationAndUnconfiguredSpeechIsKeptPending() {
         launch()
         awaitUi { chat.voiceTarget() != null }
         val target = chat.voiceTarget()!!
@@ -141,10 +142,13 @@ class NativeUiTest {
         assertTrue(runBlocking { db.dao().allMessages().isEmpty() }); assertTrue(chat.draft.value.isEmpty())
         val fresh = chat.voiceTarget()!!
         compose.runOnIdle { chat.sendSpeech("今天午饭二十五元", true, fresh) }
-        awaitUi { "chat-send" !in chat.busy.value && chat.draft.value.contains("今天午饭二十五元") }
-        assertTrue(runBlocking { db.dao().allMessages().isEmpty() })
-        compose.onNodeWithText("说点什么…").performTextReplacement("今天午饭三十五元")
-        assertEquals("今天午饭三十五元", chat.draft.value)
+        awaitUi { "chat-send" !in chat.busy.value && runBlocking { db.dao().allMessages().any { it.role == "user" && it.text == "今天午饭二十五元" } } && compose.onAllNodesWithText("今天午饭二十五元").fetchSemanticsNodes().isNotEmpty() }
+        val turn = runBlocking { db.dao().allTurns().single() }
+        assertEquals("queued", turn.state)
+        assertEquals(1, runBlocking { db.dao().pendingCount().first() })
+        assertTrue(runBlocking { db.dao().allLedger().isEmpty() })
+        compose.onNodeWithText("今天午饭二十五元").assertIsDisplayed()
+
     }
     @Test fun grantingMicrophonePermissionDoesNotRecordUntilHeldAndTheKeyboardToggleRestoresFocus() {
         val context = ApplicationProvider.getApplicationContext<Context>()

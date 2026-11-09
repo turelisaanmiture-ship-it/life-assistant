@@ -9,6 +9,9 @@ import androidx.test.core.app.ApplicationProvider
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.SettingsStore
 import cn.afei.jiji.domain.*
+import cn.afei.jiji.app.*
+import kotlinx.coroutines.test.*
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -22,6 +25,31 @@ import java.time.*
 
 @RunWith(RobolectricTestRunner::class) @Config(sdk = [35], application = Application::class)
 class LedgerSelectionTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun midnightDropsStaleDateBoundsButKeepsManualBrowsingInPlace() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler); Dispatchers.setMain(dispatcher)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
+        val store = androidx.lifecycle.ViewModelStore()
+        try {
+            var now = Instant.parse("2026-11-09T15:59:00Z")
+            val clock = object : Clock() { override fun getZone() = ZoneId.of("Asia/Shanghai"); override fun withZone(zone: ZoneId): Clock = Clock.fixed(now, zone); override fun instant(): Instant = now }
+            db.dao().initialize(AppMeta(epoch = "rollover")); val gate = WriteGate().apply { ready() }
+            val json = Json { encodeDefaults = true; classDiscriminator = "recordType" }
+            val ticker = DateTicker(clock)
+            val vm = LedgerViewModel(RecordService(db, SettingsStore(context, json, db, gate), gate, json, clock), NoticeBus(), ticker, clock)
+            store.put("ledger", vm); advanceUntilIdle()
+            vm.choosePeriod(LedgerUnit.DAY); vm.search(LedgerFilter(type = "EXPENSE", query = "午饭", from = "2026-11-09", until = "2026-11-09")); advanceUntilIdle()
+            now = now.plusSeconds(120); ticker.refresh(); advanceUntilIdle()
+            assertEquals(LocalDate.parse("2026-11-10"), vm.period.value.anchor)
+            assertEquals(LedgerFilter(type = "EXPENSE", query = "午饭"), vm.filter.value)
+            vm.shiftPeriod(-1); advanceUntilIdle(); now = now.plusSeconds(86400); ticker.refresh(); advanceUntilIdle()
+            assertEquals(LocalDate.parse("2026-11-09"), vm.period.value.anchor)
+            vm.choosePeriod(LedgerUnit.YEAR); vm.search(LedgerFilter(from = "2026-01-01", until = "2026-12-31")); advanceUntilIdle()
+            now = Instant.parse("2026-12-31T16:01:00Z"); ticker.refresh(); advanceUntilIdle()
+            assertEquals(2027, vm.period.value.anchor.year); assertEquals(LedgerFilter(), vm.filter.value)
+        } finally { store.clear(); advanceUntilIdle(); db.close(); Dispatchers.resetMain() }
+    }
     @Test fun actualDatabasePagesAndTotalsAgreeForAllUnitsAndFiltersWithoutCountingDeletedRows() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()

@@ -838,6 +838,7 @@ Sherpa-ONNX 2.0.1 and Chinese streaming Zipformer 14M int8 (2023-02-23), Apache-
 Source: https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.1
 Model: https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23
 ONNX Runtime 1.28.2. Original native binaries and model weights are unmodified.
+Eigen 5.0.1 (unmodified headers), MPL-2.0. Source: https://gitlab.com/libeigen/eigen/-/tree/5.0.1
 Recording gestures, cancellation and application integration are implemented here.
 No microphone audio is written to disk or uploaded by speech recognition.
 

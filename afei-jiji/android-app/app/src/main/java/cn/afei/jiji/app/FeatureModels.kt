@@ -73,7 +73,13 @@ class LedgerViewModel @Inject constructor(service: RecordService, notices: Notic
     val month = period.map { YearMonth.from(it.anchor) }.stateIn(viewModelScope, SharingStarted.Eagerly, YearMonth.from(ticker.today.value))
     val filter = MutableStateFlow(LedgerFilter())
     private var followsToday = true
-    init { viewModelScope.launch { ticker.today.collect { if (followsToday) period.value = period.value.copy(anchor = it) } } }
+    init { viewModelScope.launch { ticker.today.collect { day ->
+        if (followsToday) {
+            val next = period.value.copy(anchor = day)
+            if (next.start != period.value.start || next.end != period.value.end) filter.value = filter.value.copy(from = "", until = "")
+            period.value = next
+        }
+    } } }
     private val selection = combine(period, filter) { p, f -> p to f }
     private fun bounds(p: LedgerPeriod, f: LedgerFilter): Pair<String, String> =
         maxOf(p.start.toString(), f.from.ifBlank { p.start.toString() }) to minOf(p.end.toString(), f.until.ifBlank { p.end.toString() })

@@ -50,7 +50,7 @@ class ChatMediaFlowTest {
         File(context.noBackupFilesDir, "restore").deleteRecursively()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
         db.dao().initialize(AppMeta(epoch = epoch)); gate.ready()
-        settings = SettingsStore(context, json, db, gate); settings.update { AppSettings(contextMode = "balanced") }
+        settings = SettingsStore(context, json, db, gate); settings.update { AppSettings(contextMode = "balanced", memoryEnabled = true) }
         records = RecordService(db, settings, gate, json, clock, privacy)
         conversations = ConversationStore(db, gate, clock)
     }
