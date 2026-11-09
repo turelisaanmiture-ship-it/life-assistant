@@ -59,7 +59,7 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
-            System.getenv("AFEI_MAVEN_PROXY")?.let { cache -> test.systemProperty("robolectric.dependency.repo.url", "$cache/central") }
+            test.systemProperty("robolectric.dependency.repo.url", System.getenv("AFEI_MAVEN_PROXY")?.let { "$it/central" } ?: "https://repo.maven.apache.org/maven2")
             test.maxHeapSize = "2g"
         }
     }

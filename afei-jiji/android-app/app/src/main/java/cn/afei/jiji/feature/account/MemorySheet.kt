@@ -29,7 +29,7 @@ import cn.afei.jiji.domain.MemorySlot
     val busy by vm.busy.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<Memory?>(null) }; var editing by remember { mutableStateOf(false) }
     var forget by remember { mutableStateOf<Memory?>(null) }
-    AppSheet(if (editing) if (edit == null) "亲自补充印象" else "按你的说明纠正" else "记忆", { if (editing) editing = false else close() }) {
+    AppSheet(if (editing) if (edit == null) "亲自补充记忆" else "按你的说明纠正" else "记忆", { if (editing) editing = false else close() }) {
         if (editing) {
             var text by remember(edit?.meta?.id) { mutableStateOf(edit?.content.orEmpty()) }
             var kind by remember(edit?.meta?.id) { mutableStateOf(if (edit?.kind == MemoryKind.UNCONFIRMED) MemoryKind.UNCONFIRMED else MemoryKind.FACT) }
@@ -42,13 +42,13 @@ import cn.afei.jiji.domain.MemorySlot
                 Text("临时出差、夜班等可以设置结束日期，到期后不再作为回复背景；原始记录保留。", color = Muted)
                 ChoiceRow(listOf(MemoryKind.FACT to "我明确说的", MemoryKind.UNCONFIRMED to "暂未确认"), kind) { kind = it }
                 if (kind == MemoryKind.FACT) Box {
-                    TextButton(onClick = { slotMenu = true }, enabled = edit?.slot == null) { Text("类别：${MemorySlot.labels[slot] ?: "其他印象"}", fontSize = 14.sp) }
+                    TextButton(onClick = { slotMenu = true }, enabled = edit?.slot == null) { Text("类别：${MemorySlot.labels[slot] ?: "其他记忆"}", fontSize = 14.sp) }
                     DropdownMenu(expanded = slotMenu, onDismissRequest = { slotMenu = false }) {
-                        DropdownMenuItem(text = { Text("其他印象") }, onClick = { slot = null; slotMenu = false })
+                        DropdownMenuItem(text = { Text("其他记忆") }, onClick = { slot = null; slotMenu = false })
                         MemorySlot.labels.forEach { (key, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { slot = key; slotMenu = false }) }
                     }
                 }
-                if (kind == MemoryKind.FACT && slot != null) Text("同一项个人资料会更新旧值；多个兴趣、忌口或目标请分开保存为其他印象。", fontSize = 12.sp, color = Muted)
+                if (kind == MemoryKind.FACT && slot != null) Text("同一项个人资料会更新旧值；多个兴趣、忌口或目标请分开保存为其他记忆。", fontSize = 12.sp, color = Muted)
                 Text("这次主动说明会作为新依据，不会改动原始账目、字条或聊天。", fontSize = 12.sp, color = Muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { vm.correctMemory(edit, text, kind, slot, validUntil.takeIf { it.isNotBlank() }) { editing = false } }, enabled = text.isNotBlank() && "memory-edit" !in busy) { Text("保存") }
@@ -102,11 +102,11 @@ import cn.afei.jiji.domain.MemorySlot
             }
         }
     }
-    forget?.let { memory -> AlertDialog(onDismissRequest = { forget = null }, title = { Text("忘记这条印象？") }, text = { Text("清除这条印象及其引用，不会删除原始记录。不会立刻从相同依据重新生成。", fontSize = 16.sp) }, confirmButton = { TextButton(onClick = { vm.forget(memory); forget = null }) { Text("确认忘记") } }, dismissButton = { TextButton(onClick = { forget = null }) { Text("取消") } }) }
-    evidence?.let { (memory, refs) -> AlertDialog(onDismissRequest = { vm.evidence.value = null }, title = { Text("印象依据") }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+    forget?.let { memory -> AlertDialog(onDismissRequest = { forget = null }, title = { Text("忘记这条记忆？") }, text = { Text("清除这条记忆及其引用，不会删除原始记录。不会立刻从相同依据重新生成。", fontSize = 16.sp) }, confirmButton = { TextButton(onClick = { vm.forget(memory); forget = null }) { Text("确认忘记") } }, dismissButton = { TextButton(onClick = { forget = null }) { Text("取消") } }) }
+    evidence?.let { (memory, refs) -> AlertDialog(onDismissRequest = { vm.evidence.value = null }, title = { Text("记忆依据") }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
         Text(memory.content, fontSize = 16.sp)
         refs.forEach { ref -> HorizontalDivider(Modifier.padding(vertical = 12.dp)); val r = ref.source
-            Text(if (ref.reference.sourceType == "manual") "你在印象页主动提供或纠正" else if (r == null || r.meta.deletedAt != null || r.meta.version != ref.reference.sourceVersion) "原依据已经删除或修改，不再有效" else "有效依据 · ${ref.reference.module}", fontSize = 12.sp, color = Muted)
+            Text(if (ref.reference.sourceType == "manual") "你在记忆页主动提供或纠正" else if (r == null || r.meta.deletedAt != null || r.meta.version != ref.reference.sourceVersion) "原依据已经删除或修改，不再有效" else "有效依据 · ${ref.reference.module}", fontSize = 12.sp, color = Muted)
             if (r != null) { Text(recordText(r), fontSize = 14.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 7.dp)); Text("原记录时间：${timeText(r.meta.createdAt, r.meta.createdZone)}", color = Muted) }
         }
     } }, confirmButton = { TextButton(onClick = { vm.evidence.value = null }) { Text("关闭") } }) }

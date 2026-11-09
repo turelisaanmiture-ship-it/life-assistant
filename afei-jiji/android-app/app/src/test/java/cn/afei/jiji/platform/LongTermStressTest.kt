@@ -23,7 +23,7 @@ import java.time.*
 /** Synthetic program stress test; not a real-model or handset benchmark. */
 @RunWith(RobolectricTestRunner::class) @Config(sdk = [35], application = Application::class)
 class LongTermStressTest {
-    @Test(timeout = 900_000) fun fiveYearsOfRecordsRemainSearchableExactIdempotentAndRestorable() = runBlocking<Unit> {
+    @Test(timeout = 900_000) fun fiveYearsOfRecordsRemainSearchableExactIdempotentAndRestorable() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "afei-long-term-stress.db"
         context.deleteDatabase(name); File(context.noBackupFilesDir, "restore").deleteRecursively()
@@ -36,7 +36,7 @@ class LongTermStressTest {
         try {
             val dao = db.dao(); dao.initialize(AppMeta(epoch = epoch)); gate.ready()
             val settings = SettingsStore(context, json, db, gate)
-            settings.update { AppSettings(contextMode = "balanced") }; dao.put(dao.state().copy(contextCutoffAt = 0))
+            settings.update { AppSettings(contextMode = "balanced", memoryEnabled = true) }; dao.put(dao.state().copy(contextCutoffAt = 0))
             val records = RecordService(db, settings, gate, json, clock, privacy)
             val tools = AiTools(records, json, clock)
             val backup = BackupService(context, db, settings, gate, json, clock, privacy, RestoreCheckpoints { })

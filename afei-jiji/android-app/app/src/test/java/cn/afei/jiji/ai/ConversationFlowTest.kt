@@ -6,6 +6,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ConversationFlowTest {
+    @Test fun memoryIsOptInForNewAndOlderSettingsWhileBusinessRecordsStayAvailable() {
+        val fresh = AppSettings()
+        val old = kotlinx.serialization.json.Json.decodeFromString<AppSettings>("{}")
+        assertFalse(fresh.memoryActive); assertFalse(old.memoryActive)
+        assertTrue("ledger" in fresh.aiModules); assertFalse("memory" in fresh.aiModules)
+        assertTrue(fresh.copy(memoryEnabled = true).memoryActive)
+        assertFalse(fresh.copy(memoryEnabled = true, allowedModules = setOf("ledger")).memoryActive)
+    }
     @Test fun answeringQuestionsOrDiscussingADraftDoesNotAuthorizeCalendarChanges() {
         listOf("一周四天，没有旧伤", "对", "先给个建议", "我想健身", "这个有点累，先聊聊", "先别保存，调整一下", "不要创建计划").forEach { assertFalse(it, PlanConversationIntent.wantsPlan(it)) }
         listOf("按这个来", "把这套训练保存到计划", "帮我创建一个训练计划", "直接安排吧", "就照你说的安排").forEach { assertTrue(it, PlanConversationIntent.wantsPlan(it)) }

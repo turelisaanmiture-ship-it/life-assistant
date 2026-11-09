@@ -46,7 +46,7 @@ class GuidanceServiceTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
         db.dao().initialize(AppMeta(epoch = epoch)); gate.ready()
         settings = SettingsStore(context, json, db, gate)
-        settings.update { AppSettings(model = "test-model", externalAiAcknowledged = true, contextMode = "balanced", stewardControlVersion = 1) }
+        settings.update { AppSettings(model = "test-model", externalAiAcknowledged = true, contextMode = "balanced", stewardControlVersion = 1, memoryEnabled = true) }
         records = RecordService(db, settings, gate, json, clock)
         conversations = ConversationStore(db, gate, clock); gateway = FakeGateway()
         guidance = GuidanceService(records, AiTools(records, json, clock, research = gateway), gateway, gate, json, clock)

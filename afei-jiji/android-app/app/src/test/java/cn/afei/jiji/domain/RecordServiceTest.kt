@@ -323,7 +323,19 @@ class RecordServiceTest {
         assertNull(db.dao().memory("stale"))
     }
 
+    @Test fun disablingMemoryInvalidatesAnInFlightFactAndPreservesExistingBusinessRecords() = runBlocking {
+        settings.update { it.copy(memoryEnabled = true) }
+        service.execute(batch(Mutation.Put(expense("meal", 2500), 0)))
+        val conversations = cn.afei.jiji.ai.ConversationStore(db, gate, clock)
+        val turn = conversations.create("我习惯早起")
+        val memory = Memory(newMeta(epoch, id = "late-memory"), "我习惯早起", MemoryKind.FACT)
+        val change = Mutation.Remember(memory, listOf(MemoryEvidence(memory.meta.id, "message", turn.userMessageId, 1, "message")), 0)
+        settings.update { it.copy(memoryEnabled = false) }
+        assertTrue(runCatching { service.execute(MutationBatch("late-memory", epoch, listOf(change), "AI", turn.id, generation = turn.generation)) }.isFailure)
+        assertNull(db.dao().memory(memory.meta.id)); assertEquals(2500L, db.dao().ledger("meal")!!.cents)
+    }
     @Test fun aFreshUserInstructionCanReassertAForgottenFactWithoutDependingOnClockOrder() = runBlocking {
+        settings.update { it.copy(memoryEnabled = true) }
         val memory = Memory(newMeta(epoch, id = "old", now = clock.millis()), "习惯早起", MemoryKind.FACT)
         service.execute(batch(Mutation.Remember(memory, listOf(MemoryEvidence("old", "manual", "old-source", 1, "memory")), 0)))
         service.execute(batch(Mutation.Forget("old", 1)))

@@ -1,5 +1,8 @@
 package cn.afei.jiji.feature.chat
 
+import android.content.Context
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -42,25 +45,27 @@ import cn.afei.jiji.platform.*
 import kotlin.math.abs
 import kotlin.math.sin
 
-@Composable fun VoiceComposer(vm: ChatViewModel, enabled: Boolean, image: () -> Unit, trailing: @Composable RowScope.() -> Unit) {
+@Composable fun VoiceComposer(vm: ChatViewModel, enabled: Boolean, image: () -> Unit, controllerFactory: (Context, (String, Boolean) -> Unit) -> VoiceInputController = { context, result -> VoiceInputController({ OfflineSpeech(context) }, { MicrophoneCapture(context) }, result) }, trailing: @Composable RowScope.() -> Unit) {
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     val voiceData by vm.voiceData.collectAsStateWithLifecycle()
     val review by vm.voiceReview.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     val draft by vm.draft.collectAsStateWithLifecycle()
+    val textFocus = remember { FocusRequester() }
+    var showKeyboard by remember { mutableStateOf(false) }
     var voiceMode by rememberSaveable { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     var cancel by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf<VoiceTarget?>(null) }
-    val result = rememberUpdatedState<(String, Boolean) -> Unit> { text, send -> vm.sendSpeech(text, send, target); if (!send) voiceMode = false }
-    val controller = remember { VoiceInputController({ OfflineSpeech(context.applicationContext) }, { MicrophoneCapture(context.applicationContext) }, { text, send -> result.value(text, send) }) }
+    val result = rememberUpdatedState<(String, Boolean) -> Unit> { text, send -> vm.sendSpeech(text, send, target); if (!send) { voiceMode = false; showKeyboard = true } }
+    val controller = remember { controllerFactory(context.applicationContext) { text, send -> result.value(text, send) } }
     val state by controller.flow.collectAsStateWithLifecycle()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { voiceMode = true; controller.prepare() } else permissionDenied = true
     }
     fun toggle() {
-        if (voiceMode) { controller.release(cancel = true); voiceMode = false }
+        if (voiceMode) { controller.release(cancel = true); voiceMode = false; showKeyboard = true }
         else {
             keyboard?.hide()
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { voiceMode = true; controller.prepare() }
@@ -73,7 +78,7 @@ import kotlin.math.sin
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); controller.close() }
     }
-    LaunchedEffect(voiceMode) { if (voiceMode) controller.prepare() }
+    LaunchedEffect(voiceMode) { if (voiceMode) controller.prepare() else if (showKeyboard) { textFocus.requestFocus(); keyboard?.show(); showKeyboard = false } }
     LaunchedEffect(enabled) { if (!enabled) controller.release(cancel = true) }
     LaunchedEffect(voiceData?.epoch, voiceData?.generation) {
         val original = target
@@ -93,7 +98,7 @@ import kotlin.math.sin
         TextButton(onClick = { if (state.error.orEmpty().contains("权限")) permissionDenied = true else controller.retry() }) { Text(if (state.error.orEmpty().contains("权限")) "去授权" else "重试") }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(Color.White, RoundedCornerShape(24.dp)).padding(8.dp)) {
-        if (!voiceMode) TextField(draft, vm::changeDraft, Modifier.fillMaxWidth().heightIn(min = 52.dp, max = 140.dp), enabled = enabled,
+        if (!voiceMode) TextField(draft, vm::changeDraft, Modifier.fillMaxWidth().focusRequester(textFocus).heightIn(min = 52.dp, max = 140.dp), enabled = enabled,
             placeholder = { Text("说点什么…", fontSize = 15.sp) }, maxLines = 5,
             colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
         else if (draft.isNotBlank()) Text("已有文字：$draft", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -146,6 +146,19 @@ class NativeUiTest {
         compose.onNodeWithText("说点什么…").performTextReplacement("今天午饭三十五元")
         assertEquals("今天午饭三十五元", chat.draft.value)
     }
+    @Test fun grantingMicrophonePermissionDoesNotRecordUntilHeldAndTheKeyboardToggleRestoresFocus() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        org.robolectric.Shadows.shadowOf(context as Application).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        var captures = 0
+        compose.setContent { AfeiTheme { cn.afei.jiji.feature.chat.VoiceComposer(chat, true, { }, controllerFactory = { _, result -> VoiceInputController({ object : SpeechDecoder {
+            override fun begin() {}; override fun accept(samples: FloatArray) = ""; override fun finish() = ""; override fun close() {}
+        } }, { captures++; error("Permission must not automatically start recording") }, result) }) { } } }
+        compose.onNodeWithContentDescription("语音转文字").performClick()
+        awaitUi { compose.onAllNodesWithText("按住说话").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, captures); capture("41-voice-ready")
+        compose.onNodeWithContentDescription("切换键盘输入").performClick()
+        compose.onNode(hasSetTextAction()).assertIsFocused(); assertEquals(0, captures)
+    }
     @Test fun voiceHoldGestureSendsOnReleaseAndDiscardsAnUpwardSwipe() {
         var starts = 0; val releases = mutableListOf<Boolean>()
         compose.setContent { AfeiTheme { cn.afei.jiji.feature.chat.VoiceHoldButton(VoiceState(VoicePhase.READY), true, { starts++; true }, { releases += it }, { }, Modifier.fillMaxWidth()) } }
@@ -413,7 +426,7 @@ class NativeUiTest {
         compose.onNodeWithText("记忆").performClick()
         compose.onNodeWithText("亲自补充").performClick()
         compose.onNodeWithText("你的说明").performTextInput("现在做仓管，不跑外卖了")
-        compose.onNodeWithText("类别：其他印象").performClick()
+        compose.onNodeWithText("类别：其他记忆").performClick()
         compose.onNodeWithText("目前工作").performClick()
         compose.onNodeWithText("保存").performClick()
         awaitUi { runBlocking { db.dao().memoryBySlot("occupation")?.content == "现在做仓管，不跑外卖了" } && compose.onAllNodesWithText("个人资料 · 目前工作").fetchSemanticsNodes().isNotEmpty() }

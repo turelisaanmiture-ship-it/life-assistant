@@ -35,6 +35,7 @@ jobs:
             afei-jiji/.android-dev/asr
             afei-jiji/.android-dev/downloads
             afei-jiji/.android-dev/gradle
+            ~/.m2/repository/org/robolectric
           key: afei-native-${{ runner.os }}-gradle96-sdk37-${{ hashFiles('afei-jiji/android-app/gradle/libs.versions.toml', 'afei-jiji/android-app/app/build.gradle.kts', 'afei-jiji/tools/bootstrap_android.py', 'afei-jiji/tools/bootstrap_speech.py') }}
           restore-keys: afei-native-${{ runner.os }}-gradle96-sdk37-
       - name: Prepare pinned Android tools
@@ -78,6 +79,7 @@ jobs:
             afei-jiji/.android-dev/asr
             afei-jiji/.android-dev/downloads
             afei-jiji/.android-dev/gradle
+            ~/.m2/repository/org/robolectric
           key: afei-native-${{ runner.os }}-gradle96-sdk37-${{ hashFiles('afei-jiji/android-app/gradle/libs.versions.toml', 'afei-jiji/android-app/app/build.gradle.kts', 'afei-jiji/tools/bootstrap_android.py', 'afei-jiji/tools/bootstrap_speech.py') }}
       - name: Keep internal APK after automatic checks pass
         if: success()

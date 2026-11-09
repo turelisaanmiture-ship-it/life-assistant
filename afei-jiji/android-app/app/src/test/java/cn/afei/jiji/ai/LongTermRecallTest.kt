@@ -36,7 +36,7 @@ class LongTermRecallTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
         db.dao().initialize(AppMeta(epoch = epoch)); gate.ready()
         settings = SettingsStore(context, json, db, gate)
-        settings.update { AppSettings(contextMode = "balanced") }
+        settings.update { AppSettings(contextMode = "balanced", memoryEnabled = true) }
         db.dao().put(db.dao().state().copy(contextCutoffAt = 0))
         records = RecordService(db, settings, gate, json, clock)
         tools = AiTools(records, json, clock)

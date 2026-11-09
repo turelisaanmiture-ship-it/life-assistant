@@ -79,9 +79,9 @@ import java.time.format.DateTimeFormatter
             }
             item { Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("流水", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = { searchOpen = !searchOpen; query = filter.query; from = filter.from; until = filter.until }) { Text("查找", fontSize = 12.sp) }
+                TextButton(onClick = { searchOpen = !searchOpen; filterError = null; query = filter.query; from = filter.from; until = filter.until }) { Text("查找", fontSize = 12.sp) }
             } }
-            item { LedgerFilters(filter.type, filter.query.isNotBlank() || filter.from.isNotBlank() || filter.until.isNotBlank(), { vm.search(filter.copy(type = it)) }, { query = filter.query; from = filter.from; until = filter.until; searchOpen = true }) }
+            item { LedgerFilters(filter.type, filter.query.isNotBlank() || filter.from.isNotBlank() || filter.until.isNotBlank(), { vm.search(filter.copy(type = it)) }, { query = filter.query; from = filter.from; until = filter.until; searchOpen = true; filterError = null }) }
             if (rows.loadState.refresh is androidx.paging.LoadState.Loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (rows.itemCount == 0 && rows.loadState.refresh is androidx.paging.LoadState.NotLoading) item { EmptyState(if (filter.query.isBlank()) "还没有记录，记下第一笔吧。" else "没有找到相关记录。") }
             items(count = rows.itemCount, key = rows.itemKey { it.meta.id }) { index ->

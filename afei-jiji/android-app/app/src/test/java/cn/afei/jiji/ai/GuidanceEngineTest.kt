@@ -46,7 +46,7 @@ class GuidanceEngineTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
         db.dao().initialize(AppMeta(epoch = epoch)); gate.ready()
         settings = SettingsStore(context, json, db, gate)
-        settings.update { AppSettings(model = "test-model", externalAiAcknowledged = true, contextMode = "balanced", stewardControlVersion = 1) }
+        settings.update { AppSettings(model = "test-model", externalAiAcknowledged = true, contextMode = "balanced", stewardControlVersion = 1, memoryEnabled = true) }
         records = RecordService(db, settings, gate, json, clock)
     }
     @After fun close() = runBlocking { engine?.close(); delay(50); db.close() }
