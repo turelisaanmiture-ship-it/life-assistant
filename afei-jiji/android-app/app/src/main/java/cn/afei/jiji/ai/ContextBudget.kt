@@ -41,7 +41,7 @@ object ContextBudget {
                 result.removeAt(index)
             }
         }
-        require(estimate(result, schemas) <= limit) { "这次输入或查询结果较多，请缩小范围，或在管家设置中选择智能模式" }
+        require(estimate(result, schemas) <= limit) { "这次输入或查询结果较多，请缩小范围，或点击输入栏的智能按钮" }
         return result
     }
 }

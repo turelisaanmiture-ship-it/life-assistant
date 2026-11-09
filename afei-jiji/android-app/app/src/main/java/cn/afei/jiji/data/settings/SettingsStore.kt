@@ -43,9 +43,13 @@ data class AppSettings(
     val chatDraft: String = "",
     val personaExamplesVersion: Int = 0,
     val memoryEnabled: Boolean = false,
+    val fullAccess: Boolean = false,
 ) {
-    val memoryActive: Boolean get() = memoryEnabled && "memory" in allowedModules
-    val aiModules: Set<String> get() = if (memoryEnabled) allowedModules else allowedModules - "memory"
+    val memoryActive: Boolean get() = "memory" in aiModules
+    val aiModules: Set<String> get() {
+        val modules = if (fullAccess) StewardAccess.modules else allowedModules
+        return if (memoryEnabled) modules else modules - "memory"
+    }
 }
 
 object StewardAccess {
@@ -90,11 +94,11 @@ class SettingsStore @Inject constructor(
             val before = read()
             val next = transform(before).copy(revision = before.revision + 1, stewardControlVersion = 1)
             cn.afei.jiji.domain.validateSettings(next)
-            if (before.memoryEnabled != next.memoryEnabled || before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality || before.persona != next.persona || before.contextMode != next.contextMode || before.externalAiAcknowledged != next.externalAiAcknowledged) {
+            if (before.memoryEnabled != next.memoryEnabled || before.fullAccess != next.fullAccess || before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality || before.persona != next.persona || before.contextMode != next.contextMode || before.externalAiAcknowledged != next.externalAiAcknowledged) {
                 val state = db.dao().state()
                 db.dao().clearGuidance()
                 db.dao().put(state.copy(generation = state.generation + 1,
-                    contextCutoffAt = if (before.allowedModules != next.allowedModules || before.memoryEnabled != next.memoryEnabled) System.currentTimeMillis() else state.contextCutoffAt))
+                    contextCutoffAt = if (before.aiModules != next.aiModules || before.memoryEnabled != next.memoryEnabled) System.currentTimeMillis() else state.contextCutoffAt))
             }
             replaceUnderBarrier(next)
             next

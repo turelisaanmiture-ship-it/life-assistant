@@ -288,7 +288,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
     }
     suspend fun validateChanges(turn: AiTurn, changes: List<Mutation>, text: String): Boolean {
         val session = current(turn, includeLatest = false) ?: return false
-        val explicit = Regex("记下|记录|记一|记账|保存|存下|修改|改成|改为|更新|调整|删除|删掉|取消|撤销|恢复|设置|设为|记住|忘记").containsMatchIn(text)
+        val explicit = Regex("记下|记录|记一|记账|保存|存下|修改|改成|改为|更新|调整|删除|删掉|取消|撤销|恢复|设置|设为|记住|忘记").containsMatchIn(text) || IntentPolicy.cancelsPlan(text) || IntentPolicy.removesRecord(text)
         for (change in changes) {
             val allowed = when (change) {
                 is Mutation.Put -> when (change.record) {

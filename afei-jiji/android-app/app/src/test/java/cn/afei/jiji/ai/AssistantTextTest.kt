@@ -43,6 +43,15 @@ class AssistantTextTest {
         assertFalse(IntentPolicy.cancelsPlan("取消这个计划今天的完成"))
         assertFalse(IntentPolicy.cancelsPlan("撤销刚刚的打卡进度"))
     }
+    @Test fun everydayPlanRemovalWordsWorkWithoutTurningNegationIntoPermission() {
+        for (text in listOf("全部的计划都回收吧", "所有计划都取消", "你都把我都撤回吧", "那两条都不要了", "这整套计划不要了")) assertTrue(text, IntentPolicy.cancelsPlan(text))
+        for (text in listOf("不要回收全部计划", "别把计划删掉", "先不撤回计划", "取消这个计划今天的完成", "所有计划今天的打卡取消")) assertFalse(text, IntentPolicy.cancelsPlan(text))
+        assertTrue(IntentPolicy.cancelsAllPlans("全部的计划都回收吧"))
+        assertFalse(IntentPolicy.cancelsAllPlans("那两条都回收吧"))
+        assertFalse(IntentPolicy.cancelsAllPlans("不要回收全部计划"))
+        assertFalse(IntentPolicy.cancelsPlan("撤销刚才那次回收操作"))
+        assertFalse(IntentPolicy.cancelsAllPlans("所有计划不要动，删除那条字条"))
+    }
     @Test fun reasoningContentIsNeverMixedWithTheProviderContentChannel() {
         val stream = StreamAssembler(Json)
         stream.accept("""{"choices":[{"delta":{"reasoning_content":"secret thinking","content":"好。"},"finish_reason":"stop"}]}""")

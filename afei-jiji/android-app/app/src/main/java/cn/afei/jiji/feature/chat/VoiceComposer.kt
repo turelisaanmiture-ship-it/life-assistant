@@ -53,6 +53,7 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val controls by vm.controls.collectAsStateWithLifecycle()
     val voiceData by vm.voiceData.collectAsStateWithLifecycle()
     val review by vm.voiceReview.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
@@ -120,15 +121,21 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
         .then(if (capturing) Modifier.clearAndSetSemantics { } else Modifier)
         .background(Color.White, RoundedCornerShape(24.dp)).padding(4.dp)) {
         if (voiceMode && draft.isNotBlank()) Text("已有文字：$draft", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            if (voiceMode) {
-                VoiceHoldButton(state, enabled, { target = vm.voiceTarget(); cancel = false; drag = Offset.Zero; if (target == null) { vm.mediaNotice("数据正在准备，请稍后再试"); false } else controller.start() }, release, { cancel = it }, Modifier.weight(1f), dragged = { drag = it })
-            } else {
-                TextField(draft, vm::changeDraft, Modifier.weight(1f).focusRequester(textFocus).heightIn(min = 52.dp, max = 140.dp), enabled = "chat-clear" !in busy,
-                    placeholder = { Text("说点什么…", fontSize = 15.sp) }, maxLines = 5,
-                    colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
+        if (voiceMode) {
+            VoiceHoldButton(state, enabled, { target = vm.voiceTarget(); cancel = false; drag = Offset.Zero; if (target == null) { vm.mediaNotice("数据正在准备，请稍后再试"); false } else controller.start() }, release, { cancel = it }, Modifier.fillMaxWidth().padding(8.dp), dragged = { drag = it })
+        } else {
+            TextField(draft, vm::changeDraft, Modifier.fillMaxWidth().focusRequester(textFocus).heightIn(min = 56.dp, max = 140.dp), enabled = "chat-clear" !in busy,
+                placeholder = { Text("说点什么…", fontSize = 15.sp) }, maxLines = 5,
+                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ComposerMode("完整权限", controls?.fullAccess == true, controls != null && "chat-mode" !in busy && !capturing && "chat-clear" !in busy, vm::toggleFullAccess)
+                ComposerMode("智能", controls?.contextMode == "balanced", controls != null && "chat-mode" !in busy && !capturing && "chat-clear" !in busy, vm::toggleSmart)
             }
-            IconButton(onClick = image, enabled = enabled && !capturing, modifier = Modifier.size(48.dp).semantics { contentDescription = if (expanded) "收起更多输入方式" else "更多输入方式" }) { SketchIcon(if (expanded) "close" else "plus") }
+            IconButton(onClick = image, enabled = enabled && !capturing, modifier = Modifier.size(48.dp).semantics { contentDescription = if (expanded) "收起更多输入方式" else "更多输入方式" }) {
+                Box(Modifier.size(24.dp).border(1.5.dp, Forest, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { SketchIcon(if (expanded) "close" else "plus", Modifier.size(18.dp)) }
+            }
             IconButton(onClick = ::toggle, enabled = !capturing && (voiceMode || enabled), modifier = Modifier.size(48.dp).semantics { contentDescription = if (voiceMode) "切换键盘输入" else "语音转文字" }) { SketchIcon(if (voiceMode) "keyboard" else "voice") }
             trailing()
         }
@@ -137,6 +144,14 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
         text = { Text("只在你按住说话时录音，语音在手机内识别，不保存录音。请在应用权限中允许麦克风；系统的麦克风总开关也需要打开。") },
         confirmButton = { TextButton(onClick = { permissionDenied = false; context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }) { Text("打开应用权限") } },
         dismissButton = { TextButton(onClick = { permissionDenied = false }) { Text("暂时不用") } })
+}
+
+@Composable private fun ComposerMode(label: String, selected: Boolean, enabled: Boolean, click: () -> Unit) {
+    FilterChip(selected = selected, onClick = click, enabled = enabled,
+        modifier = Modifier.semantics { contentDescription = label; stateDescription = if (selected) "已开启" else "未开启" },
+        label = { Text(label, fontSize = 13.sp, maxLines = 1) }, shape = RoundedCornerShape(18.dp),
+        colors = FilterChipDefaults.filterChipColors(containerColor = Color.White, labelColor = Muted, selectedContainerColor = Soft, selectedLabelColor = Forest),
+        border = BorderStroke(1.dp, Forest.copy(alpha = if (selected) .45f else .18f)))
 }
 
 @Composable fun VoiceHoldButton(state: VoiceState, enabled: Boolean, start: () -> Boolean, release: (Boolean) -> Unit, cancellation: (Boolean) -> Unit, modifier: Modifier = Modifier, dragged: (Offset) -> Unit = {}) {

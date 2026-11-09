@@ -51,7 +51,7 @@ object AssistantText {
         }
         return out.toString()
     }
-    fun operationRequest(text: String): Boolean = Regex("撤销|撤回|取消.*计划|暂停|跳过|推迟|延后|恢复.*安排|删除|删掉|移除|改成|改为|修改|恢复|添加|新增|帮我记|帮我安排|提醒我").containsMatchIn(text)
+    fun operationRequest(text: String): Boolean = Regex("撤销|撤回|取消.*计划|暂停|跳过|推迟|延后|恢复.*安排|删除|删掉|移除|改成|改为|修改|恢复|添加|新增|帮我记|帮我安排|提醒我").containsMatchIn(text) || IntentPolicy.removesRecord(text) || IntentPolicy.cancelsPlan(text)
     fun needsTools(user: String, raw: String): Boolean = visible(raw).isBlank() ||
         (operationRequest(user) && Regex("已.{0,6}(取消|删除|撤销|修改|恢复|保存|记好|暂停|跳过|推迟|延后)|记好了|请.{0,8}确认|确认后|是否.{0,8}(撤销|取消|删除|修改)|确定.{0,8}(撤销|取消|删除|修改)").containsMatchIn(visible(raw)))
 }

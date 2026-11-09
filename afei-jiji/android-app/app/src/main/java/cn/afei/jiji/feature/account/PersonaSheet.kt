@@ -21,7 +21,6 @@ import cn.afei.jiji.data.settings.*
     var firstReply by rememberSaveable { mutableStateOf(settings.persona.examples.getOrNull(0)?.assistant.orEmpty()) }
     var secondUser by rememberSaveable { mutableStateOf(settings.persona.examples.getOrNull(1)?.user.orEmpty()) }
     var secondReply by rememberSaveable { mutableStateOf(settings.persona.examples.getOrNull(1)?.assistant.orEmpty()) }
-    var mode by rememberSaveable { mutableStateOf(settings.contextMode) }
     val complete = (firstUser.isBlank() == firstReply.isBlank()) && (secondUser.isBlank() == secondReply.isBlank())
     AppSheet("管家的性格", close) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -36,12 +35,9 @@ import cn.afei.jiji.data.settings.*
             Field("示例一 · 希望它回应", firstReply, { firstReply = it.take(160) }, singleLine = false)
             Field("示例二 · 你说", secondUser, { secondUser = it.take(100) }, singleLine = false)
             Field("示例二 · 希望它回应", secondReply, { secondReply = it.take(160) }, singleLine = false)
-            Text("管家模式", fontSize = 16.sp)
-            ChoiceRow(listOf("economy" to "节省（默认）", "balanced" to "智能"), mode) { mode = it }
-            Text(if (mode == "balanced") "像熟悉的朋友一样聊，也更主动地结合你的记录和记忆理解你。需要建议时先聊清真正缺少的信息，不反复追问，不急着替你定计划；你想保存时再安排。智能模式不设固定工具轮数和检索次数配额，按需要继续查证，Token消耗会更高。" else "日常记事更简洁，带入较少的近期对话和个人印象；需要账目、计划或旧细节时再查，Token消耗较少。原始记录照常保留。", fontSize = 12.sp, lineHeight = 23.sp, color = Muted)
             Button(onClick = {
                 val examples = listOf(PersonaExample(firstUser.trim(), firstReply.trim()), PersonaExample(secondUser.trim(), secondReply.trim())).filter { it.user.isNotBlank() && it.assistant.isNotBlank() }
-                vm.updateSettings { it.copy(personality = style.trim(), persona = StewardPersona(name.trim(), identity.trim(), boundaries.trim(), examples), contextMode = mode) }
+                vm.updateSettings { it.copy(personality = style.trim(), persona = StewardPersona(name.trim(), identity.trim(), boundaries.trim(), examples)) }
                 close()
             }, enabled = name.isNotBlank() && identity.isNotBlank() && style.isNotBlank() && boundaries.isNotBlank() && complete) { Text("保存性格") }
         }

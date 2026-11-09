@@ -10,6 +10,7 @@ import androidx.paging.*
 import cn.afei.jiji.ai.*
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.SettingsStore
+import cn.afei.jiji.data.settings.AppSettings
 import cn.afei.jiji.domain.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.*
@@ -29,6 +30,15 @@ data class SourceInspection(val title: String, val explanation: String, val reco
 @HiltViewModel
 class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeBus, val engine: StewardEngine,
     private val settings: SettingsStore, val json: Json) : FeatureModel(service, notices) {
+    val controls: StateFlow<AppSettings?> = settings.flow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    fun toggleFullAccess() = action("chat-mode") {
+        val value = settings.update { it.copy(fullAccess = !it.fullAccess) }
+        notices.show(if (value.fullAccess) "完整权限已开启，明确的修改和回收将直接执行，可撤销" else "完整权限已关闭")
+    }
+    fun toggleSmart() = action("chat-mode") {
+        val value = settings.update { it.copy(contextMode = if (it.contextMode == "balanced") "economy" else "balanced") }
+        notices.show(if (value.contextMode == "balanced") "智能已开启" else "智能已关闭")
+    }
     private val refreshFromNewest = MutableStateFlow(false)
     val scrollToTurn = MutableStateFlow<String?>(null)
     val messages = Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) {

@@ -181,13 +181,17 @@ class NativeUiTest {
         hold.performTouchInput { down(center); moveTo(center.copy(y = -200f)); up() }
         assertEquals(2, starts); assertEquals(listOf(false, true), releases)
     }
-    @Test fun theInlineComposerKeepsItsThreeButtonsTogetherAndExpandsRealPhotoActions() {
+    @Test fun theTwoRowComposerKeepsItsModesAndThreeButtonsBelowTheFullWidthInput() {
         launch()
         val input = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
         val plus = compose.onNodeWithContentDescription("更多输入方式").fetchSemanticsNode().boundsInRoot
         val voice = compose.onNodeWithContentDescription("语音转文字").fetchSemanticsNode().boundsInRoot
         val send = compose.onNodeWithContentDescription("发送消息").fetchSemanticsNode().boundsInRoot
-        assertTrue(input.right <= plus.left + 1f); assertTrue(plus.right <= voice.left + 1f); assertTrue(voice.right <= send.left + 1f)
+        val full = compose.onNodeWithContentDescription("完整权限").fetchSemanticsNode().boundsInRoot
+        val smart = compose.onNodeWithContentDescription("智能").fetchSemanticsNode().boundsInRoot
+        assertTrue(input.bottom <= plus.top + 1f); assertTrue(input.width > plus.width + voice.width + send.width)
+        assertTrue(full.right <= smart.left + 1f); assertTrue(smart.right <= plus.left + 1f)
+        assertTrue(plus.right <= voice.left + 1f); assertTrue(voice.right <= send.left + 1f)
         assertEquals(plus.bottom, voice.bottom, 1f); assertEquals(voice.bottom, send.bottom, 1f)
         compose.onNodeWithText("随手记，慢慢说").assertDoesNotExist(); compose.onNodeWithText("试试：一句话记两笔").assertDoesNotExist()
         capture("42-inline-composer")
@@ -197,6 +201,43 @@ class NativeUiTest {
         compose.onNodeWithText("拍照").assertDoesNotExist()
         compose.onNode(hasSetTextAction()).performTextInput("炸鸡50元\n买水2元")
         compose.onNodeWithContentDescription("发送消息").assertIsEnabled()
+    }
+    @Test fun composerModesChangeRealSettingsIndependentlyWithoutErasingTheDraft() {
+        launch(); awaitUi { chat.controls.value != null }
+        compose.onNode(hasSetTextAction()).performTextInput("今天炸鸡50元")
+        val generation = runBlocking { db.dao().state().generation }
+        compose.onNodeWithContentDescription("完整权限").performClick()
+        awaitUi { runBlocking { shell.settingsStore.read().fullAccess } }
+        assertEquals("economy", runBlocking { shell.settingsStore.read().contextMode })
+        compose.onNodeWithContentDescription("智能").performClick()
+        awaitUi { runBlocking { shell.settingsStore.read().let { it.fullAccess && it.contextMode == "balanced" } } }
+        assertEquals("今天炸鸡50元", chat.draft.value)
+        assertTrue(runBlocking { db.dao().state().generation > generation })
+        capture("49-composer-modes-on")
+        compose.onNodeWithContentDescription("完整权限").performClick()
+        awaitUi { runBlocking { !shell.settingsStore.read().fullAccess } }
+        assertEquals("balanced", runBlocking { shell.settingsStore.read().contextMode })
+        compose.onNodeWithContentDescription("智能").performClick()
+        awaitUi { runBlocking { shell.settingsStore.read().contextMode == "economy" } }
+        assertTrue(runBlocking { db.dao().allLedger().isEmpty() && db.dao().allPlans().isEmpty() }); assertTrue(apiRequests.isEmpty())
+    }
+    @Test @Config(qualifiers = "w320dp-h720dp-xhdpi") fun aNarrowLargeFontComposerKeepsTheRightButtonsVisibleAndItsModesReachable() {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) }
+            }
+        }
+        awaitUi { chat.controls.value != null }
+        val input = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
+        val plus = compose.onNodeWithContentDescription("更多输入方式").fetchSemanticsNode().boundsInRoot
+        val send = compose.onNodeWithContentDescription("发送消息").fetchSemanticsNode().boundsInRoot
+        assertTrue(input.bottom <= plus.top + 1f)
+        assertTrue(send.right <= compose.onRoot().fetchSemanticsNode().boundsInRoot.right)
+        compose.onNodeWithContentDescription("智能").performScrollTo().performClick()
+        awaitUi { runBlocking { shell.settingsStore.read().contextMode == "balanced" } }
+        compose.onNodeWithContentDescription("语音转文字").assertIsDisplayed(); compose.onNodeWithContentDescription("发送消息").assertIsDisplayed()
+        capture("50-narrow-composer-large-font")
     }
     @Test fun recordingHidesTheActualAppChromeTracksTheFingerAndReturnsWithoutMovingChat() {
         runBlocking { val turn = conversations.create("录音时这条聊天留在原位"); conversations.persist(turn.copy(state = "done"), "位置保持不动") }
@@ -414,7 +455,6 @@ class NativeUiTest {
     @Test fun flingingThePersonaFormAtTheBottomSettlesWithoutMovingTheSheetAgain() {
         launch(); compose.onNodeWithContentDescription("打开我的").performClick()
         compose.onNodeWithText("管家的性格").performClick()
-        compose.onNodeWithText("智能", substring = false).performScrollTo().performClick()
         compose.onNodeWithText("保存性格").performScrollTo()
         val scroll = hasScrollAction() and hasAnyDescendant(hasText("保存性格"))
         repeat(3) { compose.onNode(scroll).performTouchInput { swipeUp() } }
@@ -433,7 +473,6 @@ class NativeUiTest {
         }
         compose.onNodeWithContentDescription("打开我的").performClick()
         compose.onNodeWithText("管家的性格").performScrollTo().performClick()
-        compose.onNodeWithText("智能", substring = false).performScrollTo().performClick()
         compose.onNodeWithText("保存性格").performScrollTo().assertIsDisplayed()
         capture("25-narrow-screen-large-font", dialog = true)
     }
@@ -534,11 +573,16 @@ class NativeUiTest {
         compose.onNodeWithText("管家的名字").performTextReplacement("阿飞")
         compose.onNodeWithText("它是什么样的管家").performTextReplacement("陪我记清日常，也能聊聊家常")
         capture("16-steward-persona", dialog = true)
-        compose.onNodeWithText("智能").performScrollTo().performClick()
-        compose.onNodeWithText("智能模式不设固定工具轮数和检索次数配额", substring = true).assertExists()
+        compose.onNodeWithText("管家模式").assertDoesNotExist()
+        compose.onNodeWithText("节省（默认）").assertDoesNotExist()
         capture("17-steward-context-budget", dialog = true)
         compose.onNodeWithText("保存性格").performScrollTo().performClick()
-        awaitUi { runBlocking { shell.settingsStore.read().let { it.persona.name == "阿飞" && it.contextMode == "balanced" } } }
+        awaitUi { runBlocking { shell.settingsStore.read().persona.name == "阿飞" } }
+        compose.onNodeWithContentDescription("打开AI 管家").performClick()
+        compose.onNodeWithContentDescription("智能").performClick()
+        awaitUi { runBlocking { shell.settingsStore.read().contextMode == "balanced" } }
+        capture("17-steward-context-budget")
+        compose.onNodeWithContentDescription("管家更多选项").performClick()
         compose.onNodeWithText("记忆").performClick()
         compose.onNodeWithText("亲自补充").performClick()
         compose.onNodeWithText("你的说明").performTextInput("现在做仓管，不跑外卖了")

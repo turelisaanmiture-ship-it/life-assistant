@@ -75,7 +75,7 @@ import cn.afei.jiji.data.settings.AppSettings
         TextButton(onClick = { permissionsOpen = !permissionsOpen }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 Text("允许管家读取和操作", fontSize = 16.sp)
-                Text(moduleLabels.filter { it.first in modules }.joinToString("、") { it.second }.ifBlank { "仅聊天，不读取本地记录" }, fontSize = 12.sp, color = Muted)
+                Text(if (settings.fullAccess) "完整权限已开启，可操作全部业务记录" else moduleLabels.filter { it.first in modules }.joinToString("、") { it.second }.ifBlank { "仅聊天，不读取本地记录" }, fontSize = 12.sp, color = Muted)
             }
             Text(if (permissionsOpen) "收起" else "设置", fontSize = 12.sp)
         }
@@ -88,7 +88,7 @@ import cn.afei.jiji.data.settings.AppSettings
                 if (settings.externalAiAcknowledged) TextButton(onClick = { vm.resetApiSetup(); vm.updateSettings { it.copy(externalAiAcknowledged = false) }; key = ""; close() }, enabled = !saving) { Text("停用 AI 接入", fontSize = 12.sp) }
             }
         }
-        Text("管家默认可查询和操作全部记录模块，删除会先确认，也可恢复或撤销。可在上方单独关闭模块。保存即确认：聊天及获准的必要记录会发送至上述服务商，可能计费；密钥仅在本机加密保存。", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
+        Text("输入栏可切换完整权限：开启后，明确的修改和回收直接执行，支持恢复或撤销；记忆仍由记忆开关控制。在此更改单独模块授权并保存，会关闭完整权限并采用你的选择。保存即确认：聊天及获准的必要记录会发送至上述服务商，可能计费；密钥仅在本机加密保存。", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
         Button(onClick = { finishInput(); vm.saveApi(draft()) { key = ""; close() } }, enabled = state.connected && !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
             Text(if (saving) "正在保存…" else "保存配置")
         }

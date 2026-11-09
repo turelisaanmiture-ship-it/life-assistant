@@ -628,6 +628,84 @@ class StewardEngineTest {
         assertEquals(1, db.dao().allLedger().size)
     }
 
+    private suspend fun seedRemovalPlans(count: Int): List<Plan> {
+        val plans = (0 until count).map { index -> Plan(newMeta(epoch, id = "remove-$index", now = clock.millis()), "待回收计划$index", PlanKind.DAILY, "2026-11-01", clock = "07:00") }
+        plans.chunked(20).forEachIndexed { index, values -> records.execute(MutationBatch("removal-seed-$index", epoch, values.map { Mutation.Put(it, 0) })) }
+        return plans.map { db.dao().plan(it.meta.id)!! }
+    }
+    @Test fun fullAccessRecyclesEveryPlanBeyondTheFirstPageAndCanUndoWithoutAnotherConfirmation() = runBlocking {
+        seedRemovalPlans(25)
+        settings.update { it.copy(fullAccess = true, allowedModules = setOf("note"), memoryEnabled = false) }
+        var receiptId = ""
+        val (engine, calls) = makeEngine { request, index -> 200 to when (index) {
+            1 -> { assertTrue(body(request).toString().contains("完整权限已开启")); tools("""{"source_quote":"全部的计划都回收吧"}""", "cancel_all_plans") }
+            4 -> tools("""{"module":"plan","include_manual":true}""", "query_recent_receipts")
+            5 -> tools("""{"batch_id":"$receiptId"}""", "undo_operations")
+            else -> text("已按你的要求处理，实际结果见记录卡。")
+        } }
+        val id = engine.send("全部的计划都回收吧"); settled(engine); receiptId = "auto:$id"
+        assertEquals(25, db.dao().batchEvents(receiptId).size)
+        assertTrue(db.dao().allPlans().all { it.meta.deletedAt != null })
+        assertTrue(db.dao().pendingReminders().isEmpty())
+        assertEquals("done", db.dao().turn(id)!!.state)
+        assertTrue(db.dao().allTurns().none { it.state == "awaiting_confirmation" })
+        assertFalse(settings.read().memoryActive); assertEquals("economy", settings.read().contextMode)
+        engine.retry(id); settled(engine)
+        assertEquals(25, db.dao().allHistory().count { it.action == "删除" })
+        engine.send("撤销刚才那次回收操作"); settled(engine)
+        assertEquals(6, calls.get()); assertTrue(db.dao().allPlans().all { it.meta.deletedAt == null })
+        assertEquals(25, db.dao().pendingReminders().size)
+    }
+    @Test fun everydayRecycleWordingInDefaultModeNeedsOnlyOneConcreteConfirmation() = runBlocking {
+        seedRemovalPlans(2)
+        val quote = "全部的计划都回收吧"
+        val actions = """{"actions":[{"client_ref":"one","op":"delete","module":"plan","id":"remove-0","expected_version":1,"source_quote":"$quote"},{"client_ref":"two","op":"delete","module":"plan","id":"remove-1","expected_version":1,"source_quote":"$quote"}]}"""
+        val (engine, calls) = makeEngine { _, index -> 200 to when (index) {
+            1 -> tools("""{"module":"plan"}""", "query_records")
+            2 -> tools(actions)
+            else -> text("两条计划已回收。")
+        } }
+        engine.send(quote); settled(engine)
+        assertEquals("awaiting_confirmation", db.dao().allTurns().single().state)
+        assertTrue(db.dao().allPlans().all { it.meta.deletedAt == null })
+        engine.send("对"); settled(engine)
+        assertEquals(3, calls.get()); assertTrue(db.dao().allPlans().all { it.meta.deletedAt != null })
+        assertEquals(2, db.dao().allHistory().count { it.action == "删除" })
+    }
+    @Test fun bulkPlanRemovalStillRequiresTheEnabledModeAndAnActualCurrentInstruction() = runBlocking {
+        seedRemovalPlans(1); val tools = AiTools(records, json, clock)
+        val conversations = ConversationStore(db, gate, clock)
+        val call = RawToolCall("all", "cancel_all_plans", """{"source_quote":"全部计划回收"}""")
+        val first = conversations.create("全部计划回收")
+        assertTrue(runCatching { tools.mutations(listOf(call), first, "全部计划回收") }.isFailure)
+        assertFalse(tools.schemasFor(settings.read()).toString().contains("cancel_all_plans"))
+        settings.update { it.copy(fullAccess = true) }
+        val denied = conversations.create("不要回收全部计划")
+        assertTrue(runCatching { tools.mutations(listOf(call.copy(arguments = """{"source_quote":"不要回收全部计划"}""")), denied, "不要回收全部计划") }.isFailure)
+        val read = conversations.create("查看所有计划")
+        val deletion = RawToolCall("bad", "cancel_plan", """{"id":"remove-0","expected_version":1,"source_quote":"查看所有计划"}""")
+        assertTrue(runCatching { tools.mutations(listOf(deletion), read, "查看所有计划") }.isFailure)
+        assertTrue(runCatching { tools.mutations(listOf(call), read, "查看所有计划") }.isFailure)
+        assertNull(db.dao().plan("remove-0")!!.meta.deletedAt)
+    }
+    @Test fun aBulkSnapshotCannotSilentlyMissAPlanAddedBeforeCommit() = runBlocking {
+        seedRemovalPlans(2); settings.update { it.copy(fullAccess = true) }
+        val turn = ConversationStore(db, gate, clock).create("全部计划回收")
+        val serial = db.dao().state().writeSerial
+        val changes = AiTools(records, json, clock).mutations(listOf(RawToolCall("all", "cancel_all_plans", """{"source_quote":"全部计划回收"}""")), turn, "全部计划回收")
+        records.execute(MutationBatch("newer-plan", epoch, listOf(Mutation.Put(Plan(newMeta(epoch, id = "newer"), "后来加入的计划", PlanKind.DAY, "2026-11-01"), 0))))
+        assertTrue(runCatching { records.execute(MutationBatch("stale-bulk", epoch, changes, "AI", turn.id, generation = turn.generation, expectedSerial = serial)) }.isFailure)
+        assertTrue(db.dao().allPlans().all { it.meta.deletedAt == null }); assertNull(db.dao().batch("stale-bulk"))
+    }
+    @Test fun switchingFullAccessOffInvalidatesPreparedWritesAndRestoresModuleRestrictions() = runBlocking {
+        seedRemovalPlans(1); settings.update { it.copy(allowedModules = setOf("note"), fullAccess = true) }
+        val turn = ConversationStore(db, gate, clock).create("回收这个计划")
+        val changes = listOf(Mutation.Delete("plan", "remove-0", 1))
+        settings.update { it.copy(fullAccess = false) }
+        assertEquals(setOf("note"), settings.read().aiModules)
+        assertTrue(runCatching { records.execute(MutationBatch("revoked", epoch, changes, "AI", turn.id, generation = turn.generation)) }.isFailure)
+        assertNull(db.dao().plan("remove-0")!!.meta.deletedAt)
+    }
     private suspend fun completedDailyPlan(): Plan {
         val plan = Plan(newMeta(epoch, id = "daily-water", now = clock.millis()), "每天早上十点喝水", PlanKind.DAILY, "2026-11-01", null, "10:00")
         records.execute(MutationBatch("create-daily", epoch, listOf(Mutation.Put(plan, 0))))

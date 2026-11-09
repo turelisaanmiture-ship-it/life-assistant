@@ -156,7 +156,7 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
                 check(verifiedApi == (epoch to fingerprint(config)) && apiSetup.value.connected) { "配置已修改或尚未连接成功，请先获取模型列表并完成自动测试" }
                 check(service.epoch() == epoch) { "数据已恢复，请重新核对配置" }
                 if (draft.key.isNotBlank()) withContext(Dispatchers.IO) { secrets.save(config.base, config.key) }
-                settingsStore.update(expectedEpoch = epoch) { it.copy(provider = draft.provider, apiBase = config.base, model = config.model, allowedModules = draft.modules, externalAiAcknowledged = true) }
+                settingsStore.update(expectedEpoch = epoch) { it.copy(provider = draft.provider, apiBase = config.base, model = config.model, allowedModules = draft.modules, fullAccess = it.fullAccess && draft.modules == it.allowedModules, externalAiAcknowledged = true) }
                 hasKey.value = true
                 onSaved(); notices.show("AI 配置已保存，可以返回管家聊天")
             } catch (error: CancellationException) { throw error }

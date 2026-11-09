@@ -26,6 +26,7 @@ class RecordService @Inject constructor(
     private fun today() = LocalDate.now(clock)
     suspend fun epoch(): String = withContext(Dispatchers.IO) { dao.state().epoch }
     suspend fun allowedModules(): Set<String> = settings.read().aiModules
+    suspend fun settingsSnapshot() = settings.read()
 
     private suspend fun hasSimilarAddition(mutations: List<Mutation>): Boolean {
         for (mutation in mutations.filterIsInstance<Mutation.Put>()) {
@@ -48,7 +49,8 @@ class RecordService @Inject constructor(
             gate.checkWritable()
             val preferences = settings.read()
             db.writeTransaction {
-                require(batch.mutations.size in 1..20) { "一次最多处理20项操作" }
+                val bulkPlans = preferences.fullAccess && batch.actor == "AI" && batch.expectedSerial != null && batch.mutations.all { it is Mutation.Delete && it.kind == "plan" }
+                require(batch.mutations.isNotEmpty() && (bulkPlans || batch.mutations.size <= 20)) { "一次最多处理20项操作" }
                 require(batch.actor in setOf("用户", "AI")) { "未知操作来源" }
                 val state = dao.state()
                 check(state.epoch == batch.epoch) { "数据已恢复过，请重新打开并核对这次操作" }
@@ -71,10 +73,10 @@ class RecordService @Inject constructor(
                 require(batch.mutations.map { it.target }.distinct().size == batch.mutations.size) { "同一批次对同一记录有冲突操作，请重新核对" }
                 if (batch.actor == "AI") {
                     require(batch.mutations.all { it.target.first in preferences.aiModules }) { "管家没有操作此模块的权限" }
-                    require(batch.confirmationId != null || !hasSimilarAddition(batch.mutations)) { "发现与已有账目日期、金额和备注相同的新增项，请核对是否已记过；确实是另一笔时需由用户确认" }
+                    require(preferences.fullAccess || batch.confirmationId != null || !hasSimilarAddition(batch.mutations)) { "发现与已有账目日期、金额和备注相同的新增项，请核对是否已记过；确实是另一笔时需由用户确认" }
                     val guided = batch.turnId?.let { dao.turn(it)?.guidanceId } != null
                     val destructive = batch.mutations.any { it is Mutation.Delete || it is Mutation.Schedule || (it is Mutation.Put && it.record is Plan && (guided || PlanContent.steps(it.record).isNotEmpty() || PlanContent.weekdays(it.record).isNotEmpty())) } || batch.mutations.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
-                    require(!destructive || batch.confirmationId != null) { "这些操作需要先确认具体记录" }
+                    require(preferences.fullAccess || !destructive || batch.confirmationId != null) { "这些操作需要先确认具体记录" }
                 }
                 var sequence = state.writeSerial
                 val affectedDays = mutableSetOf(today().toString())
@@ -293,8 +295,8 @@ class RecordService @Inject constructor(
                 val source = dao.batch(batchId) ?: error("找不到原操作回执")
                 val candidates = dao.batchEvents(source.id).filter { !it.undone && (eventId == null || it.id == eventId) }
                 if (actor == "AI") {
-                    val allowed = settings.read().aiModules
-                    require(confirmationId != null && candidates.all { it.targetType in allowed && it.targetType != "memory" }) { "撤销需要确认且管家必须获准操作全部相关模块；印象请使用明确的遗忘操作" }
+                    val preferences = settings.read()
+                    require((preferences.fullAccess || confirmationId != null) && candidates.all { it.targetType in preferences.aiModules && it.targetType != "memory" }) { "撤销需要确认或完整权限，且管家必须获准操作全部相关模块；印象请使用明确的遗忘操作" }
                     require(candidates.isNotEmpty()) { "这次操作已经撤销，没有待撤销的记录" }
                 }
                 val conflicts = candidates.filter {

@@ -6,6 +6,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ConversationFlowTest {
+    @Test fun fullAccessIsExplicitAndIndependentFromSmartAndMemory() {
+        val old = Json.decodeFromString<AppSettings>("{}")
+        assertFalse(old.fullAccess); assertEquals("economy", old.contextMode)
+        val limited = old.copy(allowedModules = setOf("note"), stewardControlVersion = 1)
+        val full = limited.copy(fullAccess = true)
+        assertEquals(StewardAccess.modules - "memory", full.aiModules)
+        assertFalse(full.memoryActive); assertEquals("economy", full.contextMode)
+        assertTrue(full.copy(memoryEnabled = true).memoryActive)
+        assertEquals(setOf("note"), full.copy(fullAccess = false).aiModules)
+        assertTrue(Json.decodeFromString<AppSettings>(Json.encodeToString(full)).fullAccess)
+    }
     @Test fun memoryIsOptInForNewAndOlderSettingsWhileBusinessRecordsStayAvailable() {
         val fresh = AppSettings()
         val old = kotlinx.serialization.json.Json.decodeFromString<AppSettings>("{}")
