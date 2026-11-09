@@ -1,0 +1,2534 @@
+{
+  "tested_source": "d13c5c67007e9835544fb5b0c3fc90dd91b6f5c0",
+  "run": 42644532056,
+  "tests": {
+    "tests": 273,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": {
+    "debug": {
+      "counts": {
+        "Warning": 21
+      },
+      "issues": [
+        {
+          "id": "EmptySuperCall",
+          "severity": "Warning",
+          "message": "No need to call `super.onCleared`; the super method is defined to be empty",
+          "category": "Correctness",
+          "priority": "9",
+          "summary": "Calling an empty super method",
+          "explanation": "For methods annotated with `@EmptySuper`, overriding methods should not also call the super implementation, either because it is empty, or perhaps it contains code not intended to be run when the method is overridden.",
+          "errorLine1": "    override fun onCleared() { apiCall?.cancel(); super.onCleared() }",
+          "errorLine2": "                                                        ~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/AccountModels.kt",
+              "line": "178",
+              "column": "57"
+            }
+          ]
+        },
+        {
+          "id": "ApplySharedPref",
+          "severity": "Warning",
+          "message": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background",
+          "category": "Correctness",
+          "priority": "6",
+          "summary": "Use `apply()` on `SharedPreferences`",
+          "explanation": "Consider using `apply()` instead of `commit` on shared preferences. Whereas `commit` blocks and writes its data to persistent storage immediately, `apply` will handle it in the background.",
+          "errorLine1": "            scheduled.edit().putStringSet(\"ids\", liveIds).commit()",
+          "errorLine2": "                                                          ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+              "line": "84",
+              "column": "59"
+            }
+          ]
+        },
+        {
+          "id": "ExifInterface",
+          "severity": "Warning",
+          "message": "Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead",
+          "category": "Correctness",
+          "priority": "6",
+          "summary": "Using `android.media.ExifInterface`",
+          "explanation": "The `android.media.ExifInterface` implementation has some known security bugs in older versions of Android. There is a new implementation available of this library in the support library, which is preferable.",
+          "errorLine1": "import android.media.ExifInterface",
+          "errorLine2": "       ~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ChatMedia.kt",
+              "line": "7",
+              "column": "8"
+            }
+          ]
+        },
+        {
+          "id": "ExifInterface",
+          "severity": "Warning",
+          "message": "Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead",
+          "category": "Correctness",
+          "priority": "6",
+          "summary": "Using `android.media.ExifInterface`",
+          "explanation": "The `android.media.ExifInterface` implementation has some known security bugs in older versions of Android. There is a new implementation available of this library in the support library, which is preferable.",
+          "errorLine1": "            val orientation = runCatching { ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)",
+          "errorLine2": "                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ChatMedia.kt",
+              "line": "37",
+              "column": "45"
+            }
+          ]
+        },
+        {
+          "id": "OldTargetApi",
+          "severity": "Warning",
+          "message": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details.",
+          "category": "Correctness",
+          "priority": "6",
+          "summary": "Target SDK attribute is not targeting latest version",
+          "explanation": "When your application or sdk runs on a version of Android that is more recent than your `targetSdk` specifies that it has been tested with, various compatibility modes kick in. This ensures that your application continues to work, but it may look out of place. For example, if the `targetSdk` is less than 14, your app may get an option button in the UI.\n\nTo fix this issue, set the `targetSdk` to the highest available value. Then test your app to make sure everything works correctly. You may want to consult the compatibility notes to see what changes apply to each version you are adding support for: https://developer.android.com/reference/android/os/Build.VERSION_CODES.html as well as follow this guide:\nhttps://developer.android.com/distribute/best-practices/develop/target-sdk.html",
+          "url": "https://developer.android.com/distribute/best-practices/develop/target-sdk.html",
+          "urls": "https://developer.android.com/distribute/best-practices/develop/target-sdk.html,https://developer.android.com/reference/android/os/Build.VERSION_CODES.html",
+          "errorLine1": "        targetSdk = 36",
+          "errorLine2": "        ~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/build.gradle.kts",
+              "line": "41",
+              "column": "9"
+            }
+          ]
+        },
+        {
+          "id": "AndroidGradlePluginVersion",
+          "severity": "Warning",
+          "message": "A newer version of com.android.application than 9.4.1 is available: 9.5.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Obsolete Android Gradle Plugin Version",
+          "explanation": "This detector looks for usage of the Android Gradle Plugin where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find.",
+          "errorLine1": "androidGradlePlugin = \"9.4.1\"",
+          "errorLine2": "                      ~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "2",
+              "column": "23"
+            }
+          ]
+        },
+        {
+          "id": "GradleDependency",
+          "severity": "Warning",
+          "message": "A newer version of androidx.navigation3:navigation3-runtime than 1.2.0 is available: 1.2.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Obsolete Gradle Dependency",
+          "explanation": "This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find.",
+          "errorLine1": "nav3Core = \"1.2.0\"",
+          "errorLine2": "           ~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "24",
+              "column": "12"
+            }
+          ]
+        },
+        {
+          "id": "GradleDependency",
+          "severity": "Warning",
+          "message": "A newer version of androidx.navigation3:navigation3-ui than 1.2.0 is available: 1.2.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Obsolete Gradle Dependency",
+          "explanation": "This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find.",
+          "errorLine1": "nav3Core = \"1.2.0\"",
+          "errorLine2": "           ~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "24",
+              "column": "12"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.mikepenz:multiplatform-markdown-renderer-m3 than 0.45.0 is available: 0.46.0",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "    implementation(\"com.mikepenz:multiplatform-markdown-renderer-m3:0.45.0\")",
+          "errorLine2": "                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/build.gradle.kts",
+              "line": "127",
+              "column": "20"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.9.0 is available: 1.12.0",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "serialization = \"1.9.0\"",
+          "errorLine2": "                ~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "19",
+              "column": "17"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.squareup.okhttp3:mockwebserver than 4.12.0 is available: 5.5.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "okhttp = \"4.12.0\"",
+          "errorLine2": "         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "20",
+              "column": "10"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "okhttp = \"4.12.0\"",
+          "errorLine2": "         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "20",
+              "column": "10"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlin.plugin.compose than 2.4.20 is available: 2.4.21",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "kotlin = \"2.4.20\"",
+          "errorLine2": "         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "22",
+              "column": "10"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlin.plugin.serialization than 2.4.20 is available: 2.4.21",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "kotlin = \"2.4.20\"",
+          "errorLine2": "         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "22",
+              "column": "10"
+            }
+          ]
+        },
+        {
+          "id": "ModifierParameter",
+          "severity": "Warning",
+          "message": "Optional Modifier parameter should have a default value of `Modifier`",
+          "category": "Correctness",
+          "priority": "3",
+          "summary": "Guidelines for Modifier parameters in a Composable function",
+          "explanation": "The first (or only) Modifier parameter in a Composable function should follow the following rules:\n- Be named `modifier`\n- Have a type of `Modifier`\n- Either have no default value, or have a default value of `Modifier`\n- If optional, be the first optional parameter in the parameter list",
+          "errorLine1": "@Composable fun SketchIcon(name: String, modifier: Modifier = Modifier.size(21.dp), color: Color = Forest) {",
+          "errorLine2": "                                         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/Components.kt",
+              "line": "58",
+              "column": "42"
+            }
+          ]
+        },
+        {
+          "id": "ChromeOsAbiSupport",
+          "severity": "Warning",
+          "message": "Missing x86_64 ABI support for ChromeOS",
+          "category": "Correctness:Chrome OS",
+          "priority": "4",
+          "summary": "Missing ABI Support for ChromeOS",
+          "explanation": "To properly support ChromeOS, your Android application should have an x86 and/or x86_64 binary as part of the build configuration. To fix the issue, ensure your files are properly optimized for ARM; the binary translator will then ensure compatibility with x86. Alternatively, add an `abiSplit` for x86 within your `build.gradle` file and create the required x86 dependencies.",
+          "url": "https://developer.android.com/ndk/guides/abis",
+          "urls": "https://developer.android.com/ndk/guides/abis",
+          "errorLine1": "        ndk { abiFilters += \"arm64-v8a\" }",
+          "errorLine2": "                            ~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/build.gradle.kts",
+              "line": "44",
+              "column": "29"
+            }
+          ]
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?",
+          "category": "Productivity",
+          "priority": "6",
+          "summary": "Use KTX extension function",
+          "explanation": "The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more.",
+          "errorLine1": "        Intent(context, ReminderReceiver::class.java).setData(android.net.Uri.parse(\"afei://reminder/${android.net.Uri.encode(id)}\")).putExtra(\"task\", id),",
+          "errorLine2": "                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+              "line": "59",
+              "column": "63"
+            }
+          ]
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `SharedPreferences.edit` instead?",
+          "category": "Productivity",
+          "priority": "6",
+          "summary": "Use KTX extension function",
+          "explanation": "The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more.",
+          "errorLine1": "            scheduled.edit().putStringSet(\"ids\", liveIds).commit()",
+          "errorLine2": "            ~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+              "line": "84",
+              "column": "13"
+            }
+          ]
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?",
+          "category": "Productivity",
+          "priority": "6",
+          "summary": "Use KTX extension function",
+          "explanation": "The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more.",
+          "errorLine1": "            val openIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).setData(android.net.Uri.parse(\"afei://open/${android.net.Uri.encode(id)}\"))",
+          "errorLine2": "                                                                                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+              "line": "124",
+              "column": "156"
+            }
+          ]
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?",
+          "category": "Productivity",
+          "priority": "6",
+          "summary": "Use KTX extension function",
+          "explanation": "The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more.",
+          "errorLine1": "        confirmButton = { TextButton(onClick = { permissionDenied = false; context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse(\"package:${context.packageName}\"))) }) { Text(\"打开应用权限\") } },",
+          "errorLine2": "                                                                                                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/VoiceComposer.kt",
+              "line": "138",
+              "column": "151"
+            }
+          ]
+        },
+        {
+          "id": "UseTomlInstead",
+          "severity": "Warning",
+          "message": "Use version catalog instead",
+          "category": "Productivity",
+          "priority": "4",
+          "summary": "Use TOML Version Catalog Instead",
+          "explanation": "If your project is using a `libs.versions.toml` file, you should place all Gradle dependencies in the TOML file. This lint check looks for version declarations outside of the TOML file and suggests moving them (and in the IDE, provides a quickfix to performing the operation automatically).",
+          "errorLine1": "    implementation(\"com.mikepenz:multiplatform-markdown-renderer-m3:0.45.0\")",
+          "errorLine2": "                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/build.gradle.kts",
+              "line": "127",
+              "column": "20"
+            }
+          ]
+        }
+      ]
+    },
+    "release": {
+      "counts": {
+        "Warning": 21
+      },
+      "issues": [
+        {
+          "id": "EmptySuperCall",
+          "severity": "Warning",
+          "message": "No need to call `super.onCleared`; the super method is defined to be empty",
+          "category": "Correctness",
+          "priority": "9",
+          "summary": "Calling an empty super method",
+          "explanation": "For methods annotated with `@EmptySuper`, overriding methods should not also call the super implementation, either because it is empty, or perhaps it contains code not intended to be run when the method is overridden.",
+          "errorLine1": "    override fun onCleared() { apiCall?.cancel(); super.onCleared() }",
+          "errorLine2": "                                                        ~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/AccountModels.kt",
+              "line": "178",
+              "column": "57"
+            }
+          ]
+        },
+        {
+          "id": "ApplySharedPref",
+          "severity": "Warning",
+          "message": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background",
+          "category": "Correctness",
+          "priority": "6",
+          "summary": "Use `apply()` on `SharedPreferences`",
+          "explanation": "Consider using `apply()` instead of `commit` on shared preferences. Whereas `commit` blocks and writes its data to persistent storage immediately, `apply` will handle it in the background.",
+          "errorLine1": "            scheduled.edit().putStringSet(\"ids\", liveIds).commit()",
+          "errorLine2": "                                                          ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+              "line": "84",
+              "column": "59"
+            }
+          ]
+        },
+        {
+          "id": "ExifInterface",
+          "severity": "Warning",
+          "message": "Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead",
+          "category": "Correctness",
+          "priority": "6",
+          "summary": "Using `android.media.ExifInterface`",
+          "explanation": "The `android.media.ExifInterface` implementation has some known security bugs in older versions of Android. There is a new implementation available of this library in the support library, which is preferable.",
+          "errorLine1": "import android.media.ExifInterface",
+          "errorLine2": "       ~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ChatMedia.kt",
+              "line": "7",
+              "column": "8"
+            }
+          ]
+        },
+        {
+          "id": "ExifInterface",
+          "severity": "Warning",
+          "message": "Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead",
+          "category": "Correctness",
+          "priority": "6",
+          "summary": "Using `android.media.ExifInterface`",
+          "explanation": "The `android.media.ExifInterface` implementation has some known security bugs in older versions of Android. There is a new implementation available of this library in the support library, which is preferable.",
+          "errorLine1": "            val orientation = runCatching { ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)",
+          "errorLine2": "                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ChatMedia.kt",
+              "line": "37",
+              "column": "45"
+            }
+          ]
+        },
+        {
+          "id": "OldTargetApi",
+          "severity": "Warning",
+          "message": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details.",
+          "category": "Correctness",
+          "priority": "6",
+          "summary": "Target SDK attribute is not targeting latest version",
+          "explanation": "When your application or sdk runs on a version of Android that is more recent than your `targetSdk` specifies that it has been tested with, various compatibility modes kick in. This ensures that your application continues to work, but it may look out of place. For example, if the `targetSdk` is less than 14, your app may get an option button in the UI.\n\nTo fix this issue, set the `targetSdk` to the highest available value. Then test your app to make sure everything works correctly. You may want to consult the compatibility notes to see what changes apply to each version you are adding support for: https://developer.android.com/reference/android/os/Build.VERSION_CODES.html as well as follow this guide:\nhttps://developer.android.com/distribute/best-practices/develop/target-sdk.html",
+          "url": "https://developer.android.com/distribute/best-practices/develop/target-sdk.html",
+          "urls": "https://developer.android.com/distribute/best-practices/develop/target-sdk.html,https://developer.android.com/reference/android/os/Build.VERSION_CODES.html",
+          "errorLine1": "        targetSdk = 36",
+          "errorLine2": "        ~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/build.gradle.kts",
+              "line": "41",
+              "column": "9"
+            }
+          ]
+        },
+        {
+          "id": "AndroidGradlePluginVersion",
+          "severity": "Warning",
+          "message": "A newer version of com.android.application than 9.4.1 is available: 9.5.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Obsolete Android Gradle Plugin Version",
+          "explanation": "This detector looks for usage of the Android Gradle Plugin where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find.",
+          "errorLine1": "androidGradlePlugin = \"9.4.1\"",
+          "errorLine2": "                      ~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "2",
+              "column": "23"
+            }
+          ]
+        },
+        {
+          "id": "GradleDependency",
+          "severity": "Warning",
+          "message": "A newer version of androidx.navigation3:navigation3-runtime than 1.2.0 is available: 1.2.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Obsolete Gradle Dependency",
+          "explanation": "This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find.",
+          "errorLine1": "nav3Core = \"1.2.0\"",
+          "errorLine2": "           ~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "24",
+              "column": "12"
+            }
+          ]
+        },
+        {
+          "id": "GradleDependency",
+          "severity": "Warning",
+          "message": "A newer version of androidx.navigation3:navigation3-ui than 1.2.0 is available: 1.2.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Obsolete Gradle Dependency",
+          "explanation": "This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find.",
+          "errorLine1": "nav3Core = \"1.2.0\"",
+          "errorLine2": "           ~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "24",
+              "column": "12"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.mikepenz:multiplatform-markdown-renderer-m3 than 0.45.0 is available: 0.46.0",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "    implementation(\"com.mikepenz:multiplatform-markdown-renderer-m3:0.45.0\")",
+          "errorLine2": "                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/build.gradle.kts",
+              "line": "127",
+              "column": "20"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.9.0 is available: 1.12.0",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "serialization = \"1.9.0\"",
+          "errorLine2": "                ~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "19",
+              "column": "17"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.squareup.okhttp3:mockwebserver than 4.12.0 is available: 5.5.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "okhttp = \"4.12.0\"",
+          "errorLine2": "         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "20",
+              "column": "10"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "okhttp = \"4.12.0\"",
+          "errorLine2": "         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "20",
+              "column": "10"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlin.plugin.compose than 2.4.20 is available: 2.4.21",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "kotlin = \"2.4.20\"",
+          "errorLine2": "         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "22",
+              "column": "10"
+            }
+          ]
+        },
+        {
+          "id": "NewerVersionAvailable",
+          "severity": "Warning",
+          "message": "A newer version of org.jetbrains.kotlin.plugin.serialization than 2.4.20 is available: 2.4.21",
+          "category": "Correctness",
+          "priority": "4",
+          "summary": "Newer Library Versions Available",
+          "explanation": "This detector checks with a central repository to see if there are newer versions available for the dependencies used by this project. This is similar to the `GradleDependency` check, which checks for newer versions available in the Android SDK tools and libraries, but this works with any MavenCentral dependency, and connects to the library every time, which makes it more flexible but also **much** slower.",
+          "errorLine1": "kotlin = \"2.4.20\"",
+          "errorLine2": "         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/gradle/libs.versions.toml",
+              "line": "22",
+              "column": "10"
+            }
+          ]
+        },
+        {
+          "id": "ModifierParameter",
+          "severity": "Warning",
+          "message": "Optional Modifier parameter should have a default value of `Modifier`",
+          "category": "Correctness",
+          "priority": "3",
+          "summary": "Guidelines for Modifier parameters in a Composable function",
+          "explanation": "The first (or only) Modifier parameter in a Composable function should follow the following rules:\n- Be named `modifier`\n- Have a type of `Modifier`\n- Either have no default value, or have a default value of `Modifier`\n- If optional, be the first optional parameter in the parameter list",
+          "errorLine1": "@Composable fun SketchIcon(name: String, modifier: Modifier = Modifier.size(21.dp), color: Color = Forest) {",
+          "errorLine2": "                                         ~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/Components.kt",
+              "line": "58",
+              "column": "42"
+            }
+          ]
+        },
+        {
+          "id": "ChromeOsAbiSupport",
+          "severity": "Warning",
+          "message": "Missing x86_64 ABI support for ChromeOS",
+          "category": "Correctness:Chrome OS",
+          "priority": "4",
+          "summary": "Missing ABI Support for ChromeOS",
+          "explanation": "To properly support ChromeOS, your Android application should have an x86 and/or x86_64 binary as part of the build configuration. To fix the issue, ensure your files are properly optimized for ARM; the binary translator will then ensure compatibility with x86. Alternatively, add an `abiSplit` for x86 within your `build.gradle` file and create the required x86 dependencies.",
+          "url": "https://developer.android.com/ndk/guides/abis",
+          "urls": "https://developer.android.com/ndk/guides/abis",
+          "errorLine1": "        ndk { abiFilters += \"arm64-v8a\" }",
+          "errorLine2": "                            ~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/build.gradle.kts",
+              "line": "44",
+              "column": "29"
+            }
+          ]
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?",
+          "category": "Productivity",
+          "priority": "6",
+          "summary": "Use KTX extension function",
+          "explanation": "The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more.",
+          "errorLine1": "        Intent(context, ReminderReceiver::class.java).setData(android.net.Uri.parse(\"afei://reminder/${android.net.Uri.encode(id)}\")).putExtra(\"task\", id),",
+          "errorLine2": "                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+              "line": "59",
+              "column": "63"
+            }
+          ]
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `SharedPreferences.edit` instead?",
+          "category": "Productivity",
+          "priority": "6",
+          "summary": "Use KTX extension function",
+          "explanation": "The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more.",
+          "errorLine1": "            scheduled.edit().putStringSet(\"ids\", liveIds).commit()",
+          "errorLine2": "            ~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+              "line": "84",
+              "column": "13"
+            }
+          ]
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?",
+          "category": "Productivity",
+          "priority": "6",
+          "summary": "Use KTX extension function",
+          "explanation": "The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more.",
+          "errorLine1": "            val openIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).setData(android.net.Uri.parse(\"afei://open/${android.net.Uri.encode(id)}\"))",
+          "errorLine2": "                                                                                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+              "line": "124",
+              "column": "156"
+            }
+          ]
+        },
+        {
+          "id": "UseKtx",
+          "severity": "Warning",
+          "message": "Use the KTX extension function `String.toUri` instead?",
+          "category": "Productivity",
+          "priority": "6",
+          "summary": "Use KTX extension function",
+          "explanation": "The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more.",
+          "errorLine1": "        confirmButton = { TextButton(onClick = { permissionDenied = false; context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse(\"package:${context.packageName}\"))) }) { Text(\"打开应用权限\") } },",
+          "errorLine2": "                                                                                                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/VoiceComposer.kt",
+              "line": "138",
+              "column": "151"
+            }
+          ]
+        },
+        {
+          "id": "UseTomlInstead",
+          "severity": "Warning",
+          "message": "Use version catalog instead",
+          "category": "Productivity",
+          "priority": "4",
+          "summary": "Use TOML Version Catalog Instead",
+          "explanation": "If your project is using a `libs.versions.toml` file, you should place all Gradle dependencies in the TOML file. This lint check looks for version declarations outside of the TOML file and suggests moving them (and in the IDE, provides a quickfix to performing the operation automatically).",
+          "errorLine1": "    implementation(\"com.mikepenz:multiplatform-markdown-renderer-m3:0.45.0\")",
+          "errorLine2": "                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+          "locations": [
+            {
+              "file": "/home/runner/work/life-assistant/life-assistant/afei-jiji/android-app/app/build.gradle.kts",
+              "line": "127",
+              "column": "20"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "suites": [
+    {
+      "suite": "cn.afei.jiji.ai.AssistantTextTest",
+      "seconds": 0.465,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "cancelingAPlanAndReversingItsDailyCompletionAreDifferentIntents",
+          "seconds": 0.038
+        },
+        {
+          "name": "screenshotMetadataAndReasoningBlocksNeverAppearInAssistantProse",
+          "seconds": 0.086
+        },
+        {
+          "name": "toolJsonIsNotAnAnswerOrAnExecutableCommand",
+          "seconds": 0.223
+        },
+        {
+          "name": "legitimateJsonAndCodeRemainAvailableAndUserDataIsNotRewritten",
+          "seconds": 0.005
+        },
+        {
+          "name": "reasoningContentIsNeverMixedWithTheProviderContentChannel",
+          "seconds": 0.012
+        },
+        {
+          "name": "everyStreamingPrefixOfReservedBlocksIsHiddenIncludingSplitOpeningTags",
+          "seconds": 0.058
+        },
+        {
+          "name": "shortConfirmationsRequireAnExactAnswerNotAnAccidentalSubstring",
+          "seconds": 0.009
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.ChatMediaFlowTest",
+      "seconds": 19.168,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "speechRecognitionAppendsAnEditableDraftWithoutInventingAResult",
+          "seconds": 14.593
+        },
+        {
+          "name": "anOldPreparedWriteCannotCommitAfterConversationClear",
+          "seconds": 0.459
+        },
+        {
+          "name": "imageMessagesKeepOriginalTextAndDataWhenContextIsCompacted",
+          "seconds": 0.302
+        },
+        {
+          "name": "staleGenerationsCannotResurrectClearedReplies",
+          "seconds": 0.237
+        },
+        {
+          "name": "clearingConversationPreservesFactsTheirEvidenceImagesAndBusinessRecords",
+          "seconds": 0.835
+        },
+        {
+          "name": "aVoiceMessageQueuedBehindTheWriteBarrierCannotReviveAfterClearOrRestore",
+          "seconds": 0.127
+        },
+        {
+          "name": "imagesAndArchiveStatusSurviveBackupRestoreWithoutGhostAttachments",
+          "seconds": 0.533
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.ChatProtocolTest",
+      "seconds": 1.335,
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "aCompleteFirstToolCannotExecuteWhenTheProviderTruncatesTheRestOfTheTurn",
+          "seconds": 0.209
+        },
+        {
+          "name": "malformedAndDuplicateToolCallsNeverBecomeAnExecutableResult",
+          "seconds": 0.009
+        },
+        {
+          "name": "allInterleavedToolFragmentsAreFrozenTogetherOnlyAtEnd",
+          "seconds": 0.006
+        },
+        {
+          "name": "quietHoursCrossMidnightAndExpiredRemindersDoNotBurst",
+          "seconds": 0.004
+        },
+        {
+          "name": "malformedWireDataNeverAppearsInTheErrorStoredForTheUser",
+          "seconds": 0.001
+        },
+        {
+          "name": "sseHandlesCommentsChineseAndDoneWithoutWaitingForSocketClose",
+          "seconds": 0.857
+        },
+        {
+          "name": "providerErrorDoesNotExposeSecretOrRawServerBody",
+          "seconds": 0.082
+        },
+        {
+          "name": "aNonStreamingOnlyEndpointCannotPassTheConnectionTest",
+          "seconds": 0.049
+        },
+        {
+          "name": "emptyOrMalformedModelListsFailWithoutEchoingTheRawBody",
+          "seconds": 0.037
+        },
+        {
+          "name": "connectionTestExercisesTheSameStreamingToolsAsRealChat",
+          "seconds": 0.02
+        },
+        {
+          "name": "modelDiscoveryUsesActualIdsInsteadOfDisplayNames",
+          "seconds": 0.023
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.ContextBudgetTest",
+      "seconds": 0.122,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "fittingDropsWholeOldExchangesAndKeepsTheCurrentUserAndToolPair",
+          "seconds": 0.083
+        },
+        {
+          "name": "anOversizedCurrentRequestIsRejectedWithoutTruncatingItsMeaningOrToolArguments",
+          "seconds": 0.011
+        },
+        {
+          "name": "providerOverflowKeepsCurrentInputAndTheLatestCompleteToolExchange",
+          "seconds": 0.012
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.ConversationFlowTest",
+      "seconds": 0.386,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "usefulToolRequestsContinueWellPastTheOldEightRoundWall",
+          "seconds": 0.241
+        },
+        {
+          "name": "personaExamplesRemainStyleInstructionsWithoutFabricatingConversationTurns",
+          "seconds": 0.036
+        },
+        {
+          "name": "defaultPersonaExamplesAreRemovedOnceWithoutErasingCustomExamplesOrPermissions",
+          "seconds": 0.001
+        },
+        {
+          "name": "memoryIsOptInForNewAndOlderSettingsWhileBusinessRecordsStayAvailable",
+          "seconds": 0.006
+        },
+        {
+          "name": "equivalentArgumentsAndRepeatedCyclesAreDetectedWithoutATotalTurnLimit",
+          "seconds": 0.003
+        },
+        {
+          "name": "answeringQuestionsOrDiscussingADraftDoesNotAuthorizeCalendarChanges",
+          "seconds": 0.012
+        },
+        {
+          "name": "feedbackIsConversationRatherThanAnUnansweredFormField",
+          "seconds": 0.066
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.GuidanceEngineTest",
+      "seconds": 16.511,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "answeringTheCoachKeepsTheConversationOpenInsteadOfFreezingAPlan",
+          "seconds": 12.507
+        },
+        {
+          "name": "aRepeatedKnownHealthQuestionIsRepairedBeforeItCanBeDisplayed",
+          "seconds": 0.358
+        },
+        {
+          "name": "twoActionsFromOneMessageBecomeOneAtomicPlanProgressUpdate",
+          "seconds": 0.3
+        },
+        {
+          "name": "clarificationResearchProposalConfirmationAndReplyRetryKeepOneRealPlanBatch",
+          "seconds": 0.599
+        },
+        {
+          "name": "smartConversationCanUseMoreThanEightDistinctToolSteps",
+          "seconds": 0.5
+        },
+        {
+          "name": "learningANameDoesNotEndTheFitnessConversationOrCreateAPlan",
+          "seconds": 0.35
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.GuidanceServiceTest",
+      "seconds": 14.947,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "realSourceReadsAndValidatedQuotesProduceAReportWithoutBusinessWrites",
+          "seconds": 11.504
+        },
+        {
+          "name": "missingInformationCanBeClarifiedLaterWithoutAutomaticallyCreatingAPlan",
+          "seconds": 0.356
+        },
+        {
+          "name": "confirmedDetailsStopRepeatedFactQuestionsButAllowFeedbackAndLaterMissingDetails",
+          "seconds": 0.323
+        },
+        {
+          "name": "smartResearchCanContinueWithoutTheOldQuotasWhilePrivateQueriesNeverReachTheGateway",
+          "seconds": 0.131
+        },
+        {
+          "name": "theFirstFitnessContextReadsExistingHealthAndImportantMemoryBeforeAnyWebRequest",
+          "seconds": 0.204
+        },
+        {
+          "name": "aLateNetworkResultCannotRestoreGuidanceAfterPermissionChanges",
+          "seconds": 0.145
+        },
+        {
+          "name": "permissionsAreRespectedAndSimpleBookkeepingDoesNotStartGuidance",
+          "seconds": 0.102
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.KnowledgeSourcesTest",
+      "seconds": 0.223,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "recordReferencesDoNotCopyPersonalContentsOrParseJsonInsideNotes",
+          "seconds": 0.171
+        },
+        {
+          "name": "mergingIsBoundedWhilePreservingTheVersionsActuallyRead",
+          "seconds": 0.012
+        },
+        {
+          "name": "aggregationKeepsTheExactDateAndCategoryScope",
+          "seconds": 0.024
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.LongTermRecallTest",
+      "seconds": 15.222,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "correctionsInvalidationsAndDeletionImmediatelyRemoveStaleSearchTerms",
+          "seconds": 11.346
+        },
+        {
+          "name": "disabledPermissionsAndForgettingBlockRecallWithoutErasingTheOriginalUserMessage",
+          "seconds": 0.37
+        },
+        {
+          "name": "assistantOutputCannotBecomeHistoricalUserEvidenceOrAVerifiedPersonalFact",
+          "seconds": 0.176
+        },
+        {
+          "name": "aRolledBackWriteCannotLeaveARecallDocumentBehind",
+          "seconds": 0.143
+        },
+        {
+          "name": "longOriginalMessagesReturnTheMatchingPassageWithExplicitTruncation",
+          "seconds": 0.16
+        },
+        {
+          "name": "expiredMatchesDoNotCrowdAnOlderValidPreferenceOutOfTheSearchLimit",
+          "seconds": 0.361
+        },
+        {
+          "name": "aYearOldPreferenceAndOriginalMessageSurviveHundredsOfNewerUnrelatedRows",
+          "seconds": 0.432
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.MemoryRecallTest",
+      "seconds": 0.228,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "singleChineseCharacterDoesNotRecallUnrelatedLongerWordsAndBudgetIsBounded",
+          "seconds": 0.19
+        },
+        {
+          "name": "olderEventsFadeWithoutDeletingFactsOrTheUnderlyingMemories",
+          "seconds": 0.01
+        },
+        {
+          "name": "dottedTimeSupplementIsRecognizedWithoutTreatingDecimalWeightAsAClock",
+          "seconds": 0.006
+        },
+        {
+          "name": "unconfirmedImpressionsAreNeverInjectedAsPersonalFacts",
+          "seconds": 0.001
+        },
+        {
+          "name": "conversationalToneReturnsTowardNeutralWithElapsedTime",
+          "seconds": 0.001
+        },
+        {
+          "name": "lastingFactsStayAvailableAndRelatedEventsDoNotCompeteWithIrrelevantRecentEvents",
+          "seconds": 0.002
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.StewardEngineTest",
+      "seconds": 21.806,
+      "tests": 50,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "proseOnlyFakeSuccessGetsOneToolRepairAndNeverBecomesAReceipt",
+          "seconds": 10.025
+        },
+        {
+          "name": "committedReplyFailureAndRetryNeverRepeatsTheBusinessBatch",
+          "seconds": 0.457
+        },
+        {
+          "name": "clearingRemovesOldRawConversationFromTheActualRequestButKeepsSavedMemory",
+          "seconds": 0.352
+        },
+        {
+          "name": "aNewIncomeDoesNotReplayPreviouslyPaidChickenAndWaterWithNewOperationIds",
+          "seconds": 0.337
+        },
+        {
+          "name": "legacyUndoToolForCancelingACompletedPlanTargetsItsCurrentVersion",
+          "seconds": 0.198
+        },
+        {
+          "name": "aTimeOnlyQuoteCannotAuthorizeAnUnlinkedNewMeasurementOrChangeAmounts",
+          "seconds": 0.189
+        },
+        {
+          "name": "anUncorrectedRepeatedProposalStaysUncommittedAndCanBeCancelled",
+          "seconds": 0.328
+        },
+        {
+          "name": "correctedClientReferenceProducesOnlyTheFinalOneRecord",
+          "seconds": 0.19
+        },
+        {
+          "name": "stopBeforeCommitRejectsFrozenCallbackAndStopAfterCommitKeepsReceipt",
+          "seconds": 0.136
+        },
+        {
+          "name": "aChangedOccupationUpdatesOneFactAndOnlyTheNewEvidenceCanInvalidateIt",
+          "seconds": 0.259
+        },
+        {
+          "name": "queryingTodayUsesProgramTotalsAndDoesNotReexecuteHistory",
+          "seconds": 0.186
+        },
+        {
+          "name": "providerContextOverflowRetriesOnceWithoutReplayingOrDeletingOriginalHistory",
+          "seconds": 0.204
+        },
+        {
+          "name": "modelSelectedToneCarriesToTheNextReplyWithoutWritingBusinessHistoryAndDeletedSourcesInvalidateIt",
+          "seconds": 0.213
+        },
+        {
+          "name": "fullControlUpgradeRunsOnceAndSubsequentExplicitPermissionRestrictionsRemainEffective",
+          "seconds": 0.14
+        },
+        {
+          "name": "theMemorySwitchBlocksRecallAndNewFactsWhileLedgerQueriesRemainAvailable",
+          "seconds": 0.176
+        },
+        {
+          "name": "restartingKeepsOneValidReviewAndRequiresAFreshConfirmationForAnUncommittedAnswer",
+          "seconds": 0.185
+        },
+        {
+          "name": "aPhotoCanReachTheUnifiedWritePathAndItsBytesRemainAvailableForTheFinalReply",
+          "seconds": 0.258
+        },
+        {
+          "name": "forgedCurrentQuotesCannotAutomaticallyReplayOldExpensesAndTheModelCanCorrectItsProposal",
+          "seconds": 0.3
+        },
+        {
+          "name": "automaticFactsSaveTheUsersQuoteInsteadOfAnInventedModelSummary",
+          "seconds": 0.216
+        },
+        {
+          "name": "normalConversationUsesThePersonaAndABoundedContextWithoutBackgroundModelCalls",
+          "seconds": 0.224
+        },
+        {
+          "name": "sayingDuiWithoutAPendingDraftNeverAuthorizesARecordChange",
+          "seconds": 0.159
+        },
+        {
+          "name": "aTimeSupplementCannotReplayACommittedHealthRequestOrReferenceAnAssistant",
+          "seconds": 0.128
+        },
+        {
+          "name": "disablingMemoryRemovesItsToolsAndFactsFromTheOutgoingContext",
+          "seconds": 0.138
+        },
+        {
+          "name": "naturalRejectionCancelsTheDraftWithoutAnyModelRequestOrRecordChange",
+          "seconds": 0.152
+        },
+        {
+          "name": "correctingTheMealAndRetractingWaterChangesTheOriginalRowsRatherThanAddingNewOnes",
+          "seconds": 0.183
+        },
+        {
+          "name": "aRejectedPhotoRequestKeepsThePictureAndDoesNotEchoProviderInternals",
+          "seconds": 0.131
+        },
+        {
+          "name": "phoneTimeIsAvailableInEveryRequestAndThroughAReadOnlyTool",
+          "seconds": 0.129
+        },
+        {
+          "name": "aRealSecondIdenticalPurchaseCanBeConfirmedOnceInsteadOfBeingDropped",
+          "seconds": 0.186
+        },
+        {
+          "name": "aHistoricalUserSearchIsReadOnlyAndCanFinishTheConversation",
+          "seconds": 0.215
+        },
+        {
+          "name": "anInitialFitnessRequestDoesNotReceivePersonaExamplesAsPastUserSpeech",
+          "seconds": 0.177
+        },
+        {
+          "name": "aTimeOnlyReplyCompletesTheRecentUnsavedWeightAndHeightWithoutRequiringRepetition",
+          "seconds": 0.166
+        },
+        {
+          "name": "manualOperationReceiptsCanBeQueriedAndUndoneThroughTheSameConfirmationFlow",
+          "seconds": 0.16
+        },
+        {
+          "name": "currentMeasurementUsesTheSendTimeAndLedgerCardsAlwaysExposeRecordedTime",
+          "seconds": 0.157
+        },
+        {
+          "name": "theStewardCanUpdateDeleteFindAndRestoreEveryBusinessRecordModule",
+          "seconds": 0.265
+        },
+        {
+          "name": "aPermissionGenerationChangeCannotBeRevivedAsAConfirmationOnRestart",
+          "seconds": 0.145
+        },
+        {
+          "name": "aFreshClientReferenceCannotTurnACorrectionIntoAnotherExpense",
+          "seconds": 0.143
+        },
+        {
+          "name": "anUnboundDuiCannotAuthorizeEvenAModelProposedUpdate",
+          "seconds": 0.146
+        },
+        {
+          "name": "unrelatedNewMessageInvalidatesTheOldConfirmationInsteadOfAccidentallyApprovingIt",
+          "seconds": 0.141
+        },
+        {
+          "name": "rawToolJsonIsNeverParsedAsAnOperationAndOldAssistantMetadataIsRemovedFromContext",
+          "seconds": 0.136
+        },
+        {
+          "name": "aggregateAnswersKeepInspectableSourceReferences",
+          "seconds": 0.149
+        },
+        {
+          "name": "offlineRawMessagesMakeNoModelCallAndAnExplicitContinuationWritesExactlyOnce",
+          "seconds": 0.161
+        },
+        {
+          "name": "anUnconfiguredSendPreservesTheTaskWithoutClaimingItWasRecorded",
+          "seconds": 0.187
+        },
+        {
+          "name": "searchingOldMemoryDoesNotDependOnTheFiftyMostRecentlyUpdatedRows",
+          "seconds": 0.142
+        },
+        {
+          "name": "retryAfterCorrectedIncomeCommitOnlyCompletesTheReply",
+          "seconds": 0.254
+        },
+        {
+          "name": "aDottedTimeCanUpdateAnExistingMeasurementInsteadOfCreatingAnother",
+          "seconds": 0.215
+        },
+        {
+          "name": "deleteWaitsForOneConfirmationAndDoubleConfirmationCannotDuplicateIt",
+          "seconds": 0.187
+        },
+        {
+          "name": "completedDailyPlanCanBeCanceledBySayingDuiAndItsRemindersAndListEntryDisappear",
+          "seconds": 0.208
+        },
+        {
+          "name": "aPictureWithoutARecordingRequestCannotSilentlyCreateAnExpense",
+          "seconds": 0.156
+        },
+        {
+          "name": "pausingACompletedDailyPlanSurvivesATitleChangeAndStopsTheWeeksReminders",
+          "seconds": 0.244
+        },
+        {
+          "name": "aPlanEditedAfterThePromptCannotBeSilentlyDeletedByAnOldDuiConfirmation",
+          "seconds": 0.14
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.ai.WebEvidenceTest",
+      "seconds": 10.561,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "readingUsesMainContentAndCachedReadsDoNotRepeatNetworkCalls",
+          "seconds": 8.492
+        },
+        {
+          "name": "onePublisherOrOnePaperAtDifferentLinksDoesNotBecomeIndependentVerification",
+          "seconds": 0.107
+        },
+        {
+          "name": "aRedirectCannotReadALocalServerAndUnavailableSearchIsNotClaimedAsRead",
+          "seconds": 0.152
+        },
+        {
+          "name": "onlyReadSourcesAndExactQuotesFromDifferentOrganizationsCanBeCompared",
+          "seconds": 0.058
+        },
+        {
+          "name": "searchKeywordsCannotContainContactDetailsBirthdaysOrPersonalMeasurements",
+          "seconds": 0.067
+        },
+        {
+          "name": "rssResultsAreSearchLeadsAndNoChatAuthorizationIsSent",
+          "seconds": 0.109
+        },
+        {
+          "name": "publicSourceValidationRejectsLocalAddressesAndLookalikeAuthorityNames",
+          "seconds": 0.07
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.app.ApiSetupTest",
+      "seconds": 13.024,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "lateModelResultsCannotReplaceEditedInputsOrStartAPaidProbe",
+          "seconds": 9.602
+        },
+        {
+          "name": "theOfficialDeepSeekAddressUsesItsProtocolEvenWhenTheCustomPresetWasChosen",
+          "seconds": 0.38
+        },
+        {
+          "name": "selectingAnotherModelTestsItAndRejectsSavingThePreviouslyVerifiedModel",
+          "seconds": 0.329
+        },
+        {
+          "name": "keyStorageFailureStaysInlineAndDoesNotFalselyEnableTheConfiguration",
+          "seconds": 0.248
+        },
+        {
+          "name": "editingConfigurationInvalidatesTheOldSuccessfulCheck",
+          "seconds": 0.176
+        },
+        {
+          "name": "fetchAutomaticallyTestsRealIdsWithoutAHiddenAcknowledgementGateAndSaveEnablesChat",
+          "seconds": 0.238
+        },
+        {
+          "name": "authenticationFailureIsVisibleInlineAndCannotBeSaved",
+          "seconds": 0.163
+        },
+        {
+          "name": "missingKeyAndInvalidAddressProduceInlineFeedbackBeforeAnyRequest",
+          "seconds": 0.168
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.app.NativeUiTest",
+      "seconds": 42.857,
+      "tests": 34,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "skippingOnePlanOccurrenceKeepsTheNextDaysArrangement",
+          "seconds": 15.356
+        },
+        {
+          "name": "clearingFromTheChatMenuKeepsSavedRecordsAndStartsAnEmptyConversation",
+          "seconds": 2.044
+        },
+        {
+          "name": "nativeLedgerFormSavesExactCentsAndKeepsUnknownOccurrenceTimeEmpty",
+          "seconds": 2.479
+        },
+        {
+          "name": "flingingThePersonaFormAtTheBottomSettlesWithoutMovingTheSheetAgain",
+          "seconds": 1.54
+        },
+        {
+          "name": "aChatReceiptShowsLaterManualChangesAndProtectsThemFromOldUndo",
+          "seconds": 0.905
+        },
+        {
+          "name": "aDayPlanCompletesByTextWithoutEndingTheWholeWeeklyGoal",
+          "seconds": 0.896
+        },
+        {
+          "name": "theOverlayCanCancelWithoutSendingAndAnEditedDraftDisablesLateAutoSend",
+          "seconds": 2.046
+        },
+        {
+          "name": "personaAndContextPreferencesSaveAndAnExplicitProfileFactIsVisibleInMemory",
+          "seconds": 2.241
+        },
+        {
+          "name": "imageDraftCanBeQueuedWithoutTextAndTheVoiceAndPhotoEntrypointsAreVisible",
+          "seconds": 0.545
+        },
+        {
+          "name": "theInlineComposerKeepsItsThreeButtonsTogetherAndExpandsRealPhotoActions",
+          "seconds": 0.462
+        },
+        {
+          "name": "apiSetupAutomaticallyTestsThenSavesAndTheStewardCanReply",
+          "seconds": 0.958
+        },
+        {
+          "name": "weightOnlyEntryDoesNotCreateAFakeBodyFatPoint",
+          "seconds": 0.53
+        },
+        {
+          "name": "aTrainingPlanLetsTheUserCheckOneActionWithoutCompletingTheOthers",
+          "seconds": 0.435
+        },
+        {
+          "name": "memorySwitchUsesTheAppThemeAndRetainsUserManagedFactsWhenOff",
+          "seconds": 0.653
+        },
+        {
+          "name": "voiceHoldGestureSendsOnReleaseAndDiscardsAnUpwardSwipe",
+          "seconds": 0.148
+        },
+        {
+          "name": "rawMessagesCanBeSavedAndDiscardedInThePendingSheetWithoutNetworkAccess",
+          "seconds": 0.738
+        },
+        {
+          "name": "grantingMicrophonePermissionDoesNotRecordUntilHeldAndTheKeyboardToggleRestoresFocus",
+          "seconds": 0.288
+        },
+        {
+          "name": "fiveNativeTabsOpenWithAnEmptyFirstInstall",
+          "seconds": 0.783
+        },
+        {
+          "name": "dateUnitMenuChangesBothVisibleRecordsAndSummaryAcrossDayMonthAndYear",
+          "seconds": 0.724
+        },
+        {
+          "name": "apiAuthenticationFailureIsVisibleInsideTheSheetAndSaveStaysDisabled",
+          "seconds": 0.472
+        },
+        {
+          "name": "aGuidanceReportShowsActualSourceTypesAndDisappearsWhenItsGoalIsRemoved",
+          "seconds": 0.381
+        },
+        {
+          "name": "largeFontsOnANarrowScreenKeepThePersonaSaveButtonAccessible",
+          "seconds": 0.398
+        },
+        {
+          "name": "aTallReceiptAndChangingViewportDoNotHideTheNewUserMessage",
+          "seconds": 0.38
+        },
+        {
+          "name": "aNativeNoteSavesWhenCollapsedAndUnchangedReopenAddsNoHistory",
+          "seconds": 0.566
+        },
+        {
+          "name": "assistantMarkdownRendersBoldWithoutShowingDelimitersOrInternalBlocks",
+          "seconds": 0.165
+        },
+        {
+          "name": "sendingWhileReadingOlderPagedMessagesShowsTheNewUserBubbleAboveTheComposer",
+          "seconds": 0.437
+        },
+        {
+          "name": "aNextDraftCanStillBeTypedWhileVoiceAndSendingAreUnavailable",
+          "seconds": 0.247
+        },
+        {
+          "name": "ledgerFiltersShareOneRowAndAnOverQuotaMonthHasAClearStatus",
+          "seconds": 0.635
+        },
+        {
+          "name": "theSelectedDateAndTheRealTodayHaveIndependentMarkers",
+          "seconds": 0.324
+        },
+        {
+          "name": "globalSearchFindsLedgerPlanAndNoteWithoutCallingTheModel",
+          "seconds": 0.507
+        },
+        {
+          "name": "recognizedSpeechCanBeCorrectedBeforeTheUserSendsIt",
+          "seconds": 0.298
+        },
+        {
+          "name": "replyingDuiToTheNativeConfirmationRemovesACompletedDailyPlanAndHidesOldInternalTags",
+          "seconds": 0.547
+        },
+        {
+          "name": "aLateVoiceResultCannotReviveAClearedConversationAndUnconfiguredSpeechIsKeptPending",
+          "seconds": 0.289
+        },
+        {
+          "name": "recordingHidesTheActualAppChromeTracksTheFingerAndReturnsWithoutMovingChat",
+          "seconds": 1.699
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.domain.BackupFormatTest",
+      "seconds": 0.147,
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "receiptCannotPointToAnUnrelatedHistoryEvent",
+          "seconds": 0.06
+        },
+        {
+          "name": "futureVersionAndOrphanProgressAreRejected",
+          "seconds": 0.008
+        },
+        {
+          "name": "historyMergePreservesCompletedUndoButRejectsDifferentActions",
+          "seconds": 0.003
+        },
+        {
+          "name": "erasedMemoryStillNeedsAValidIdentity",
+          "seconds": 0.002
+        },
+        {
+          "name": "exclusionIdentityCannotBeOverwrittenByAnImportedValue",
+          "seconds": 0.003
+        },
+        {
+          "name": "orphanMemoryEvidenceCannotPassValidation",
+          "seconds": 0.006
+        },
+        {
+          "name": "forgottenFactDoesNotReturnFromAnOldBackup",
+          "seconds": 0.02
+        },
+        {
+          "name": "malformedForgetConstraintIsRejectedBeforeRestorePreview",
+          "seconds": 0.004
+        },
+        {
+          "name": "conflictingProfileSlotsAreRejectedBeforeRestore",
+          "seconds": 0.001
+        },
+        {
+          "name": "emptyBackupIsAValidFirstInstallation",
+          "seconds": 0.001
+        },
+        {
+          "name": "oldSettingsKeepTheirStyleWhileNewPersonaAndProfileFieldsRoundTrip",
+          "seconds": 0.028
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.domain.PlanChecklistTest",
+      "seconds": 4.806,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "oneBatchCanSetSeveralActionsAndAnInvalidActionRollsBackOtherRecords",
+          "seconds": 3.675
+        },
+        {
+          "name": "anAiCannotBypassConfirmationWhenCreatingAStructuredTrainingPlan",
+          "seconds": 0.07
+        },
+        {
+          "name": "actionsCompleteOneOccurrenceAndUndoRestoresThePartialStateAndReminder",
+          "seconds": 0.068
+        },
+        {
+          "name": "repeatedTrainingHonorsRestDaysPauseAndSkipWithoutInventingCheckins",
+          "seconds": 0.091
+        },
+        {
+          "name": "changingFutureActionsAndWeekdaysKeepsTheStartedOccurrencesOriginalChecklist",
+          "seconds": 0.193
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.domain.PlanScheduleTest",
+      "seconds": 0.11,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "skippingOneOccurrenceKeepsTomorrowAndCanBeRestoredWithoutInventingCompletion",
+          "seconds": 0.06
+        },
+        {
+          "name": "anExplicitOneTimeClockOverridesTheFutureRuleOnlyForThatOccurrence",
+          "seconds": 0.004
+        },
+        {
+          "name": "movingADailyOccurrenceDoesNotMergeItWithTheNextDaysOriginalOccurrence",
+          "seconds": 0.01
+        },
+        {
+          "name": "resumingHalfwayThroughAPausePreservesPausedHistoryAndOtherFuturePauses",
+          "seconds": 0.002
+        },
+        {
+          "name": "invalidPastFutureRulesAndBackwardMovesAreRejected",
+          "seconds": 0.003
+        },
+        {
+          "name": "aMovedDayPlanIsVisibleBeyondItsOriginalEndDate",
+          "seconds": 0.005
+        },
+        {
+          "name": "changingFutureTimesPreservesTheOldTimeAndEarlierDays",
+          "seconds": 0.02
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.domain.RecordServiceTest",
+      "seconds": 5.757,
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "invalidSecondOperationRollsBackWholeBatchAndReceipt",
+          "seconds": 3.602
+        },
+        {
+          "name": "aNewRecordAfterAQueryPreventsSavingAnAlreadyStaleObservation",
+          "seconds": 0.07
+        },
+        {
+          "name": "singleThenGroupUndoOnlyHandlesRemainingItems",
+          "seconds": 0.055
+        },
+        {
+          "name": "exactAmountTextCanBeSearchedWithoutChangingTheStoredCents",
+          "seconds": 0.055
+        },
+        {
+          "name": "historicalQuotaKeepsItsOwnRuleWhenLateExpenseArrives",
+          "seconds": 0.067
+        },
+        {
+          "name": "refundTransferAndReminderSettingsDoNotDistortQuota",
+          "seconds": 0.041
+        },
+        {
+          "name": "anotherAiTurnCannotSilentlyAddAnExistingLedgerEntryButExplicitConfirmationCan",
+          "seconds": 0.059
+        },
+        {
+          "name": "aQuotaCanBeConfiguredAgainAfterUndoingItsCreation",
+          "seconds": 0.035
+        },
+        {
+          "name": "oldDraftRevisionCannotReappearAfterDismissal",
+          "seconds": 0.027
+        },
+        {
+          "name": "planAdjustmentsAndTheirRemindersAreAtomicAndUndoRestoresTheSchedule",
+          "seconds": 0.06
+        },
+        {
+          "name": "staleProfileEditsAndTwoConcurrentSlotCreationsCannotOverwriteAnotherFact",
+          "seconds": 0.036
+        },
+        {
+          "name": "globalSearchFindsRelatedModulesAndExcludesDeletedRows",
+          "seconds": 0.04
+        },
+        {
+          "name": "laterModificationBlocksOldUndoAndLeavesWholeGroupIntact",
+          "seconds": 0.031
+        },
+        {
+          "name": "profileCorrectionsReuseIdentityAndReplaceEvidenceWhileRepeatedFactsDoNotMultiply",
+          "seconds": 0.044
+        },
+        {
+          "name": "forgettingAProfileSlotDoesNotPreventANewExplicitFactAndOldEvidenceStaysExcluded",
+          "seconds": 0.052
+        },
+        {
+          "name": "identicalTextInDifferentProfileFieldsDoesNotMergeTheirMeanings",
+          "seconds": 0.029
+        },
+        {
+          "name": "observationsInvalidateOnNewEvidenceAndAssistantRepliesCannotProveFacts",
+          "seconds": 0.037
+        },
+        {
+          "name": "planRestorePreservesIdentityAndDailyProgressWithIncreasingParentVersion",
+          "seconds": 0.044
+        },
+        {
+          "name": "forgottenMemoryIsErasedAndCannotRegenerateFromSameEvidence",
+          "seconds": 0.035
+        },
+        {
+          "name": "parentVersionChangesWithDailyProgress",
+          "seconds": 0.054
+        },
+        {
+          "name": "explicitlyDiscardingAStaleDraftWorksWithoutErasingAnImportedNewDraft",
+          "seconds": 0.036
+        },
+        {
+          "name": "restoredEpochRejectsOldEditorEvenIfVersionWouldMatch",
+          "seconds": 0.024
+        },
+        {
+          "name": "anOldSettingsCallbackCannotCrossADataRestore",
+          "seconds": 0.025
+        },
+        {
+          "name": "invalidNoteDoesNotConsumeTheDraft",
+          "seconds": 0.028
+        },
+        {
+          "name": "aFreshUserInstructionCanReassertAForgottenFactWithoutDependingOnClockOrder",
+          "seconds": 0.09
+        },
+        {
+          "name": "deletedRecordIsNotMistakenForAnUntouchedCreationDuringUndo",
+          "seconds": 0.032
+        },
+        {
+          "name": "temporaryPersonalFactsExpireWithoutDeletingTheUnderlyingMemory",
+          "seconds": 0.145
+        },
+        {
+          "name": "movedDailyOccurrencesRetainSeparateProgressAndStaleScheduleEditsCannotOverwriteThem",
+          "seconds": 0.052
+        },
+        {
+          "name": "receiptPreventsDuplicateWrites",
+          "seconds": 0.038
+        },
+        {
+          "name": "disablingMemoryInvalidatesAnInFlightFactAndPreservesExistingBusinessRecords",
+          "seconds": 0.042
+        },
+        {
+          "name": "newNoteAndItsDraftCompletionShareOneIdempotentTransaction",
+          "seconds": 0.022
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.domain.RulesTest",
+      "seconds": 0.087,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "decimalAmountsRemainExact",
+          "seconds": 0.018
+        },
+        {
+          "name": "goalStateDoesNotRewritePastDailyProgress",
+          "seconds": 0.039
+        },
+        {
+          "name": "dailyPlanEndsNaturallyAndUnknownTimesStayNull",
+          "seconds": 0.008
+        },
+        {
+          "name": "completionMovesAfterAllExistingCompletedRows",
+          "seconds": 0.003
+        },
+        {
+          "name": "naturalQuotaPeriodsAndCutoffs",
+          "seconds": 0.004
+        },
+        {
+          "name": "measurementsAllowMissingMetricWithoutInventingZero",
+          "seconds": 0.003
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.feature.ledger.LedgerPeriodTest",
+      "seconds": 0.038,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "labelsReflectBothTheChosenUnitAndTheBrowsedDate",
+          "seconds": 0.016
+        },
+        {
+          "name": "leapDaysMonthEndsAndYearBoundariesUseCalendarPeriods",
+          "seconds": 0.0
+        },
+        {
+          "name": "filterDatesCannotEscapeTheCurrentUnitOrUseInvalidFormats",
+          "seconds": 0.015
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.feature.ledger.LedgerSelectionTest",
+      "seconds": 4.599,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "actualDatabasePagesAndTotalsAgreeForAllUnitsAndFiltersWithoutCountingDeletedRows",
+          "seconds": 3.781
+        },
+        {
+          "name": "midnightDropsStaleDateBoundsButKeepsManualBrowsingInPlace",
+          "seconds": 0.115
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.platform.BackupServiceTest",
+      "seconds": 10.079,
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "forgetCleansPrivateRestoreCopiesAndOldBackupCannotBringMemoryBack",
+          "seconds": 3.775
+        },
+        {
+          "name": "restartCompletesAfterMarkerBeforeDatabase",
+          "seconds": 0.101
+        },
+        {
+          "name": "restartCompletesAfterDatabaseBeforeSettings",
+          "seconds": 0.102
+        },
+        {
+          "name": "aLegitimateArchiveOverTwentyMegabytesRoundTrips",
+          "seconds": 5.105
+        },
+        {
+          "name": "restartCompletesAfterPointBeforeMarkerRemoval",
+          "seconds": 0.052
+        },
+        {
+          "name": "restartCompletesAfterSettingsBeforePoint",
+          "seconds": 0.048
+        },
+        {
+          "name": "snapshotWithoutDurableMarkerLeavesOriginalDataOnFailure",
+          "seconds": 0.04
+        },
+        {
+          "name": "invalidAndTruncatedBackupNeverChangesTheDatabase",
+          "seconds": 0.042
+        },
+        {
+          "name": "restoreCanBeUndoneOnlyBeforeSubsequentWritesOrSettingsChanges",
+          "seconds": 0.086
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.platform.ChatMediaTest",
+      "seconds": 4.799,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "copyingAssistantTextRemovesFormattingButPreservesLiteralArithmetic",
+          "seconds": 3.713
+        },
+        {
+          "name": "largeGalleryImagesAreSampledWithoutChangingTheOriginal",
+          "seconds": 0.22
+        },
+        {
+          "name": "cameraSharingIsLimitedToThePrivateCaptureDirectory",
+          "seconds": 0.077
+        },
+        {
+          "name": "nonImageFilesAreRejectedRatherThanSentAsPretendPictures",
+          "seconds": 0.06
+        },
+        {
+          "name": "speechDeclaresItsOwnPermissionAndCleansChineseSpacing",
+          "seconds": 0.063
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.platform.LongTermStressTest",
+      "seconds": 66.549,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "fiveYearsOfRecordsRemainSearchableExactIdempotentAndRestorable",
+          "seconds": 65.837
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.platform.OfflineSpeechNativeTest",
+      "seconds": 4.155,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "silenceRandomNoiseAndDcOffsetNeverInventAChatMessage",
+          "seconds": 1.972
+        },
+        {
+          "name": "thePinnedChineseModelRecognizesRealPcmThroughTheProductionConfiguration",
+          "seconds": 0.915
+        },
+        {
+          "name": "threeSyntheticVoicesPreserveTheFoodDateAndAmountThroughTheActualAppDecoder",
+          "seconds": 1.261
+        }
+      ],
+      "output": "Native real Chinese ASR: 对我做了介绍啊，那么我想说的是呢，大家如果对我的研究感兴趣呢嗯。\nNative synthetic core voice 0: 帮我记一下，今天吃了炸鸡50块钱。\nNative synthetic core voice 1: 帮我记一下，今天吃了炸鸡50块钱。\nNative synthetic core voice 2: 帮我记一下，今天吃了炸鸡50块钱。\n"
+    },
+    {
+      "suite": "cn.afei.jiji.platform.PersistenceTest",
+      "seconds": 5.513,
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "reopeningTheActualDatabaseKeepsIdentityRecordsDraftsAndReceipts",
+          "seconds": 3.702
+        },
+        {
+          "name": "upgradingRc6PreservesPlansTurnsAndRemindersWithSafeDefaults",
+          "seconds": 0.177
+        },
+        {
+          "name": "consistentWalSnapshotAllowsANewWriteAndExcludesThatLaterWrite",
+          "seconds": 0.097
+        },
+        {
+          "name": "upgradingRc9BuildsAResumableRecallIndexWithoutChangingOriginalHistory",
+          "seconds": 0.152
+        },
+        {
+          "name": "upgradingTheRealRc5SchemaKeepsPendingConfirmationsAndAddsANullLink",
+          "seconds": 0.109
+        },
+        {
+          "name": "upgradingSchemaSevenPreservesOldMessagesAndAddsDurableImageStorage",
+          "seconds": 0.18
+        },
+        {
+          "name": "upgradingTheRealRc4SchemaPreservesRecordsEvidenceAndIdentity",
+          "seconds": 0.145
+        },
+        {
+          "name": "upgradingRc8AddsAnEmptyBriefAndPreservesTheExistingDiscussion",
+          "seconds": 0.121
+        },
+        {
+          "name": "upgradingRc7KeepsScheduleHistoryAndAddsEmptyChecklistsAndGuidance",
+          "seconds": 0.124
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.platform.ReminderCoordinatorTest",
+      "seconds": 5.027,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "oneDueValidPlanNotifiesOnceAndCarriesItsRealRecordTarget",
+          "seconds": 3.989
+        },
+        {
+          "name": "permissionDenialAndQuietHoursEachSuppressSending",
+          "seconds": 0.083
+        },
+        {
+          "name": "notificationsAreOffOnFirstInstall",
+          "seconds": 0.054
+        },
+        {
+          "name": "rebuildingAfterADataRestoreSchedulesOnlyFutureOccurrences",
+          "seconds": 0.077
+        },
+        {
+          "name": "completionInvalidatesTheOldScheduledTaskBeforeDelivery",
+          "seconds": 0.08
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.platform.SpeechPcmTest",
+      "seconds": 0.033,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "modelControlTagsNeverReachChatAndChineseCleanupDoesNotRewriteAmounts",
+          "seconds": 0.015
+        },
+        {
+          "name": "unevenReadsKeepTheirOrderAndDoNotRetainTheMutableCaptureBuffer",
+          "seconds": 0.012
+        }
+      ],
+      "output": ""
+    },
+    {
+      "suite": "cn.afei.jiji.platform.VoiceInputControllerTest",
+      "seconds": 0.346,
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "oneHundredSessionsDoNotLeakCapturesOrReuseOldResults",
+          "seconds": 0.192
+        },
+        {
+          "name": "captureFailureReleasesAudioBeforeTheUiRunsAndDoesNotExposeNativeDetails",
+          "seconds": 0.004
+        },
+        {
+          "name": "releaseFinishesLocallyAndProducesOneTextTurnWithoutASecondRecorder",
+          "seconds": 0.007
+        },
+        {
+          "name": "permissionRevokedIsRetryableAndSilentAudioDoesNotInventWords",
+          "seconds": 0.01
+        },
+        {
+          "name": "theSixtySecondLimitPreservesTextForReviewInsteadOfSendingWhileStillHeld",
+          "seconds": 0.026
+        },
+        {
+          "name": "cancelledOrClosedDuringFinalDecodeRejectsTheLateTranscript",
+          "seconds": 0.011
+        },
+        {
+          "name": "captureIsNotReportedAsRecordingBeforeTheMicrophoneHasStarted",
+          "seconds": 0.007
+        },
+        {
+          "name": "aPartialLastReadIsBoundedAndItsTailIsDeliveredExactlyOnce",
+          "seconds": 0.053
+        },
+        {
+          "name": "aBusyUiDispatcherCannotBlockMicrophoneReadsOrDelayStoppingAudio",
+          "seconds": 0.006
+        },
+        {
+          "name": "swipeCancelAndReleaseBeforeWorkerStartsNeverSendOrOpenAMicrophone",
+          "seconds": 0.008
+        },
+        {
+          "name": "aShortSpokenConfirmationCanFinishAfterTwoAudioFrames",
+          "seconds": 0.008
+        }
+      ],
+      "output": ""
+    }
+  ],
+  "native_ui_screenshots": [
+    {
+      "file": "01-ai-empty.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "c012828a80046c55ff4b302de3d80b37829968a0fe38f59803720d86db4162cb"
+    },
+    {
+      "file": "02-ledger-empty.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "fb861957e693b39b68fa179287c665fc02e242df4f8faf91e9120f3427647fe4"
+    },
+    {
+      "file": "03-plans-empty.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "b7dfc9903ef063c4d3e33fd406a1c0086746d38171e2a1d6d730b8cbfd37de81"
+    },
+    {
+      "file": "04-health-empty.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "5b3dda808ae0104491b72eab7c6a435b005dd34e17258de93d4cbada8eadfcdb"
+    },
+    {
+      "file": "05-account.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "b540520cb46aa8e763857bf5ec0b6a8099d1bf72d52cfc05df8a03806b92bafb"
+    },
+    {
+      "file": "06-ledger-saved.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "8dbcc8abdc03b65fad839599dfb55331c4c31e12b08cc01bb65a0fdf4c67815f"
+    },
+    {
+      "file": "07-plan-completed-today.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "00b40e78ab057f466855f30be559c8360139da5dcef82f6647d66ec992efb43b"
+    },
+    {
+      "file": "08-note-grid.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "84108f16b90f9c0d68093ca1a21b37cf2da3921af01aab13dd17a02ea091ca2d"
+    },
+    {
+      "file": "09-health-weight-only.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "c49cdb33cf2ae438765af9dc3b5879c3fabd69812766475f83c1a829ae35ff11"
+    },
+    {
+      "file": "10-chat-current-record.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "942e03a21cec23a2663cf60fd967947f545548f947f5cfea22e5b4a1b1ed3f7e"
+    },
+    {
+      "file": "11-api-connected.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "35a332506489c765f3580f06309e234a7e2da6d8d6d421550b1b13529f3d07b6"
+    },
+    {
+      "file": "12-api-failed.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "6473c4523c6928d9c086c64e56ab755cd4ba94e7ec6266dc17cb74d685f35028"
+    },
+    {
+      "file": "13-api-chat-reply.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "bf7f0aaf5225f93c3b9bc5afc39acf9496454c349cdbebd1e5900f4fc288ecd6"
+    },
+    {
+      "file": "14-chat-send-from-history.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "6ab661a916bd8f2270d34758ce552143825b77de27f67d33560bd4836f03814d"
+    },
+    {
+      "file": "15-chat-viewport-resize.png",
+      "width": 786,
+      "height": 1300,
+      "sha256": "860c36d638dc1aa2561a64d747a974f68de537a0aa655507178424450fed9ba9"
+    },
+    {
+      "file": "16-steward-persona.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "c51c7404b2c45a4ba8572b28213dc76591bbcd6fd2491c3d381d84c5f694433b"
+    },
+    {
+      "file": "17-steward-context-budget.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "036912a6724a24f485b852b9a33b34a2fb13fde4a99abbec8590c82c9a271a68"
+    },
+    {
+      "file": "18-steward-profile-memory.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "3268b26df25c6e66ebe46fb922ea5121624fdf6be89f71b2f72c94375a66125a"
+    },
+    {
+      "file": "19-plan-cancel-confirmation.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "0fe46aa38f9fc26683161c6876342b92df6d4cf7e3899a597553fae40f3dfdd3"
+    },
+    {
+      "file": "20-plan-cancel-receipt.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "5d7be62768c5fb5969eb5b8455442a919c92eb5bddc9150eca58b6e81ed045d5"
+    },
+    {
+      "file": "21-plan-canceled-list.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "aca7a64e1dfef1756c3ec44c3e2e9e9e454b40a07d9cf0f9363e8835738d9764"
+    },
+    {
+      "file": "22-local-global-search.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "f7349bffc9d09dc16a6e311841fa9c94427caa5ecdf1536c7c23869b9cad201c"
+    },
+    {
+      "file": "23-pending-raw-message.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "820a47d515f74f5e1a8a3a3a311931ab69de651b132b1908b6271c4240ab4bfa"
+    },
+    {
+      "file": "24-persona-scroll-stable.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "1d1acafed2f67b3756db5d5464db98ac97ad7fc0592e6c375adf1824f28bee8e"
+    },
+    {
+      "file": "25-narrow-screen-large-font.png",
+      "width": 640,
+      "height": 1440,
+      "sha256": "56529a4c07ae6b7063c5764962148741bce1a5df1a4929165ea829159be9ea2f"
+    },
+    {
+      "file": "26-plan-skip-once.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "c57d5b291d3cdb065b31b7e299973b0bd8bc1e0369764640cf6abf3fc6a07a09"
+    },
+    {
+      "file": "27-ledger-filters-and-over-quota.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "0af0297a6bb2c963659f939f3747a35d9525e35424d6d0d3a90cea65b1aef8ba"
+    },
+    {
+      "file": "28-ledger-other-month.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "278ebee88b9c24f5c263bc5c8de7e1e60775e941848a6582d911d1d690259c96"
+    },
+    {
+      "file": "29-plan-selected-date-and-today.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "469cded07beca668d22b29b9ce2dd231266deba595896f510605092b4e4a48f0"
+    },
+    {
+      "file": "30-training-action-checklist.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "f32140cd31e5557690e5b3bb46b2e1337e8ef726daad9ffa87be5d2e19d9ff78"
+    },
+    {
+      "file": "31-guidance-report-and-sources.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "e7775b7bc2f12e0e3eb3bcae1e51567a265ca991e0e5cbd6ca3fdc76dcac8123"
+    },
+    {
+      "file": "32-native-markdown.png",
+      "width": 786,
+      "height": 192,
+      "sha256": "104e23534aecbae3687c22d24b434b846ca8b51f495bc90f9ee4e3824e645484"
+    },
+    {
+      "file": "33-cleared-chat.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "77447d71ad87be1eb8e26d82487887eb5c9b2572395ba9d014058edf237157f2"
+    },
+    {
+      "file": "34-photo-message.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "4c029a1ccd6da7354a887737b6f3052aacd2e4886746adeba527b1518c9b96ca"
+    },
+    {
+      "file": "35-ledger-daily.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "a430c69413977d421365fe8875aa9d141e23f5376785374369b00ac46796be48"
+    },
+    {
+      "file": "36-ledger-yearly.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "735e14e2880a6ec13af3e8ffd08701ab3ea261c969c4086403912bddb97a7807"
+    },
+    {
+      "file": "37-steward-menu.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "5e78cc257168efdae57f126d6ba30cd5519ad5ddb3e4b43c67c581b6003aa9e6"
+    },
+    {
+      "file": "38-memory.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "eb2046d4e1e1060c979f607d5c5ecf44a359e9c1c9a118d750cf103f056db3df"
+    },
+    {
+      "file": "39-voice-recording.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "8932453dcd70613ed12c4b69500d9263582ab182a61a7d962942189bd92de75d"
+    },
+    {
+      "file": "40-voice-cancel.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "52eb2abd35c5883e2196ab988ff42daa3b2a603012de1f9d487503fb060d030c"
+    },
+    {
+      "file": "41-voice-ready.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "8e478381ace1b08162a44f167dba4d03777890b4de2b7da9c46fd63834f0ca04"
+    },
+    {
+      "file": "42-inline-composer.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "c012828a80046c55ff4b302de3d80b37829968a0fe38f59803720d86db4162cb"
+    },
+    {
+      "file": "43-photo-panel.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "c94383ef8add820525867c67a117ca1a3e1adcfc84f45c57894b24c86445e766"
+    },
+    {
+      "file": "44-voice-left.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "31fde39fad7a0110c3e0c9d1b67b64c407c27bb8da6329aba1a2d49e6a3595ac"
+    },
+    {
+      "file": "45-voice-right.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "5d4260bf7eb78840263779531201c485fcd2c0c972e7905e35389d4961e390ff"
+    },
+    {
+      "file": "46-voice-return.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "9ce4ff456151d7fe2e59bc4364fea38808df0986b98a0ffdc4ef56b2323764af"
+    },
+    {
+      "file": "47-voice-sent.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "91ea8aab8d266b327d95b4fad2d11fa70df980d8f0cf091980538c70c2847382"
+    },
+    {
+      "file": "48-transcribing-edit.png",
+      "width": 786,
+      "height": 1704,
+      "sha256": "4aaaae438923e737f0a59e0ccfb6e6a8450150ecc81dae84afc5ee45bd1d9684"
+    }
+  ],
+  "schemas": [
+    {
+      "file": "schemas/cn.afei.jiji.data.local.AppDatabase/1.json",
+      "sha256": "014aea4c210830041124ebc351b5cc66871e9434fe6f63c5ee69a939863b27a7"
+    },
+    {
+      "file": "schemas/cn.afei.jiji.data.local.AppDatabase/2.json",
+      "sha256": "67bfea1f3add21751499ee9e5647546f0048acde06dd40adb78059cdec0509a2"
+    },
+    {
+      "file": "schemas/cn.afei.jiji.data.local.AppDatabase/3.json",
+      "sha256": "ab95b92999d726be76cd4659a5ddc6313188b2a756ae26128c0a33c8d8701ff2"
+    },
+    {
+      "file": "schemas/cn.afei.jiji.data.local.AppDatabase/4.json",
+      "sha256": "81bca7df4cf7b13cffa54b48ca1b5c2f08686afa6bc983cbe1eaf0d6e1ade141"
+    },
+    {
+      "file": "schemas/cn.afei.jiji.data.local.AppDatabase/5.json",
+      "sha256": "0852417e8b56b807d1c2b125a0686fbd6d23d123fff1aecacd9d6ca210f5ec93"
+    },
+    {
+      "file": "schemas/cn.afei.jiji.data.local.AppDatabase/6.json",
+      "sha256": "b695e680fe7c93c5d11fa467e1fdda485e83856124ee2ac4f897cf2b0c827de1"
+    },
+    {
+      "file": "schemas/cn.afei.jiji.data.local.AppDatabase/7.json",
+      "sha256": "a54b97c156673c7c52fa4f3644b659dd4ebe694536f8292253a9818743b7f023"
+    },
+    {
+      "file": "schemas/cn.afei.jiji.data.local.AppDatabase/8.json",
+      "sha256": "00062fd56df62d896f62b6099616f091fb3dbe6577d00f08a921e2618db8528c"
+    }
+  ],
+  "maven_runtime_components": 118,
+  "maven_runtime_inventory_matches": true,
+  "device_acceptance": "pending; UI doubles and Linux JNI are distinct from a physical microphone and real configured LLM service",
+  "compile_and_checks_success": true,
+  "release_and_debug_assembly_success": true,
+  "ci_log_sha256": "5926c4f5a72b1af888a37c67eece01003afb4cdf2b7f71b1285b0920daa4edc4",
+  "uncaught_async_exception_lines": 0
+}

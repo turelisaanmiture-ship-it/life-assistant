@@ -1,0 +1,121 @@
+{
+  "applicationId": "cn.afei.jiji",
+  "versionCode": 12,
+  "versionName": "1.0.0-rc12",
+  "tested_source": "d13c5c67007e9835544fb5b0c3fc90dd91b6f5c0",
+  "file": "afei-jiji-1.0.0-rc12-arm64.apk",
+  "bytes": 275566421,
+  "sha256": "293f36147b8a0d00648946617a7f391c7a812995b1fda4c8163b9228ea735b4e",
+  "certificateSha256": "79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d",
+  "signer": "Verifies\nVerified using v1 scheme (JAR signing): false\nVerified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): true\nVerified using v3.1 scheme (APK Signature Scheme v3.1): false\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1\nSigner #1 certificate DN: CN=afei-jiji\nSigner #1 certificate SHA-256 digest: 79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d\nSigner #1 certificate SHA-1 digest: af86ac403609ae925ff622248c1a4873dbc1f6fa\nSigner #1 certificate MD5 digest: 78fff4f7e088b915705afd176e45bd4c\nSigner #1 key algorithm: RSA\nSigner #1 key size (bits): 3072\nSigner #1 public key SHA-256 digest: 35829b56eb3d6885c17b4f7e21c4cc8b7c8c87fd3f92e4aaf73df1a833e450ad\nSigner #1 public key SHA-1 digest: 0a618c4c7a216be04ee1516a404faeaed292905d\nSigner #1 public key MD5 digest: 2d4bb9692b8ab3dfba6d9cd643952716\n",
+  "aapt_badging": "package: name='cn.afei.jiji' versionCode='12' versionName='1.0.0-rc12' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'\nminSdkVersion:'26'\ntargetSdkVersion:'36'\nuses-permission: name='android.permission.RECORD_AUDIO'\nuses-permission: name='android.permission.INTERNET'\nuses-permission: name='android.permission.POST_NOTIFICATIONS'\nuses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'\nuses-permission: name='android.permission.WAKE_LOCK'\nuses-permission: name='android.permission.ACCESS_NETWORK_STATE'\nuses-permission: name='android.permission.FOREGROUND_SERVICE'\nuses-permission: name='cn.afei.jiji.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'\napplication-label:'啊飞记记'\napplication-label-af:'啊飞记记'\napplication-label-am:'啊飞记记'\napplication-label-ar:'啊飞记记'\napplication-label-as:'啊飞记记'\napplication-label-az:'啊飞记记'\napplication-label-be:'啊飞记记'\napplication-label-bg:'啊飞记记'\napplication-label-bn:'啊飞记记'\napplication-label-bs:'啊飞记记'\napplication-label-ca:'啊飞记记'\napplication-label-cs:'啊飞记记'\napplication-label-da:'啊飞记记'\napplication-label-de:'啊飞记记'\napplication-label-el:'啊飞记记'\napplication-label-en-AU:'啊飞记记'\napplication-label-en-CA:'啊飞记记'\napplication-label-en-GB:'啊飞记记'\napplication-label-en-IN:'啊飞记记'\napplication-label-en-XC:'啊飞记记'\napplication-label-es:'啊飞记记'\napplication-label-es-US:'啊飞记记'\napplication-label-et:'啊飞记记'\napplication-label-eu:'啊飞记记'\napplication-label-fa:'啊飞记记'\napplication-label-fi:'啊飞记记'\napplication-label-fr:'啊飞记记'\napplication-label-fr-CA:'啊飞记记'\napplication-label-gl:'啊飞记记'\napplication-label-gu:'啊飞记记'\napplication-label-hi:'啊飞记记'\napplication-label-hr:'啊飞记记'\napplication-label-hu:'啊飞记记'\napplication-label-hy:'啊飞记记'\napplication-label-in:'啊飞记记'\napplication-label-is:'啊飞记记'\napplication-label-it:'啊飞记记'\napplication-label-iw:'啊飞记记'\napplication-label-ja:'啊飞记记'\napplication-label-ka:'啊飞记记'\napplication-label-kk:'啊飞记记'\napplication-label-km:'啊飞记记'\napplication-label-kn:'啊飞记记'\napplication-label-ko:'啊飞记记'\napplication-label-ky:'啊飞记记'\napplication-label-lo:'啊飞记记'\napplication-label-lt:'啊飞记记'\napplication-label-lv:'啊飞记记'\napplication-label-mk:'啊飞记记'\napplication-label-ml:'啊飞记记'\napplication-label-mn:'啊飞记记'\napplication-label-mr:'啊飞记记'\napplication-label-ms:'啊飞记记'\napplication-label-my:'啊飞记记'\napplication-label-nb:'啊飞记记'\napplication-label-ne:'啊飞记记'\napplication-label-nl:'啊飞记记'\napplication-label-or:'啊飞记记'\napplication-label-pa:'啊飞记记'\napplication-label-pl:'啊飞记记'\napplication-label-pt:'啊飞记记'\napplication-label-pt-BR:'啊飞记记'\napplication-label-pt-PT:'啊飞记记'\napplication-label-ro:'啊飞记记'\napplication-label-ru:'啊飞记记'\napplication-label-si:'啊飞记记'\napplication-label-sk:'啊飞记记'\napplication-label-sl:'啊飞记记'\napplication-label-sq:'啊飞记记'\napplication-label-sr:'啊飞记记'\napplication-label-sr-Latn:'啊飞记记'\napplication-label-sv:'啊飞记记'\napplication-label-sw:'啊飞记记'\napplication-label-ta:'啊飞记记'\napplication-label-te:'啊飞记记'\napplication-label-th:'啊飞记记'\napplication-label-tl:'啊飞记记'\napplication-label-tr:'啊飞记记'\napplication-label-uk:'啊飞记记'\napplication-label-ur:'啊飞记记'\napplication-label-uz:'啊飞记记'\napplication-label-vi:'啊飞记记'\napplication-label-zh-CN:'啊飞记记'\napplication-label-zh-HK:'啊飞记记'\napplication-label-zh-TW:'啊飞记记'\napplication-label-zu:'啊飞记记'\napplication-icon-160:'res/qG.xml'\napplication: label='啊飞记记' icon='res/qG.xml'\nlaunchable-activity: name='cn.afei.jiji.app.MainActivity'  label='' icon=''\nuses-library-not-required:'androidx.window.extensions'\nuses-library-not-required:'androidx.window.sidecar'\nfeature-group: label=''\n  uses-feature-not-required: name='android.hardware.microphone'\n  uses-feature: name='android.hardware.faketouch'\n  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'\nmain\nother-receivers\nother-services\nsupports-screens: 'small' 'normal' 'large' 'xlarge'\nsupports-any-density: 'true'\nlocales: '--_--' 'af' 'am' 'ar' 'as' 'az' 'be' 'bg' 'bn' 'bs' 'ca' 'cs' 'da' 'de' 'el' 'en-AU' 'en-CA' 'en-GB' 'en-IN' 'en-XC' 'es' 'es-US' 'et' 'eu' 'fa' 'fi' 'fr' 'fr-CA' 'gl' 'gu' 'hi' 'hr' 'hu' 'hy' 'in' 'is' 'it' 'iw' 'ja' 'ka' 'kk' 'km' 'kn' 'ko' 'ky' 'lo' 'lt' 'lv' 'mk' 'ml' 'mn' 'mr' 'ms' 'my' 'nb' 'ne' 'nl' 'or' 'pa' 'pl' 'pt' 'pt-BR' 'pt-PT' 'ro' 'ru' 'si' 'sk' 'sl' 'sq' 'sr' 'sr-Latn' 'sv' 'sw' 'ta' 'te' 'th' 'tl' 'tr' 'uk' 'ur' 'uz' 'vi' 'zh-CN' 'zh-HK' 'zh-TW' 'zu'\ndensities: '160'\nnative-code: 'arm64-v8a'\n",
+  "payload_members_match_unsigned": 132,
+  "zip_crc_valid": true,
+  "zip_native_16k_alignment_valid": true,
+  "arm64_elf": [
+    {
+      "file": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "sha256": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "file": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "sha256": "11bd2537cc881528f7a249a74e42b87ff779ef99617b7cb93146ae9c1866a2d6",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "file": "lib/arm64-v8a/libonnxruntime.so",
+      "sha256": "33847ad43bffe204699fd4a27f7f3603452a8cdaf2f9a44983a0bc31ffcf2da1",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-c-api.so",
+      "sha256": "0eadae93c4d595a26584d7eebde7b397b9a36d01eee3ebc7262e0d34df2fce10",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-cxx-api.so",
+      "sha256": "de94e0952a124eb22e86d754e11aa0489a065affc837911a8ed5e7fd843baad6",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-jni.so",
+      "sha256": "5db8f89f12b2c900a98c9e01e00c475c59db35e9437a62e36e27839ec48b5575",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    {
+      "file": "lib/arm64-v8a/libsqliteJni.so",
+      "sha256": "9d3ad85cca0b7b02e0fe31beec3f17c86cccdebf62e1d1c47ac46743f4967a99",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    }
+  ],
+  "model_assets": [
+    {
+      "file": "assets/asr-zh/model.int8.onnx",
+      "bytes": 239233841,
+      "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+    },
+    {
+      "file": "assets/asr-zh/tokens.txt",
+      "bytes": 315894,
+      "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+    },
+    {
+      "file": "assets/asr-zh/silero_vad.onnx",
+      "bytes": 643854,
+      "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+    }
+  ],
+  "native_packaging_vs_upstream": [
+    {
+      "file": "lib/arm64-v8a/libonnxruntime.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-c-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-cxx-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-jni.so",
+      "matches_original_upstream_aar_bytes": true
+    }
+  ],
+  "maven_runtime_notice_components": 118,
+  "speech_notices_included": true,
+  "no_private_signing_or_test_audio_files": true
+}
