@@ -43,7 +43,7 @@ class ChatMediaTest {
     @Test fun speechDeclaresItsOwnPermissionAndCleansChineseSpacing() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val info = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
-        assertTrue(android.Manifest.permission.RECORD_AUDIO in info.requestedPermissions)
+        assertTrue(android.Manifest.permission.RECORD_AUDIO in info.requestedPermissions.orEmpty())
         assertEquals("午饭25元", OfflineSpeech.clean("午 饭 25 元"))
         assertEquals("USB cable", OfflineSpeech.clean("USB cable"))
     }

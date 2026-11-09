@@ -105,18 +105,18 @@ class NativeUiTest {
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
     @Test fun dateUnitMenuChangesBothVisibleRecordsAndSummaryAcrossDayMonthAndYear() = runBlocking {
         val values = listOf("2026-10-31" to 1000L, "2026-11-01" to 2000L, "2026-11-15" to 3000L, "2026-12-31" to 4000L, "2027-01-01" to 5000L)
-        records.execute(MutationBatch("period-fixture", "ui-test", values.mapIndexed { i, pair -> Mutation.Put(LedgerEntry(newMeta("ui-test", id = "period-$i"), LedgerType.EXPENSE, pair.second, "伙食", "日期$i", pair.first), 0) }))
+        records.execute(MutationBatch("period-fixture", "ui-test", values.mapIndexed { i, pair -> Mutation.Put(LedgerEntry(newMeta("ui-test", id = "period-$i"), LedgerType.EXPENSE, pair.second, "伙食", "日期$i", pair.first, zoneId = "Asia/Shanghai"), 0) }))
         launch(); compose.onNodeWithContentDescription("打开记账").performClick()
-        awaitUi { ledger.totals.value.expense == 5000L }; compose.onNodeWithText("本月支出").assertIsDisplayed()
+        awaitUi { ledger.summary.value.totals?.expense == 5000L }; compose.onNodeWithText("本月支出").assertIsDisplayed()
         compose.onNodeWithContentDescription("选择日期范围").performClick(); compose.onNodeWithText("今日").performClick()
-        awaitUi { ledger.totals.value.expense == 2000L }; compose.onNodeWithText("今日支出").assertIsDisplayed(); compose.onNodeWithText("日期2").assertDoesNotExist()
+        awaitUi { ledger.summary.value.totals?.expense == 2000L }; compose.onNodeWithText("今日支出").assertIsDisplayed(); compose.onNodeWithText("日期2").assertDoesNotExist()
         capture("35-ledger-daily")
-        compose.onNodeWithContentDescription("上一天").performClick(); awaitUi { ledger.totals.value.expense == 1000L }; compose.onNodeWithText("当日支出").assertIsDisplayed()
+        compose.onNodeWithContentDescription("上一天").performClick(); awaitUi { ledger.summary.value.totals?.expense == 1000L }; compose.onNodeWithText("当日支出").assertIsDisplayed()
         compose.onNodeWithContentDescription("选择日期范围").performClick(); compose.onNodeWithText("本年").performClick()
-        awaitUi { ledger.totals.value.expense == 10000L }; compose.onNodeWithText("本年支出").assertIsDisplayed(); capture("36-ledger-yearly")
-        compose.onNodeWithContentDescription("下一年").performClick(); awaitUi { ledger.totals.value.expense == 5000L }
+        awaitUi { ledger.summary.value.totals?.expense == 10000L }; compose.onNodeWithText("本年支出").assertIsDisplayed(); capture("36-ledger-yearly")
+        compose.onNodeWithContentDescription("下一年").performClick(); awaitUi { ledger.summary.value.totals?.expense == 5000L }
         compose.onNodeWithContentDescription("选择日期范围").performClick(); compose.onNodeWithText("本月").performClick()
-        awaitUi { ledger.totals.value.expense == 5000L && ledger.month.value == YearMonth.of(2026, 11) }
+        awaitUi { ledger.summary.value.totals?.expense == 5000L && ledger.month.value == YearMonth.of(2026, 11) }
     }
     @Test fun memorySwitchUsesTheAppThemeAndRetainsUserManagedFactsWhenOff() {
         launch(); compose.onNodeWithContentDescription("管家更多选项").performClick(); capture("37-steward-menu")
@@ -129,6 +129,22 @@ class NativeUiTest {
         capture("38-memory")
         compose.onNodeWithContentDescription("启用记忆").performClick(); awaitUi { runBlocking { !shell.settingsStore.read().memoryActive } }
         assertEquals("我喜欢简洁自然的回答", runBlocking { db.dao().allMemories().single().content })
+    }
+    @Test fun aLateVoiceResultCannotReviveAClearedConversationAndNormalSpeechRemainsEditableOnSetupFailure() {
+        launch()
+        awaitUi { chat.voiceTarget() != null }
+        val target = chat.voiceTarget()!!
+        compose.runOnIdle { chat.clearConversation() }
+        awaitUi { "chat-clear" !in chat.busy.value && chat.voiceTarget()?.generation != target.generation }
+        compose.runOnIdle { chat.sendSpeech("午饭二十五元", true, target) }
+        awaitUi { "chat-send" !in chat.busy.value }
+        assertTrue(runBlocking { db.dao().allMessages().isEmpty() }); assertTrue(chat.draft.value.isEmpty())
+        val fresh = chat.voiceTarget()!!
+        compose.runOnIdle { chat.sendSpeech("今天午饭二十五元", true, fresh) }
+        awaitUi { "chat-send" !in chat.busy.value && chat.draft.value.contains("今天午饭二十五元") }
+        assertTrue(runBlocking { db.dao().allMessages().isEmpty() })
+        compose.onNodeWithText("说点什么…").performTextReplacement("今天午饭三十五元")
+        assertEquals("今天午饭三十五元", chat.draft.value)
     }
     @Test fun voiceHoldGestureSendsOnReleaseAndDiscardsAnUpwardSwipe() {
         var starts = 0; val releases = mutableListOf<Boolean>()

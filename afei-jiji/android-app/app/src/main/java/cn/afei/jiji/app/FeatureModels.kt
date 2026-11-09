@@ -62,6 +62,8 @@ open class FeatureModel(protected val service: RecordService, protected val noti
     fun closeEditor() { editor.value = null }
 }
 
+data class LedgerSummary(val period: LedgerPeriod, val filter: LedgerFilter = LedgerFilter(), val totals: LedgerTotals? = null)
+
 data class LedgerFilter(val type: String = "", val query: String = "", val from: String = "", val until: String = "")
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -76,8 +78,10 @@ class LedgerViewModel @Inject constructor(service: RecordService, notices: Notic
     private fun bounds(p: LedgerPeriod, f: LedgerFilter): Pair<String, String> =
         maxOf(p.start.toString(), f.from.ifBlank { p.start.toString() }) to minOf(p.end.toString(), f.until.ifBlank { p.end.toString() })
     private fun query(f: LedgerFilter) = "%${f.query.replace("!", "!!").replace("%", "!%").replace("_", "!_")}%"
-    val totals = selection.flatMapLatest { (p, f) -> val (start, end) = bounds(p, f); dao.observeFilteredTotals(start, end, f.type, query(f)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LedgerTotals(0, 0, 0, 0, 0))
+    val summary = selection.flatMapLatest { (p, f) ->
+        val (start, end) = bounds(p, f)
+        dao.observeFilteredTotals(start, end, f.type, query(f)).map { LedgerSummary(p, f, it) }.onStart { emit(LedgerSummary(p, f)) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LedgerSummary(period.value))
     val rows = selection.flatMapLatest { (p, f) ->
         val (start, end) = bounds(p, f)
         Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.ledgerPages(start, end, f.type, query(f)) }.flow
@@ -100,11 +104,8 @@ class LedgerViewModel @Inject constructor(service: RecordService, notices: Notic
     fun search(value: LedgerFilter, completed: () -> Unit = {}) {
         action("filter") {
             val p = period.value
-            val from = value.from.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
-            val until = value.until.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
-            require(from == null || from in p.start..p.end) { "请在当前日期范围内选择开始日期" }
-            require(until == null || until in p.start..p.end) { "请在当前日期范围内选择截至日期" }
-            require(from == null || until == null || from <= until) { "开始日期不能晚于结束日期" }
+            p.validateRange(value.from, value.until)
+            require(value.query.length <= 200) { "搜索词最多200字" }
             require(value.type in setOf("", "EXPENSE", "INCOME", "REFUND", "TRANSFER"))
             filter.value = value
             completed()

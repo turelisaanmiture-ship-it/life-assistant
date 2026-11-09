@@ -13,11 +13,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-@Composable fun DateHeader(title: String, current: String?, previous: String, next: String, back: () -> Unit, forward: () -> Unit) {
+@Composable fun DateHeader(title: String, current: String?, previous: String, next: String, back: () -> Unit, forward: () -> Unit, currentContent: (@Composable () -> Unit)? = null) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth.value / LocalDensity.current.fontScale < 320f
         val titleWidth = maxWidth - 184.dp
-        val label: @Composable () -> Unit = { current?.let { Text(it, color = Forest, fontSize = 12.sp) } }
+        val label: @Composable () -> Unit = { if (currentContent != null) currentContent() else current?.let { Text(it, color = Forest, fontSize = 12.sp) } }
         if (compact) Column {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = back, modifier = Modifier.semantics { contentDescription = previous }) { SketchIcon("back", Modifier.size(17.dp)) }

@@ -48,13 +48,17 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     fun imagesFor(messageId: String) = dao.observeMessageImages(messageId)
     fun removeImage(id: String) { draftImages.value = draftImages.value.filterNot { it.id == id } }
     fun mediaNotice(text: String) { viewModelScope.launch { notices.show(text) } }
-    private val voiceData = dao.observeState().filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val voiceReview = MutableStateFlow<String?>(null)
+    val voiceData = dao.observeState().filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun voiceTarget(): VoiceTarget? = voiceData.value?.let { VoiceTarget(it.epoch, it.generation, draft.value, draftImages.value.map { image -> image.id }) }
     fun sendSpeech(text: String, send: Boolean, target: VoiceTarget?) = action("chat-send") {
         val state = withContext(Dispatchers.IO) { dao.state() }
         check(target != null && state.epoch == target.epoch && state.generation == target.generation) { "对话已变化，这段语音没有发送，请重新说一次" }
         val unchanged = draft.value == target.draft && draftImages.value.map { it.id } == target.imageIds
-        changeDraft(ChatInput.appendSpeech(draft.value, text))
+        val merged = runCatching { ChatInput.appendSpeech(draft.value, text) }.getOrElse {
+            voiceReview.value = text; notices.show("草稿较长，识别文字已单独保留，可以复制后分段发送"); return@action
+        }
+        changeDraft(merged)
         if (send && unchanged) submitDraft() else notices.show(if (send) "输入内容已变化，语音文字已保留，请核对后发送" else "已达到60秒，文字已放入输入框，请核对后发送")
     }
     fun appendSpeech(text: String?) = action("speech-result") { changeDraft(ChatInput.appendSpeech(draft.value, text)) }
@@ -71,7 +75,7 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     }
     fun clearConversation() = action("chat-clear") {
         engine.clearConversation()
-        draftImages.value = emptyList(); changeDraft("")
+        draftImages.value = emptyList(); voiceReview.value = null; changeDraft("")
         inspection.value = null; visibleTurns.value = emptyList(); scrollToTurn.value = null; refreshFromNewest.value = true
         settings.update { it.copy(chatDraft = "") }
         notices.show("对话已清理，记忆和已有记录都保留")

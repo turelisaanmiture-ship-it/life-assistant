@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -43,6 +45,9 @@ import kotlin.math.sin
 @Composable fun VoiceComposer(vm: ChatViewModel, enabled: Boolean, image: () -> Unit, trailing: @Composable RowScope.() -> Unit) {
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val voiceData by vm.voiceData.collectAsStateWithLifecycle()
+    val review by vm.voiceReview.collectAsStateWithLifecycle()
+    val clipboard = LocalClipboardManager.current
     val draft by vm.draft.collectAsStateWithLifecycle()
     var voiceMode by rememberSaveable { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
@@ -70,6 +75,16 @@ import kotlin.math.sin
     }
     LaunchedEffect(voiceMode) { if (voiceMode) controller.prepare() }
     LaunchedEffect(enabled) { if (!enabled) controller.release(cancel = true) }
+    LaunchedEffect(voiceData?.epoch, voiceData?.generation) {
+        val original = target
+        if (original != null && (voiceData?.epoch != original.epoch || voiceData?.generation != original.generation)) controller.release(cancel = true)
+    }
+    review?.let { text -> AlertDialog(onDismissRequest = { vm.voiceReview.value = null }, title = { Text("语音文字已保留") },
+        text = { Column(Modifier.heightIn(max = 350.dp).verticalScroll(rememberScrollState())) {
+            Text("当前草稿与语音合计超过5000字。原输入保留，可以复制这段文字后分段发送。", fontSize = 13.sp, color = Muted)
+            androidx.compose.foundation.text.selection.SelectionContainer { Text(text, Modifier.padding(top = 12.dp), fontSize = 16.sp) }
+        } }, confirmButton = { TextButton(onClick = { clipboard.setText(AnnotatedString(text)); vm.voiceReview.value = null }) { Text("复制语音文字") } },
+        dismissButton = { TextButton(onClick = { vm.voiceReview.value = null }) { Text("关闭") } }) }
     BackHandler(voiceMode) { controller.release(cancel = true); voiceMode = false }
     val recording = state.phase == VoicePhase.RECORDING || state.phase == VoicePhase.FINISHING
     if (recording) VoiceFeedback(state, cancel)
@@ -85,7 +100,7 @@ import kotlin.math.sin
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = image, enabled = enabled && !recording, modifier = Modifier.size(48.dp).semantics { contentDescription = "添加图片" }) { SketchIcon("image") }
             if (voiceMode) {
-                VoiceHoldButton(state, enabled, { target = vm.voiceTarget(); cancel = false; controller.start() }, { controller.release(it) }, { cancel = it }, Modifier.weight(1f))
+                VoiceHoldButton(state, enabled, { target = vm.voiceTarget(); cancel = false; if (target == null) { vm.mediaNotice("数据正在准备，请稍后再试"); false } else controller.start() }, { controller.release(it) }, { cancel = it }, Modifier.weight(1f))
                 IconButton(onClick = ::toggle, enabled = !recording, modifier = Modifier.size(48.dp).semantics { contentDescription = "切换键盘输入" }) { SketchIcon("keyboard") }
             } else {
                 Text("随手记，慢慢说", Modifier.weight(1f).padding(start = 5.dp), fontSize = 12.sp, color = Muted)
