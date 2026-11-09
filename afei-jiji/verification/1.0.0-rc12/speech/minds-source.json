@@ -1,0 +1,17 @@
+{
+  "repo": "PolyAI/minds14",
+  "revision": "40ce77cb32a384e4d50a568e1ec39ac804019d33",
+  "file": {
+    "type": "file",
+    "oid": "cffe742ce118d535f2ead98a59c93f346517ae5c",
+    "size": 32357378,
+    "lfs": {
+      "oid": "cea0246e1a54afe5a3ab9d9542baa53c7cb45fc8f4e28e7872ebafefb25ba99d",
+      "size": 32357378,
+      "pointerSize": 133
+    },
+    "xetHash": "b4de90e33af469f2c45d2d27bbe658c9dd875e405ac60a544558a1ff7d000024",
+    "path": "zh-CN/train-00000-of-00001.parquet"
+  },
+  "license": "cc-by-4.0"
+}

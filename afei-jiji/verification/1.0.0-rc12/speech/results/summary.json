@@ -1,0 +1,41 @@
+{
+  "dataset": "PolyAI/minds14",
+  "revision": "40ce77cb32a384e4d50a568e1ec39ac804019d33",
+  "parquet_sha256": "cea0246e1a54afe5a3ab9d9542baa53c7cb45fc8f4e28e7872ebafefb25ba99d",
+  "license": "CC-BY-4.0",
+  "source": "https://huggingface.co/datasets/PolyAI/minds14",
+  "seed": 20261109,
+  "engine": "sherpa-onnx:2.0.1",
+  "threads": 2,
+  "provider": "cpu",
+  "reports": {
+    "zipformer": {
+      "samples": 120,
+      "errors": 825,
+      "reference_characters": 2912,
+      "cer": 0.28331043956043955,
+      "exact_sentences": 14,
+      "load_seconds": 0.4630023119998441,
+      "total_inference_seconds": 22.597638183001436,
+      "inference_p95_seconds": 0.42694592599991665
+    },
+    "sensevoice": {
+      "samples": 120,
+      "errors": 437,
+      "reference_characters": 2912,
+      "cer": 0.1500686813186813,
+      "exact_sentences": 47,
+      "load_seconds": 0.6886826789998395,
+      "total_inference_seconds": 45.260352769999145,
+      "inference_p95_seconds": 0.9684585489999336
+    }
+  },
+  "relative_cer_reduction": 0.47030303030303033,
+  "normalization": "NFKC, lowercase, punctuation/whitespace removed; no semantic or numeric correction",
+  "limits": [
+    "Public 8 kHz telephone speech, resampled equally to 16 kHz; not microphone acceptance.",
+    "Dataset does not identify speakers per file; no verified per-speaker accuracy claim.",
+    "CER is measured against supplied labels; amounts/meal names and actual user audio need separate evaluation.",
+    "Desktop inference includes complete-file compute, not phone release-to-result latency."
+  ]
+}

@@ -1,0 +1,2143 @@
+{
+  "kind": "synthetic",
+  "cases": [
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 0,
+      "text": "帮我记一下今天吃了炸鸡五十块钱。",
+      "words": [
+        "炸鸡",
+        "今天"
+      ],
+      "file": "voice-0-case-00.mp3",
+      "sha256": "b25e929f4aae9a5325f3dc47b5b8dfeaa4d732e5152f8f229d0a938d43b5c25f",
+      "kind": "synthetic",
+      "hypothesis": "帮我记一下今天吃了炸鸡五十块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "1",
+        "50"
+      ],
+      "recognized_numbers": [
+        "1",
+        "50"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 1,
+      "text": "今天吃了炸鸡十五块钱。",
+      "words": [
+        "炸鸡",
+        "今天"
+      ],
+      "file": "voice-0-case-01.mp3",
+      "sha256": "c7a1e4c90450566878cf22e7001c178b8645cce014f8b24169d2f9f07562f316",
+      "kind": "synthetic",
+      "hypothesis": "今天吃了炸鸡十五块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "15"
+      ],
+      "recognized_numbers": [
+        "15"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 2,
+      "text": "午饭二十五元，买水两块五，打车二十八元。",
+      "words": [
+        "午饭",
+        "水",
+        "打车"
+      ],
+      "file": "voice-0-case-02.mp3",
+      "sha256": "f8ab400f49468b45f1e75ac10db7cbdf976212aea5d2173574cc0d862d675336",
+      "kind": "synthetic",
+      "hypothesis": "午饭二十五元买水两块五打车二十八元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "25",
+        "2.5",
+        "28"
+      ],
+      "recognized_numbers": [
+        "25",
+        "2.5",
+        "28"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 3,
+      "text": "跑外卖赚了一百块钱。",
+      "words": [
+        "外卖",
+        "赚"
+      ],
+      "file": "voice-0-case-03.mp3",
+      "sha256": "f4073c04252a61d596b0283eb7862dcb918edbad981e1055b06b31bfb6055f6b",
+      "kind": "synthetic",
+      "hypothesis": "跑外卖赚了一百块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "100"
+      ],
+      "recognized_numbers": [
+        "100"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 4,
+      "text": "今天收入一百五十元。",
+      "words": [
+        "收入",
+        "今天"
+      ],
+      "file": "voice-0-case-04.mp3",
+      "sha256": "9a6cf1ec96bfe5b72f0437ffed3a2a2e4860a2dd87400f3819c31eff2fbc0fb2",
+      "kind": "synthetic",
+      "hypothesis": "今天收入一百五十元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "150"
+      ],
+      "recognized_numbers": [
+        "150"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 5,
+      "text": "退了二十块钱。",
+      "words": [
+        "退"
+      ],
+      "file": "voice-0-case-05.mp3",
+      "sha256": "319bf4b5987e4466afe1467f14181cd5d33eadb37d86163192916bd15d8b0fc9",
+      "kind": "synthetic",
+      "hypothesis": "退了二十块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "20"
+      ],
+      "recognized_numbers": [
+        "20"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 6,
+      "text": "从微信转到现金五十元。",
+      "words": [
+        "微信",
+        "现金",
+        "转"
+      ],
+      "file": "voice-0-case-06.mp3",
+      "sha256": "1f290e91ee4c08700b93c3c5db5d321baf53e0a2f430006fad185f92eb37d849",
+      "kind": "synthetic",
+      "hypothesis": "从微信转到现金五十元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50"
+      ],
+      "recognized_numbers": [
+        "50"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 7,
+      "text": "那笔不是五十，是十五。",
+      "words": [
+        "不是",
+        "是"
+      ],
+      "file": "voice-0-case-07.mp3",
+      "sha256": "6496ce50ed3cc2745363c01d47f16f43178fd82968af997646633685460418ba",
+      "kind": "synthetic",
+      "hypothesis": "那笔不是五十是十五",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50",
+        "15"
+      ],
+      "recognized_numbers": [
+        "50",
+        "15"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 8,
+      "text": "刚才那杯咖啡不要记。",
+      "words": [
+        "咖啡",
+        "不要"
+      ],
+      "file": "voice-0-case-08.mp3",
+      "sha256": "c9864163b7d2e737d53ad543ddeab1fb4180e54ad437a8516d80ce4f68cf6d5e",
+      "kind": "synthetic",
+      "hypothesis": "刚才那杯咖啡不要记",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 9,
+      "text": "那顿午饭从四十五改成五十四。",
+      "words": [
+        "午饭",
+        "改"
+      ],
+      "file": "voice-0-case-09.mp3",
+      "sha256": "1ecbf89df4807d26a180830786c97a22774b326f5d9f7dc96518f700938d4d5a",
+      "kind": "synthetic",
+      "hypothesis": "那顿午饭从四十五改成五十四",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "45",
+        "54"
+      ],
+      "recognized_numbers": [
+        "45",
+        "54"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 10,
+      "text": "刚才那笔是请客，不是餐饮。",
+      "words": [
+        "请客",
+        "不是",
+        "餐饮"
+      ],
+      "file": "voice-0-case-10.mp3",
+      "sha256": "1e3cf193cc5d3d3a14795f4671b4981b07a412d646ba6c1beb794652c1934362",
+      "kind": "synthetic",
+      "hypothesis": "刚才那笔是请客不是餐饮",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 11,
+      "text": "昨天晚上九点半吃了烧烤六十八元。",
+      "words": [
+        "昨天",
+        "烧烤"
+      ],
+      "file": "voice-0-case-11.mp3",
+      "sha256": "7ef50a46c6e35f63f8ea72debb6a756a7eeee543c7b661957c87ec52ccc293a6",
+      "kind": "synthetic",
+      "hypothesis": "昨天晚上九点半吃了烧烤六十八元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "9",
+        "0.5",
+        "68"
+      ],
+      "recognized_numbers": [
+        "9",
+        "0.5",
+        "68"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 12,
+      "text": "明天早上七点半提醒我喝水。",
+      "words": [
+        "明天",
+        "提醒",
+        "喝水"
+      ],
+      "file": "voice-0-case-12.mp3",
+      "sha256": "41cecfee11cb695ab2e1bbe1bfc3412273f4a52c2d3055496bf955cd3764ceb8",
+      "kind": "synthetic",
+      "hypothesis": "明天早上七点半提醒我喝水",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "7",
+        "0.5"
+      ],
+      "recognized_numbers": [
+        "7",
+        "0.5"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 13,
+      "text": "周一周三周五晚上七点健身。",
+      "words": [
+        "周一",
+        "周三",
+        "周五",
+        "健身"
+      ],
+      "file": "voice-0-case-13.mp3",
+      "sha256": "80a8c6a5d124c3ec7ae703b52f384b37ea53bebb10cefeb3f5982b9d83e2c22d",
+      "kind": "synthetic",
+      "hypothesis": "周一周三周五晚上七点健身",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "1",
+        "3",
+        "5",
+        "7"
+      ],
+      "recognized_numbers": [
+        "1",
+        "3",
+        "5",
+        "7"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 14,
+      "text": "这周先不要安排健身计划。",
+      "words": [
+        "不要",
+        "健身",
+        "计划"
+      ],
+      "file": "voice-0-case-14.mp3",
+      "sha256": "281f99e50df87e811ac121dc0e4014a83d8e1b49e91e5aa415cb48f2800e0332",
+      "kind": "synthetic",
+      "hypothesis": "这周先不要安排健身计划",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 15,
+      "text": "今天体重六十五点三公斤。",
+      "words": [
+        "体重",
+        "公斤"
+      ],
+      "file": "voice-0-case-15.mp3",
+      "sha256": "68b93baf80002155b4ffdbcf625245f6c5ecb3bfa7a846fa4a9b0f9333673c03",
+      "kind": "synthetic",
+      "hypothesis": "今天体重六十五点三公斤",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "65.3"
+      ],
+      "recognized_numbers": [
+        "65.3"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 16,
+      "text": "睡了七小时二十分钟。",
+      "words": [
+        "睡",
+        "小时",
+        "分钟"
+      ],
+      "file": "voice-0-case-16.mp3",
+      "sha256": "1ff507d5b4f84addead4bbd1573c1e9f319c8c0a59ab1a21231add5d937cc8bc",
+      "kind": "synthetic",
+      "hypothesis": "睡了七小时二十分钟",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "7",
+        "20"
+      ],
+      "recognized_numbers": [
+        "7",
+        "20"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 17,
+      "text": "帮我记住我喜欢简洁自然的回答。",
+      "words": [
+        "记住",
+        "简洁",
+        "自然"
+      ],
+      "file": "voice-0-case-17.mp3",
+      "sha256": "965a7484c220ce4567f4e1f98b88718b7fd1bce5189841826f9ac8e70cdca123",
+      "kind": "synthetic",
+      "hypothesis": "帮我记住我喜欢简洁自然的回答",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 18,
+      "text": "不要记住刚才的话。",
+      "words": [
+        "不要",
+        "记住"
+      ],
+      "file": "voice-0-case-18.mp3",
+      "sha256": "f6cdcafa677acb735a0023c4e3b7c7f81fb46f93bb981bab7412300df45d8e33",
+      "kind": "synthetic",
+      "hypothesis": "不要记住刚才的话",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 19,
+      "text": "咖啡三十二元，午饭四十五元，打车二十八元。",
+      "words": [
+        "咖啡",
+        "午饭",
+        "打车"
+      ],
+      "file": "voice-0-case-19.mp3",
+      "sha256": "dc8d7a846c7cad85ec8cf1be9cbf0582c1be1fbae233f6b45c771b6fa641a2fe",
+      "kind": "synthetic",
+      "hypothesis": "咖啡三十二元午饭四十五元打车二十八元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "32",
+        "45",
+        "28"
+      ],
+      "recognized_numbers": [
+        "32",
+        "45",
+        "28"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 20,
+      "text": "买菜三十六块八。",
+      "words": [
+        "买菜"
+      ],
+      "file": "voice-0-case-20.mp3",
+      "sha256": "8e75632b40d8cda31355c8ad854062d24c97b28ecab8df648bf4f10097ad66c6",
+      "kind": "synthetic",
+      "hypothesis": "买菜三十六块八",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "36.8"
+      ],
+      "recognized_numbers": [
+        "36.8"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 21,
+      "text": "早餐七块五。",
+      "words": [
+        "早餐"
+      ],
+      "file": "voice-0-case-21.mp3",
+      "sha256": "e397f6c15dbb9e3453ebe76c35821003d272e6ba51720aabec74534340618c74",
+      "kind": "synthetic",
+      "hypothesis": "早餐七块五",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "7.5"
+      ],
+      "recognized_numbers": [
+        "7.5"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 22,
+      "text": "买了两个包子，一共四块钱。",
+      "words": [
+        "包子"
+      ],
+      "file": "voice-0-case-22.mp3",
+      "sha256": "cf41f19127646e2dd9a48b67b1eacca0fb732e7877cdba7ffbec086dd7db25df",
+      "kind": "synthetic",
+      "hypothesis": "买了两个包子一共四块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "2",
+        "1",
+        "4"
+      ],
+      "recognized_numbers": [
+        "2",
+        "1",
+        "4"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 23,
+      "text": "打车二十八，咖啡三十二，午饭四十五，这三笔都别记。",
+      "words": [
+        "打车",
+        "咖啡",
+        "午饭",
+        "别记"
+      ],
+      "file": "voice-0-case-23.mp3",
+      "sha256": "3c4a10b316b6eceac5f771e3e42ee016e334564d61375816b1321f3fff7e37af",
+      "kind": "synthetic",
+      "hypothesis": "打车二十八咖啡三十二午饭四十五这三笔都别记",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "28",
+        "32",
+        "45",
+        "3"
+      ],
+      "recognized_numbers": [
+        "28",
+        "32",
+        "45",
+        "3"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 24,
+      "text": "最后只记午饭四十五元。",
+      "words": [
+        "只记",
+        "午饭"
+      ],
+      "file": "voice-0-case-24.mp3",
+      "sha256": "5a0be8df96d13bf64164cbc7bb82574b2324785989a57f935663d18e2051ac6f",
+      "kind": "synthetic",
+      "hypothesis": "最后只寄午饭四十五元",
+      "keywords_correct": false,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "45"
+      ],
+      "recognized_numbers": [
+        "45"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 25,
+      "text": "中午吃饭三十八元，晚上请客五十四元。",
+      "words": [
+        "中午",
+        "晚上",
+        "请客"
+      ],
+      "file": "voice-0-case-25.mp3",
+      "sha256": "f94c3fa3c0633168dba0d70817ea0b65b88c6ed8fb4cb1a5e108e6838159e9a2",
+      "kind": "synthetic",
+      "hypothesis": "中午吃饭三十八元晚上请客五十四元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "38",
+        "54"
+      ],
+      "recognized_numbers": [
+        "38",
+        "54"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 26,
+      "text": "明天不用提醒我了。",
+      "words": [
+        "明天",
+        "不用",
+        "提醒"
+      ],
+      "file": "voice-0-case-26.mp3",
+      "sha256": "f3154753374f9f7d1ab21dbf8d7c94e00628aa68fb42a784711bbf69c86d2524",
+      "kind": "synthetic",
+      "hypothesis": "明天不用提醒我了",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 27,
+      "text": "刚才那笔金额改为五十点五元。",
+      "words": [
+        "金额",
+        "改"
+      ],
+      "file": "voice-0-case-27.mp3",
+      "sha256": "28dc507abdbf27fe9e3b794a957270820ff3b2092a1154121f9ac9bf2fb83f04",
+      "kind": "synthetic",
+      "hypothesis": "刚才那笔金额改为五十点五元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50.5"
+      ],
+      "recognized_numbers": [
+        "50.5"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 28,
+      "text": "不要改金额，只把分类改成请客。",
+      "words": [
+        "不要",
+        "金额",
+        "分类",
+        "请客"
+      ],
+      "file": "voice-0-case-28.mp3",
+      "sha256": "e7a22b1ec89b6cb23f0c2ae28dbbd66b97df6da274cd268b9067b7e99e4a8ee1",
+      "kind": "synthetic",
+      "hypothesis": "不要改金额只把分类改成请客",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 29,
+      "text": "今天炸鸡五十元，奶茶十二元，都用微信付的。",
+      "words": [
+        "炸鸡",
+        "奶茶",
+        "微信"
+      ],
+      "file": "voice-0-case-29.mp3",
+      "sha256": "9f24ab2e3a1013a68d026f5a55f8447cb48e0ba05638acf45ec7d7faebc80081",
+      "kind": "synthetic",
+      "hypothesis": "今天炸鸡五十元奶茶十二元都用微信付的",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50",
+        "12"
+      ],
+      "recognized_numbers": [
+        "50",
+        "12"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 0,
+      "text": "帮我记一下今天吃了炸鸡五十块钱。",
+      "words": [
+        "炸鸡",
+        "今天"
+      ],
+      "file": "voice-1-case-00.mp3",
+      "sha256": "ab2c6a6f6f610c3607954ce10304267b52a144390d0503ac4ec80b29c03a4bf8",
+      "kind": "synthetic",
+      "hypothesis": "帮我记一下今天吃了炸鸡五十块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "1",
+        "50"
+      ],
+      "recognized_numbers": [
+        "1",
+        "50"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 1,
+      "text": "今天吃了炸鸡十五块钱。",
+      "words": [
+        "炸鸡",
+        "今天"
+      ],
+      "file": "voice-1-case-01.mp3",
+      "sha256": "6ddb9a0bc30b5633f4e965a1aefee9d3fd2da5052cd8918565f15c574e86763f",
+      "kind": "synthetic",
+      "hypothesis": "今天吃了炸鸡十五块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "15"
+      ],
+      "recognized_numbers": [
+        "15"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 2,
+      "text": "午饭二十五元，买水两块五，打车二十八元。",
+      "words": [
+        "午饭",
+        "水",
+        "打车"
+      ],
+      "file": "voice-1-case-02.mp3",
+      "sha256": "eb3232f2cc7bccf5d0f82731666e8c320f5bd98042f343389d6152dd611e5fd7",
+      "kind": "synthetic",
+      "hypothesis": "午饭二十五元买水两块五打车二十八元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "25",
+        "2.5",
+        "28"
+      ],
+      "recognized_numbers": [
+        "25",
+        "2.5",
+        "28"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 3,
+      "text": "跑外卖赚了一百块钱。",
+      "words": [
+        "外卖",
+        "赚"
+      ],
+      "file": "voice-1-case-03.mp3",
+      "sha256": "29e2052ab5f85f515870518ae9997cd72055cdcf39144ebe1eaa7b88cdffdc62",
+      "kind": "synthetic",
+      "hypothesis": "跑外卖赚了一百块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "100"
+      ],
+      "recognized_numbers": [
+        "100"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 4,
+      "text": "今天收入一百五十元。",
+      "words": [
+        "收入",
+        "今天"
+      ],
+      "file": "voice-1-case-04.mp3",
+      "sha256": "60d5d39c1bbe197974060d9aaad879226013c20bce123449a3dcae8a33201522",
+      "kind": "synthetic",
+      "hypothesis": "今天收入一百五十元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "150"
+      ],
+      "recognized_numbers": [
+        "150"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 5,
+      "text": "退了二十块钱。",
+      "words": [
+        "退"
+      ],
+      "file": "voice-1-case-05.mp3",
+      "sha256": "ae9d7444deae40c637b0b86380320c51fe74147275c9299ad1e438c3742bf486",
+      "kind": "synthetic",
+      "hypothesis": "退了二十块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "20"
+      ],
+      "recognized_numbers": [
+        "20"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 6,
+      "text": "从微信转到现金五十元。",
+      "words": [
+        "微信",
+        "现金",
+        "转"
+      ],
+      "file": "voice-1-case-06.mp3",
+      "sha256": "06641d8887f22d7d32688bf33796907cdee11e9afc32c4f06a92d841c7269812",
+      "kind": "synthetic",
+      "hypothesis": "从微信转到现金五十元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50"
+      ],
+      "recognized_numbers": [
+        "50"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 7,
+      "text": "那笔不是五十，是十五。",
+      "words": [
+        "不是",
+        "是"
+      ],
+      "file": "voice-1-case-07.mp3",
+      "sha256": "8010973c9a9ef3d1751865ab42f38acc761337060acda468afdf96b88a0523a7",
+      "kind": "synthetic",
+      "hypothesis": "那笔不是五十是十五",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50",
+        "15"
+      ],
+      "recognized_numbers": [
+        "50",
+        "15"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 8,
+      "text": "刚才那杯咖啡不要记。",
+      "words": [
+        "咖啡",
+        "不要"
+      ],
+      "file": "voice-1-case-08.mp3",
+      "sha256": "89e6d0cc49fff4086f18156df836a51974def14f22c0d31faabac916ebef344f",
+      "kind": "synthetic",
+      "hypothesis": "刚才那杯咖啡不要戒",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 9,
+      "text": "那顿午饭从四十五改成五十四。",
+      "words": [
+        "午饭",
+        "改"
+      ],
+      "file": "voice-1-case-09.mp3",
+      "sha256": "da59fc4a56492c27f73904f416052c8f623b84b943eff3713db3efce032c7f00",
+      "kind": "synthetic",
+      "hypothesis": "那顿午饭从四十五改成五十四",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "45",
+        "54"
+      ],
+      "recognized_numbers": [
+        "45",
+        "54"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 10,
+      "text": "刚才那笔是请客，不是餐饮。",
+      "words": [
+        "请客",
+        "不是",
+        "餐饮"
+      ],
+      "file": "voice-1-case-10.mp3",
+      "sha256": "b52a5b247bb3c94872b522fdc02d110e3616e4cfcae57731466ebc02f1376d4f",
+      "kind": "synthetic",
+      "hypothesis": "刚才那笔是请客不是餐饮",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 11,
+      "text": "昨天晚上九点半吃了烧烤六十八元。",
+      "words": [
+        "昨天",
+        "烧烤"
+      ],
+      "file": "voice-1-case-11.mp3",
+      "sha256": "79cceba39009d47f44fad6690bb78be0a1bf2b037420f31973df5e6fafc9dcea",
+      "kind": "synthetic",
+      "hypothesis": "昨天晚上九点半吃了烧烤六十八元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "9",
+        "0.5",
+        "68"
+      ],
+      "recognized_numbers": [
+        "9",
+        "0.5",
+        "68"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 12,
+      "text": "明天早上七点半提醒我喝水。",
+      "words": [
+        "明天",
+        "提醒",
+        "喝水"
+      ],
+      "file": "voice-1-case-12.mp3",
+      "sha256": "f6c8620804664b682b10a235fd29e6e65eda8d79952ebcdd13c61deb0afb730a",
+      "kind": "synthetic",
+      "hypothesis": "明天早上七点半提醒我喝水",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "7",
+        "0.5"
+      ],
+      "recognized_numbers": [
+        "7",
+        "0.5"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 13,
+      "text": "周一周三周五晚上七点健身。",
+      "words": [
+        "周一",
+        "周三",
+        "周五",
+        "健身"
+      ],
+      "file": "voice-1-case-13.mp3",
+      "sha256": "c2f662350e6a5973b0d486451436e0e69c2e164c1b2ec7f9393e78681f5aba9c",
+      "kind": "synthetic",
+      "hypothesis": "周一周三周五晚上七点健身",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "1",
+        "3",
+        "5",
+        "7"
+      ],
+      "recognized_numbers": [
+        "1",
+        "3",
+        "5",
+        "7"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 14,
+      "text": "这周先不要安排健身计划。",
+      "words": [
+        "不要",
+        "健身",
+        "计划"
+      ],
+      "file": "voice-1-case-14.mp3",
+      "sha256": "16428c415ac99b8a5d7c1b8526e971dd83d40464665d4b23d121708864cb9b4e",
+      "kind": "synthetic",
+      "hypothesis": "这周先不要安排健身计划",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 15,
+      "text": "今天体重六十五点三公斤。",
+      "words": [
+        "体重",
+        "公斤"
+      ],
+      "file": "voice-1-case-15.mp3",
+      "sha256": "8e028650a24731d8bdeaaffcd3f9042bdb89f41dd19a7ed6e9338dfc22095534",
+      "kind": "synthetic",
+      "hypothesis": "今天体重六十五点三公斤",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "65.3"
+      ],
+      "recognized_numbers": [
+        "65.3"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 16,
+      "text": "睡了七小时二十分钟。",
+      "words": [
+        "睡",
+        "小时",
+        "分钟"
+      ],
+      "file": "voice-1-case-16.mp3",
+      "sha256": "6afbe3d3a7ec1246590f7171d841680f33afd60a96cc21b690f4335202a85460",
+      "kind": "synthetic",
+      "hypothesis": "睡了七小时二十分钟",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "7",
+        "20"
+      ],
+      "recognized_numbers": [
+        "7",
+        "20"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 17,
+      "text": "帮我记住我喜欢简洁自然的回答。",
+      "words": [
+        "记住",
+        "简洁",
+        "自然"
+      ],
+      "file": "voice-1-case-17.mp3",
+      "sha256": "4fb58c41939473bc9af618894286a730579e6ce1e5a7930f650eeac571280b36",
+      "kind": "synthetic",
+      "hypothesis": "帮我记住我喜欢简洁自然的回答",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 18,
+      "text": "不要记住刚才的话。",
+      "words": [
+        "不要",
+        "记住"
+      ],
+      "file": "voice-1-case-18.mp3",
+      "sha256": "5bf6f231d2d6c433b8ec11c98d21e4e8303253bf5bbfb4b273ae04d61595d1e9",
+      "kind": "synthetic",
+      "hypothesis": "不要记住刚才的话",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 19,
+      "text": "咖啡三十二元，午饭四十五元，打车二十八元。",
+      "words": [
+        "咖啡",
+        "午饭",
+        "打车"
+      ],
+      "file": "voice-1-case-19.mp3",
+      "sha256": "e2443aac660a06a13ac5d527d95d44111fe2ec7f45b90667589775a06726033f",
+      "kind": "synthetic",
+      "hypothesis": "咖啡三十二元午饭四十五元打车二十八元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "32",
+        "45",
+        "28"
+      ],
+      "recognized_numbers": [
+        "32",
+        "45",
+        "28"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 20,
+      "text": "买菜三十六块八。",
+      "words": [
+        "买菜"
+      ],
+      "file": "voice-1-case-20.mp3",
+      "sha256": "662cd9db92a8a6bdada987bfe51fddfdcb0f19f166654a6b72e7cad3b72a46c0",
+      "kind": "synthetic",
+      "hypothesis": "买菜三十六块八",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "36.8"
+      ],
+      "recognized_numbers": [
+        "36.8"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 21,
+      "text": "早餐七块五。",
+      "words": [
+        "早餐"
+      ],
+      "file": "voice-1-case-21.mp3",
+      "sha256": "7894deb23ea42111111372beff8b82ae850c346559651a533ba9e5b500be00ca",
+      "kind": "synthetic",
+      "hypothesis": "早餐七块五",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "7.5"
+      ],
+      "recognized_numbers": [
+        "7.5"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 22,
+      "text": "买了两个包子，一共四块钱。",
+      "words": [
+        "包子"
+      ],
+      "file": "voice-1-case-22.mp3",
+      "sha256": "a2aea6476ce0f573f5b38ef95dc38c4d0bb15e6c10db4a8d50be11c47693cbbe",
+      "kind": "synthetic",
+      "hypothesis": "买了两个包子一共四块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "2",
+        "1",
+        "4"
+      ],
+      "recognized_numbers": [
+        "2",
+        "1",
+        "4"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 23,
+      "text": "打车二十八，咖啡三十二，午饭四十五，这三笔都别记。",
+      "words": [
+        "打车",
+        "咖啡",
+        "午饭",
+        "别记"
+      ],
+      "file": "voice-1-case-23.mp3",
+      "sha256": "dcb21d8c09261af12436dea134f34dacb4503c853326345902f2698f952e7f34",
+      "kind": "synthetic",
+      "hypothesis": "打车二十八咖啡三十二午饭四十五这三笔都别记",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "28",
+        "32",
+        "45",
+        "3"
+      ],
+      "recognized_numbers": [
+        "28",
+        "32",
+        "45",
+        "3"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 24,
+      "text": "最后只记午饭四十五元。",
+      "words": [
+        "只记",
+        "午饭"
+      ],
+      "file": "voice-1-case-24.mp3",
+      "sha256": "b0ea6086066fe0832344f05d30c962cfdc7b3e0483b93417e5cf68904775bd44",
+      "kind": "synthetic",
+      "hypothesis": "最后只寄午饭四十五元",
+      "keywords_correct": false,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "45"
+      ],
+      "recognized_numbers": [
+        "45"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 25,
+      "text": "中午吃饭三十八元，晚上请客五十四元。",
+      "words": [
+        "中午",
+        "晚上",
+        "请客"
+      ],
+      "file": "voice-1-case-25.mp3",
+      "sha256": "7340aed1ea167283e9d494e0abf00dc885f8f58afa3e0859cb798173e1c07114",
+      "kind": "synthetic",
+      "hypothesis": "中午吃饭三十八元晚上请客五十四元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "38",
+        "54"
+      ],
+      "recognized_numbers": [
+        "38",
+        "54"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 26,
+      "text": "明天不用提醒我了。",
+      "words": [
+        "明天",
+        "不用",
+        "提醒"
+      ],
+      "file": "voice-1-case-26.mp3",
+      "sha256": "ffef57a9a335d870f746e3b6a933a41b819d4deba72668ff887bcf3e43067d23",
+      "kind": "synthetic",
+      "hypothesis": "明天不用提醒我了",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 27,
+      "text": "刚才那笔金额改为五十点五元。",
+      "words": [
+        "金额",
+        "改"
+      ],
+      "file": "voice-1-case-27.mp3",
+      "sha256": "16810220aa4e28597afb4d81d45381aff671747c2ae53106bf820af7f19766bd",
+      "kind": "synthetic",
+      "hypothesis": "刚才那笔金额改为五十点五元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50.5"
+      ],
+      "recognized_numbers": [
+        "50.5"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 28,
+      "text": "不要改金额，只把分类改成请客。",
+      "words": [
+        "不要",
+        "金额",
+        "分类",
+        "请客"
+      ],
+      "file": "voice-1-case-28.mp3",
+      "sha256": "786a5da82fb90cf13778de91041f95c49e3f5bcb8e28ecbecbd77c6096fe0401",
+      "kind": "synthetic",
+      "hypothesis": "不要改金额只把分类改成请客",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 29,
+      "text": "今天炸鸡五十元，奶茶十二元，都用微信付的。",
+      "words": [
+        "炸鸡",
+        "奶茶",
+        "微信"
+      ],
+      "file": "voice-1-case-29.mp3",
+      "sha256": "a40b1cb5a8143869f9cd562a09aa448b744349b76b82db4afce2041a299250a7",
+      "kind": "synthetic",
+      "hypothesis": "今天炸鸡五十元奶茶十二元都用微信付的",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50",
+        "12"
+      ],
+      "recognized_numbers": [
+        "50",
+        "12"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 0,
+      "text": "帮我记一下今天吃了炸鸡五十块钱。",
+      "words": [
+        "炸鸡",
+        "今天"
+      ],
+      "file": "voice-2-case-00.mp3",
+      "sha256": "70789aff8b18e33589687e95b5c228e46688a9049fc086bdfe746edf838cb3a5",
+      "kind": "synthetic",
+      "hypothesis": "帮我记一下今天吃了炸鸡五十块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "1",
+        "50"
+      ],
+      "recognized_numbers": [
+        "1",
+        "50"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 1,
+      "text": "今天吃了炸鸡十五块钱。",
+      "words": [
+        "炸鸡",
+        "今天"
+      ],
+      "file": "voice-2-case-01.mp3",
+      "sha256": "daddc8c4fff2ff6e34cf570001902b4faa4f458bb16f558f87fef7f89c1322b4",
+      "kind": "synthetic",
+      "hypothesis": "今天吃了炸鸡十五块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "15"
+      ],
+      "recognized_numbers": [
+        "15"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 2,
+      "text": "午饭二十五元，买水两块五，打车二十八元。",
+      "words": [
+        "午饭",
+        "水",
+        "打车"
+      ],
+      "file": "voice-2-case-02.mp3",
+      "sha256": "b7a8b946f727099752efa01009a1d72f551567f04d268261bddb9a8b73aa9175",
+      "kind": "synthetic",
+      "hypothesis": "午饭二十五元买水两块五打车二十八元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "25",
+        "2.5",
+        "28"
+      ],
+      "recognized_numbers": [
+        "25",
+        "2.5",
+        "28"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 3,
+      "text": "跑外卖赚了一百块钱。",
+      "words": [
+        "外卖",
+        "赚"
+      ],
+      "file": "voice-2-case-03.mp3",
+      "sha256": "bea7da9aa738d4d276964e1383dbc7e61ebd2938f92b4c4608ec66a88d00f92f",
+      "kind": "synthetic",
+      "hypothesis": "跑外卖赚了一百块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "100"
+      ],
+      "recognized_numbers": [
+        "100"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 4,
+      "text": "今天收入一百五十元。",
+      "words": [
+        "收入",
+        "今天"
+      ],
+      "file": "voice-2-case-04.mp3",
+      "sha256": "34caf81211f1a63641ca53bd0a1dc91c76c7725c3a1077d58cb534b0850af0a8",
+      "kind": "synthetic",
+      "hypothesis": "今天收入一百五十元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "150"
+      ],
+      "recognized_numbers": [
+        "150"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 5,
+      "text": "退了二十块钱。",
+      "words": [
+        "退"
+      ],
+      "file": "voice-2-case-05.mp3",
+      "sha256": "23a217970a4f8578e3b7fac42de4f0e4ba34b98c083d98eaf4a8dd23d782f267",
+      "kind": "synthetic",
+      "hypothesis": "退了二十块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "20"
+      ],
+      "recognized_numbers": [
+        "20"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 6,
+      "text": "从微信转到现金五十元。",
+      "words": [
+        "微信",
+        "现金",
+        "转"
+      ],
+      "file": "voice-2-case-06.mp3",
+      "sha256": "66680891955347bf04522bbcf145097b4ce8ec18014e75fc3ff58e457486a9ff",
+      "kind": "synthetic",
+      "hypothesis": "从微信转到现金五十元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50"
+      ],
+      "recognized_numbers": [
+        "50"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 7,
+      "text": "那笔不是五十，是十五。",
+      "words": [
+        "不是",
+        "是"
+      ],
+      "file": "voice-2-case-07.mp3",
+      "sha256": "a2ab0fa186c94f525cd79509269cdd236a31893f3ff55357d82d9c47ccc3808c",
+      "kind": "synthetic",
+      "hypothesis": "那笔不是五十是十五",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50",
+        "15"
+      ],
+      "recognized_numbers": [
+        "50",
+        "15"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 8,
+      "text": "刚才那杯咖啡不要记。",
+      "words": [
+        "咖啡",
+        "不要"
+      ],
+      "file": "voice-2-case-08.mp3",
+      "sha256": "eb58439e616e802b432818f26325b59082acc6c5b47d75f621c8aa91732cfa38",
+      "kind": "synthetic",
+      "hypothesis": "刚才那杯咖啡不要戒",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 9,
+      "text": "那顿午饭从四十五改成五十四。",
+      "words": [
+        "午饭",
+        "改"
+      ],
+      "file": "voice-2-case-09.mp3",
+      "sha256": "84b746c4e1feaf9720c14657635b0aafb74cd8bf215c238ed391ce78c1066e30",
+      "kind": "synthetic",
+      "hypothesis": "那顿午饭从四十五改成五十四",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "45",
+        "54"
+      ],
+      "recognized_numbers": [
+        "45",
+        "54"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 10,
+      "text": "刚才那笔是请客，不是餐饮。",
+      "words": [
+        "请客",
+        "不是",
+        "餐饮"
+      ],
+      "file": "voice-2-case-10.mp3",
+      "sha256": "468f6f58f66e7680c00d11748350fc28d670836c9caf61c8c4438f9a0c6a0aaa",
+      "kind": "synthetic",
+      "hypothesis": "刚才那笔是请客不是餐饮",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 11,
+      "text": "昨天晚上九点半吃了烧烤六十八元。",
+      "words": [
+        "昨天",
+        "烧烤"
+      ],
+      "file": "voice-2-case-11.mp3",
+      "sha256": "720b29ce945d887849d3948d373893a85ba658d3e89f330a2b0d4b89f58a29b9",
+      "kind": "synthetic",
+      "hypothesis": "昨天晚上九点半吃了烧烤六十八元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "9",
+        "0.5",
+        "68"
+      ],
+      "recognized_numbers": [
+        "9",
+        "0.5",
+        "68"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 12,
+      "text": "明天早上七点半提醒我喝水。",
+      "words": [
+        "明天",
+        "提醒",
+        "喝水"
+      ],
+      "file": "voice-2-case-12.mp3",
+      "sha256": "88a6e68f5cd20a9ac4c2fd7dd0d776bc4c6a6ac5b183f5e94036fef1597e7ba8",
+      "kind": "synthetic",
+      "hypothesis": "明天早上七点半提醒我喝水",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "7",
+        "0.5"
+      ],
+      "recognized_numbers": [
+        "7",
+        "0.5"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 13,
+      "text": "周一周三周五晚上七点健身。",
+      "words": [
+        "周一",
+        "周三",
+        "周五",
+        "健身"
+      ],
+      "file": "voice-2-case-13.mp3",
+      "sha256": "a609dc0c06328eda3d479b60fc916f8c1cb89fc6df853aa5586f400707ba387d",
+      "kind": "synthetic",
+      "hypothesis": "周一周三周五晚上七点健身",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "1",
+        "3",
+        "5",
+        "7"
+      ],
+      "recognized_numbers": [
+        "1",
+        "3",
+        "5",
+        "7"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 14,
+      "text": "这周先不要安排健身计划。",
+      "words": [
+        "不要",
+        "健身",
+        "计划"
+      ],
+      "file": "voice-2-case-14.mp3",
+      "sha256": "3be43e24a6331e305760e1a0867f031b252b9925c87d8fa3816e82cd4530f052",
+      "kind": "synthetic",
+      "hypothesis": "这周先不要安排健身计划",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 15,
+      "text": "今天体重六十五点三公斤。",
+      "words": [
+        "体重",
+        "公斤"
+      ],
+      "file": "voice-2-case-15.mp3",
+      "sha256": "bd8624dc9dad71708ccdd080e1c439b8004ce4944c50f21af047e50127b41384",
+      "kind": "synthetic",
+      "hypothesis": "今天体重六十五点三公斤",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "65.3"
+      ],
+      "recognized_numbers": [
+        "65.3"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 16,
+      "text": "睡了七小时二十分钟。",
+      "words": [
+        "睡",
+        "小时",
+        "分钟"
+      ],
+      "file": "voice-2-case-16.mp3",
+      "sha256": "b4032cdf7e02a69e785cf2ecc9a8dcab55d590fb004706b0522b31c61162d974",
+      "kind": "synthetic",
+      "hypothesis": "睡了七小时二十分钟",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "7",
+        "20"
+      ],
+      "recognized_numbers": [
+        "7",
+        "20"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 17,
+      "text": "帮我记住我喜欢简洁自然的回答。",
+      "words": [
+        "记住",
+        "简洁",
+        "自然"
+      ],
+      "file": "voice-2-case-17.mp3",
+      "sha256": "28358e1a7f42dd80a5ce6f0809c69105f9c03e8448616bba0d88efac2d3e906c",
+      "kind": "synthetic",
+      "hypothesis": "帮我记住我喜欢简洁自然的回答",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 18,
+      "text": "不要记住刚才的话。",
+      "words": [
+        "不要",
+        "记住"
+      ],
+      "file": "voice-2-case-18.mp3",
+      "sha256": "f864582a7468767fef4a7751ad1ebee26772286edfea8fa3faa6a063d6d8a3fd",
+      "kind": "synthetic",
+      "hypothesis": "不要记住刚才的话",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 19,
+      "text": "咖啡三十二元，午饭四十五元，打车二十八元。",
+      "words": [
+        "咖啡",
+        "午饭",
+        "打车"
+      ],
+      "file": "voice-2-case-19.mp3",
+      "sha256": "69ec425ae5da815d85ea76069667233816888d9d6b40afc5652ba68b0e2caf47",
+      "kind": "synthetic",
+      "hypothesis": "咖啡三十二元午饭四十五元打车二十八元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "32",
+        "45",
+        "28"
+      ],
+      "recognized_numbers": [
+        "32",
+        "45",
+        "28"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 20,
+      "text": "买菜三十六块八。",
+      "words": [
+        "买菜"
+      ],
+      "file": "voice-2-case-20.mp3",
+      "sha256": "a784fe0cd6a5ed3204a8f65e2b5bf6d6e5e4a062c7e72ae81ea1632e8b573bb6",
+      "kind": "synthetic",
+      "hypothesis": "买菜三十六块八",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "36.8"
+      ],
+      "recognized_numbers": [
+        "36.8"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 21,
+      "text": "早餐七块五。",
+      "words": [
+        "早餐"
+      ],
+      "file": "voice-2-case-21.mp3",
+      "sha256": "dea5f734b9e4b7cbd7b037c4145c3b98091d88fbe0034a2a626aa154395a0e5f",
+      "kind": "synthetic",
+      "hypothesis": "早餐七块五",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "7.5"
+      ],
+      "recognized_numbers": [
+        "7.5"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 22,
+      "text": "买了两个包子，一共四块钱。",
+      "words": [
+        "包子"
+      ],
+      "file": "voice-2-case-22.mp3",
+      "sha256": "a90e2e18177187ae16e309e86173d49bb6c31c987a6e0f45d289862d9c443da5",
+      "kind": "synthetic",
+      "hypothesis": "买了两个包子一共四块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "2",
+        "1",
+        "4"
+      ],
+      "recognized_numbers": [
+        "2",
+        "1",
+        "4"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 23,
+      "text": "打车二十八，咖啡三十二，午饭四十五，这三笔都别记。",
+      "words": [
+        "打车",
+        "咖啡",
+        "午饭",
+        "别记"
+      ],
+      "file": "voice-2-case-23.mp3",
+      "sha256": "199dca9f5ff12a0a3f466545ed72f56e01253cceb5f4851901a1492ae5998375",
+      "kind": "synthetic",
+      "hypothesis": "打车二十八咖啡三十二午饭四十五这三笔都别记",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "28",
+        "32",
+        "45",
+        "3"
+      ],
+      "recognized_numbers": [
+        "28",
+        "32",
+        "45",
+        "3"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 24,
+      "text": "最后只记午饭四十五元。",
+      "words": [
+        "只记",
+        "午饭"
+      ],
+      "file": "voice-2-case-24.mp3",
+      "sha256": "677aa4aadc5f99f8d8828c0354fc4f6356aee4bbbfdcf989ea1bb0af46e31978",
+      "kind": "synthetic",
+      "hypothesis": "最后只鸡午饭四十五元",
+      "keywords_correct": false,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "45"
+      ],
+      "recognized_numbers": [
+        "45"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 25,
+      "text": "中午吃饭三十八元，晚上请客五十四元。",
+      "words": [
+        "中午",
+        "晚上",
+        "请客"
+      ],
+      "file": "voice-2-case-25.mp3",
+      "sha256": "a3782d7d4315ede60a6afaefdfe179474df2bb51097ec57d04c5e615a5881bdf",
+      "kind": "synthetic",
+      "hypothesis": "中午吃饭三十八元晚上请客五十四元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "38",
+        "54"
+      ],
+      "recognized_numbers": [
+        "38",
+        "54"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 26,
+      "text": "明天不用提醒我了。",
+      "words": [
+        "明天",
+        "不用",
+        "提醒"
+      ],
+      "file": "voice-2-case-26.mp3",
+      "sha256": "f6aeee58ec10ca52b3603c191a1f4a3109e047e31d3723fcdc09818016279245",
+      "kind": "synthetic",
+      "hypothesis": "明天不用提醒我了",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 27,
+      "text": "刚才那笔金额改为五十点五元。",
+      "words": [
+        "金额",
+        "改"
+      ],
+      "file": "voice-2-case-27.mp3",
+      "sha256": "8cb716395f8faa8344337e00607990a48e88300b5fe59267c89c388c6936d9f3",
+      "kind": "synthetic",
+      "hypothesis": "刚才那笔金额改为五十点五元",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50.5"
+      ],
+      "recognized_numbers": [
+        "50.5"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 28,
+      "text": "不要改金额，只把分类改成请客。",
+      "words": [
+        "不要",
+        "金额",
+        "分类",
+        "请客"
+      ],
+      "file": "voice-2-case-28.mp3",
+      "sha256": "e2d0cae290948f192bacb66fdbc165a349743c6a1abcbdfd7ecaaa3b5cde1e9e",
+      "kind": "synthetic",
+      "hypothesis": "不要改金额只把分类改成请客",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [],
+      "recognized_numbers": []
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 29,
+      "text": "今天炸鸡五十元，奶茶十二元，都用微信付的。",
+      "words": [
+        "炸鸡",
+        "奶茶",
+        "微信"
+      ],
+      "file": "voice-2-case-29.mp3",
+      "sha256": "bfa748b459389fb82b105447b81b89ccef3cac30db9ecc245867b884b2050044",
+      "kind": "synthetic",
+      "hypothesis": "今天炸鸡五十元奶茶十二元都用微信付的",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "50",
+        "12"
+      ],
+      "recognized_numbers": [
+        "50",
+        "12"
+      ]
+    }
+  ],
+  "samples": 90,
+  "key_information_correct": 87,
+  "key_information_accuracy": 0.9666666666666667,
+  "original_problem": [
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "voice_index": 0,
+      "case": 0,
+      "text": "帮我记一下今天吃了炸鸡五十块钱。",
+      "words": [
+        "炸鸡",
+        "今天"
+      ],
+      "file": "voice-0-case-00.mp3",
+      "sha256": "b25e929f4aae9a5325f3dc47b5b8dfeaa4d732e5152f8f229d0a938d43b5c25f",
+      "kind": "synthetic",
+      "hypothesis": "帮我记一下今天吃了炸鸡五十块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "1",
+        "50"
+      ],
+      "recognized_numbers": [
+        "1",
+        "50"
+      ]
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "voice_index": 1,
+      "case": 0,
+      "text": "帮我记一下今天吃了炸鸡五十块钱。",
+      "words": [
+        "炸鸡",
+        "今天"
+      ],
+      "file": "voice-1-case-00.mp3",
+      "sha256": "ab2c6a6f6f610c3607954ce10304267b52a144390d0503ac4ec80b29c03a4bf8",
+      "kind": "synthetic",
+      "hypothesis": "帮我记一下今天吃了炸鸡五十块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "1",
+        "50"
+      ],
+      "recognized_numbers": [
+        "1",
+        "50"
+      ]
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "voice_index": 2,
+      "case": 0,
+      "text": "帮我记一下今天吃了炸鸡五十块钱。",
+      "words": [
+        "炸鸡",
+        "今天"
+      ],
+      "file": "voice-2-case-00.mp3",
+      "sha256": "70789aff8b18e33589687e95b5c228e46688a9049fc086bdfe746edf838cb3a5",
+      "kind": "synthetic",
+      "hypothesis": "帮我记一下今天吃了炸鸡五十块钱",
+      "keywords_correct": true,
+      "number_sequence_correct": true,
+      "reference_numbers": [
+        "1",
+        "50"
+      ],
+      "recognized_numbers": [
+        "1",
+        "50"
+      ]
+    }
+  ]
+}

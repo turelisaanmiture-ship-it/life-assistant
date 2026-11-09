@@ -1,0 +1,26 @@
+[
+  {
+    "input": "silence",
+    "has_speech": false
+  },
+  {
+    "input": "noise",
+    "has_speech": false
+  },
+  {
+    "input": "dc",
+    "has_speech": false
+  },
+  {
+    "input": "food-0",
+    "has_speech": true
+  },
+  {
+    "input": "food-1",
+    "has_speech": true
+  },
+  {
+    "input": "food-2",
+    "has_speech": true
+  }
+]

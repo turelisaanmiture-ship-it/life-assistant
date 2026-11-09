@@ -1,0 +1,30 @@
+{
+  "repo": "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+  "sha": "355f4d4884d8afd08aef04b9007a8556d7b463b2",
+  "files": [
+    {
+      "type": "file",
+      "oid": "b1c6fca2320e581661262d45526815aee7223675",
+      "size": 131,
+      "path": "README.md"
+    },
+    {
+      "type": "file",
+      "oid": "f35ee03e023b9d0181136e9c2682539461f47abe",
+      "size": 237115547,
+      "lfs": {
+        "oid": "12ca1a2ae7ecf3e0019ef2822307ee0b5cadc9196569e379b4c4026f8205276d",
+        "size": 237115547,
+        "pointerSize": 134
+      },
+      "xetHash": "6f92de1f975d03d7d50386778dff7e3e30d5e8b9a673f8e4e6fa3b2213e2eb84",
+      "path": "model.int8.onnx"
+    },
+    {
+      "type": "file",
+      "oid": "2cfc92fc2ff26aaa690b7c01fd96b41109413881",
+      "size": 315894,
+      "path": "tokens.txt"
+    }
+  ]
+}

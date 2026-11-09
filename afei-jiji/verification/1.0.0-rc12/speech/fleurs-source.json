@@ -1,0 +1,17 @@
+{
+  "repo": "google/fleurs",
+  "revision": "168de341b3db6859a9bac1c50a2ef5e3b47647e0",
+  "file": {
+    "type": "file",
+    "oid": "14618bca6a9c511c12ec3c6a9f60c30d57a19923",
+    "size": 695674033,
+    "lfs": {
+      "oid": "87c0aebbe183f3a36ac87b5c3421b6ab57036824744ff695029a3f858e7622fd",
+      "size": 695674033,
+      "pointerSize": 134
+    },
+    "xetHash": "2c9ffe0228fc64fdb674d074137740504e3ff8b6446c3424f1ee92c66ae02c9d",
+    "path": "cmn_hans_cn/test/0000.parquet"
+  },
+  "license": null
+}

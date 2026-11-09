@@ -1,0 +1,26 @@
+{
+  "kind": "synthetic",
+  "not_real_microphone_acceptance": true,
+  "models": {
+    "zipformer": {
+      "samples": 90,
+      "key_information_correct": 65,
+      "key_information_accuracy": 0.7222222222222222
+    },
+    "sensevoice": {
+      "samples": 90,
+      "key_information_correct": 89,
+      "key_information_accuracy": 0.9888888888888889
+    },
+    "paraformer": {
+      "samples": 90,
+      "key_information_correct": 87,
+      "key_information_accuracy": 0.9666666666666667
+    },
+    "sensevoice2025": {
+      "samples": 90,
+      "key_information_correct": 88,
+      "key_information_accuracy": 0.9777777777777777
+    }
+  }
+}

@@ -1,0 +1,423 @@
+{
+  "libraries": {
+    "cn2an": "0.5.23",
+    "opencc-python-reimplemented": "0.1.7"
+  },
+  "rules": "Primary raw CER retained. Canonical uses NFKC, t2s and numeric-format equivalence. Han/digit-only omits Latin content and is supplementary. Synthetic fields omit 一下/一共 as idioms and equate 两块五 with 2.5块; order, decimal, time, amount and negation keywords remain significant.",
+  "corpora": [
+    {
+      "file": "results/sensevoice.json",
+      "samples": 120,
+      "raw": {
+        "errors": 437,
+        "reference_characters": 2912,
+        "cer": 0.1500686813186813
+      },
+      "canonical": {
+        "errors": 436,
+        "reference_characters": 2912,
+        "cer": 0.14972527472527472
+      },
+      "han_and_digits_only": {
+        "errors": 405,
+        "reference_characters": 2850,
+        "cer": 0.14210526315789473
+      }
+    },
+    {
+      "file": "results/zipformer.json",
+      "samples": 120,
+      "raw": {
+        "errors": 825,
+        "reference_characters": 2912,
+        "cer": 0.28331043956043955
+      },
+      "canonical": {
+        "errors": 819,
+        "reference_characters": 2912,
+        "cer": 0.28125
+      },
+      "han_and_digits_only": {
+        "errors": 777,
+        "reference_characters": 2850,
+        "cer": 0.27263157894736845
+      }
+    },
+    {
+      "file": "results-more/paraformer.json",
+      "samples": 120,
+      "raw": {
+        "errors": 447,
+        "reference_characters": 2912,
+        "cer": 0.15350274725274726
+      },
+      "canonical": {
+        "errors": 442,
+        "reference_characters": 2912,
+        "cer": 0.15178571428571427
+      },
+      "han_and_digits_only": {
+        "errors": 413,
+        "reference_characters": 2850,
+        "cer": 0.14491228070175438
+      }
+    },
+    {
+      "file": "results-more/sensevoice2025.json",
+      "samples": 120,
+      "raw": {
+        "errors": 437,
+        "reference_characters": 2912,
+        "cer": 0.1500686813186813
+      },
+      "canonical": {
+        "errors": 433,
+        "reference_characters": 2912,
+        "cer": 0.14869505494505494
+      },
+      "han_and_digits_only": {
+        "errors": 399,
+        "reference_characters": 2850,
+        "cer": 0.14
+      }
+    },
+    {
+      "file": "results-fleurs/paraformer.json",
+      "samples": 120,
+      "raw": {
+        "errors": 380,
+        "reference_characters": 4463,
+        "cer": 0.0851445216222272
+      },
+      "canonical": {
+        "errors": 311,
+        "reference_characters": 4465,
+        "cer": 0.0696528555431131
+      },
+      "han_and_digits_only": {
+        "errors": 157,
+        "reference_characters": 4266,
+        "cer": 0.03680262541022035
+      }
+    },
+    {
+      "file": "results-fleurs/sensevoice.json",
+      "samples": 120,
+      "raw": {
+        "errors": 331,
+        "reference_characters": 4463,
+        "cer": 0.07416535962357158
+      },
+      "canonical": {
+        "errors": 324,
+        "reference_characters": 4465,
+        "cer": 0.07256438969764838
+      },
+      "han_and_digits_only": {
+        "errors": 166,
+        "reference_characters": 4266,
+        "cer": 0.038912330051570555
+      }
+    },
+    {
+      "file": "results-fleurs/sensevoice2025.json",
+      "samples": 120,
+      "raw": {
+        "errors": 434,
+        "reference_characters": 4463,
+        "cer": 0.09724400627380686
+      },
+      "canonical": {
+        "errors": 366,
+        "reference_characters": 4465,
+        "cer": 0.08197088465845465
+      },
+      "han_and_digits_only": {
+        "errors": 209,
+        "reference_characters": 4266,
+        "cer": 0.048992030004688235
+      }
+    },
+    {
+      "file": "results-fleurs/zipformer.json",
+      "samples": 120,
+      "raw": {
+        "errors": 1038,
+        "reference_characters": 4463,
+        "cer": 0.23257898274703115
+      },
+      "canonical": {
+        "errors": 973,
+        "reference_characters": 4465,
+        "cer": 0.21791713325867862
+      },
+      "han_and_digits_only": {
+        "errors": 795,
+        "reference_characters": 4266,
+        "cer": 0.18635724331926865
+      }
+    }
+  ],
+  "synthetic": [
+    {
+      "file": "synthetic/paraformer-results.json",
+      "kind": "synthetic",
+      "not_microphone_acceptance": true,
+      "keyword_fields": {
+        "correct": 216,
+        "total": 219
+      },
+      "numeric_fields": {
+        "correct": 126,
+        "total": 126,
+        "extra_numbers": 0
+      },
+      "complete_utterances": {
+        "correct": 87,
+        "total": 90
+      },
+      "failures": [
+        {
+          "case": 24,
+          "voice": "zh-CN-XiaoxiaoNeural",
+          "text": "最后只记午饭四十五元。",
+          "hypothesis": "最后只寄午饭四十五元"
+        },
+        {
+          "case": 24,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "最后只记午饭四十五元。",
+          "hypothesis": "最后只寄午饭四十五元"
+        },
+        {
+          "case": 24,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "最后只记午饭四十五元。",
+          "hypothesis": "最后只鸡午饭四十五元"
+        }
+      ]
+    },
+    {
+      "file": "synthetic/sensevoice-results.json",
+      "kind": "synthetic",
+      "not_microphone_acceptance": true,
+      "keyword_fields": {
+        "correct": 218,
+        "total": 219
+      },
+      "numeric_fields": {
+        "correct": 126,
+        "total": 126,
+        "extra_numbers": 0
+      },
+      "complete_utterances": {
+        "correct": 89,
+        "total": 90
+      },
+      "failures": [
+        {
+          "case": 17,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "帮我记住我喜欢简洁自然的回答。",
+          "hypothesis": "帮我记住我喜欢简介自然的回答。"
+        }
+      ]
+    },
+    {
+      "file": "synthetic/sensevoice2025-results.json",
+      "kind": "synthetic",
+      "not_microphone_acceptance": true,
+      "keyword_fields": {
+        "correct": 217,
+        "total": 219
+      },
+      "numeric_fields": {
+        "correct": 126,
+        "total": 126,
+        "extra_numbers": 0
+      },
+      "complete_utterances": {
+        "correct": 88,
+        "total": 90
+      },
+      "failures": [
+        {
+          "case": 24,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "最后只记午饭四十五元。",
+          "hypothesis": "最后只计午饭四十五元"
+        },
+        {
+          "case": 24,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "最后只记午饭四十五元。",
+          "hypothesis": "最后只鸡午饭四十五元"
+        }
+      ]
+    },
+    {
+      "file": "synthetic/zipformer-results.json",
+      "kind": "synthetic",
+      "not_microphone_acceptance": true,
+      "keyword_fields": {
+        "correct": 200,
+        "total": 219
+      },
+      "numeric_fields": {
+        "correct": 108,
+        "total": 126,
+        "extra_numbers": 0
+      },
+      "complete_utterances": {
+        "correct": 66,
+        "total": 90
+      },
+      "failures": [
+        {
+          "case": 6,
+          "voice": "zh-CN-XiaoxiaoNeural",
+          "text": "从微信转到现金五十元。",
+          "hypothesis": "从微信转到现今五十元"
+        },
+        {
+          "case": 7,
+          "voice": "zh-CN-XiaoxiaoNeural",
+          "text": "那笔不是五十，是十五。",
+          "hypothesis": "那笔不是舞石是十五"
+        },
+        {
+          "case": 13,
+          "voice": "zh-CN-XiaoxiaoNeural",
+          "text": "周一周三周五晚上七点健身。",
+          "hypothesis": "周一周三周五晚上七点见声"
+        },
+        {
+          "case": 15,
+          "voice": "zh-CN-XiaoxiaoNeural",
+          "text": "今天体重六十五点三公斤。",
+          "hypothesis": "今天体中六十五三公斤"
+        },
+        {
+          "case": 20,
+          "voice": "zh-CN-XiaoxiaoNeural",
+          "text": "买菜三十六块八。",
+          "hypothesis": "买菜三十六块吧吧吧"
+        },
+        {
+          "case": 23,
+          "voice": "zh-CN-XiaoxiaoNeural",
+          "text": "打车二十八，咖啡三十二，午饭四十五，这三笔都别记。",
+          "hypothesis": "打车二十八咖啡三十二午饭四十五这三笔都别"
+        },
+        {
+          "case": 29,
+          "voice": "zh-CN-XiaoxiaoNeural",
+          "text": "今天炸鸡五十元，奶茶十二元，都用微信付的。",
+          "hypothesis": "今天涯基五十元奶茶十二元都用微信负的"
+        },
+        {
+          "case": 7,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "那笔不是五十，是十五。",
+          "hypothesis": "那比不是舞石是十五"
+        },
+        {
+          "case": 13,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "周一周三周五晚上七点健身。",
+          "hypothesis": "周一周三周五晚上七点见声"
+        },
+        {
+          "case": 15,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "今天体重六十五点三公斤。",
+          "hypothesis": "今天体中六三公斤"
+        },
+        {
+          "case": 17,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "帮我记住我喜欢简洁自然的回答。",
+          "hypothesis": "帮我记住我喜欢姐姐自然的回答"
+        },
+        {
+          "case": 19,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "咖啡三十二元，午饭四十五元，打车二十八元。",
+          "hypothesis": "咖啡三十二元武汉四十五元打车二"
+        },
+        {
+          "case": 23,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "打车二十八，咖啡三十二，午饭四十五，这三笔都别记。",
+          "hypothesis": "打车二十八咖啡三十二五万四这三笔都别"
+        },
+        {
+          "case": 25,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "中午吃饭三十八元，晚上请客五十四元。",
+          "hypothesis": "中午吃饭三十八元晚请客五十四元"
+        },
+        {
+          "case": 29,
+          "voice": "zh-CN-YunxiNeural",
+          "text": "今天炸鸡五十元，奶茶十二元，都用微信付的。",
+          "hypothesis": "今天茶几五十元奶茶十二元都用微信负的"
+        },
+        {
+          "case": 2,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "午饭二十五元，买水两块五，打车二十八元。",
+          "hypothesis": "二十五元买水两块五打车二十八元"
+        },
+        {
+          "case": 6,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "从微信转到现金五十元。",
+          "hypothesis": "从微信转到现今五十元"
+        },
+        {
+          "case": 11,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "昨天晚上九点半吃了烧烤六十八元。",
+          "hypothesis": "昨天晚吃了烧烤六十八元"
+        },
+        {
+          "case": 13,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "周一周三周五晚上七点健身。",
+          "hypothesis": "周一周三周五晚上七点见声"
+        },
+        {
+          "case": 15,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "今天体重六十五点三公斤。",
+          "hypothesis": "今天体重六十五三公斤"
+        },
+        {
+          "case": 23,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "打车二十八，咖啡三十二，午饭四十五，这三笔都别记。",
+          "hypothesis": "大车二十八咖啡三十二午饭四十五这三笔都别"
+        },
+        {
+          "case": 25,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "中午吃饭三十八元，晚上请客五十四元。",
+          "hypothesis": "中午吃饭吧晚上请客五十四元"
+        },
+        {
+          "case": 27,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "刚才那笔金额改为五十点五元。",
+          "hypothesis": "刚才那笔金额改为五十五元"
+        },
+        {
+          "case": 29,
+          "voice": "zh-CN-XiaoyiNeural",
+          "text": "今天炸鸡五十元，奶茶十二元，都用微信付的。",
+          "hypothesis": "今天茶街五十元奶茶十二元都用微信负的"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "repo": "csukuangfj/sherpa-onnx-paraformer-zh-2023-09-14",
+  "sha": "def027084691107096b5ebba69785756d63de6c5",
+  "files": [
+    {
+      "type": "file",
+      "oid": "1315f5396365ee5030efb6abf026f947a1fd61df",
+      "size": 191,
+      "path": "README.md"
+    },
+    {
+      "type": "file",
+      "oid": "d341a8d1885b8664f6475648bebc4fac41b40ade",
+      "size": 243371218,
+      "lfs": {
+        "oid": "f36a0433bcf096bd6d6f11b80a3ac8bed110bdca632fe0d731df8d1a84475945",
+        "size": 243371218,
+        "pointerSize": 134
+      },
+      "xetHash": "f09bc2c6fbed101d2e25ba44f1e3d7ed0c5888788e8ddf119cac63b08f0a6ab6",
+      "path": "model.int8.onnx"
+    },
+    {
+      "type": "file",
+      "oid": "57bc045ddda0434ed4440c38e14287c595b258d9",
+      "size": 75756,
+      "path": "tokens.txt"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "dataset": "google/fleurs",
+  "revision": "168de341b3db6859a9bac1c50a2ef5e3b47647e0",
+  "parquet_sha256": "87c0aebbe183f3a36ac87b5c3421b6ab57036824744ff695029a3f858e7622fd",
+  "license": "CC-BY-4.0",
+  "source": "https://huggingface.co/datasets/google/fleurs",
+  "seed": 20261109,
+  "engine": "sherpa-onnx:2.0.1",
+  "threads": 2,
+  "provider": "cpu",
+  "reports": {
+    "zipformer": {
+      "samples": 120,
+      "errors": 1038,
+      "reference_characters": 4463,
+      "cer": 0.23257898274703115,
+      "exact_sentences": 5,
+      "load_seconds": 0.4302220899999156,
+      "total_inference_seconds": 24.301047839999683,
+      "inference_p95_seconds": 0.3472107520001373
+    },
+    "sensevoice": {
+      "samples": 120,
+      "errors": 331,
+      "reference_characters": 4463,
+      "cer": 0.07416535962357158,
+      "exact_sentences": 40,
+      "load_seconds": 0.7904818810002325,
+      "total_inference_seconds": 56.12447199499911,
+      "inference_p95_seconds": 0.7175170470000012
+    },
+    "paraformer": {
+      "samples": 120,
+      "errors": 380,
+      "reference_characters": 4463,
+      "cer": 0.0851445216222272,
+      "exact_sentences": 39,
+      "load_seconds": 0.8742749289999665,
+      "total_inference_seconds": 49.00337937700124,
+      "inference_p95_seconds": 0.6692887139997765
+    },
+    "sensevoice2025": {
+      "samples": 120,
+      "errors": 434,
+      "reference_characters": 4463,
+      "cer": 0.09724400627380686,
+      "exact_sentences": 32,
+      "load_seconds": 0.6203149190000659,
+      "total_inference_seconds": 55.192035829998986,
+      "inference_p95_seconds": 0.7196042690002287
+    }
+  },
+  "relative_cer_reduction": {
+    "sensevoice": 0.6811175337186899,
+    "paraformer": 0.6339113680154143,
+    "sensevoice2025": 0.581888246628131
+  },
+  "normalization": "NFKC, lowercase, punctuation/whitespace removed; no semantic or numeric correction",
+  "limits": [
+    "Public speech at 16000 Hz; all models receive the same 16 kHz samples. Not microphone acceptance.",
+    "Dataset does not identify speakers per file; no verified per-speaker accuracy claim.",
+    "CER is measured against supplied labels; amounts/meal names and actual user audio need separate evaluation.",
+    "Desktop inference includes complete-file compute, not phone release-to-result latency."
+  ]
+}

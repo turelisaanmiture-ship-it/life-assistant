@@ -1,0 +1,41 @@
+{
+  "dataset": "PolyAI/minds14",
+  "revision": "40ce77cb32a384e4d50a568e1ec39ac804019d33",
+  "parquet_sha256": "cea0246e1a54afe5a3ab9d9542baa53c7cb45fc8f4e28e7872ebafefb25ba99d",
+  "license": "CC-BY-4.0",
+  "source": "https://huggingface.co/datasets/PolyAI/minds14",
+  "seed": 20261109,
+  "engine": "sherpa-onnx:2.0.1",
+  "threads": 2,
+  "provider": "cpu",
+  "reports": {
+    "paraformer": {
+      "samples": 120,
+      "errors": 447,
+      "reference_characters": 2912,
+      "cer": 0.15350274725274726,
+      "exact_sentences": 45,
+      "load_seconds": 0.8622069200000624,
+      "total_inference_seconds": 38.67299160600123,
+      "inference_p95_seconds": 0.8244813810001688
+    },
+    "sensevoice2025": {
+      "samples": 120,
+      "errors": 437,
+      "reference_characters": 2912,
+      "cer": 0.1500686813186813,
+      "exact_sentences": 44,
+      "load_seconds": 0.6165855079998437,
+      "total_inference_seconds": 44.85170702900314,
+      "inference_p95_seconds": 0.9249151889998757
+    }
+  },
+  "relative_cer_reduction": {},
+  "normalization": "NFKC, lowercase, punctuation/whitespace removed; no semantic or numeric correction",
+  "limits": [
+    "Public speech at 8000 Hz; all models receive the same 16 kHz samples. Not microphone acceptance.",
+    "Dataset does not identify speakers per file; no verified per-speaker accuracy claim.",
+    "CER is measured against supplied labels; amounts/meal names and actual user audio need separate evaluation.",
+    "Desktop inference includes complete-file compute, not phone release-to-result latency."
+  ]
+}
