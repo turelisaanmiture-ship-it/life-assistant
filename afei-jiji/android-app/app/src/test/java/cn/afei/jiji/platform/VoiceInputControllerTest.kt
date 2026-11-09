@@ -7,12 +7,12 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceInputControllerTest {
-    private class Decoder : SpeechDecoder {
+    private class Decoder(private val text: String = "午饭花了二十五元") : SpeechDecoder {
         var begins = 0; var closes = 0; var finished = 0
         var afterFinish: () -> Unit = {}
         override fun begin() { begins++ }
-        override fun accept(samples: FloatArray) = "午饭花了二十五元"
-        override fun finish(): String { finished++; afterFinish(); return "午饭花了二十五元" }
+        override fun accept(samples: FloatArray) = text
+        override fun finish(): String { finished++; afterFinish(); return text }
         override fun close() { closes++ }
     }
     private class Capture(val frame: (Int) -> Unit, val silence: Boolean = false) : SpeechCapture {
@@ -99,5 +99,34 @@ class VoiceInputControllerTest {
         val controller = VoiceInputController({ decoder }, { recorder }, { text, auto -> assertEquals("完整的结尾", text); assertFalse(auto); delivered++ }, dispatcher, dispatcher)
         controller.prepare(); advanceUntilIdle(); controller.start(); advanceUntilIdle()
         assertEquals(VoiceInputController.MAX_SAMPLES, accepted); assertEquals(1, delivered); controller.close()
+    }
+    @Test fun aShortSpokenConfirmationCanFinishAfterTwoAudioFrames() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler); val results = mutableListOf<String>()
+        lateinit var controller: VoiceInputController
+        controller = VoiceInputController({ Decoder("对") }, { Capture({ if (it == 2) controller.release() }) }, { text, _ -> results += text }, dispatcher, dispatcher)
+        controller.prepare(); advanceUntilIdle(); controller.start(); advanceUntilIdle()
+        assertEquals(listOf("对"), results); controller.close()
+    }
+    @Test fun aBusyUiDispatcherCannotBlockMicrophoneReadsOrDelayStoppingAudio() {
+        val audioScheduler = TestCoroutineScheduler(); val uiScheduler = TestCoroutineScheduler()
+        val model = Decoder(); var delivered = false
+        lateinit var controller: VoiceInputController
+        val capture = Capture({ if (it == 7) controller.release() })
+        controller = VoiceInputController({ model }, { capture }, { _, _ -> delivered = true }, StandardTestDispatcher(audioScheduler), StandardTestDispatcher(uiScheduler))
+        controller.prepare(); audioScheduler.runCurrent(); uiScheduler.runCurrent(); audioScheduler.runCurrent()
+        assertTrue(controller.start())
+        audioScheduler.runCurrent() // Intentionally keep the UI dispatcher paused.
+        assertEquals(7, capture.frames); assertTrue(capture.stops > 0); assertFalse(delivered)
+        repeat(3) { uiScheduler.advanceUntilIdle(); audioScheduler.advanceUntilIdle() }
+        assertTrue(delivered); assertEquals(1, capture.closes)
+        controller.close(); assertEquals(1, model.closes)
+    }
+    @Test fun captureFailureReleasesAudioBeforeTheUiRunsAndDoesNotExposeNativeDetails() {
+        val audioScheduler = TestCoroutineScheduler(); val uiScheduler = TestCoroutineScheduler(); val model = Decoder()
+        val capture = Capture({ throw IllegalStateException("native ORT private-path exception") })
+        val controller = VoiceInputController({ model }, { capture }, { _, _ -> fail("Failed input cannot send") }, StandardTestDispatcher(audioScheduler), StandardTestDispatcher(uiScheduler))
+        controller.prepare(); audioScheduler.runCurrent(); controller.start(); audioScheduler.runCurrent()
+        assertEquals(1, capture.closes); assertEquals("这次没有识别成功，请再试一次", controller.flow.value.error)
+        controller.close(); assertEquals(1, model.closes)
     }
 }

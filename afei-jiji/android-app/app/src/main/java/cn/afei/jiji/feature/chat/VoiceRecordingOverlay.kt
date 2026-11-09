@@ -75,7 +75,8 @@ data class VoiceOverlayState(val voice: VoiceState, val cancel: Boolean, val dra
                 Canvas(Modifier.fillMaxWidth(.72f).height(32.dp).semantics { contentDescription = "录音音量" }) {
                     val history = current.voice.levels
                     repeat(41) { index ->
-                        val amplitude = history.getOrElse(index - (41 - history.size)) { 0f }.coerceIn(0f, 1f)
+                        // Mirror recent microphone levels around the center; never invent volume.
+                        val amplitude = history.getOrElse(history.lastIndex - abs(index - 20)) { 0f }.coerceIn(0f, 1f)
                         val height = 2.dp.toPx() + (size.height - 2.dp.toPx()) * amplitude
                         val x = size.width * index / 40f
                         drawLine(Color.White.copy(alpha = .45f + .55f * (1f - abs(index - 20) / 20f)), Offset(x, (size.height - height) / 2), Offset(x, (size.height + height) / 2), 2.dp.toPx(), StrokeCap.Round)

@@ -1,0 +1,29 @@
+{
+  "kind": "synthetic",
+  "service": "Edge TTS 7.3.1",
+  "text": "帮我记一下今天吃了炸鸡五十块钱。",
+  "voices": [
+    "zh-CN-XiaoxiaoNeural",
+    "zh-CN-YunxiNeural",
+    "zh-CN-XiaoyiNeural"
+  ],
+  "format": "16000 Hz mono PCM16 WAV, base64-encoded for text-only source transport",
+  "not_microphone_acceptance": true,
+  "files": [
+    {
+      "file": "core-food-0.wav.b64",
+      "wav_sha256": "3d892ab30e0187367ff826338adf72cd6813f85fcc5987a20ad96fa626d88f5e",
+      "bytes": 109868
+    },
+    {
+      "file": "core-food-1.wav.b64",
+      "wav_sha256": "0a29d1c2583372f57708d97b7110789c53000968e5567e1f0746a0c3cd27a39f",
+      "bytes": 115244
+    },
+    {
+      "file": "core-food-2.wav.b64",
+      "wav_sha256": "ecad9c7469d11b27f43885c536b5a95b6efd632639e337d7aab20628e81b37bd",
+      "bytes": 119084
+    }
+  ]
+}

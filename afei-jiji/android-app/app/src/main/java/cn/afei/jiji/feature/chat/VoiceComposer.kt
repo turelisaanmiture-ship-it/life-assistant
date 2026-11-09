@@ -74,20 +74,23 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(state.phase, cancel) { if (state.phase == VoicePhase.RECORDING) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) { voiceMode = true; controller.prepare() } else permissionDenied = true
+        if (granted) { voiceMode = true; controller.retry(); controller.prepare() } else permissionDenied = true
     }
     fun toggle() {
         if (voiceMode) { if (capturing) controller.release(cancel = true); voiceMode = false; showKeyboard = true }
         else {
             beforeVoice()
             keyboard?.hide()
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { voiceMode = true; controller.prepare() }
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { voiceMode = true; controller.retry(); controller.prepare() }
             else permission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(controller, lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) controller.release(cancel = true) }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) controller.release(cancel = true)
+            if (event == Lifecycle.Event.ON_RESUME && controller.flow.value.error?.contains("权限") == true && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) controller.retry()
+        }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); controller.close(); overlayCallback.value(null) }
     }
