@@ -1,0 +1,158 @@
+{
+  "run_id": 42583950687,
+  "head_sha": "360a166873e4260865c5bd3e1854e552f6ad4d85",
+  "source_commit": "https://github.com/shidifu/life-assistant/commit/360a166873e4260865c5bd3e1854e552f6ad4d85",
+  "url": "https://github.com/shidifu/life-assistant/actions/runs/42583950687",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-11-09T08:09:49Z",
+  "updated_at": "2026-11-09T08:34:13Z",
+  "jobs": [
+    {
+      "id": 129049135407,
+      "name": "verify-native",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 42583950687,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Prepare pinned Android tools",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Compile and run automatic checks",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Assemble release after checks pass",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Save verification evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Keep unsigned release build for local signing",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Keep tool and dependency cache after verification attempts",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9
+        },
+        {
+          "name": "Keep internal APK after automatic checks pass",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Post Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 13660040308,
+      "name": "afei-jiji-verification-360a166873e4260865c5bd3e1854e552f6ad4d85",
+      "size_in_bytes": 4460409,
+      "url": "https://api.github.com/repos/shidifu/life-assistant/actions/artifacts/13660040308",
+      "archive_download_url": "https://api.github.com/repos/shidifu/life-assistant/actions/artifacts/13660040308/zip",
+      "expired": false,
+      "created_at": "2026-11-09T08:33:55Z",
+      "expires_at": "2026-11-23T08:33:53Z",
+      "updated_at": "2026-11-09T08:33:55Z",
+      "digest": "sha256:0d9fcb76379e6de60d05bcacf4f838fae45e63c52f7081ae2d0a199277899104",
+      "workflow_run": {
+        "id": 42583950687,
+        "repository_id": 1373793652,
+        "head_repository_id": 1373793652,
+        "head_branch": "afei-jiji",
+        "head_sha": "360a166873e4260865c5bd3e1854e552f6ad4d85"
+      }
+    },
+    {
+      "id": 13659925788,
+      "name": "afei-jiji-unsigned-release-360a166873e4260865c5bd3e1854e552f6ad4d85",
+      "size_in_bytes": 77639614,
+      "url": "https://api.github.com/repos/shidifu/life-assistant/actions/artifacts/13659925788",
+      "archive_download_url": "https://api.github.com/repos/shidifu/life-assistant/actions/artifacts/13659925788/zip",
+      "expired": false,
+      "created_at": "2026-11-09T08:34:01Z",
+      "expires_at": "2026-11-23T08:33:55Z",
+      "updated_at": "2026-11-09T08:34:01Z",
+      "digest": "sha256:715fab65286101477d5924e928c0ef31f8b797fbf77cc959c89499cdb4d3f52e",
+      "workflow_run": {
+        "id": 42583950687,
+        "repository_id": 1373793652,
+        "head_repository_id": 1373793652,
+        "head_branch": "afei-jiji",
+        "head_sha": "360a166873e4260865c5bd3e1854e552f6ad4d85"
+      }
+    },
+    {
+      "id": 13659178103,
+      "name": "afei-jiji-internal-apk-360a166873e4260865c5bd3e1854e552f6ad4d85",
+      "size_in_bytes": 90537012,
+      "url": "https://api.github.com/repos/shidifu/life-assistant/actions/artifacts/13659178103",
+      "archive_download_url": "https://api.github.com/repos/shidifu/life-assistant/actions/artifacts/13659178103/zip",
+      "expired": false,
+      "created_at": "2026-11-09T08:34:08Z",
+      "expires_at": "2026-11-23T08:34:02Z",
+      "updated_at": "2026-11-09T08:34:08Z",
+      "digest": "sha256:8623491f6535d27beb6747c41d18f55f6fe602823036e16128751345d526f05d",
+      "workflow_run": {
+        "id": 42583950687,
+        "repository_id": 1373793652,
+        "head_repository_id": 1373793652,
+        "head_branch": "afei-jiji",
+        "head_sha": "360a166873e4260865c5bd3e1854e552f6ad4d85"
+      }
+    }
+  ],
+  "build_results": [
+    "2026-11-09T08:21:00.6488232Z BUILD SUCCESSFUL in 9m 51s",
+    "2026-11-09T08:25:23.4958156Z BUILD SUCCESSFUL in 4m 21s",
+    "2026-11-09T08:33:52.6675818Z BUILD SUCCESSFUL in 8m 28s"
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "applicationId": "cn.afei.jiji",
+  "versionCode": 11,
+  "versionName": "1.0.0-rc11",
+  "file": "afei-jiji-1.0.0-rc11.apk",
+  "bytes": 159422058,
+  "sha256": "d4ca828b9383d365d9fe735311a362d817abfc5d3eaa229562e1b4a1d82a6c5a",
+  "certificateSha256": "79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d",
+  "signer": "Verifies\nVerified using v1 scheme (JAR signing): false\nVerified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): true\nVerified using v3.1 scheme (APK Signature Scheme v3.1): false\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1\nSigner #1 certificate DN: CN=afei-jiji\nSigner #1 certificate SHA-256 digest: 79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d\nSigner #1 certificate SHA-1 digest: af86ac403609ae925ff622248c1a4873dbc1f6fa\nSigner #1 certificate MD5 digest: 78fff4f7e088b915705afd176e45bd4c\nSigner #1 key algorithm: RSA\nSigner #1 key size (bits): 3072\nSigner #1 public key SHA-256 digest: 35829b56eb3d6885c17b4f7e21c4cc8b7c8c87fd3f92e4aaf73df1a833e450ad\nSigner #1 public key SHA-1 digest: 0a618c4c7a216be04ee1516a404faeaed292905d\nSigner #1 public key MD5 digest: 2d4bb9692b8ab3dfba6d9cd643952716\n",
+  "payload_members_match_unsigned": 154,
+  "zip_crc_valid": true,
+  "zip_native_16k_alignment_valid": true,
+  "arm64_elf": [
+    {
+      "file": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6"
+    },
+    {
+      "file": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "11bd2537cc881528f7a249a74e42b87ff779ef99617b7cb93146ae9c1866a2d6"
+    },
+    {
+      "file": "lib/arm64-v8a/libonnxruntime.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "33847ad43bffe204699fd4a27f7f3603452a8cdaf2f9a44983a0bc31ffcf2da1"
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-c-api.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "0eadae93c4d595a26584d7eebde7b397b9a36d01eee3ebc7262e0d34df2fce10"
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-cxx-api.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "de94e0952a124eb22e86d754e11aa0489a065affc837911a8ed5e7fd843baad6"
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-jni.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "5db8f89f12b2c900a98c9e01e00c475c59db35e9437a62e36e27839ec48b5575"
+    },
+    {
+      "file": "lib/arm64-v8a/libsqliteJni.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "9d3ad85cca0b7b02e0fe31beec3f17c86cccdebf62e1d1c47ac46743f4967a99"
+    }
+  ],
+  "model_assets": [
+    {
+      "file": "assets/asr-zh/tokens.txt",
+      "bytes": 48697,
+      "sha256": "8b294db9045d6e5f94647f4c1eec1af4da143a75053c399611444b378ff966ac"
+    },
+    {
+      "file": "assets/asr-zh/encoder-epoch-99-avg-1.int8.onnx",
+      "bytes": 21621684,
+      "sha256": "1c556ea57cec304e55ec4b72e52c1cc098bb01476ed7d90f3de939fe126487b1"
+    },
+    {
+      "file": "assets/asr-zh/decoder-epoch-99-avg-1.int8.onnx",
+      "bytes": 1888682,
+      "sha256": "22f123bb8cba9b38974b3df18a3f45e7081f4985ebb2e075d9f21f618c468bbf"
+    },
+    {
+      "file": "assets/asr-zh/joiner-epoch-99-avg-1.int8.onnx",
+      "bytes": 1795562,
+      "sha256": "a7cf9d82757bdcf786059454495a9ca95e4bd7347f72473fc08d794475c36169"
+    }
+  ],
+  "native_packaging_vs_upstream": [
+    {
+      "file": "lib/arm64-v8a/libonnxruntime.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-c-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-cxx-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-jni.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/armeabi-v7a/libonnxruntime.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/armeabi-v7a/libsherpa-onnx-c-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/armeabi-v7a/libsherpa-onnx-cxx-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/armeabi-v7a/libsherpa-onnx-jni.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/x86/libonnxruntime.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/x86/libsherpa-onnx-c-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/x86/libsherpa-onnx-cxx-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/x86/libsherpa-onnx-jni.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/x86_64/libonnxruntime.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/x86_64/libsherpa-onnx-c-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/x86_64/libsherpa-onnx-cxx-api.so",
+      "matches_original_upstream_aar_bytes": true
+    },
+    {
+      "file": "lib/x86_64/libsherpa-onnx-jni.so",
+      "matches_original_upstream_aar_bytes": true
+    }
+  ],
+  "maven_runtime_notice_components": 118,
+  "speech_notices_included": true,
+  "no_private_signing_or_test_audio_files": true
+}
