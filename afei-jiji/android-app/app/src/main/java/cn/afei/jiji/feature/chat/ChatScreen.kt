@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.layout.onSizeChanged
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
@@ -40,7 +42,8 @@ import cn.afei.jiji.ai.ReadSource
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalFoundationApi::class)
-@Composable fun ChatScreen(vm: ChatViewModel, onMemory: () -> Unit, onNote: (Note) -> Unit, onSearch: (() -> Unit)? = null) {
+@Composable fun ChatScreen(vm: ChatViewModel, onMemory: () -> Unit, onNote: (Note) -> Unit, onSearch: (() -> Unit)? = null,
+    onVoiceOverlay: ((VoiceOverlayState?) -> Unit)? = null, voiceControllerFactory: VoiceControllerFactory = DefaultVoiceControllerFactory, inputActive: Boolean = true) {
     val messages = vm.messages.collectAsLazyPagingItems()
     val cards by vm.cards.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
@@ -56,6 +59,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     var moreOpen by remember { mutableStateOf(false) }
     var clearOpen by remember { mutableStateOf(false) }
     var imageMenu by remember { mutableStateOf(false) }
+    var voiceOverlay by remember { mutableStateOf<VoiceOverlayState?>(null) }
     var capturePath by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(3)) { uris ->
@@ -73,6 +77,22 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     val list = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboard = LocalClipboardManager.current
+    fun chooseImage() {
+        imageMenu = false
+        try { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        catch (_: ActivityNotFoundException) { vm.mediaNotice("系统暂时无法打开图片选择器") }
+        catch (_: SecurityException) { vm.mediaNotice("系统拒绝了图片访问，请重新选择图片") }
+    }
+    fun takePhoto() {
+        imageMenu = false
+        try {
+            val directory = File(context.cacheDir, "chat-camera").apply { mkdirs() }
+            val file = File.createTempFile("capture-", ".jpg", directory); capturePath = file.absolutePath
+            camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.chatfiles", file))
+        } catch (_: ActivityNotFoundException) { capturePath?.let { File(it).delete() }; capturePath = null; vm.mediaNotice("系统未提供可打开的相机") }
+        catch (_: SecurityException) { capturePath?.let { File(it).delete() }; capturePath = null; vm.mediaNotice("系统拒绝了拍照，请检查相机应用权限") }
+        catch (_: java.io.IOException) { capturePath?.let { File(it).delete() }; capturePath = null; vm.mediaNotice("暂时无法保存照片，请检查手机剩余空间") }
+    }
     var selected by remember { mutableStateOf<Message?>(null) }
     var deleting by remember { mutableStateOf<Message?>(null) }
     var viewportHeight by remember { mutableIntStateOf(0) }
@@ -98,14 +118,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
             list.scrollToItem(0)
         }
     }
+    androidx.activity.compose.BackHandler(imageMenu) { imageMenu = false }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).then(if (voiceOverlay != null) Modifier.clearAndSetSemantics { } else Modifier), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(35.dp).background(Soft, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { SketchIcon("ai", Modifier.size(22.dp)) }
             Column(Modifier.weight(1f).padding(start = 10.dp)) { PageHeader("AI 管家", "懂你一点，再懂你一点", onSearch = onSearch) }
             Box {
                 IconButton(onClick = { moreOpen = true }, modifier = Modifier.semantics { contentDescription = "管家更多选项" }) { SketchIcon("more") }
                 DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }, containerColor = Color.White, shape = RoundedCornerShape(18.dp), tonalElevation = 0.dp) {
                     DropdownMenuItem(leadingIcon = { SketchIcon("ai", Modifier.size(20.dp)) }, text = { Column { Text("记忆", fontSize = 16.sp); Text("偏好、习惯与重要事情", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; onMemory() })
+                    DropdownMenuItem(leadingIcon = { SketchIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("待处理${if (pendingCount > 0) " · $pendingCount" else ""}", fontSize = 16.sp); Text("查看尚未完成的原话与操作", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; pendingOpen = true })
+                    DropdownMenuItem(leadingIcon = { SketchIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("存为待处理", fontSize = 16.sp); Text("先保留当前输入，稍后处理", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; keyboard?.hide(); vm.queueDraft() }, enabled = live == null && (draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy)
                     DropdownMenuItem(leadingIcon = { SketchIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("清理对话", fontSize = 16.sp); Text("保留记忆和已有记录", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; clearOpen = true }, enabled = "chat-clear" !in busy)
                 }
             }
@@ -191,45 +215,32 @@ import kotlinx.coroutines.flow.distinctUntilChanged
             if (messages.loadState.append is LoadState.Loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (messages.loadState.refresh is LoadState.Error || messages.loadState.append is LoadState.Error) item { TextButton(onClick = { messages.retry() }) { Text("重新读取聊天记录") } }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            SuggestionChip(onClick = { pendingOpen = true }, label = { Text("待处理${if (pendingCount > 0) " · $pendingCount" else ""}", fontSize = 12.sp) })
-            listOf("试试：一句话记两笔" to "公交2元，吃饭12元", "今天别念我了" to "今天就想吃，别念我了", "帮我记个计划" to "明天晚上8点跑步").forEach { (label, text) ->
-                SuggestionChip(onClick = { vm.changeDraft(text) }, label = { Text(label, fontSize = 12.sp) })
-            }
-        }
         if (draftImages.isNotEmpty()) {
+            Column(Modifier.graphicsLayer { alpha = if (voiceOverlay == null) 1f else 0f }.then(if (voiceOverlay != null) Modifier.clearAndSetSemantics { } else Modifier)) {
             ChatImageStrip(draftImages, vm::removeImage)
             Text("图片需要所选 AI 模型支持识图", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(horizontal = 20.dp))
+            }
         }
-        VoiceComposer(vm, enabled = live == null && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy, image = { imageMenu = true }) {
-            IconButton(onClick = { keyboard?.hide(); vm.queueDraft() }, enabled = live == null && (draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy, modifier = Modifier.semantics { contentDescription = "存为待处理" }) { SketchIcon("note") }
-            IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || ((draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy), modifier = Modifier.semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {
+        VoiceComposer(vm, enabled = inputActive && live == null && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy,
+            image = { keyboard?.hide(); imageMenu = !imageMenu }, expanded = imageMenu,
+            beforeVoice = { imageMenu = false }, onOverlay = { voiceOverlay = it; onVoiceOverlay?.invoke(it) }, controllerFactory = voiceControllerFactory) {
+            IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || ((draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy), modifier = Modifier.size(48.dp).semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {
                 if (live != null) Text("停止", fontSize = 14.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { SketchIcon("send", Modifier.size(19.dp), Color.White) }
             }
         }
+        if (imageMenu) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(Triple("拍照", "camera", ::takePhoto), Triple("相册", "image", ::chooseImage)).forEach { (label, icon, action) ->
+                Column(Modifier.weight(1f).heightIn(min = 88.dp).background(Soft, RoundedCornerShape(18.dp)).clickable(onClick = action).padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) { SketchIcon(icon, Modifier.size(26.dp)); Text(label, fontSize = 15.sp, color = Forest) }
+            }
+        }
+    }
+    if (onVoiceOverlay == null) VoiceRecordingOverlay(voiceOverlay)
     }
     if (clearOpen) AlertDialog(onDismissRequest = { clearOpen = false }, title = { Text("清理这段对话？") },
         text = { Text("旧聊天将从列表移除，也不再进入聊天上下文。正在处理的请求和未确认操作会取消。已有记忆、账目、计划、字条和健康记录保留。") },
         confirmButton = { TextButton(onClick = { clearOpen = false; pendingOpen = false; sourceChoices = null; guidanceChoice = null; selected = null; deleting = null; vm.clearConversation() }) { Text("清理对话") } },
         dismissButton = { TextButton(onClick = { clearOpen = false }) { Text("取消") } })
-    if (imageMenu) AlertDialog(onDismissRequest = { imageMenu = false }, title = { Text("添加图片") },
-        text = { Text("可以发送收据、付款截图等图片，最多3张。选好后可预览、移除，再与文字一起发送。") },
-        confirmButton = { TextButton(onClick = {
-            imageMenu = false
-            try { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            catch (_: ActivityNotFoundException) { vm.mediaNotice("系统暂时无法打开图片选择器") }
-            catch (_: SecurityException) { vm.mediaNotice("系统拒绝了图片访问，请重新选择图片") }
-        }) { Text("选择图片") } },
-        dismissButton = { TextButton(onClick = {
-            imageMenu = false
-            try {
-                val directory = File(context.cacheDir, "chat-camera").apply { mkdirs() }
-                val file = File.createTempFile("capture-", ".jpg", directory); capturePath = file.absolutePath
-                camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.chatfiles", file))
-            } catch (_: ActivityNotFoundException) { capturePath?.let { File(it).delete() }; capturePath = null; vm.mediaNotice("系统未提供可打开的相机") }
-            catch (_: SecurityException) { capturePath?.let { File(it).delete() }; capturePath = null; vm.mediaNotice("系统拒绝了拍照，请检查相机应用权限") }
-            catch (_: java.io.IOException) { capturePath?.let { File(it).delete() }; capturePath = null; vm.mediaNotice("暂时无法保存照片，请检查手机剩余空间") }
-        }) { Text("拍照") } })
     RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)
     if (pendingOpen) PendingSheet(vm) { pendingOpen = false }
     sourceChoices?.let { sources -> SourceChoices(sources, cards.current, { sourceChoices = null; vm.inspectSource(it) }, { sourceChoices = null }) }

@@ -26,6 +26,9 @@ import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.*
 import cn.afei.jiji.domain.*
 import cn.afei.jiji.platform.*
+import cn.afei.jiji.feature.chat.DefaultVoiceControllerFactory
+import cn.afei.jiji.feature.chat.VoiceControllerFactory
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
@@ -103,7 +106,7 @@ class NativeUiTest {
         listOf<ViewModel>(ledger, plans, notes, health, chat, account, shell).forEachIndexed { i, model -> store.put(i.toString(), model) }
     }
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
-    private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
+    private fun launch(voiceFactory: VoiceControllerFactory = DefaultVoiceControllerFactory) { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account, voiceControllerFactory = voiceFactory) } } }
     @Test fun dateUnitMenuChangesBothVisibleRecordsAndSummaryAcrossDayMonthAndYear() = runBlocking {
         val values = listOf("2026-10-31" to 1000L, "2026-11-01" to 2000L, "2026-11-15" to 3000L, "2026-12-31" to 4000L, "2027-01-01" to 5000L)
         records.execute(MutationBatch("period-fixture", "ui-test", values.mapIndexed { i, pair -> Mutation.Put(LedgerEntry(newMeta("ui-test", id = "period-$i"), LedgerType.EXPENSE, pair.second, "伙食", "日期$i", pair.first, zoneId = "Asia/Shanghai"), 0) }))
@@ -154,9 +157,9 @@ class NativeUiTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         org.robolectric.Shadows.shadowOf(context as Application).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         var captures = 0
-        compose.setContent { AfeiTheme { cn.afei.jiji.feature.chat.VoiceComposer(chat, true, { }, controllerFactory = { _, result -> VoiceInputController({ object : SpeechDecoder {
+        launch { _, result -> VoiceInputController({ object : SpeechDecoder {
             override fun begin() {}; override fun accept(samples: FloatArray) = ""; override fun finish() = ""; override fun close() {}
-        } }, { captures++; error("Permission must not automatically start recording") }, result) }) { } } }
+        } }, { captures++; error("Permission must not automatically start recording") }, result) }
         compose.onNodeWithContentDescription("语音转文字").performClick()
         awaitUi { compose.onAllNodesWithText("按住说话").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(0, captures); capture("41-voice-ready")
@@ -178,14 +181,78 @@ class NativeUiTest {
         hold.performTouchInput { down(center); moveTo(center.copy(y = -200f)); up() }
         assertEquals(2, starts); assertEquals(listOf(false, true), releases)
     }
-    @Test fun voiceRecordingFeedbackUsesGreenAndDisplaysTheCancellationState() {
-        val cancel = mutableStateOf(false)
-        compose.setContent { AfeiTheme { androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().height(600.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Bottom) {
-            cn.afei.jiji.feature.chat.VoiceFeedback(VoiceState(VoicePhase.RECORDING, text = "帮我记一下今天午饭二十五元", level = .65f, seconds = 8), cancel.value)
-            cn.afei.jiji.feature.chat.VoiceHoldButton(VoiceState(VoicePhase.READY), true, { true }, { }, { }, Modifier.fillMaxWidth())
-        } } }
-        compose.onNodeWithText("松手发送，上滑取消").assertIsDisplayed(); capture("39-voice-recording")
-        compose.runOnIdle { cancel.value = true }; compose.onNodeWithText("松手取消").assertIsDisplayed(); capture("40-voice-cancel")
+    @Test fun theInlineComposerKeepsItsThreeButtonsTogetherAndExpandsRealPhotoActions() {
+        launch()
+        val input = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
+        val plus = compose.onNodeWithContentDescription("更多输入方式").fetchSemanticsNode().boundsInRoot
+        val voice = compose.onNodeWithContentDescription("语音转文字").fetchSemanticsNode().boundsInRoot
+        val send = compose.onNodeWithContentDescription("发送消息").fetchSemanticsNode().boundsInRoot
+        assertTrue(input.right <= plus.left + 1f); assertTrue(plus.right <= voice.left + 1f); assertTrue(voice.right <= send.left + 1f)
+        assertEquals(plus.bottom, voice.bottom, 1f); assertEquals(voice.bottom, send.bottom, 1f)
+        compose.onNodeWithText("随手记，慢慢说").assertDoesNotExist(); compose.onNodeWithText("试试：一句话记两笔").assertDoesNotExist()
+        capture("42-inline-composer")
+        compose.onNodeWithContentDescription("更多输入方式").performClick()
+        compose.onNodeWithText("拍照").assertIsDisplayed(); compose.onNodeWithText("相册").assertIsDisplayed(); capture("43-photo-panel")
+        compose.onNodeWithContentDescription("收起更多输入方式").performClick()
+        compose.onNodeWithText("拍照").assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextInput("炸鸡50元\n买水2元")
+        compose.onNodeWithContentDescription("发送消息").assertIsEnabled()
+    }
+    @Test fun recordingHidesTheActualAppChromeTracksTheFingerAndReturnsWithoutMovingChat() {
+        runBlocking { val turn = conversations.create("录音时这条聊天留在原位"); conversations.persist(turn.copy(state = "done"), "位置保持不动") }
+        val harness = UiVoiceHarness(); grantMicrophone(); launch(harness.factory)
+        awaitUi { chat.voiceTarget() != null && compose.onAllNodesWithText("位置保持不动").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("语音转文字").performClick()
+        awaitUi { compose.onAllNodesWithText("按住说话").fetchSemanticsNodes().isNotEmpty() }
+        val anchor = compose.onNodeWithText("位置保持不动").fetchSemanticsNode().boundsInRoot
+        val center = compose.onNodeWithContentDescription("按住说话，上滑取消").fetchSemanticsNode().boundsInRoot.center
+        val root = compose.onRoot()
+        root.performTouchInput { down(center) }
+        awaitUi { compose.onAllNodesWithContentDescription("录音覆盖层").fetchSemanticsNodes().isNotEmpty() && (harness.capture?.samples ?: 0) >= 6400 }
+        compose.onNodeWithContentDescription("打开记账").assertDoesNotExist(); compose.onNodeWithContentDescription("更多输入方式").assertDoesNotExist()
+        assertEquals(anchor, compose.onNodeWithText("位置保持不动").fetchSemanticsNode().boundsInRoot)
+        capture("39-voice-recording")
+        root.performTouchInput { moveTo(center + Offset(-180f, -30f)); advanceEventTime(160) }; capture("44-voice-left")
+        root.performTouchInput { moveTo(center + Offset(180f, -30f)); advanceEventTime(160) }; capture("45-voice-right")
+        root.performTouchInput { moveTo(center + Offset(80f, -180f)); advanceEventTime(160) }
+        compose.onNodeWithText("松手取消").assertIsDisplayed(); capture("40-voice-cancel")
+        root.performTouchInput { moveTo(center + Offset(30f, -105f)); advanceEventTime(160) }
+        compose.onNodeWithText("松手取消").assertIsDisplayed()
+        root.performTouchInput { moveTo(center + Offset(10f, -60f)); advanceEventTime(160) }
+        compose.onNodeWithText("松手发送，上滑取消").assertIsDisplayed(); capture("46-voice-return")
+        root.performTouchInput { up() }
+        awaitUi { runBlocking { db.dao().allMessages().count { it.role == "user" && it.text.contains("炸鸡50") } == 1 } }
+        awaitUi { compose.onAllNodesWithContentDescription("录音覆盖层").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithContentDescription("打开记账").assertIsDisplayed()
+        assertTrue(runBlocking { db.dao().allLedger().isEmpty() }); capture("47-voice-sent")
+    }
+    @Test fun theOverlayCanCancelWithoutSendingAndAnEditedDraftDisablesLateAutoSend() {
+        val gate = java.util.concurrent.CountDownLatch(1)
+        val harness = UiVoiceHarness(gate); grantMicrophone(); launch(harness.factory)
+        awaitUi { chat.voiceTarget() != null }
+        compose.onNodeWithContentDescription("语音转文字").performClick()
+        awaitUi { compose.onAllNodesWithText("按住说话").fetchSemanticsNodes().isNotEmpty() }
+        try {
+            val center = compose.onNodeWithContentDescription("按住说话，上滑取消").fetchSemanticsNode().boundsInRoot.center
+            compose.onRoot().performTouchInput { down(center) }
+            awaitUi { harness.capture?.closed == false && (harness.capture?.samples ?: 0) >= 6400 }
+            compose.onNodeWithContentDescription("录音覆盖层").performSemanticsAction(SemanticsActions.CustomActions) { actions -> actions.first { it.label == "取消这段语音" }.action() }
+            compose.onRoot().performTouchInput { up() }
+            awaitUi { harness.capture?.closed == true }
+            assertTrue(runBlocking { db.dao().allMessages().isEmpty() })
+            awaitUi { compose.onAllNodesWithText("按住说话").fetchSemanticsNodes().isNotEmpty() }
+            val next = compose.onNodeWithContentDescription("按住说话，上滑取消").fetchSemanticsNode().boundsInRoot.center
+            compose.onRoot().performTouchInput { down(next) }
+            awaitUi { harness.capture?.closed == false && (harness.capture?.samples ?: 0) >= 6400 }
+            compose.onRoot().performTouchInput { up() }
+            awaitUi { harness.finishing.count == 0L }
+            compose.onNodeWithContentDescription("切换键盘输入").performClick()
+            compose.onNode(hasSetTextAction()).performTextInput("我先补一句：")
+            capture("48-transcribing-edit")
+            gate.countDown()
+            awaitUi { chat.draft.value.contains("炸鸡50") }
+            assertTrue(chat.draft.value.startsWith("我先补一句：")); assertTrue(runBlocking { db.dao().allMessages().isEmpty() })
+        } finally { gate.countDown() }
     }
     @Test fun assistantMarkdownRendersBoldWithoutShowingDelimitersOrInternalBlocks() {
         compose.setContent { AfeiTheme { cn.afei.jiji.feature.chat.AssistantBody(AssistantText.visible("<analysis>内部步骤</analysis>**先说今天这笔午饭。 **\n\n- 午饭15元\n\n`2 * 3`"), Modifier.fillMaxWidth()) } }
@@ -216,7 +283,7 @@ class NativeUiTest {
     @Test fun imageDraftCanBeQueuedWithoutTextAndTheVoiceAndPhotoEntrypointsAreVisible() {
         launch(); compose.runOnIdle { chat.draftImages.value = listOf(testChatImage()) }
         awaitUi { compose.onAllNodesWithContentDescription("聊天图片1").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("添加图片").assertIsDisplayed()
+        compose.onNodeWithContentDescription("更多输入方式").assertIsDisplayed()
         compose.onNodeWithContentDescription("语音转文字").assertIsDisplayed()
         compose.onNodeWithContentDescription("发送消息").assertIsEnabled().performClick()
         awaitUi { runBlocking { db.dao().allImages().size == 1 && db.dao().allTurns().singleOrNull()?.state == "queued" } }
@@ -231,7 +298,7 @@ class NativeUiTest {
         awaitUi { compose.onAllNodesWithText("午饭五十元").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(runBlocking { db.dao().allTurns().isEmpty() }); assertTrue(apiRequests.isEmpty())
         compose.onNode(hasSetTextAction()).performTextReplacement("午饭十五元")
-        compose.onNodeWithContentDescription("存为待处理").performClick()
+        storeDraftPending()
         awaitUi { runBlocking { db.dao().allTurns().size == 1 } }
         val source = runBlocking { db.dao().message(db.dao().allTurns().single().userMessageId)!! }
         assertEquals("午饭十五元", source.text)
@@ -332,8 +399,10 @@ class NativeUiTest {
         launch()
         compose.onNodeWithText("说点什么…").performTextInput("午饭12元，先留着")
         awaitUi { chat.draft.value == "午饭12元，先留着" }
-        compose.onNodeWithContentDescription("存为待处理").performClick()
-        awaitUi { runBlocking { db.dao().allTurns().any { it.state == "queued" } } && compose.onAllNodesWithText("待处理 · 1").fetchSemanticsNodes().isNotEmpty() }
+        storeDraftPending()
+        awaitUi { runBlocking { db.dao().allTurns().any { it.state == "queued" } } }
+        compose.onNodeWithContentDescription("管家更多选项").performClick()
+        awaitUi { compose.onAllNodesWithText("待处理 · 1").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("待处理 · 1").performClick()
         awaitUi { compose.onAllNodesWithText("原话已保留，尚未入账").fetchSemanticsNodes().isNotEmpty() }
         capture("23-pending-raw-message", dialog = true)
@@ -376,6 +445,42 @@ class NativeUiTest {
         awaitUi { compose.onAllNodesWithText("这次已跳过").fetchSemanticsNodes().isNotEmpty() }
         assertNull(runBlocking { PlanSchedule(db.dao().plan("skip-water")!!).timing(LocalDate.parse("2026-11-02")).state })
         capture("26-plan-skip-once")
+    }
+    private fun storeDraftPending() {
+        compose.onNodeWithContentDescription("管家更多选项").performClick()
+        compose.onNodeWithText("存为待处理").performClick()
+    }
+    private fun grantMicrophone() {
+        shadowOf(ApplicationProvider.getApplicationContext<Context>() as Application).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+    }
+    /** UI-only input double. Production recognition is checked separately with real native audio. */
+    private class UiVoiceHarness(private val gate: java.util.concurrent.CountDownLatch? = null) {
+        @Volatile var capture: UiVoiceCapture? = null
+        val finishing = java.util.concurrent.CountDownLatch(1)
+        val factory: VoiceControllerFactory = { _, result -> VoiceInputController({ object : SpeechDecoder {
+            override fun begin() { }
+            override fun accept(samples: FloatArray) = ""
+            override fun finish(): String {
+                finishing.countDown()
+                check(gate?.await(8, java.util.concurrent.TimeUnit.SECONDS) != false)
+                return "帮我记一下今天吃了炸鸡50块钱"
+            }
+            override fun close() { }
+        } }, { UiVoiceCapture().also { capture = it } }, result) }
+    }
+    private class UiVoiceCapture : SpeechCapture {
+        @Volatile var samples = 0
+        @Volatile var closed = false
+        @Volatile private var stopped = false
+        override fun start() { }
+        override fun read(buffer: ShortArray): Int {
+            Thread.sleep(100)
+            if (stopped) return 0
+            buffer.fill((1200 + samples / 1600 % 7 * 250).toShort()); samples += buffer.size
+            return buffer.size
+        }
+        override fun stop() { stopped = true }
+        override fun close() { stopped = true; closed = true }
     }
     private fun awaitUi(timeout: Long = 10_000, condition: () -> Boolean) {
         compose.waitUntil(timeout) { shadowOf(Looper.getMainLooper()).idle(); condition() }

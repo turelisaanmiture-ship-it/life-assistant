@@ -27,40 +27,47 @@ interface SpeechCapture : AutoCloseable {
     fun stop()
 }
 
-enum class VoicePhase { IDLE, PREPARING, READY, RECORDING, FINISHING, ERROR }
-data class VoiceState(val phase: VoicePhase = VoicePhase.IDLE, val text: String = "", val level: Float = 0f, val seconds: Int = 0, val error: String? = null)
+enum class VoicePhase { IDLE, PREPARING, READY, STARTING, RECORDING, FINISHING, CANCELLING, ERROR }
+data class VoiceState(val phase: VoicePhase = VoicePhase.IDLE, val text: String = "", val level: Float = 0f, val seconds: Int = 0, val error: String? = null, val levels: List<Float> = emptyList())
+
+/** A bounded capture buffer: inference never blocks the microphone read loop. */
+class SpeechPcm(private val capacity: Int = 60 * 16000) {
+    private var samples = FloatArray(capacity)
+    var size: Int = 0; private set
+    fun append(input: FloatArray) { require(size + input.size <= capacity); input.copyInto(samples, size); size += input.size }
+    fun snapshot(): FloatArray = samples.copyOf(size)
+    fun clear() { samples.fill(0f); size = 0 }
+}
 
 class OfflineSpeech(context: Context) : SpeechDecoder {
-    private val recognizer = OnlineRecognizer(context.assets, config("asr-zh/"))
-    private var stream: OnlineStream? = null
-    override fun begin() { discard(); stream = recognizer.createStream() }
+    private val recognizer = OfflineRecognizer(context.assets, config("asr-zh/"))
+    private var stream: OfflineStream? = null
+    private var pcm: SpeechPcm? = null
+    override fun begin() { discard(); stream = recognizer.createStream(); pcm = SpeechPcm() }
     override fun accept(samples: FloatArray): String {
-        val current = checkNotNull(stream)
-        current.acceptWaveform(samples, SAMPLE_RATE)
-        while (recognizer.isReady(current)) recognizer.decode(current)
-        return clean(recognizer.getResult(current).text)
+        checkNotNull(pcm).append(samples)
+        return ""
     }
     override fun finish(): String {
         val current = checkNotNull(stream)
-        current.acceptWaveform(FloatArray(SAMPLE_RATE * 4 / 5), SAMPLE_RATE)
-        current.inputFinished()
-        while (recognizer.isReady(current)) recognizer.decode(current)
-        return clean(recognizer.getResult(current).text).also { current.release(); stream = null }
+        current.acceptWaveform(checkNotNull(pcm).snapshot(), SAMPLE_RATE)
+        recognizer.decode(current)
+        return clean(recognizer.getResult(current).text).also { discard() }
     }
-    override fun discard() { stream?.release(); stream = null }
+    override fun discard() { stream?.release(); stream = null; pcm?.clear(); pcm = null }
     override fun close() { discard(); recognizer.release() }
     companion object {
         const val SAMPLE_RATE = 16000
-        // Same pinned 14M int8 model/config is used in the host-native smoke check.
-        fun config(root: String) = OnlineRecognizerConfig(
+        // The host-native check uses this exact final-transcription configuration.
+        fun config(root: String) = OfflineRecognizerConfig(
             featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
-            modelConfig = OnlineModelConfig(tokens = root + "tokens.txt", numThreads = 2, provider = "cpu",
-                transducer = OnlineTransducerModelConfig(
-                    encoder = root + "encoder-epoch-99-avg-1.int8.onnx",
-                    decoder = root + "decoder-epoch-99-avg-1.int8.onnx",
-                    joiner = root + "joiner-epoch-99-avg-1.int8.onnx")),
-            enableEndpoint = false, decodingMethod = "greedy_search")
-        fun clean(text: String): String = text.trim().replace(Regex("(?<=[\\p{IsHan}])\\s+(?=[\\p{IsHan}0-9])|(?<=[0-9])\\s+(?=[\\p{IsHan}])"), "")
+            modelConfig = OfflineModelConfig(tokens = root + "tokens.txt", numThreads = 2, provider = "cpu",
+                senseVoice = OfflineSenseVoiceModelConfig(model = root + "model.int8.onnx", language = "zh", useInverseTextNormalization = true)),
+            decodingMethod = "greedy_search")
+        fun clean(text: String): String {
+            if (text.contains("<|nospeech|>", ignoreCase = true)) return ""
+            return text.replace(Regex("<\\|[^|]*\\|>"), "").trim().replace(Regex("(?<=[\\p{IsHan}])\\s+(?=[\\p{IsHan}0-9])|(?<=[0-9])\\s+(?=[\\p{IsHan}])"), "")
+        }
     }
 }
 
@@ -73,8 +80,9 @@ class MicrophoneCapture(context: Context) : SpeechCapture {
         check(minimum > 0) { "手机暂不支持当前录音格式" }
         audio = AudioRecord.Builder().setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
             .setAudioFormat(AudioFormat.Builder().setSampleRate(16000).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
-            .setBufferSizeInBytes(maxOf(minimum * 2, 6400)).build()
+            .setBufferSizeInBytes(maxOf(minimum * 4, 32000)).build()
         if (audio.state != AudioRecord.STATE_INITIALIZED) { audio.release(); error("麦克风没有准备好，请结束其他录音后重试") }
+        if (audio.sampleRate != 16000 || audio.channelCount != 1) { audio.release(); error("手机录音格式未准备好，请重试") }
     }
     @Synchronized override fun start() {
         if (stopped) return
@@ -119,10 +127,10 @@ class VoiceInputController(
     }
 
     fun start(): Boolean {
-        if (closed || state.value.phase != VoicePhase.READY || job?.isActive == true) return false
+        if (closed || state.value.phase != VoicePhase.READY) return false
         val id = ++serial
         released.set(false); discarded.set(false)
-        state.value = VoiceState(VoicePhase.RECORDING)
+        state.value = VoiceState(VoicePhase.STARTING)
         job = scope.launch {
             var local: SpeechCapture? = null
             try {
@@ -132,22 +140,29 @@ class VoiceInputController(
                 local = captureFactory(); capture = local
                 if (released.get()) return@launch
                 local.start()
+                withContext(main) { if (!closed && serial == id && !released.get()) state.value = VoiceState(VoicePhase.RECORDING) }
                 val buffer = ShortArray(1600)
-                var samples = 0; var peak = 0f
+                var samples = 0; var peak = 0f; var audible = 0
+                val levels = ArrayDeque<Float>()
                 while (isActive && !released.get() && samples < MAX_SAMPLES) {
                     val count = local.read(buffer)
                     if (count <= 0 && released.get()) break
                     check(count > 0) { "录音中断，请检查麦克风是否被其他应用占用" }
-                    val floats = FloatArray(count) { buffer[it] / 32768f }
-                    val rms = sqrt(floats.sumOf { (it * it).toDouble() } / count).toFloat()
-                    peak = maxOf(peak, rms); samples += count
+                    val used = minOf(count, MAX_SAMPLES - samples)
+                    val floats = FloatArray(used) { buffer[it] / 32768f }
+                    val rms = sqrt(floats.sumOf { (it * it).toDouble() } / used).toFloat()
+                    peak = maxOf(peak, rms); samples += used
+                    if (rms > .001f) audible += used
                     val partial = engine.accept(floats)
-                    withContext(main) { if (!closed && serial == id) state.value = VoiceState(VoicePhase.RECORDING, partial, (rms * 8).coerceIn(0f, 1f), samples / 16000) }
+                    val level = (rms * 8).coerceIn(0f, 1f)
+                    levels.addLast(level); if (levels.size > 41) levels.removeFirst()
+                    val history = levels.toList()
+                    withContext(main) { if (!closed && serial == id && !released.get()) state.value = VoiceState(VoicePhase.RECORDING, partial, level, samples / 16000, levels = history) }
                 }
                 local.stop()
                 if (discarded.get() || closed) return@launch
                 require(samples >= 6400) { "说话时间太短，请按住再说一次" }
-                require(peak > 0.00005f) { "没有收到声音，请检查系统麦克风开关或其他录音应用" }
+                require(peak > .001f && audible >= 1600) { "没有收到清楚的声音，请靠近麦克风再说一次" }
                 withContext(main) { if (!closed && serial == id) state.value = state.value.copy(phase = VoicePhase.FINISHING, level = 0f) }
                 val text = engine.finish()
                 require(text.isNotBlank()) { "没有听清，可以靠近麦克风再说一次" }
@@ -167,6 +182,7 @@ class VoiceInputController(
     fun release(cancel: Boolean = false) {
         if (cancel) discarded.set(true)
         released.set(true); capture?.stop()
+        if (cancel && !closed && state.value.phase in setOf(VoicePhase.STARTING, VoicePhase.RECORDING, VoicePhase.FINISHING)) state.value = state.value.copy(phase = VoicePhase.CANCELLING)
     }
     fun retry() { if (state.value.phase == VoicePhase.ERROR) { state.value = VoiceState(if (decoder == null) VoicePhase.IDLE else VoicePhase.READY); if (decoder == null) prepare() } }
     override fun close() {

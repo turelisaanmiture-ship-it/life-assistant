@@ -13,9 +13,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
@@ -27,6 +29,10 @@ import cn.afei.jiji.feature.plans.PlansScreen
 import cn.afei.jiji.feature.health.HealthScreen
 import cn.afei.jiji.feature.notes.NoteEditorHost
 import cn.afei.jiji.feature.chat.ChatScreen
+import cn.afei.jiji.feature.chat.VoiceControllerFactory
+import cn.afei.jiji.feature.chat.DefaultVoiceControllerFactory
+import cn.afei.jiji.feature.chat.VoiceOverlayState
+import cn.afei.jiji.feature.chat.VoiceRecordingOverlay
 import cn.afei.jiji.feature.search.SearchSheet
 import cn.afei.jiji.feature.account.AccountScreen
 import cn.afei.jiji.feature.account.AccountOverlays
@@ -85,10 +91,12 @@ val Soft = Color(0xFFEAF0E3)
 
 @Composable fun MainNavigation(shell: ShellViewModel = hiltViewModel(), opening: Pair<String, String>? = null, consumed: () -> Unit = {},
     ledger: LedgerViewModel = hiltViewModel(), plans: PlansViewModel = hiltViewModel(), notes: NotesViewModel = hiltViewModel(),
-    health: HealthViewModel = hiltViewModel(), chat: ChatViewModel = hiltViewModel(), account: AccountViewModel = hiltViewModel()) {
+    health: HealthViewModel = hiltViewModel(), chat: ChatViewModel = hiltViewModel(), account: AccountViewModel = hiltViewModel(),
+    voiceControllerFactory: VoiceControllerFactory = DefaultVoiceControllerFactory) {
     val backStack = rememberNavBackStack(MainTab.AI)
     var accountPage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var searchOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var voiceOverlay by remember { mutableStateOf<VoiceOverlayState?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val editorOpen by remember(ledger, plans, notes, health, chat) {
@@ -121,10 +129,11 @@ val Soft = Color(0xFFEAF0E3)
     } }
     Box(Modifier.fillMaxSize()) {
     Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
-        Row(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().graphicsLayer { alpha = if (voiceOverlay == null) 1f else 0f }
+            .then(if (voiceOverlay != null) Modifier.clearAndSetSemantics { } else Modifier).background(Color.White).navigationBarsPadding()) {
             MainTab.entries.forEach { tab ->
                 val selected = backStack.last() == tab
-                Column(Modifier.weight(1f).heightIn(min = 72.dp).semantics { contentDescription = "打开${tab.label}" }.clickable(role = androidx.compose.ui.semantics.Role.Tab) { backStack.clear(); backStack.add(tab) }.padding(top = 7.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).heightIn(min = 72.dp).semantics { contentDescription = "打开${tab.label}" }.clickable(enabled = voiceOverlay == null, role = androidx.compose.ui.semantics.Role.Tab) { backStack.clear(); backStack.add(tab) }.padding(top = 7.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     val icon = when (tab) { MainTab.LEDGER -> "ledger"; MainTab.PLAN -> "plan"; MainTab.AI -> "ai"; MainTab.HEALTH -> "health"; MainTab.ME -> "me" }
                     if (tab == MainTab.AI) Box(Modifier.size(34.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
                         val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
@@ -141,12 +150,15 @@ val Soft = Color(0xFFEAF0E3)
                 MainTab.LEDGER -> LedgerScreen(ledger, { searchOpen = true })
                 MainTab.PLAN -> PlansScreen(plans, notes, { searchOpen = true })
                 MainTab.HEALTH -> HealthScreen(health, { searchOpen = true })
-                MainTab.AI -> ChatScreen(chat, { accountPage = "memory" }, { notes.open(it) }, { searchOpen = true })
+                MainTab.AI -> ChatScreen(chat, { accountPage = "memory" }, { notes.open(it) }, { searchOpen = true },
+                    onVoiceOverlay = { voiceOverlay = it }, voiceControllerFactory = voiceControllerFactory,
+                    inputActive = accountPage == null && !searchOpen && !editorOpen && backStack.last() == MainTab.AI)
                 MainTab.ME -> AccountScreen(account, { searchOpen = true }) { accountPage = it }
             } } } })
     }
     AccountOverlays(account, accountPage) { accountPage = null }
     if (searchOpen) SearchSheet(account, { searchOpen = false; notes.open(it) }, { searchOpen = false; accountPage = "memory" }) { searchOpen = false; account.closeEditor() }
     NoteEditorHost(notes)
+    VoiceRecordingOverlay(voiceOverlay)
     }
 }

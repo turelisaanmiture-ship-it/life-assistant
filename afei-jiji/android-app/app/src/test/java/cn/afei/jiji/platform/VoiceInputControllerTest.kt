@@ -56,12 +56,48 @@ class VoiceInputControllerTest {
         controller.prepare(); advanceUntilIdle(); controller.start(); advanceUntilIdle()
         assertTrue(controller.flow.value.error!!.contains("权限")); assertFalse(sent)
         denied = false; controller.retry(); controller.start(); advanceUntilIdle()
-        assertTrue(controller.flow.value.error!!.contains("没有收到声音")); assertFalse(sent); controller.close()
+        assertTrue(controller.flow.value.error!!.contains("没有收到清楚的声音")); assertFalse(sent); controller.close()
     }
     @Test fun theSixtySecondLimitPreservesTextForReviewInsteadOfSendingWhileStillHeld() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler); val results = mutableListOf<Pair<String, Boolean>>()
         val controller = VoiceInputController({ Decoder() }, { Capture({ }) }, { text, send -> results += text to send }, dispatcher, dispatcher)
         controller.prepare(); advanceUntilIdle(); controller.start(); advanceUntilIdle()
         assertEquals(listOf("午饭花了二十五元" to false), results); controller.close()
+    }
+    @Test fun oneHundredSessionsDoNotLeakCapturesOrReuseOldResults() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler); val model = Decoder()
+        var opened = 0; val captures = mutableListOf<Capture>(); var sent = 0
+        lateinit var controller: VoiceInputController
+        controller = VoiceInputController({ model }, { opened++; Capture({ if (it == 7) controller.release() }).also(captures::add) }, { _, _ -> sent++ }, dispatcher, dispatcher)
+        controller.prepare(); advanceUntilIdle()
+        repeat(100) { assertTrue(controller.start()); advanceUntilIdle(); assertEquals(VoicePhase.READY, controller.flow.value.phase) }
+        assertEquals(100, opened); assertEquals(100, sent); assertTrue(captures.all { it.closes == 1 })
+        controller.close(); assertEquals(1, model.closes)
+    }
+    @Test fun captureIsNotReportedAsRecordingBeforeTheMicrophoneHasStarted() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler); var recordingBeforeStart = false
+        lateinit var controller: VoiceInputController
+        controller = VoiceInputController({ Decoder() }, {
+            recordingBeforeStart = controller.flow.value.phase == VoicePhase.RECORDING
+            Capture({ if (it == 7) controller.release() })
+        }, { _, _ -> }, dispatcher, dispatcher)
+        controller.prepare(); advanceUntilIdle(); controller.start()
+        assertEquals(VoicePhase.STARTING, controller.flow.value.phase)
+        advanceUntilIdle(); assertFalse(recordingBeforeStart); controller.close()
+    }
+    @Test fun aPartialLastReadIsBoundedAndItsTailIsDeliveredExactlyOnce() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler); var accepted = 0; var delivered = 0
+        val decoder = object : SpeechDecoder {
+            override fun begin() {}; override fun close() {}
+            override fun accept(samples: FloatArray): String { accepted += samples.size; return "" }
+            override fun finish() = "完整的结尾"
+        }
+        val recorder = object : SpeechCapture {
+            override fun start() {}; override fun stop() {}; override fun close() {}
+            override fun read(buffer: ShortArray): Int { buffer.fill(1000); return 1501 }
+        }
+        val controller = VoiceInputController({ decoder }, { recorder }, { text, auto -> assertEquals("完整的结尾", text); assertFalse(auto); delivered++ }, dispatcher, dispatcher)
+        controller.prepare(); advanceUntilIdle(); controller.start(); advanceUntilIdle()
+        assertEquals(VoiceInputController.MAX_SAMPLES, accepted); assertEquals(1, delivered); controller.close()
     }
 }

@@ -69,7 +69,9 @@ def install_sdk_packages():
     metadata = urllib.request.urlopen(GOOGLE + 'repository2-4.xml', timeout=30).read()
     repository = ET.fromstring(metadata)
     namespaces = dict(pair for _, pair in ET.iterparse(io.BytesIO(metadata), events=['start-ns']))
-    requested = ['platforms;android-37.0', 'build-tools;36.0.0', 'platform-tools']
+    # Compilation/signing do not need adb. Keep device installation tools separate
+    # from this build bootstrap: the rolling platform-tools archive can disappear.
+    requested = ['platforms;android-37.0', 'build-tools;36.0.0']
     for name in requested:
         destination = sdk / name.replace(';', '/')
         package = next(p for p in repository.findall('remotePackage') if p.attrib['path'] == name)

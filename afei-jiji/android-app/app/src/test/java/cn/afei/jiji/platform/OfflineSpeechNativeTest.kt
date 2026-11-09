@@ -1,6 +1,6 @@
 package cn.afei.jiji.platform
 
-import com.k2fsa.sherpa.onnx.OnlineRecognizer
+import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -11,7 +11,7 @@ import java.nio.ByteOrder
 class OfflineSpeechNativeTest {
     @Test fun thePinnedChineseModelRecognizesRealPcmThroughTheProductionConfiguration() {
         val root = File(checkNotNull(System.getProperty("afei.speech.root")))
-        val model = OnlineRecognizer(null, OfflineSpeech.config(File(root, "assets/asr-zh").absolutePath + "/"))
+        val model = OfflineRecognizer(null, OfflineSpeech.config(File(root, "assets/asr-zh").absolutePath + "/"))
         try {
             val bytes = File(root, "0.wav").readBytes()
             val wav = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
@@ -26,15 +26,8 @@ class OfflineSpeechNativeTest {
             assertEquals(16000, rate); assertTrue(size > 16000)
             val stream = model.createStream()
             try {
-                var index = 0
-                while (index < size / 2) {
-                    val count = minOf(1600, size / 2 - index)
-                    stream.acceptWaveform(FloatArray(count) { wav.getShort(data + (index + it) * 2) / 32768f }, rate)
-                    while (model.isReady(stream)) model.decode(stream)
-                    index += count
-                }
-                stream.acceptWaveform(FloatArray(12800), rate); stream.inputFinished()
-                while (model.isReady(stream)) model.decode(stream)
+                stream.acceptWaveform(FloatArray(size / 2) { wav.getShort(data + it * 2) / 32768f }, rate)
+                model.decode(stream)
                 val result = OfflineSpeech.clean(model.getResult(stream).text)
                 println("Native Chinese ASR: $result")
                 assertTrue(result.contains("介绍")); assertTrue(result.contains("研究感兴趣"))
