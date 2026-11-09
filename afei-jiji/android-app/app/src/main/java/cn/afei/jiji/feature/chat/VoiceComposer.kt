@@ -48,6 +48,7 @@ import kotlin.math.sin
 @Composable fun VoiceComposer(vm: ChatViewModel, enabled: Boolean, image: () -> Unit, controllerFactory: (Context, (String, Boolean) -> Unit) -> VoiceInputController = { context, result -> VoiceInputController({ OfflineSpeech(context) }, { MicrophoneCapture(context) }, result) }, trailing: @Composable RowScope.() -> Unit) {
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val busy by vm.busy.collectAsStateWithLifecycle()
     val voiceData by vm.voiceData.collectAsStateWithLifecycle()
     val review by vm.voiceReview.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
@@ -98,7 +99,7 @@ import kotlin.math.sin
         TextButton(onClick = { if (state.error.orEmpty().contains("权限")) permissionDenied = true else controller.retry() }) { Text(if (state.error.orEmpty().contains("权限")) "去授权" else "重试") }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(Color.White, RoundedCornerShape(24.dp)).padding(8.dp)) {
-        if (!voiceMode) TextField(draft, vm::changeDraft, Modifier.fillMaxWidth().focusRequester(textFocus).heightIn(min = 52.dp, max = 140.dp), enabled = enabled,
+        if (!voiceMode) TextField(draft, vm::changeDraft, Modifier.fillMaxWidth().focusRequester(textFocus).heightIn(min = 52.dp, max = 140.dp), enabled = "chat-clear" !in busy,
             placeholder = { Text("说点什么…", fontSize = 15.sp) }, maxLines = 5,
             colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
         else if (draft.isNotBlank()) Text("已有文字：$draft", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)

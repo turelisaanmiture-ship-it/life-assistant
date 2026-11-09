@@ -163,6 +163,12 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("切换键盘输入").performClick()
         compose.onNode(hasSetTextAction()).assertIsFocused(); assertEquals(0, captures)
     }
+    @Test fun aNextDraftCanStillBeTypedWhileVoiceAndSendingAreUnavailable() {
+        compose.setContent { AfeiTheme { cn.afei.jiji.feature.chat.VoiceComposer(chat, enabled = false, image = { }) { } } }
+        compose.onNode(hasSetTextAction()).assertIsEnabled().performTextInput("下一笔先写在这里")
+        assertEquals("下一笔先写在这里", chat.draft.value)
+        compose.onNodeWithContentDescription("语音转文字").assertIsNotEnabled()
+    }
     @Test fun voiceHoldGestureSendsOnReleaseAndDiscardsAnUpwardSwipe() {
         var starts = 0; val releases = mutableListOf<Boolean>()
         compose.setContent { AfeiTheme { cn.afei.jiji.feature.chat.VoiceHoldButton(VoiceState(VoicePhase.READY), true, { starts++; true }, { releases += it }, { }, Modifier.fillMaxWidth()) } }

@@ -59,7 +59,7 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
             voiceReview.value = text; notices.show("草稿较长，识别文字已单独保留，可以复制后分段发送"); return@action
         }
         changeDraft(merged)
-        if (send && unchanged) submitDraft() else notices.show(if (send) "输入内容已变化，语音文字已保留，请核对后发送" else "已达到60秒，文字已放入输入框，请核对后发送")
+        if (send && unchanged) submitDraft(ConversationBoundary(target.epoch, target.generation)) else notices.show(if (send) "输入内容已变化，语音文字已保留，请核对后发送" else "已达到60秒，文字已放入输入框，请核对后发送")
     }
     fun appendSpeech(text: String?) = action("speech-result") { changeDraft(ChatInput.appendSpeech(draft.value, text)) }
     fun attachImages(context: Context, uris: List<Uri>, capturedFile: File? = null) = action("chat-images") {
@@ -135,10 +135,10 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     fun changeDraft(text: String) { draft.value = text.take(5000); draftChanges.tryEmit(dataEpoch.value to draft.value) }
     fun persistDraft() { val epoch = dataEpoch.value ?: return; val text = draft.value; action("chat-draft") { settings.update(expectedEpoch = epoch) { it.copy(chatDraft = text) } } }
     fun send() = action("chat-send") { submitDraft() }
-    private suspend fun submitDraft() {
+    private suspend fun submitDraft(expectedBoundary: ConversationBoundary? = null) {
         val text = draft.value; val images = draftImages.value
         refreshFromNewest.value = true
-        try { scrollToTurn.value = engine.send(text, images) }
+        try { scrollToTurn.value = engine.send(text, images, expectedBoundary) }
         catch (error: Exception) { refreshFromNewest.value = false; throw error }
         if (draft.value == text) changeDraft("")
         if (draftImages.value == images) draftImages.value = emptyList()

@@ -11,6 +11,8 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
+data class ConversationBoundary(val epoch: String, val generation: Long)
+
 @Singleton
 class ConversationStore @Inject constructor(val db: AppDatabase, private val gate: WriteGate, private val clock: Clock) {
     /** Startup only. Restore a review card, never resume a network request or perform a write. */
@@ -34,10 +36,11 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
         db.dao().unfinishedTurns().singleOrNull { it.state == "awaiting_confirmation" && it.frozenActions != null && it.epoch == state.epoch && it.generation == state.generation }
     }
 
-    suspend fun create(text: String, confirmationOf: String? = null, images: List<ChatImage> = emptyList()): AiTurn = withContext(Dispatchers.IO) { gate.mutex.withLock {
+    suspend fun create(text: String, confirmationOf: String? = null, images: List<ChatImage> = emptyList(), expectedBoundary: ConversationBoundary? = null): AiTurn = withContext(Dispatchers.IO) { gate.mutex.withLock {
         gate.checkWritable()
         db.writeTransaction {
             val dao = db.dao(); val state = dao.state()
+            check(expectedBoundary == null || (state.epoch == expectedBoundary.epoch && state.generation == expectedBoundary.generation)) { "对话已更新，这次输入没有发送，请重新核对" }
             require(images.size <= 3 && images.map { it.id }.distinct().size == images.size) { "一次最多发送3张不同的图片" }
             images.forEach { it.validate() }
             val approved = confirmationOf?.let { dao.turn(it) ?: error("这次确认已不存在") }

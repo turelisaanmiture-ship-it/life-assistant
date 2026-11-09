@@ -56,6 +56,25 @@ class ChatMediaFlowTest {
     }
     @After fun close() { db.close() }
 
+    @Test fun aVoiceMessageQueuedBehindTheWriteBarrierCannotReviveAfterClearOrRestore() = runBlocking {
+        for (restore in listOf(false, true)) {
+            val before = db.dao().state()
+            val captured = ConversationBoundary(before.epoch, before.generation)
+            val entered = CompletableDeferred<Unit>()
+            gate.mutex.lock()
+            val pending = async(Dispatchers.IO) {
+                entered.complete(Unit)
+                runCatching { conversations.create("晚到的语音", expectedBoundary = captured) }
+            }
+            try {
+                entered.await()
+                db.writeTransaction { db.dao().put(before.copy(epoch = if (restore) "restored-epoch" else before.epoch, generation = if (restore) before.generation else before.generation + 1)) }
+            } finally { gate.mutex.unlock() }
+            val failure = pending.await().exceptionOrNull()
+            assertTrue(failure is IllegalStateException && failure.message.orEmpty().contains("对话已更新"))
+            assertTrue(db.dao().allMessages().isEmpty()); assertTrue(db.dao().allTurns().isEmpty())
+        }
+    }
     @Test fun clearingConversationPreservesFactsTheirEvidenceImagesAndBusinessRecords() = runBlocking {
         val old = conversations.create("我不吃香菜", images = listOf(testChatImage()))
         val user = db.dao().message(old.userMessageId)!!

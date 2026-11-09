@@ -58,13 +58,13 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         s to ApiConfig(base, s.model, key, usesDeepSeekProtocol(base))
     }
 
-    suspend fun send(text: String, images: List<ChatImage> = emptyList()) = launchMutex.withLock {
+    suspend fun send(text: String, images: List<ChatImage> = emptyList(), expectedBoundary: ConversationBoundary? = null) = launchMutex.withLock {
         val input = ChatInput.caption(text, images)
         gate.mutex.withLock { check(_live.value?.running != true) { "管家正在处理，可以先点停止" }; _live.value = LiveReply("reserving", "", "", -1) }
         try {
             val pending = conversations.pendingConfirmation()
             val answer = if (pending == null || images.isNotEmpty()) ConfirmationReply.Answer.OTHER else ConfirmationReply.parse(input)
-            val turn = conversations.create(input, pending?.id?.takeIf { answer == ConfirmationReply.Answer.YES }, images)
+            val turn = conversations.create(input, pending?.id?.takeIf { answer == ConfirmationReply.Answer.YES }, images, expectedBoundary)
             if (answer == ConfirmationReply.Answer.NO) {
                 conversations.persist(turn.copy(state = "done"), "好，这次操作已取消，记录没有改动。")
                 _live.value = null
