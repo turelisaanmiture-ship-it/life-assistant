@@ -3,7 +3,6 @@ package cn.afei.jiji.platform
 import android.app.Application
 import android.content.Context
 import android.net.Uri
-import android.speech.RecognizerIntent
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.*
@@ -41,12 +40,12 @@ class ChatMediaTest {
             assertEquals("ordinary text", file.readText())
         } finally { file.delete() }
     }
-    @Test fun speechUsesTheSystemFreeFormChineseRecognizerAndReturnsEditableText() {
-        val intent = speechInputIntent()
-        assertEquals(RecognizerIntent.ACTION_RECOGNIZE_SPEECH, intent.action)
-        assertEquals(RecognizerIntent.LANGUAGE_MODEL_FREE_FORM, intent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL))
-        assertEquals("zh-CN", intent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE))
-        assertTrue(intent.getStringExtra(RecognizerIntent.EXTRA_PROMPT)!!.contains("检查后再发送"))
+    @Test fun speechDeclaresItsOwnPermissionAndCleansChineseSpacing() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val info = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        assertTrue(android.Manifest.permission.RECORD_AUDIO in info.requestedPermissions)
+        assertEquals("午饭25元", OfflineSpeech.clean("午 饭 25 元"))
+        assertEquals("USB cable", OfflineSpeech.clean("USB cable"))
     }
     @Test fun copyingAssistantTextRemovesFormattingButPreservesLiteralArithmetic() {
         assertEquals("午饭15元", cn.afei.jiji.ai.AssistantMarkdown.plainText("**午饭**15元"))

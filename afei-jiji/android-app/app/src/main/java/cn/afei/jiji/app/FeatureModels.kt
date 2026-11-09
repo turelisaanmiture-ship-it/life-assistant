@@ -1,5 +1,7 @@
 package cn.afei.jiji.app
 
+import cn.afei.jiji.feature.ledger.LedgerPeriod
+import cn.afei.jiji.feature.ledger.LedgerUnit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.*
@@ -65,28 +67,45 @@ data class LedgerFilter(val type: String = "", val query: String = "", val from:
 @HiltViewModel
 class LedgerViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val ticker: DateTicker, private val clock: Clock) : FeatureModel(service, notices) {
     val today = ticker.today
-    val month = MutableStateFlow(YearMonth.from(ticker.today.value))
+    val period = MutableStateFlow(LedgerPeriod(anchor = ticker.today.value))
+    val month = period.map { YearMonth.from(it.anchor) }.stateIn(viewModelScope, SharingStarted.Eagerly, YearMonth.from(ticker.today.value))
     val filter = MutableStateFlow(LedgerFilter())
     private var followsToday = true
-    init { viewModelScope.launch { ticker.today.collect { if (followsToday) month.value = YearMonth.from(it) } } }
-    val totals = month.flatMapLatest { dao.observeTotals(it.atDay(1).toString(), it.atEndOfMonth().toString()) }
+    init { viewModelScope.launch { ticker.today.collect { if (followsToday) period.value = period.value.copy(anchor = it) } } }
+    private val selection = combine(period, filter) { p, f -> p to f }
+    private fun bounds(p: LedgerPeriod, f: LedgerFilter): Pair<String, String> =
+        maxOf(p.start.toString(), f.from.ifBlank { p.start.toString() }) to minOf(p.end.toString(), f.until.ifBlank { p.end.toString() })
+    private fun query(f: LedgerFilter) = "%${f.query.replace("!", "!!").replace("%", "!%").replace("_", "!_")}%"
+    val totals = selection.flatMapLatest { (p, f) -> val (start, end) = bounds(p, f); dao.observeFilteredTotals(start, end, f.type, query(f)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LedgerTotals(0, 0, 0, 0, 0))
-    val rows = combine(month, filter) { m, f -> m to f }.flatMapLatest { (m, f) ->
-        Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.ledgerPages(f.from.ifBlank { m.atDay(1).toString() }, f.until.ifBlank { m.atEndOfMonth().toString() }, f.type, "%${f.query}%") }.flow
+    val rows = selection.flatMapLatest { (p, f) ->
+        val (start, end) = bounds(p, f)
+        Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.ledgerPages(start, end, f.type, query(f)) }.flow
     }.cachedIn(viewModelScope)
-    val quota = combine(month, ticker.today, service.db.invalidationTracker.createFlow("transactions", "quota_revisions")) { m, today, _ -> m to today }
-        .mapLatest { (m, today) -> monthCutoff(m, today)?.let { service.quotaStatus(it) } }
+    val quotaDate = combine(period, ticker.today) { p, day -> if (p.start > day) null else minOf(p.end, day) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ticker.today.value)
+    val quota = combine(period, ticker.today, service.db.invalidationTracker.createFlow("transactions", "quota_revisions")) { p, day, _ -> if (p.start > day) null else minOf(p.end, day) }
+        .mapLatest { cutoff -> cutoff?.let { service.quotaStatus(it) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val currentQuota = dao.observeQuota().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-    fun shiftMonth(offset: Long) { followsToday = false; month.value = month.value.plusMonths(offset); filter.value = LedgerFilter() }
-    fun thisMonth() { followsToday = true; month.value = YearMonth.from(ticker.today.value); filter.value = LedgerFilter() }
+    fun shiftPeriod(offset: Long) = action("period") {
+        val next = period.value.shift(offset)
+        followsToday = false; filter.value = LedgerFilter(); period.value = next
+    }
+    fun choosePeriod(unit: LedgerUnit) {
+        followsToday = true; filter.value = LedgerFilter(); period.value = LedgerPeriod(unit, ticker.today.value)
+    }
+    fun shiftMonth(offset: Long) = shiftPeriod(offset)
+    fun thisMonth() = choosePeriod(LedgerUnit.MONTH)
     fun search(value: LedgerFilter, completed: () -> Unit = {}) {
         action("filter") {
+            val p = period.value
             val from = value.from.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
             val until = value.until.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
-            require(from == null || YearMonth.from(from) == month.value) { "请在当前月份内选择日期" }
-            require(until == null || YearMonth.from(until) == month.value) { "请在当前月份内选择日期" }
+            require(from == null || from in p.start..p.end) { "请在当前日期范围内选择开始日期" }
+            require(until == null || until in p.start..p.end) { "请在当前日期范围内选择截至日期" }
             require(from == null || until == null || from <= until) { "开始日期不能晚于结束日期" }
+            require(value.type in setOf("", "EXPENSE", "INCOME", "REFUND", "TRANSFER"))
             filter.value = value
             completed()
         }

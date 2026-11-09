@@ -9,10 +9,11 @@ object MemoryRecall {
     fun terms(text: String): Set<String> = cn.afei.jiji.data.local.RecallIndex.terms(text)
 
     fun select(candidates: List<Memory>, query: String, now: Long): List<Memory> {
-        val profile = candidates.filter { it.slot != null }.sortedByDescending { it.meta.updatedAt }.take(4)
-        val facts = profile + candidates.filter { it.kind == MemoryKind.FACT && it !in profile }.sortedByDescending { it.meta.updatedAt }.take(2)
+        val verified = candidates.filter { it.kind != MemoryKind.UNCONFIRMED }
+        val profile = verified.filter { it.slot != null }.sortedByDescending { it.meta.updatedAt }.take(4)
+        val facts = profile + verified.filter { it.kind == MemoryKind.FACT && it !in profile }.sortedByDescending { it.meta.updatedAt }.take(2)
         val queryTerms = terms(query)
-        val related = candidates.filter { it !in facts }.mapNotNull { memory ->
+        val related = verified.filter { it !in facts }.mapNotNull { memory ->
             val overlap = terms(memory.content).intersect(queryTerms).size
             if (overlap == 0) null else {
                 val days = (now - memory.meta.updatedAt).coerceAtLeast(0) / 86_400_000.0

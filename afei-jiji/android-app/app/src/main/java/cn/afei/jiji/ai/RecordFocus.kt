@@ -14,7 +14,7 @@ class RecordFocus(private val records: RecordService, private val tools: AiTools
     }
     suspend fun targets(turn: AiTurn, settings: AppSettings? = null): List<BusinessRecord> {
         val dao = records.db.dao(); val result = linkedMapOf<Pair<String, String>, BusinessRecord>()
-        val allowed = settings?.allowedModules ?: records.allowedModules()
+        val allowed = settings?.aiModules ?: records.allowedModules()
         for (batch in dao.focusBatches(turn.epoch, turn.createdAt - 86_400_000, turn.createdAt)) {
             for (event in dao.batchEvents(batch.id).asReversed()) {
                 if (event.targetType !in allowed || event.targetType == "memory") continue

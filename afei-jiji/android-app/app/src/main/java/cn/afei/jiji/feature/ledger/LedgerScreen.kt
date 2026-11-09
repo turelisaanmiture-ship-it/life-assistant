@@ -10,6 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -26,9 +28,11 @@ import java.time.*
 import java.time.format.DateTimeFormatter
 
 @Composable fun LedgerScreen(vm: LedgerViewModel, onSearch: (() -> Unit)? = null) {
-    val month by vm.month.collectAsStateWithLifecycle()
+    val period by vm.period.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
     val totals by vm.totals.collectAsStateWithLifecycle()
+    val quotaDate by vm.quotaDate.collectAsStateWithLifecycle()
+    var periodMenu by remember { mutableStateOf(false) }
     val quota by vm.quota.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
@@ -41,13 +45,26 @@ import java.time.format.DateTimeFormatter
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         PageHeader("记账", "把每一笔记清楚", vm::newEntry, onSearch = onSearch)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item { DateHeader("${month.year}年${month.monthValue}月", if (month == YearMonth.from(today)) "本月" else null, "上个月", "下个月", { vm.shiftMonth(-1) }, { vm.shiftMonth(1) }) }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { vm.shiftPeriod(-1) }, modifier = Modifier.semantics { contentDescription = period.unit.previous }) { SketchIcon("back", Modifier.size(17.dp)) }
+                    Text(period.title, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Box {
+                        TextButton(onClick = { periodMenu = true }, modifier = Modifier.semantics { contentDescription = "选择日期范围" }) { Text("${period.unit.label}⌄", fontSize = 12.sp) }
+                        DropdownMenu(expanded = periodMenu, onDismissRequest = { periodMenu = false }, containerColor = Color.White, shape = RoundedCornerShape(16.dp)) {
+                            LedgerUnit.entries.forEach { unit -> DropdownMenuItem(text = { Text(unit.label, color = if (unit == period.unit) Forest else Ink) }, onClick = { vm.choosePeriod(unit); periodMenu = false }) }
+                        }
+                    }
+                    IconButton(onClick = { vm.shiftPeriod(1) }, modifier = Modifier.semantics { contentDescription = period.unit.next }) { SketchIcon("next", Modifier.size(17.dp)) }
+                }
+            }
             item {
                 Column(Modifier.fillMaxWidth().background(Forest, RoundedCornerShape(20.dp)).padding(20.dp)) {
-                    Text(if (month == YearMonth.from(today)) "本月支出" else "当月支出", color = Color(0xFFD8E5C8), fontSize = 12.sp)
+                    Text(period.expenseLabel(today), color = Color(0xFFD8E5C8), fontSize = 12.sp)
                     Text("¥ ${Money.format(totals.expense)}", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
                     Row { Text("收入 ¥${Money.format(totals.income)}", color = Color(0xFFD8E5C8), fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("${totals.count} 笔记录", color = Color(0xFFD8E5C8), fontSize = 12.sp) }
                     if (totals.refunds > 0 || totals.transfers > 0) Text("退款 ¥${Money.format(totals.refunds)} · 转账 ¥${Money.format(totals.transfers)} · 单独列示", color = Color(0xFFD8E5C8), fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+                    if (filter != LedgerFilter()) Text("汇总与下方筛选结果一致", color = Color(0xFFD8E5C8), fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
                     HorizontalDivider(Modifier.padding(vertical = 13.dp), color = Color.White.copy(alpha = .16f))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -57,6 +74,7 @@ import java.time.format.DateTimeFormatter
                         }
                         TextButton(onClick = vm::configureQuota) { Text("配额", color = Color.White, fontSize = 14.sp) }
                     }
+                    quotaDate?.let { Text("配额截至 $it · 按原配额周期计算", color = Color(0xFFD8E5C8), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)) }
                     quota?.takeIf { it.quota != null }?.let { QuotaMeter(it) }
                 }
             }

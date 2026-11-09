@@ -103,6 +103,51 @@ class NativeUiTest {
     }
     @After fun close() = runBlocking { compose.runOnIdle { store.clear() }; if (::engine.isInitialized) engine.close(); delay(50); if (::db.isInitialized) db.close() }
     private fun launch() { compose.setContent { AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) } } }
+    @Test fun dateUnitMenuChangesBothVisibleRecordsAndSummaryAcrossDayMonthAndYear() = runBlocking {
+        val values = listOf("2026-10-31" to 1000L, "2026-11-01" to 2000L, "2026-11-15" to 3000L, "2026-12-31" to 4000L, "2027-01-01" to 5000L)
+        records.execute(MutationBatch("period-fixture", "ui-test", values.mapIndexed { i, pair -> Mutation.Put(LedgerEntry(newMeta("ui-test", id = "period-$i"), LedgerType.EXPENSE, pair.second, "伙食", "日期$i", pair.first), 0) }))
+        launch(); compose.onNodeWithContentDescription("打开记账").performClick()
+        awaitUi { ledger.totals.value.expense == 5000L }; compose.onNodeWithText("本月支出").assertIsDisplayed()
+        compose.onNodeWithContentDescription("选择日期范围").performClick(); compose.onNodeWithText("今日").performClick()
+        awaitUi { ledger.totals.value.expense == 2000L }; compose.onNodeWithText("今日支出").assertIsDisplayed(); compose.onNodeWithText("日期2").assertDoesNotExist()
+        capture("35-ledger-daily")
+        compose.onNodeWithContentDescription("上一天").performClick(); awaitUi { ledger.totals.value.expense == 1000L }; compose.onNodeWithText("当日支出").assertIsDisplayed()
+        compose.onNodeWithContentDescription("选择日期范围").performClick(); compose.onNodeWithText("本年").performClick()
+        awaitUi { ledger.totals.value.expense == 10000L }; compose.onNodeWithText("本年支出").assertIsDisplayed(); capture("36-ledger-yearly")
+        compose.onNodeWithContentDescription("下一年").performClick(); awaitUi { ledger.totals.value.expense == 5000L }
+        compose.onNodeWithContentDescription("选择日期范围").performClick(); compose.onNodeWithText("本月").performClick()
+        awaitUi { ledger.totals.value.expense == 5000L && ledger.month.value == YearMonth.of(2026, 11) }
+    }
+    @Test fun memorySwitchUsesTheAppThemeAndRetainsUserManagedFactsWhenOff() {
+        launch(); compose.onNodeWithContentDescription("管家更多选项").performClick(); capture("37-steward-menu")
+        compose.onNodeWithText("记忆").performClick(); compose.onNodeWithContentDescription("启用记忆").assertIsOff()
+        compose.onNodeWithContentDescription("启用记忆").performClick()
+        awaitUi { runBlocking { shell.settingsStore.read().memoryActive } }
+        compose.onNodeWithText("亲自补充").performClick(); compose.onNodeWithText("你的说明").performTextInput("我喜欢简洁自然的回答")
+        compose.onNodeWithText("保存").performClick()
+        awaitUi { compose.onAllNodesWithText("我喜欢简洁自然的回答").fetchSemanticsNodes().isNotEmpty() }
+        capture("38-memory")
+        compose.onNodeWithContentDescription("启用记忆").performClick(); awaitUi { runBlocking { !shell.settingsStore.read().memoryActive } }
+        assertEquals("我喜欢简洁自然的回答", runBlocking { db.dao().allMemories().single().content })
+    }
+    @Test fun voiceHoldGestureSendsOnReleaseAndDiscardsAnUpwardSwipe() {
+        var starts = 0; val releases = mutableListOf<Boolean>()
+        compose.setContent { AfeiTheme { cn.afei.jiji.feature.chat.VoiceHoldButton(VoiceState(VoicePhase.READY), true, { starts++; true }, { releases += it }, { }, Modifier.fillMaxWidth()) } }
+        val hold = compose.onNodeWithContentDescription("按住说话，上滑取消")
+        hold.performTouchInput { down(center); advanceEventTime(800); up() }
+        assertEquals(1, starts); assertEquals(listOf(false), releases)
+        hold.performTouchInput { down(center); moveTo(center.copy(y = -200f)); up() }
+        assertEquals(2, starts); assertEquals(listOf(false, true), releases)
+    }
+    @Test fun voiceRecordingFeedbackUsesGreenAndDisplaysTheCancellationState() {
+        val cancel = mutableStateOf(false)
+        compose.setContent { AfeiTheme { androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().height(600.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Bottom) {
+            cn.afei.jiji.feature.chat.VoiceFeedback(VoiceState(VoicePhase.RECORDING, text = "帮我记一下今天午饭二十五元", level = .65f, seconds = 8), cancel.value)
+            cn.afei.jiji.feature.chat.VoiceHoldButton(VoiceState(VoicePhase.READY), true, { true }, { }, { }, Modifier.fillMaxWidth())
+        } } }
+        compose.onNodeWithText("松手发送，上滑取消").assertIsDisplayed(); capture("39-voice-recording")
+        compose.runOnIdle { cancel.value = true }; compose.onNodeWithText("松手取消").assertIsDisplayed(); capture("40-voice-cancel")
+    }
     @Test fun assistantMarkdownRendersBoldWithoutShowingDelimitersOrInternalBlocks() {
         compose.setContent { AfeiTheme { cn.afei.jiji.feature.chat.AssistantBody(AssistantText.visible("<analysis>内部步骤</analysis>**先说今天这笔午饭。 **\n\n- 午饭15元\n\n`2 * 3`"), Modifier.fillMaxWidth()) } }
         awaitUi { compose.onAllNodesWithText("先说今天这笔午饭。").fetchSemanticsNodes().isNotEmpty() }
@@ -349,7 +394,7 @@ class NativeUiTest {
         capture("17-steward-context-budget", dialog = true)
         compose.onNodeWithText("保存性格").performScrollTo().performClick()
         awaitUi { runBlocking { shell.settingsStore.read().let { it.persona.name == "阿飞" && it.contextMode == "balanced" } } }
-        compose.onNodeWithText("它记得的我").performClick()
+        compose.onNodeWithText("记忆").performClick()
         compose.onNodeWithText("亲自补充").performClick()
         compose.onNodeWithText("你的说明").performTextInput("现在做仓管，不跑外卖了")
         compose.onNodeWithText("类别：其他印象").performClick()

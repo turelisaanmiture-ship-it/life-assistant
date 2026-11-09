@@ -1,15 +1,12 @@
 package cn.afei.jiji.feature.chat
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
-import cn.afei.jiji.platform.speechInputIntent
 import java.io.File
 
 import androidx.compose.foundation.*
@@ -71,12 +68,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
             vm.attachImages(context, listOf(uri), capturedFile = file)
         } else file?.delete()
     }
-    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (text.isNullOrBlank()) vm.mediaNotice("没有识别到文字，可以再说一次") else vm.appendSpeech(text)
-        }
-    }
     var sourceChoices by remember { mutableStateOf<List<ReadSource>?>(null) }
     var guidanceChoice by remember { mutableStateOf<String?>(null) }
     val list = rememberLazyListState()
@@ -113,9 +104,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
             Column(Modifier.weight(1f).padding(start = 10.dp)) { PageHeader("AI 管家", "懂你一点，再懂你一点", onSearch = onSearch) }
             Box {
                 IconButton(onClick = { moreOpen = true }, modifier = Modifier.semantics { contentDescription = "管家更多选项" }) { SketchIcon("more") }
-                DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                    DropdownMenuItem(text = { Text("它记得的我") }, onClick = { moreOpen = false; onMemory() })
-                    DropdownMenuItem(text = { Text("清理对话") }, onClick = { moreOpen = false; clearOpen = true }, enabled = "chat-clear" !in busy)
+                DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }, containerColor = Color.White, shape = RoundedCornerShape(18.dp), tonalElevation = 0.dp) {
+                    DropdownMenuItem(leadingIcon = { SketchIcon("ai", Modifier.size(20.dp)) }, text = { Column { Text("记忆", fontSize = 16.sp); Text("偏好、习惯与重要事情", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; onMemory() })
+                    DropdownMenuItem(leadingIcon = { SketchIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("清理对话", fontSize = 16.sp); Text("保留记忆和已有记录", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; clearOpen = true }, enabled = "chat-clear" !in busy)
                 }
             }
         }
@@ -210,15 +201,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
             ChatImageStrip(draftImages, vm::removeImage)
             Text("图片需要所选 AI 模型支持识图", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(horizontal = 20.dp))
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(Color.White, RoundedCornerShape(24.dp)).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { imageMenu = true }, enabled = live == null && "chat-clear" !in busy && "chat-images" !in busy, modifier = Modifier.size(48.dp).semantics { contentDescription = "添加图片" }) { SketchIcon("image") }
-            IconButton(onClick = {
-                try { speech.launch(speechInputIntent()) }
-                catch (_: ActivityNotFoundException) { vm.mediaNotice("手机没有可用的系统语音识别服务，可以先用输入法语音，或安装系统识别服务") }
-                catch (_: SecurityException) { vm.mediaNotice("系统拒绝了语音识别，请检查识别服务权限") }
-            }, enabled = live == null && "chat-clear" !in busy && "chat-images" !in busy, modifier = Modifier.size(48.dp).semantics { contentDescription = "语音转文字" }) { SketchIcon("mic") }
-            TextField(draft, vm::changeDraft, Modifier.weight(1f).heightIn(min = 48.dp, max = 140.dp), enabled = "chat-clear" !in busy, placeholder = { Text("说点什么…", fontSize = 14.sp) }, maxLines = 5,
-                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
+        VoiceComposer(vm, enabled = live == null && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy, image = { imageMenu = true }) {
             IconButton(onClick = { keyboard?.hide(); vm.queueDraft() }, enabled = live == null && (draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy, modifier = Modifier.semantics { contentDescription = "存为待处理" }) { SketchIcon("note") }
             IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || ((draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy), modifier = Modifier.semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {
                 if (live != null) Text("停止", fontSize = 14.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { SketchIcon("send", Modifier.size(19.dp), Color.White) }

@@ -18,6 +18,8 @@ import kotlinx.serialization.json.Json
 import java.util.UUID
 import javax.inject.Inject
 
+data class VoiceTarget(val epoch: String, val generation: Long, val draft: String, val imageIds: List<String>)
+
 data class ChatCards(val epoch: String = "", val turns: Map<String, AiTurn> = emptyMap(), val events: Map<String, List<ChangeEvent>> = emptyMap(),
     val current: Map<Pair<String, String>, BusinessRecord> = emptyMap(), val frozen: Map<String, List<Mutation>> = emptyMap(), val sources: Map<String, List<ReadSource>> = emptyMap(), val guidance: Map<String, GuidanceSession> = emptyMap())
 data class PendingItem(val turn: AiTurn, val text: String, val committed: Boolean, val previews: List<String>, val confirmationCurrent: Boolean)
@@ -46,6 +48,15 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     fun imagesFor(messageId: String) = dao.observeMessageImages(messageId)
     fun removeImage(id: String) { draftImages.value = draftImages.value.filterNot { it.id == id } }
     fun mediaNotice(text: String) { viewModelScope.launch { notices.show(text) } }
+    private val voiceData = dao.observeState().filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    fun voiceTarget(): VoiceTarget? = voiceData.value?.let { VoiceTarget(it.epoch, it.generation, draft.value, draftImages.value.map { image -> image.id }) }
+    fun sendSpeech(text: String, send: Boolean, target: VoiceTarget?) = action("chat-send") {
+        val state = withContext(Dispatchers.IO) { dao.state() }
+        check(target != null && state.epoch == target.epoch && state.generation == target.generation) { "对话已变化，这段语音没有发送，请重新说一次" }
+        val unchanged = draft.value == target.draft && draftImages.value.map { it.id } == target.imageIds
+        changeDraft(ChatInput.appendSpeech(draft.value, text))
+        if (send && unchanged) submitDraft() else notices.show(if (send) "输入内容已变化，语音文字已保留，请核对后发送" else "已达到60秒，文字已放入输入框，请核对后发送")
+    }
     fun appendSpeech(text: String?) = action("speech-result") { changeDraft(ChatInput.appendSpeech(draft.value, text)) }
     fun attachImages(context: Context, uris: List<Uri>, capturedFile: File? = null) = action("chat-images") {
         try {
@@ -119,7 +130,8 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     }
     fun changeDraft(text: String) { draft.value = text.take(5000); draftChanges.tryEmit(dataEpoch.value to draft.value) }
     fun persistDraft() { val epoch = dataEpoch.value ?: return; val text = draft.value; action("chat-draft") { settings.update(expectedEpoch = epoch) { it.copy(chatDraft = text) } } }
-    fun send() = action("chat-send") {
+    fun send() = action("chat-send") { submitDraft() }
+    private suspend fun submitDraft() {
         val text = draft.value; val images = draftImages.value
         refreshFromNewest.value = true
         try { scrollToTurn.value = engine.send(text, images) }

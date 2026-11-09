@@ -1,13 +1,11 @@
 package cn.afei.jiji.platform
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
-import android.speech.RecognizerIntent
 import cn.afei.jiji.data.local.ChatImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,14 +13,6 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.UUID
-
-/** Android's recognizer owns microphone capture; the returned words remain editable. */
-fun speechInputIntent(): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
-    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-    putExtra(RecognizerIntent.EXTRA_PROMPT, "说完后放入输入框，检查后再发送")
-}
 
 object ChatMedia {
     /** Decode a bounded, sampled copy. Re-encoding also drops original EXIF metadata. */

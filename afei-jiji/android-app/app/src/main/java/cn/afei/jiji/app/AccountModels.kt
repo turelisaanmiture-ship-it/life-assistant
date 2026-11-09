@@ -88,7 +88,7 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
     }
     fun correctMemory(old: Memory?, text: String, kind: MemoryKind, slot: String? = old?.slot, validUntil: String? = old?.windowEnd, onSaved: () -> Unit) = action("memory-edit") { memoriesService.correct(old, text, kind, slot, validUntil); onSaved(); notices.show("印象已按你的说明更新") }
     fun forget(memory: Memory) = action(memory.meta.id) { memoriesService.forget(memory); evidence.value = null; notices.show("已忘记这条印象，原始记录仍保留") }
-    fun reorganize() = action("reorganize") { val count = memoriesService.reorganize(); notices.show(if (count == 0) "没有新的有效依据可整理，已遗忘内容不会重建" else "已根据有效记录整理${count}条观察") }
+    fun reorganize() = action("reorganize") { check(settingsStore.read().memoryActive) { "开启记忆后才能整理" }; val count = memoriesService.reorganize(); notices.show(if (count == 0) "没有新的有效依据可整理，已遗忘内容不会重建" else "已根据有效记录整理${count}条观察") }
 
     fun resetApiSetup() {
         apiRequestId++; apiCall?.cancel(); apiJob?.cancel(); apiCall = null; verifiedApi = null

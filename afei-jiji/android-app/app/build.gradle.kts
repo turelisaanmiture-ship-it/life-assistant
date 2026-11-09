@@ -25,6 +25,8 @@ tasks.withType<Test>().configureEach {
     dependsOn(extractHostSqlite)
     // Each Robolectric test class owns a classloader; JNI libraries cannot be shared across them.
     forkEvery = 1
+    jvmArgs("-Djava.library.path=" + rootProject.file("../.android-dev/asr/host-libs").absolutePath)
+    systemProperty("afei.speech.root", rootProject.file("../.android-dev/asr").absolutePath)
     systemProperty("androidx.sqlite.driver.bundled.path", hostSqliteDirectory.get().asFile.absolutePath)
     systemProperty("androidx.sqlite.driver.bundled.name", "libsqliteJni.so")
     systemProperty("afei.ui.captureDirectory", layout.buildDirectory.dir("reports/native-ui").get().asFile.absolutePath)
@@ -37,8 +39,8 @@ android {
         applicationId = "cn.afei.jiji"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.0.0-rc10"
+        versionCode = 11
+        versionName = "1.0.0-rc11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -61,6 +63,8 @@ android {
             test.maxHeapSize = "2g"
         }
     }
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("../.android-dev/asr/assets"))
+    androidResources { noCompress += "onnx" }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
@@ -83,12 +87,14 @@ val verifyDependencyNotices = tasks.register("verifyDependencyNotices") {
         val expected = rootProject.file("licenses/release-runtime.tsv").readLines().drop(1).filter(String::isNotBlank).toSet()
         val actual = runtimeInventoryLines().toSet()
         check(expected == actual) { "Release runtime dependencies changed. Generate the inventory and run tools/build_notices.py before packaging." }
+        check(file("src/main/assets/open-source-notices.txt").readText().contains(rootProject.file("licenses/speech-notices.txt").readText())) { "Bundled speech notices are missing" }
         val packaged = file("src/main/assets/open-source-notices.txt").readLines().filter { it.startsWith("component: ") }.map { it.removePrefix("component: ") }.toSet()
         check(packaged == actual.map { it.split('\t').take(3).joinToString(":") }.toSet()) { "Packaged notices do not match the release inventory" }
     }
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyDependencyNotices) }
 dependencies {
+    implementation(files(rootProject.file("../.android-dev/asr/sherpa-onnx-2.0.1.aar")))
     add(hostSqlite.name, "androidx.sqlite:sqlite-bundled-jvm:${libs.versions.sqlite.get()}@jar")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)

@@ -10,6 +10,9 @@ class MemoryRecallTest {
     private fun memory(id: String, content: String, kind: MemoryKind = MemoryKind.OBSERVATION, ageDays: Int = 0) =
         Memory(newMeta("test", id = id, now = now - ageDays * 86_400_000L), content, kind)
 
+    @Test fun unconfirmedImpressionsAreNeverInjectedAsPersonalFacts() {
+        assertTrue(MemoryRecall.select(listOf(memory("guess", "用户爱运动", MemoryKind.UNCONFIRMED)), "运动", now).isEmpty())
+    }
     @Test fun lastingFactsStayAvailableAndRelatedEventsDoNotCompeteWithIrrelevantRecentEvents() {
         val rows = listOf(memory("fact", "用户不吃香菜", MemoryKind.FACT, 90), memory("delivery", "昨天跑外卖收入100元"), memory("water", "今天买水5元"))
         assertEquals(listOf("fact", "delivery"), MemoryRecall.select(rows, "跑外卖又赚了50元", now).map { it.meta.id })

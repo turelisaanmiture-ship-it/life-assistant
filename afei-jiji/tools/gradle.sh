@@ -6,6 +6,11 @@ export ANDROID_HOME="$PROJECT_ROOT/.android-dev/tools/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export GRADLE_USER_HOME="$PROJECT_ROOT/.android-dev/gradle"
 export PATH="$JAVA_HOME/bin:$PATH"
+if [[ "$*" == *testDebugUnitTest* ]]; then
+    python3 "$PROJECT_ROOT/tools/bootstrap_speech.py" --host
+else
+    python3 "$PROJECT_ROOT/tools/bootstrap_speech.py"
+fi
 cd "$PROJECT_ROOT/android-app"
 if [[ "${AFEI_CLOUD_BUILD:-0}" == "1" ]]; then
     python3 "$PROJECT_ROOT/tools/maven_proxy.py" > "$PROJECT_ROOT/.android-dev/maven-proxy.log" 2>&1 &

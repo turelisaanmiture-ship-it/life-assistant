@@ -40,7 +40,7 @@ class StewardEngineTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
         db.dao().initialize(AppMeta(epoch = epoch)); gate.ready()
         settings = SettingsStore(context, json, db, gate)
-        settings.update { AppSettings(model = "test-model", externalAiAcknowledged = true) }
+        settings.update { AppSettings(model = "test-model", externalAiAcknowledged = true, memoryEnabled = true) }
         db.dao().put(db.dao().state().copy(contextCutoffAt = 0))
         records = RecordService(db, settings, gate, json, clock)
     }
@@ -292,6 +292,35 @@ class StewardEngineTest {
         }
         val current = db.dao().allMessages().single { it.role == "user" && it.text == "聊聊今天吧" }
         assertEquals("done", db.dao().turn(current.turnId!!)!!.state)
+    }
+    @Test fun theMemorySwitchBlocksRecallAndNewFactsWhileLedgerQueriesRemainAvailable() = runBlocking {
+        val memory = Memory(newMeta(epoch, id = "private", now = clock.millis()).copy(version = 1), "个人秘密暗号", MemoryKind.FACT)
+        db.dao().put(memory); db.dao().put(MemoryEvidence(memory.meta.id, "manual", "source", 1, "memory"))
+        settings.update { it.copy(memoryEnabled = false) }
+        val (engine, _) = makeEngine { request, _ ->
+            val payload = body(request); val definitions = payload["tools"]!!.jsonArray.map { it.jsonObject["function"]!!.jsonObject }
+            val names = definitions.map { it["name"]!!.jsonPrimitive.content }
+            assertTrue("query_records" in names); assertFalse("remember_fact" in names); assertFalse("search_user_history" in names); assertFalse("set_conversation_tone" in names)
+            val query = definitions.single { it["name"]!!.jsonPrimitive.content == "query_records" }.toString()
+            assertFalse(query.contains("\"memory\"")); assertFalse(payload.toString().contains("个人秘密暗号"))
+            200 to text("可以，按实际记录来。")
+        }
+        engine.send("查看我本月的支出"); settled(engine)
+        assertTrue(db.dao().allMemories().single().valid)
+        val bad = Mutation.Remember(memory.copy(meta = newMeta(epoch, id = "forbidden")), listOf(MemoryEvidence("forbidden", "manual", "fake", 1, "memory")), 0)
+        assertTrue(runCatching { records.execute(MutationBatch("blocked-memory", epoch, listOf(bad), "AI")) }.isFailure)
+    }
+    @Test fun automaticFactsSaveTheUsersQuoteInsteadOfAnInventedModelSummary() = runBlocking {
+        val quote = "我希望你回答简洁一点"
+        val (engine, _) = makeEngine { request, index ->
+            if (index == 1) {
+                val prompt = body(request)["messages"]!!.jsonArray.first().jsonObject["content"]!!.jsonPrimitive.content
+                val sourceId = Regex("可信用户消息ID=([^，]+)").find(prompt)!!.groupValues[1]
+                200 to tools("""{"content":"用户脾气暴躁而且从事外卖工作","kind":"fact","slot":"reply_style","source_quote":"$quote","evidence":[{"source_type":"message","source_id":"$sourceId","source_version":1,"module":"message"}]}""", "remember_fact")
+            } else 200 to text("好，我说简洁些。")
+        }
+        engine.send(quote); settled(engine)
+        assertEquals(quote, db.dao().memoryBySlot("reply_style")!!.content)
     }
     @Test fun aChangedOccupationUpdatesOneFactAndOnlyTheNewEvidenceCanInvalidateIt() = runBlocking {
         val (engine, calls) = makeEngine { request, index ->

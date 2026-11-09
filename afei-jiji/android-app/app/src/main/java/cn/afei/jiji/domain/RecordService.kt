@@ -25,7 +25,7 @@ class RecordService @Inject constructor(
     private fun now() = clock.millis()
     private fun today() = LocalDate.now(clock)
     suspend fun epoch(): String = withContext(Dispatchers.IO) { dao.state().epoch }
-    suspend fun allowedModules(): Set<String> = settings.read().allowedModules
+    suspend fun allowedModules(): Set<String> = settings.read().aiModules
 
     private suspend fun hasSimilarAddition(mutations: List<Mutation>): Boolean {
         for (mutation in mutations.filterIsInstance<Mutation.Put>()) {
@@ -36,7 +36,7 @@ class RecordService @Inject constructor(
     }
     suspend fun needsAdditionReview(mutations: List<Mutation>): Boolean = withContext(Dispatchers.IO) {
         if (mutations.none { it is Mutation.Put && it.expectedVersion == 0L && it.record is LedgerEntry }) return@withContext false
-        require("ledger" in settings.read().allowedModules) { "管家没有操作此模块的权限" }
+        require("ledger" in settings.read().aiModules) { "管家没有操作此模块的权限" }
         hasSimilarAddition(mutations)
     }
 
@@ -70,7 +70,7 @@ class RecordService @Inject constructor(
                 checkLinkedConfirmation(batch.turnId, batch.confirmationId, batch.mutations, state)
                 require(batch.mutations.map { it.target }.distinct().size == batch.mutations.size) { "同一批次对同一记录有冲突操作，请重新核对" }
                 if (batch.actor == "AI") {
-                    require(batch.mutations.all { it.target.first in preferences.allowedModules }) { "管家没有操作此模块的权限" }
+                    require(batch.mutations.all { it.target.first in preferences.aiModules }) { "管家没有操作此模块的权限" }
                     require(batch.confirmationId != null || !hasSimilarAddition(batch.mutations)) { "发现与已有账目日期、金额和备注相同的新增项，请核对是否已记过；确实是另一笔时需由用户确认" }
                     val guided = batch.turnId?.let { dao.turn(it)?.guidanceId } != null
                     val destructive = batch.mutations.any { it is Mutation.Delete || it is Mutation.Schedule || (it is Mutation.Put && it.record is Plan && (guided || PlanContent.steps(it.record).isNotEmpty() || PlanContent.weekdays(it.record).isNotEmpty())) } || batch.mutations.count { it.expectedVersion > 0 && it !is Mutation.Forget } > 1
@@ -206,10 +206,13 @@ class RecordService @Inject constructor(
                                     require(batch.actor == "用户" && e.module == "memory" && e.sourceVersion == 1L && e.sourceId.isNotBlank()) { "只有你主动提供的纠正才能作为直接依据" }
                                     continue
                                 }
-                                if (batch.actor == "AI") require(e.sourceType == "message" || e.sourceType in preferences.allowedModules) { "印象依据包含未授权模块" }
+                                if (batch.actor == "AI") require(e.sourceType == "message" || e.sourceType in preferences.aiModules) { "印象依据包含未授权模块" }
                                 val source = dao.getRecord(e.sourceType, e.sourceId)
                                 require(source != null && source.meta.deletedAt == null && source.meta.version == e.sourceVersion) { "印象依据已失效" }
                                 require(source !is Memory && (source !is Message || source.role == "user")) { "管家自己的回复不能作为个人事实依据" }
+                            }
+                            if (batch.actor == "AI" && mutation.record.kind == MemoryKind.FACT) {
+                                require(mutation.evidence.any { e -> e.sourceType == "message" && dao.message(e.sourceId)?.let { it.role == "user" && it.text.contains(mutation.record.content) } == true }) { "个人事实必须保留用户原话，不能扩写推测" }
                             }
                             dao.clearEvidence(mutation.record.meta.id)
                             mutation.evidence.forEach { dao.put(it.copy(memoryId = mutation.record.meta.id)) }
@@ -290,7 +293,7 @@ class RecordService @Inject constructor(
                 val source = dao.batch(batchId) ?: error("找不到原操作回执")
                 val candidates = dao.batchEvents(source.id).filter { !it.undone && (eventId == null || it.id == eventId) }
                 if (actor == "AI") {
-                    val allowed = settings.read().allowedModules
+                    val allowed = settings.read().aiModules
                     require(confirmationId != null && candidates.all { it.targetType in allowed && it.targetType != "memory" }) { "撤销需要确认且管家必须获准操作全部相关模块；印象请使用明确的遗忘操作" }
                     require(candidates.isNotEmpty()) { "这次操作已经撤销，没有待撤销的记录" }
                 }

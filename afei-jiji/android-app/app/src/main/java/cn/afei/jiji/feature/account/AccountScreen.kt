@@ -55,7 +55,7 @@ import java.time.LocalDate
             SettingGroup {
                 SettingRow("key", "AI 服务接入", if (key && s.externalAiAcknowledged) s.model.ifBlank { "尚未选模型" } else "未接入", { onOpen("api") })
                 SettingRow("ai", "管家的性格", "角色与聊天用量", { onOpen("persona") })
-                SettingRow("health", "它记得的我", "查看、纠正和遗忘", { onOpen("memory") })
+                SettingRow("health", "记忆", if (s.memoryActive) "已开启 · 查看、纠正和遗忘" else "已关闭 · 只按实际数据回答", { onOpen("memory") })
             }
             SmallSection("使用习惯")
             SettingGroup {
