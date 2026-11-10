@@ -641,7 +641,13 @@ class StewardEngineTest {
         val (engine, calls) = makeEngine { request, index -> lastRequest = body(request)["messages"].toString(); 200 to when (index) {
             1 -> { assertTrue(body(request).toString().contains("完整权限已开启")); tools("""{"source_quote":"全部的计划都回收吧"}""", "cancel_all_plans") }
             4 -> tools("""{"module":"plan","include_manual":true}""", "query_recent_receipts")
-            5 -> tools("""{"batch_id":"$receiptId"}""", "undo_operations")
+            5 -> {
+                val result = body(request)["messages"]!!.jsonArray.map { it.jsonObject }.last { it["role"]!!.jsonPrimitive.content == "tool" }["content"]!!.jsonPrimitive.content
+                val receipt = json.parseToJsonElement(result).jsonArray.map { it.jsonObject }.single { it["batch_id"]!!.jsonPrimitive.content == receiptId }
+                assertEquals(25, receipt["item_count"]!!.jsonPrimitive.int); assertTrue(receipt["items_limited"]!!.jsonPrimitive.boolean)
+                assertEquals(20, receipt["items"]!!.jsonArray.size)
+                tools("""{"batch_id":"$receiptId"}""", "undo_operations")
+            }
             else -> text("已按你的要求处理，实际结果见记录卡。")
         } }
         val id = engine.send("全部的计划都回收吧"); settled(engine); receiptId = "auto:$id"

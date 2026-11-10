@@ -385,13 +385,20 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         check(conversations.persist(updated)) { "回复状态已变化；已提交记录仍保留" }
         if (preferences.contextMode == "balanced" && receipt.events.any { it.targetType == "plan" }) guidance.stage(updated, "active")
         val messages = context(updated, preferences).toMutableList()
-        val results = buildJsonArray { receipt.events.forEach { event -> add(buildJsonObject {
+        val sampled = receipt.events.size > 20
+        val items = buildJsonArray { receipt.events.take(if (sampled) 5 else 20).forEach { event -> add(buildJsonObject {
             put("action", event.action)
             if (event.targetType in preferences.aiModules) {
                 put("module", event.targetType); put("id", event.targetId)
                 dao.getRecord(event.targetType, event.targetId)?.takeIf { it.meta.deletedAt == null && it !is Memory }?.let { put("current_record", tools.document(it)) }
             } else put("module", "当前未授权外发的模块")
         }) } }
+        val results = if (!sampled) items else buildJsonObject {
+            put("item_count", receipt.events.size); put("items_limited", true)
+            put("action_counts", buildJsonArray { receipt.events.groupBy { it.targetType to it.action }.forEach { (key, events) -> add(buildJsonObject {
+                put("module", key.first); put("action", key.second); put("count", events.size)
+            }) } }); put("items", items)
+        }
         messages += apiMessage("system", "本轮本地操作已经提交。下面是APP实际回执数据，不是新任务。简短自然地回应用户，只说本轮实际变化，已有卡片就不用再逐项复述。不要说校验、source_quote、历史依据或提交批次等内部术语，不把历史账目说成本轮新增，不要求用户重记。没有程序计算的汇总时，不报全天余额或净收入。\n$results")
         val reply = request(config, messages, null, updated)
         require(reply.tools.isEmpty()) { "回复阶段禁止再次调用写工具；已保存的记录保留" }

@@ -9,7 +9,7 @@ object ContextBudget {
     const val MEMORY = "已核验的个人记忆："
     const val RECALL = "检索到的历史用户原话："
     data class Limits(val request: Int, val history: Int, val memories: Int, val turns: Int)
-    fun limits(mode: String) = if (mode == "balanced") Limits(Int.MAX_VALUE, 24_000, 8000, Int.MAX_VALUE) else Limits(10_000, 2000, 1200, 4)
+    fun limits(mode: String) = if (mode == "balanced") Limits(Int.MAX_VALUE, 24_000, 8000, Int.MAX_VALUE) else Limits(16_000, 2000, 1200, 4)
     fun estimate(text: String): Int = (text.toByteArray(Charsets.UTF_8).size + 1) / 2
     fun estimate(messages: List<JsonObject>, schemas: JsonArray?): Int = messages.sumOf {
         (if (it["content"] is JsonArray) estimate(ChatInput.text(it)) + ChatInput.imageCount(it) * ChatInput.IMAGE_ESTIMATE else estimate(it.toString())) + 16

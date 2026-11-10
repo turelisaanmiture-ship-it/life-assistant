@@ -32,12 +32,10 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
     private val settings: SettingsStore, val json: Json) : FeatureModel(service, notices) {
     val controls: StateFlow<AppSettings?> = settings.flow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun toggleFullAccess() = action("chat-full-access") {
-        val value = settings.update { it.copy(fullAccess = !it.fullAccess) }
-        notices.show(if (value.fullAccess) "完整权限已开启，明确的修改和回收将直接执行，可撤销" else "完整权限已关闭")
+        settings.update { it.copy(fullAccess = !it.fullAccess) }
     }
     fun toggleSmart() = action("chat-smart") {
-        val value = settings.update { it.copy(contextMode = if (it.contextMode == "balanced") "economy" else "balanced") }
-        notices.show(if (value.contextMode == "balanced") "智能已开启" else "智能已关闭")
+        settings.update { it.copy(contextMode = if (it.contextMode == "balanced") "economy" else "balanced") }
     }
     private val refreshFromNewest = MutableStateFlow(false)
     val scrollToTurn = MutableStateFlow<String?>(null)

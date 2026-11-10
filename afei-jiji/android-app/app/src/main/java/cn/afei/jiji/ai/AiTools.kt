@@ -231,12 +231,18 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         require(module.isBlank() || module in settings.aiModules - "memory") { "管家没有读取此模块的权限" }
         val limit = (args.number("limit") ?: 5).coerceIn(1, 20).toInt()
         val batches = if (args.isEmpty()) dao.recentAiBatches() else dao.queryBatches(module, target, args["include_manual"]?.jsonPrimitive?.booleanOrNull == true, limit)
+        var remaining = 20
         for (batch in batches) {
             val events = dao.batchEvents(batch.id).filter { it.targetType in settings.aiModules && it.targetType != "memory" && (module.isBlank() || it.targetType == module) && (target.isBlank() || it.targetId == target) }
-            if (events.isNotEmpty()) add(buildJsonObject { put("batch_id", batch.id); put("at", batch.at); put("actor", batch.actor); put("items", buildJsonArray {
-                events.forEach { event -> add(buildJsonObject {
+            val shown = events.take(remaining); remaining -= shown.size
+            if (events.isNotEmpty()) add(buildJsonObject { put("batch_id", batch.id); put("at", batch.at); put("actor", batch.actor)
+                put("item_count", events.size); put("items_limited", shown.size < events.size)
+                put("items", buildJsonArray { shown.forEach { event -> add(buildJsonObject {
                     put("event_id", event.id); put("action", event.action); put("undone", event.undone)
-                    dao.getRecord(event.targetType, event.targetId)?.let { put("current", document(it)) }
+                    dao.getRecord(event.targetType, event.targetId)?.let { record -> put("current", buildJsonObject {
+                        put("module", record.kind); put("id", record.meta.id); put("version", record.meta.version); put("label", record.label.take(100))
+                        put("deleted", record.meta.deletedAt != null); put("changed_since_operation", record.meta.version != event.afterVersion)
+                    }) }
                 }) }
             }) })
         }
