@@ -1,0 +1,23 @@
+{
+  "baseline": "4c3e709ce4f389971ec1cc7958d7cbb91b0c5380",
+  "scope": "rc15 source assertions, actual AppDao SQL, and Python models of its documented filters; not Android or live model tests",
+  "plan_query": {
+    "default_until_today": 0,
+    "explicit_future_range": 4,
+    "limited_first_page": 2,
+    "extracted_sql": "SELECT * FROM plans WHERE deletedAt IS NULL AND title LIKE :query AND startDate<=:until AND (endDate IS NULL OR endDate>=:from OR adjustmentsJson<>'[]') ORDER BY createdAt DESC LIMIT :limit"
+  },
+  "context": {
+    "original_request_still_stored": true,
+    "original_request_in_next_context": false,
+    "retained_turns": [
+      "check"
+    ]
+  },
+  "completion": {
+    "declared_operation_count": 1,
+    "pending_after_one_delete": 0,
+    "actual_plans_remaining": 3
+  },
+  "status": "baseline failure mechanisms reproduced; repair not implemented"
+}
