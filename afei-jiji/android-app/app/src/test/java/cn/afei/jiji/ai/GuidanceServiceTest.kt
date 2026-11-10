@@ -52,6 +52,17 @@ class GuidanceServiceTest {
         guidance = GuidanceService(records, AiTools(records, json, clock, research = gateway), gateway, gate, json, clock)
     }
     @After fun close() { db.close() }
+    @Test fun aSemanticBudgetQuestionWithAnAmountCanUseResearchWithoutBecomingABookkeepingTask() = runBlocking {
+        val text = "55块一周够吃吗"
+        val turn = conversations.create(text)
+        val intent = TaskIntent("advice", "讨论日常饮食预算", turn.userMessageId, 1, turn.generation, text, topic = "budget")
+        conversations.persist(turn.copy(taskJson = json.encodeToString(StewardTask(intent))))
+        val active = db.dao().turn(turn.id)!!
+        guidance.adoptIntent(active, settings.read(), intent)
+        val result = guidance.invoke(RawToolCall("web", "search_web", "{\"query\":\"weekly meal planning\"}"), active, settings.read(), ResearchBudget())
+        assertEquals(1, gateway.searches); assertTrue(result.contains("https://www.cdc.gov/reference"))
+        assertTrue(db.dao().allLedger().isEmpty())
+    }
     private suspend fun begin(text: String = "我想健身"): AiTurn {
         val turn = conversations.create(text); guidance.prepare(turn, settings.read(), text); return db.dao().turn(turn.id)!!
     }

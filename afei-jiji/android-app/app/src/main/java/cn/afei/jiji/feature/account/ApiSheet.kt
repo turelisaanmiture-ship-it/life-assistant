@@ -39,7 +39,7 @@ import cn.afei.jiji.data.settings.AppSettings
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val saving = "api-save" in busy
-    val moduleLabels = listOf("ledger" to "记账", "plan" to "计划", "note" to "小字条", "measurement" to "健康测量", "profile" to "健康资料", "quota" to "配额", "memory" to "印象")
+    val moduleLabels = listOf("ledger" to "记账", "plan" to "计划", "note" to "小字条", "measurement" to "健康测量", "profile" to "健康资料", "quota" to "配额", "memory" to "记忆")
     fun draft() = ApiDraft(provider, base, model, key, modules, smartModel)
     fun finishInput() { focus.clearFocus(); keyboard?.hide() }
     DisposableEffect(vm) { vm.resetApiSetup(); onDispose { vm.resetApiSetup() } }

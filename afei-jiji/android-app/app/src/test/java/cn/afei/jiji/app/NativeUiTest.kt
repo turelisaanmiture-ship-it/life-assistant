@@ -742,6 +742,7 @@ class NativeUiTest {
         capture("53-smart-model-selection", dialog = true)
         compose.onNodeWithText("保存配置").performScrollTo().performClick()
         awaitUi { runBlocking { shell.settingsStore.read().smartModel == "reasoning-model" } }
+        awaitUi { compose.onAllNodesWithContentDescription("服务地址 URL").fetchSemanticsNodes().isEmpty() }
         assertEquals("test-model", runBlocking { shell.settingsStore.read().model })
     }
     @Test fun everyActualStepOfOneTaskIsVisibleInTheConversation() {

@@ -189,7 +189,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         checkTurn(turn)
         val args = json.parseToJsonElement(call.arguments).jsonObject
         val user = dao.message(turn.userMessageId) ?: error("原话不存在")
-        require(!simpleRecord(user.text)) { "当前是记账任务，不需要开启方案研究" }
+        require(StewardTask.intent(json, turn) != null || !simpleRecord(user.text)) { "当前是记账任务，不需要开启方案研究" }
         if (call.name == "start_guidance") {
             require(args.keys == setOf("topic", "source_quote"))
             val topic = args["topic"]!!.jsonPrimitive.content; val quote = args["source_quote"]!!.jsonPrimitive.content
