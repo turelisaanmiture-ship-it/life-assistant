@@ -32,6 +32,20 @@ class PlanSchedule(private val plan: Plan) {
             scheduleDetail = if (at.day != day) "已推迟至 ${at.day}" else if (at.state == "paused") at.pauseUntil?.let { "暂停至 $it" } ?: "暂停中" else if (at.state == "skipped") "这次已跳过" else if (source != day) "从 $source 推迟到这天" else null)
     }
     fun lastDay(): LocalDate? = plan.endDate?.let(LocalDate::parse)?.let { end -> maxOf(end, rules.mapNotNull { it.targetDay?.let(LocalDate::parse) }.maxOrNull() ?: end) }
+    fun nextDay(from: LocalDate): LocalDate? {
+        var day = maxOf(from, LocalDate.parse(plan.startDate))
+        var regular: LocalDate? = null
+        for (attempt in 0..rules.size + 7) {
+            val source = (0L..6L).map { day.plusDays(it) }.firstOrNull(::containsSource) ?: break
+            val at = timing(source)
+            if (at.state == null && at.day == source) { regular = source; break }
+            if (at.state == "paused" && at.pauseUntil == null) break
+            day = if (at.state == "paused") LocalDate.parse(at.pauseUntil!!).plusDays(1) else source.plusDays(1)
+        }
+        val moved = rules.filter { it.targetDay != null }.map { LocalDate.parse(it.day) }.filter(::containsSource).map(::timing)
+            .filter { it.state == null && it.day >= from }.minOfOrNull { it.day }
+        return listOfNotNull(regular, moved).minOrNull()
+    }
     fun validate() {
         require(rules.size <= 4000) { "这项计划的调整较多，请拆分后续安排" }
         rules.forEach { rule ->

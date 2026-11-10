@@ -193,6 +193,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                                             Text(if (event.undone) "已撤销 · ${event.action}" else event.action, fontSize = 12.sp, color = Muted)
                                             Text(record?.let(::recordText) ?: event.summary, fontSize = 14.sp, lineHeight = 23.sp,
                                                 maxLines = if (record is LedgerEntry || record is Measurement) Int.MAX_VALUE else 4, modifier = Modifier.padding(top = 5.dp))
+                                            if (record is Plan && record.meta.deletedAt == null) PlanSchedule(record).nextDay(java.time.LocalDate.parse(record.startDate))?.let { next -> Text("首次安排：${cn.afei.jiji.ai.DateFacts.label(next)}", fontSize = 12.sp, color = Forest) }
                                             if (record?.meta?.deletedAt != null) Text("当前在回收站", fontSize = 12.sp, color = Muted)
                                             else if (record != null && record.meta.version != event.afterVersion && !event.undone) Text("后来有更新，显示的是当前记录", fontSize = 12.sp, color = Muted)
                                         }

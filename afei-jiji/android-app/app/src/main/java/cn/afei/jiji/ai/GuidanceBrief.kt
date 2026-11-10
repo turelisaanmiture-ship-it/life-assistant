@@ -1,10 +1,11 @@
 package cn.afei.jiji.ai
 
 import kotlinx.serialization.Serializable
+import cn.afei.jiji.data.local.Plan
 
 @Serializable data class KnownDetail(val key: String, val quote: String, val messageId: String, val version: Long)
 @Serializable data class AskedDetail(val text: String, val turnId: String)
-@Serializable data class GuidanceBrief(val known: List<KnownDetail> = emptyList(), val asked: List<AskedDetail> = emptyList())
+@Serializable data class GuidanceBrief(val known: List<KnownDetail> = emptyList(), val asked: List<AskedDetail> = emptyList(), val planDraft: List<Plan> = emptyList())
 
 object GuidanceQuestions {
     private val topics = mapOf(

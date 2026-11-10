@@ -51,9 +51,14 @@ object AssistantText {
         }
         return out.toString()
     }
-    fun operationRequest(text: String): Boolean = Regex("撤销|撤回|取消.*计划|暂停|跳过|推迟|延后|恢复.*安排|删除|删掉|移除|改成|改为|修改|恢复|添加|新增|帮我记|帮我安排|提醒我").containsMatchIn(text) || IntentPolicy.removesRecord(text) || IntentPolicy.cancelsPlan(text)
-    fun needsTools(user: String, raw: String): Boolean = visible(raw).isBlank() ||
-        (operationRequest(user) && Regex("已.{0,6}(取消|删除|撤销|修改|恢复|保存|记好|暂停|跳过|推迟|延后)|记好了|请.{0,8}确认|确认后|是否.{0,8}(撤销|取消|删除|修改)|确定.{0,8}(撤销|取消|删除|修改)").containsMatchIn(visible(raw)))
+    fun operationRequest(text: String): Boolean = PlanConversationIntent.wantsPlan(text) || Regex("撤销|撤回|取消.*计划|暂停|跳过|推迟|延后|恢复.*安排|删除|删掉|移除|改成|改为|修改|恢复|添加|新增|帮我记|帮我安排|提醒我").containsMatchIn(text) || IntentPolicy.removesRecord(text) || IntentPolicy.cancelsPlan(text)
+    fun claimsWrite(raw: String): Boolean = visible(raw).replace(Regex("“[^”]*”|‘[^’]*’|\"[^\"]*\"|```[\\s\\S]*?```"), "")
+        .split(Regex("[。！!；;\\n]")).any { clause ->
+            !Regex("未|没(?:有)?|尚未|还没|不能|不会|如果|假如|假设|比如|例如|是否|要不要|还未").containsMatchIn(clause) &&
+                Regex("(?:已|已经).{0,28}(?:保存|创建|建立|建好|写入|记好|取消|删除|撤销|修改|恢复)|(?:这回|这次|现在).{0,16}(?:真)?写进去了|(?:建|存|记|保存|创建|写入)好了|(?:现在|已经).{0,12}在你的(?:计划|记录|列表)|我.{0,24}(?:现在|就|这次).{0,40}(?:建成|创建|写入|保存)").containsMatchIn(clause)
+        }
+    fun needsTools(user: String, raw: String): Boolean = visible(raw).isBlank() || claimsWrite(raw) ||
+        (operationRequest(user) && Regex("请.{0,8}确认|确认后|是否.{0,8}(撤销|取消|删除|修改)|确定.{0,8}(撤销|取消|删除|修改)").containsMatchIn(visible(raw)))
 }
 
 /** Replies are interpreted only while a concrete, current confirmation is pending. */

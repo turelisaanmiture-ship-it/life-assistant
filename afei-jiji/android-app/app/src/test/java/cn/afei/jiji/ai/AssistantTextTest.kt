@@ -58,4 +58,8 @@ class AssistantTextTest {
         stream.accept("[DONE]")
         assertEquals("好。", stream.result().text)
     }
+    @Test fun fakeCreationClaimsAreRejectedEvenWhenTheUserIsOnlyAskingWhyNothingWasSaved() {
+        for (text in listOf("已经按你的要求建好了。", "这回真写进去了，健身计划现在在你的计划列表里。", "计划已经创建好了。")) assertTrue(text, AssistantText.needsTools("你没有记啊。", text))
+        for (text in listOf("还没有保存。", "如果已经创建，可以在计划页查看。", "你可以先讨论，再决定是否保存。")) assertFalse(text, AssistantText.claimsWrite(text))
+    }
 }

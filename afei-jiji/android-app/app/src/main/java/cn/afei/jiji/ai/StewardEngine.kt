@@ -55,7 +55,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val base = normalizeApiBase(s.apiBase)
         check(s.model.isNotBlank()) { "请选择或填写服务商提供的模型名称" }
         val key = secrets.read(base) ?: error("请为当前服务地址填写密钥")
-        s to ApiConfig(base, s.model, key, usesDeepSeekProtocol(base))
+        s to ApiConfig(base, s.model, key, usesDeepSeekProtocol(base), thinking = s.contextMode == "balanced")
     }
 
     suspend fun send(text: String, images: List<ChatImage> = emptyList(), expectedBoundary: ConversationBoundary? = null) = launchMutex.withLock {
@@ -165,8 +165,15 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
             if (receipt != null) { finalReply(turn, receipt, config, preferences); return }
             val messages = context(turn, preferences).toMutableList()
             turn = dao.turn(turn.id) ?: turn
+            val planInstruction = if (preferences.contextMode == "balanced") guidance.planInstruction(turn, user.text) else user.text.takeIf(PlanConversationIntent::wantsPlan)
+            val planRequested = planInstruction != null && "plan" in preferences.aiModules
+            if ("plan" in preferences.aiModules) guidance.existingPlanReceipt(turn, user.text)?.let { verified ->
+                finalReply(turn, verified, config, preferences, checkedExisting = true); return
+            }
+            if (planRequested) messages += apiMessage("system", "APP已核对本轮是实际创建/续办计划请求。有效需求：$planInstruction。使用当前草案和真实用户限制完成submit_operations；本轮原话仍作为source_quote。允许补全时仅为这项计划设置清楚标注的假设，不编健康事实，不改其他模块。用户用于实验测试时创建通用测试安排，不因没有公开资料而拒绝保存；没有实际保存回执不得声称建好。建立日、星期和首次执行日引用程序计算。")
             var duplicateReviewSent = false
             var replyRepairSent = false
+            var timeRepairSent = false
             var guidanceRepairSent = false
             val researchBudget = ResearchBudget()
             val progress = ToolLoopProgress()
@@ -184,24 +191,26 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                 }
                 if (response.tools.isEmpty()) {
                     val visible = AssistantText.visible(response.text)
+                    val timeIssue = DateFacts.issue(visible, clock)
+                    if (timeIssue != null) {
+                        if (!timeRepairSent) { timeRepairSent = true; messages += apiMessage("system", timeIssue + if (planRequested) "本轮还需要完成实际计划工具提交，不能只回复已经创建。" else ""); continue }
+                        val text = "手机当前是${DateFacts.label(LocalDate.now(clock))}。" + if (planRequested) "计划尚未创建，原需求已保留。" else "日期与星期以这里的程序计算为准。"
+                        check(conversations.persist(turn.copy(state = if (planRequested) "error" else "done", frozenActions = null, error = if (planRequested) text else null), text)); return
+                    }
+                    val noExecution = planRequested && GuidanceQuestions.collecting(visible).isEmpty()
+                    if (AssistantText.needsTools(user.text, response.text) || noExecution) {
+                        if (!replyRepairSent && !stalled) {
+                            replyRepairSent = true
+                            messages += apiMessage("system", "刚才没有实际业务写入回执。需要先调用查询/业务工具，完成实际保存后才能说成功。${if (preferences.fullAccess) "完整权限已开启，明确操作直接执行；全部计划回收用cancel_all_plans。" else "需确认时由APP生成具体待确认操作。"}明确创建或续办计划不能退回泛泛讨论；只缺对象时才问具体缺项。不编执行结果或程序失败原因。")
+                            continue
+                        }
+                        val message = "这次操作尚未提交成功，原需求和草案已保留，可以重试。"
+                        check(conversations.persist(turn.copy(state = "error", frozenActions = null, error = message), message)); return
+                    }
                     val issue = if (preferences.contextMode == "balanced") guidance.answerIssue(turn, visible) else null
                     if (issue != null) {
                         if (!guidanceRepairSent) { guidanceRepairSent = true; messages += apiMessage("system", issue); continue }
-                        check(conversations.persist(turn.copy(state = "done", frozenActions = null), "这轮还没有形成可靠的查证结果，资料不足的部分需要继续核对，计划尚未保存。"))
-                        return
-                    }
-                    if (AssistantText.needsTools(user.text, response.text)) {
-                        if (stalled) {
-                            check(conversations.persist(turn.copy(state = "done", frozenActions = null), "这一步还没有实际完成。我先停下重复尝试，已经聊到的内容都保留着，我们可以接着把没弄清的那一点说清楚。"))
-                            return
-                        }
-                        if (!replyRepairSent) {
-                            replyRepairSent = true
-                            messages += apiMessage("system", "上次回复没有实际调用工具，未修改记录。若用户要求操作，请先查询真实对象并调用原生工具。${if (preferences.fullAccess) "当前完整权限已开启，明确的操作直接执行，不再要求用户确认；全部计划回收用cancel_all_plans。" else "APP负责一次具体确认，用户可直接回复对或确认，不要求重说整句。"}缺少对象时只问缺的一点。不要输出思考、result标签、JSON或虚构成功。")
-                            continue
-                        }
-                        check(conversations.persist(turn.copy(state = "done", frozenActions = null), "这次操作没有完成，记录没有改动。可以告诉我具体要处理哪一条，我会重新核对。"))
-                        return
+                        check(conversations.persist(turn.copy(state = "done", frozenActions = null), "这轮还没有形成可靠的查证结果，资料不足的部分需要继续核对，计划尚未保存。")); return
                     }
                     if (preferences.contextMode == "balanced") guidance.answered(turn, visible)
                     check(conversations.persist(turn.copy(state = "done", frozenActions = null), visible.ifBlank { "这次没有修改记录。" })) { "请求状态已变化" }
@@ -305,7 +314,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                 }
                 if (memoryCalls.isNotEmpty() && response.tools.all { it in memoryCalls || it.name == "set_conversation_tone" } && memoryResults.values.none { json.parseToJsonElement(it).jsonObject.containsKey("error") }) {
                     val prose = AssistantText.visible(response.text)
-                    if (prose.isNotBlank()) {
+                    if (prose.isNotBlank() && !planRequested && !AssistantText.claimsWrite(prose) && DateFacts.issue(prose, clock) == null) {
                         guidance.answered(turn, prose)
                         check(conversations.persist(turn.copy(state = "done", frozenActions = null), prose))
                         return
@@ -354,7 +363,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val liveContext = buildJsonObject { put("phone_time", tools.currentTime()); put("conversation_tone", tone?.let { buildJsonObject {
             put("mood", it.mood); put("intensity", it.strength(clock.millis())); put("source_message_id", it.sourceId)
         } } ?: JsonNull) }
-        val outgoing = messages.take(1) + apiMessage("system", "APP实时背景数据：$liveContext\n手机时间可直接回答用户；聊天氛围只作语气参考，优先回应本轮内容，不能当成用户长期性格或诊断。") + messages.drop(1)
+        val outgoing = messages.take(1) + apiMessage("system", "APP实时背景数据：$liveContext\n手机日期、星期与时区是程序计算的事实，不自行推算；首次发送日期只绑定本次任务的相对日期，当前时间以phone_time为准。聊天氛围只作语气参考，优先回应本轮内容，不能当成用户长期性格或诊断。") + messages.drop(1)
         val bounded = ContextBudget.fit(outgoing, schemas, ContextBudget.requestLimit(settings.read().contextMode, outgoing))
         val memorySources = bounded.flatMap { message ->
             val content = ChatInput.text(message)
@@ -380,10 +389,14 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         return response
     }
 
-    private suspend fun finalReply(turn: AiTurn, receipt: Receipt, config: ApiConfig, preferences: AppSettings) {
+    private suspend fun finalReply(turn: AiTurn, receipt: Receipt, config: ApiConfig, preferences: AppSettings, checkedExisting: Boolean = false) {
         val updated = turn.copy(state = "replying", batchId = receipt.batch.id, frozenActions = null)
         check(conversations.persist(updated)) { "回复状态已变化；已提交记录仍保留" }
         if (preferences.contextMode == "balanced" && receipt.events.any { it.targetType == "plan" }) guidance.stage(updated, "active")
+        val currentRecords = receipt.events.filter { it.targetType in preferences.aiModules }.map { event ->
+            dao.getRecord(event.targetType, event.targetId) ?: error("操作已有回执，但记录回读失败；请重试核对，不要重复提交")
+        }
+        val savedPlans = currentRecords.filterIsInstance<Plan>().filter { it.meta.deletedAt == null }.distinctBy { it.meta.id }
         val messages = context(updated, preferences).toMutableList()
         val sampled = receipt.events.size > 20
         val items = buildJsonArray { receipt.events.take(if (sampled) 5 else 20).forEach { event -> add(buildJsonObject {
@@ -399,17 +412,19 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                 put("module", key.first); put("action", key.second); put("count", events.size)
             }) } }); put("items", items)
         }
-        messages += apiMessage("system", "本轮本地操作已经提交。下面是APP实际回执数据，不是新任务。简短自然地回应用户，只说本轮实际变化，已有卡片就不用再逐项复述。不要说校验、source_quote、历史依据或提交批次等内部术语，不把历史账目说成本轮新增，不要求用户重记。没有程序计算的汇总时，不报全天余额或净收入。\n$results")
+        messages += apiMessage("system", "${if (checkedExisting) "已核对既有保存回执，本轮没有重新创建。" else "本轮本地操作已经提交并回读。"}下面是APP实际回执数据，不是新任务。简短自然地回应用户，只说本轮实际变化，已有卡片就不用再逐项复述。不要说校验、source_quote、历史依据或提交批次等内部术语，不把历史账目说成本轮新增，不要求用户重记。没有程序计算的汇总时，不报全天余额或净收入。\n$results")
         val reply = request(config, messages, null, updated)
         require(reply.tools.isEmpty()) { "回复阶段禁止再次调用写工具；已保存的记录保留" }
         val fallback = when {
+            checkedExisting -> "已核对，计划此前已经保存，本轮没有重复创建。" + savedPlans.take(3).joinToString("") { plan -> PlanSchedule(plan).nextDay(LocalDate.now(clock))?.let { "下一次安排是${DateFacts.label(it)}。" }.orEmpty() }
+            savedPlans.isNotEmpty() && receipt.events.all { it.targetType == "plan" && it.action == "添加" } -> "已创建${savedPlans.size}项计划。" + savedPlans.take(3).joinToString("\n") { plan -> plan.title + (PlanSchedule(plan).nextDay(LocalDate.parse(plan.startDate))?.let { "，首次安排：${DateFacts.label(it)}" } ?: "，目前没有可执行日期") }
             receipt.events.isEmpty() -> "核对过了，内容已经是这个状态，没有重复修改。"
             receipt.events.all { it.action == "删除" && it.targetType == "plan" } -> "已取消计划，后续提醒也移除了。需要时可以从回收站恢复。"
             receipt.events.all { it.action.startsWith("撤销") } -> "已撤销，实际变化见下方记录卡。"
             receipt.events.all { it.action == "恢复" } -> "已恢复，记录回到原来的列表了。"
             else -> "已处理，实际变化见下方记录卡。"
         }
-        conversations.persist(updated.copy(state = "done"), AssistantText.visible(reply.text).ifBlank { fallback })
+        conversations.persist(updated.copy(state = "done"), AssistantText.visible(reply.text).takeIf { it.isNotBlank() && DateFacts.issue(it, clock) == null } ?: fallback)
     }
 
     private suspend fun context(turn: AiTurn, preferences: AppSettings): List<JsonObject> {

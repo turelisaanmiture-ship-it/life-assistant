@@ -33,9 +33,11 @@ import java.time.LocalDate
     val today by vm.today.collectAsStateWithLifecycle()
     val notesMode by vm.notesMode.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
+    val allPlans by vm.plans.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     var historyOpen by rememberSaveable { mutableStateOf(false) }
+    var allOpen by rememberSaveable { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf<PlanDay?>(null) }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         PageHeader(if (notesMode) "小字条" else "计划", "一件一件来，慢慢也会完成", { if (notesMode) notes.open(null) else vm.newPlan() }, onSearch = onSearch)
@@ -59,6 +61,7 @@ import java.time.LocalDate
                 }
             } }
             item { Row(verticalAlignment = Alignment.CenterVertically) { Text(week.selected?.let { "$it 的安排" } ?: "选择一天，看看安排", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp); TextButton(onClick = { historyOpen = true }) { Text("过往计划", fontSize = 12.sp) } } }
+            item { TextButton(onClick = { allOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("全部计划 · ${allPlans.size} 项", fontSize = 13.sp) } }
             if (week.selected != null && rows.isEmpty()) item { EmptyState("这天没有安排。") }
             items(rows, key = { it.plan.meta.id + it.sourceDay }) { row ->
                 val plan = row.plan
@@ -84,6 +87,26 @@ import java.time.LocalDate
         }
     }
     RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)
+    if (allOpen) ModalBottomSheet(onDismissRequest = { allOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            Text("全部计划", style = MaterialTheme.typography.titleLarge)
+            LazyColumn(contentPadding = PaddingValues(vertical = 16.dp)) {
+                if (allPlans.isEmpty()) item { EmptyState("还没有保存的计划。") }
+                items(allPlans, key = { it.meta.id }) { plan ->
+                    val next = PlanSchedule(plan).nextDay(today)
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                        Text(plan.title, fontSize = 16.sp)
+                        Text(PlanContent.scheduleText(plan).ifBlank { "${plan.startDate} — ${plan.endDate.orEmpty()}" }, color = Muted, fontSize = 12.sp)
+                        Text(next?.let { "日程中的下次安排：${cn.afei.jiji.ai.DateFacts.label(it)}" } ?: "目前没有后续日程", color = Forest, fontSize = 12.sp)
+                        Row { TextButton(onClick = { allOpen = false; vm.edit(plan) }) { Text("查看计划") }
+                            if (next != null) TextButton(onClick = { allOpen = false; vm.select(next) }) { Text("查看安排日期") }
+                        }
+                    }
+                    HorizontalDivider(color = Soft)
+                }
+            }
+        }
+    }
     adjusting?.let { row -> PlanActionsSheet(row, busy, { change -> vm.adjust(row.plan, change) { adjusting = null } }, { adjusting = null; vm.edit(row.plan) }, { adjusting = null }) }
     if (historyOpen) {
     val history by vm.past.collectAsStateWithLifecycle()

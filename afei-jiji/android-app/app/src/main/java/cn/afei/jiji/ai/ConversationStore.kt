@@ -21,6 +21,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
         db.writeTransaction {
             val dao = db.dao(); val state = dao.state(); val turns = dao.unfinishedTurns()
             val pending = turns.filter { it.state in setOf("awaiting_confirmation", "confirming") && it.frozenActions != null && it.epoch == state.epoch && it.generation == state.generation && dao.confirmedBatch(it.id) == null && dao.message(it.userMessageId)?.let { m -> m.role == "user" && !m.archived && m.meta.deletedAt == null } == true }.singleOrNull()
+            dao.rebindGuidance(state.epoch, state.generation, state.generation + 1)
             dao.put(state.copy(generation = state.generation + 1))
             turns.forEach { turn -> dao.put(when {
                 turn.id == pending?.id -> turn.copy(state = "awaiting_confirmation", generation = state.generation + 1, error = null)

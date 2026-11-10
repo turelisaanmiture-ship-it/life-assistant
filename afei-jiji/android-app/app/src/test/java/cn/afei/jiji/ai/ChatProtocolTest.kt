@@ -93,11 +93,29 @@ class ChatProtocolTest {
         try {
             val response = delta(buildJsonObject { put("tool_calls", buildJsonArray { add(tool(0, "probe", "connection_probe", "{\"ok\":true}")) }) }, "tool_calls")
             server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: $response\n\ndata: [DONE]\n\n"))
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: " + delta(buildJsonObject { put("content", "连接成功") }, "stop") + "\n\ndata: [DONE]\n\n"))
             ChatClient(OkHttpClient(), json).testTools(ApiConfig(server.url("/v1").toString().trimEnd('/'), "real-id", "test-key", false))
             val request = server.takeRequest(); val body = json.parseToJsonElement(request.body.readUtf8()).jsonObject
             assertEquals("/v1/chat/completions", request.path); assertTrue(body["stream"]!!.jsonPrimitive.boolean)
             assertEquals("real-id", body["model"]!!.jsonPrimitive.content); assertFalse(body.containsKey("tool_choice"))
             assertFalse(body.toString().contains("test-key"))
+            val continued = json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+            assertTrue(continued["messages"]!!.jsonArray.any { it.jsonObject["role"]?.jsonPrimitive?.content == "tool" })
+        } finally { server.shutdown() }
+    }
+    @Test fun thinkingModeKeepsProtocolReasoningForToolContinuationWithoutPuttingItInVisibleText() = runBlocking {
+        val server = MockWebServer()
+        try {
+            val first = delta(buildJsonObject { put("reasoning_content", "protocol-only-reasoning"); put("tool_calls", buildJsonArray { add(tool(0, "probe", "connection_probe", "{\"ok\":true}")) }) }, "tool_calls")
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: $first\n\ndata: [DONE]\n\n"))
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: " + delta(buildJsonObject { put("content", "连接成功") }, "stop") + "\n\ndata: [DONE]\n\n"))
+            ChatClient(OkHttpClient(), json).testTools(ApiConfig(server.url("/v1").toString().trimEnd('/'), "reasoning-model", "test-only", true, thinking = true))
+            val firstBody = json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+            assertEquals("enabled", firstBody["thinking"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+            val secondBody = json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+            val assistant = secondBody["messages"]!!.jsonArray.map { it.jsonObject }.single { it["role"]!!.jsonPrimitive.content == "assistant" }
+            assertEquals("protocol-only-reasoning", assistant["reasoning_content"]!!.jsonPrimitive.content)
+            assertFalse(assistant["content"].toString().contains("protocol-only-reasoning"))
         } finally { server.shutdown() }
     }
     @Test fun aNonStreamingOnlyEndpointCannotPassTheConnectionTest() = runBlocking {

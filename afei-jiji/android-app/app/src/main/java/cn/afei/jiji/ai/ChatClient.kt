@@ -16,8 +16,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Serializable data class RawToolCall(val id: String, val name: String, val arguments: String)
-data class ChatResponse(val text: String, val tools: List<RawToolCall>)
-data class ApiConfig(val base: String, val model: String, val key: String, val deepSeek: Boolean)
+data class ChatResponse(val text: String, val tools: List<RawToolCall>, val reasoning: String? = null)
+data class ApiConfig(val base: String, val model: String, val key: String, val deepSeek: Boolean, val thinking: Boolean = false)
 class ProviderContextException : IOException("这次内容超过模型上下文容量，请缩小查询范围后继续；已有记录会保留")
 class ProviderImageException(large: Boolean = false) : IOException(if (large) "图片请求较大，请裁剪或减少图片后重试；原图片仍保留" else "服务拒绝了图片请求，请检查所选模型是否支持识图，或更换支持图片的模型；原图片仍保留")
 class ProviderException(val status: Int) : IOException(when (status) {
@@ -32,6 +32,8 @@ class ProviderException(val status: Int) : IOException(when (status) {
 class StreamAssembler(private val json: Json) {
     private data class Parts(var id: String = "", val name: StringBuilder = StringBuilder(), val arguments: StringBuilder = StringBuilder())
     private val content = StringBuilder()
+    private val reasoning = StringBuilder()
+    private var reasoningSeen = false
     private val calls = sortedMapOf<Int, Parts>()
     private var finished = false
     private var finishReason: String? = null
@@ -44,6 +46,7 @@ class StreamAssembler(private val json: Json) {
         val choice = root["choices"]?.jsonArray?.firstOrNull()?.jsonObject ?: return
         choice["finish_reason"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content?.let { finishReason = it; finished = true }
         val delta = choice["delta"]?.jsonObject ?: return
+        delta["reasoning_content"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content?.let { reasoningSeen = true; reasoning.append(it); require(reasoning.length <= 512_000) { "服务推理内容过长，未执行新操作" } }
         delta["content"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content?.let { content.append(it); require(content.length <= 100_000) { "回复过长，已停止接收" } }
         delta["tool_calls"]?.jsonArray?.forEach { element ->
             val value = element.jsonObject
@@ -72,13 +75,14 @@ class StreamAssembler(private val json: Json) {
             RawToolCall(part.id, part.name.toString(), part.arguments.toString())
         }
         require(tools.map { it.id }.distinct().size == tools.size) { "工具调用身份重复" }
-        return ChatResponse(text, tools)
+        return ChatResponse(text, tools, if (reasoningSeen) reasoning.toString() else null)
     }
 }
 
 fun apiMessage(role: String, text: String): JsonObject = buildJsonObject { put("role", role); put("content", text) }
 fun ChatResponse.asMessage(): JsonObject = buildJsonObject {
     put("role", "assistant"); put("content", if (text.isEmpty()) JsonNull else JsonPrimitive(text))
+    reasoning?.let { put("reasoning_content", it) }
     if (tools.isNotEmpty()) put("tool_calls", buildJsonArray { tools.forEach { tool -> add(buildJsonObject { put("id", tool.id); put("type", "function"); put("function", buildJsonObject { put("name", tool.name); put("arguments", tool.arguments) }) }) } })
 }
 
@@ -103,7 +107,7 @@ class ChatClient @Inject constructor(private val http: OkHttpClient, private val
         val body = buildJsonObject {
             put("model", config.model); put("messages", JsonArray(messages)); put("stream", true)
             if (tools != null && tools.isNotEmpty()) put("tools", tools)
-            if (config.deepSeek) put("thinking", buildJsonObject { put("type", "disabled") })
+            if (config.deepSeek) put("thinking", buildJsonObject { put("type", if (config.thinking) "enabled" else "disabled") })
         }
         val call = http.newCall(Request.Builder().url(config.base.trimEnd('/') + "/chat/completions").header("Authorization", "Bearer ${config.key}").post(body.toString().toRequestBody("application/json".toMediaType())).build())
         register(call)
@@ -143,12 +147,18 @@ class ChatClient @Inject constructor(private val http: OkHttpClient, private val
             put("type", "object"); put("properties", buildJsonObject { put("ok", buildJsonObject { put("type", "boolean") }) })
             put("required", buildJsonArray { add("ok") }); put("additionalProperties", false)
         }
-        val response = stream(config, listOf(apiMessage("user", "Connection test only. Call connection_probe exactly once with ok=true. Do not output text or do other work.")),
-            JsonArray(listOf(functionSchema("connection_probe", "Connection test only; no access to records", parameters))), register) { }
+        val definitions = JsonArray(listOf(functionSchema("connection_probe", "Connection test only; no access to records", parameters)))
+        val messages = mutableListOf(apiMessage("user", "Connection test only. Call connection_probe exactly once with ok=true. Do not output text or do other work."))
+        val response = stream(config, messages, definitions, register) { }
         val tool = response.tools.singleOrNull()
         require(tool?.name == "connection_probe") { "服务已响应，但模型未返回工具调用；请选择支持工具的模型" }
         val args = try { json.parseToJsonElement(tool.arguments).jsonObject } catch (_: Exception) { error("模型返回的测试参数格式无效") }
         require(args["ok"]?.jsonPrimitive?.booleanOrNull == true) { "模型没有按要求完成工具测试，请换一个模型重试" }
+        messages += response.asMessage()
+        messages += buildJsonObject { put("role", "tool"); put("tool_call_id", tool.id); put("content", "{\"ok\":true,\"completed\":true}") }
+        messages += apiMessage("system", "The tool completed successfully. Reply briefly that the connection test succeeded. Do not call another tool.")
+        val continued = stream(config, messages, definitions, register) { }
+        require(continued.tools.isEmpty() && continued.text.isNotBlank()) { "模型能发起工具，但没有正确续接工具结果；请更换兼容模型或接口" }
     }
 }
 

@@ -62,7 +62,8 @@ class ApiSetupTest {
     private val json = Json { encodeDefaults = true; classDiscriminator = "recordType" }
     private val draft = ApiDraft("deepseek", "https://provider.example/v1", "Wrong Display Name", "test-only-key", setOf("ledger"))
     @Volatile private var reply: (Request) -> Pair<Int, String> = { request ->
-        200 to if (request.method == "GET") "{\"data\":[{\"id\":\"real-id\",\"name\":\"Pretty Display Name\"},{\"id\":\"backup-id\"}]}" else apiProbeResponse()
+        val continued = request.body?.let { val b = okio.Buffer(); it.writeTo(b); Json.parseToJsonElement(b.readUtf8()).jsonObject["messages"]?.jsonArray?.any { it.jsonObject["role"]?.jsonPrimitive?.content == "tool" } } == true
+        200 to if (request.method == "GET") "{\"data\":[{\"id\":\"real-id\",\"name\":\"Pretty Display Name\"},{\"id\":\"backup-id\"}]}" else if (continued) apiTextResponse("连接成功。") else apiProbeResponse()
     }
     @Before fun setup() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -96,14 +97,14 @@ class ApiSetupTest {
     @Test fun fetchAutomaticallyTestsRealIdsWithoutAHiddenAcknowledgementGateAndSaveEnablesChat() {
         assertFalse(runBlocking { settings.read().externalAiAcknowledged })
         val selected = connected(); assertEquals("real-id", selected)
-        assertEquals(2, requests.size); assertEquals("/v1/models", requests[0].url.encodedPath)
+        assertEquals(3, requests.size); assertEquals("/v1/models", requests[0].url.encodedPath)
         val request = requests[1]; assertEquals("/v1/chat/completions", request.url.encodedPath)
         val body = json.parseToJsonElement(request.body!!.let { val b = okio.Buffer(); it.writeTo(b); b.readUtf8() }).jsonObject
         assertEquals("real-id", body["model"]!!.jsonPrimitive.content); assertTrue(body["stream"]!!.jsonPrimitive.boolean)
         assertFalse(body.containsKey("thinking")); assertFalse(body.toString().contains("test-only-key"))
         var saved = false; vm.saveApi(draft.copy(model = selected)) { saved = true }; await { saved }
         val actual = runBlocking { settings.read() }; assertEquals("real-id", actual.model); assertTrue(actual.externalAiAcknowledged)
-        assertEquals("test-only-key", secrets.values[draft.base]); assertEquals(2, requests.size)
+        assertEquals("test-only-key", secrets.values[draft.base]); assertEquals(3, requests.size)
         assertTrue(runBlocking { db.dao().allLedger().isEmpty() && db.dao().allMessages().isEmpty() })
     }
     @Test fun authenticationFailureIsVisibleInlineAndCannotBeSaved() {
@@ -116,11 +117,11 @@ class ApiSetupTest {
     @Test fun editingConfigurationInvalidatesTheOldSuccessfulCheck() {
         val selected = connected(); vm.resetApiSetup()
         var saved = false; vm.saveApi(draft.copy(model = selected)) { saved = true }; await { vm.apiSetup.value.failed }
-        assertFalse(saved); assertFalse(runBlocking { settings.read().externalAiAcknowledged }); assertEquals(2, requests.size)
+        assertFalse(saved); assertFalse(runBlocking { settings.read().externalAiAcknowledged }); assertEquals(3, requests.size)
     }
     @Test fun selectingAnotherModelTestsItAndRejectsSavingThePreviouslyVerifiedModel() {
         connected(); vm.selectApiModel(draft.copy(model = "backup-id")); await { vm.apiSetup.value.connected }
-        assertEquals(3, requests.size)
+        assertEquals(5, requests.size)
         var saved = false; vm.saveApi(draft.copy(model = "real-id")) { saved = true }; await { vm.apiSetup.value.failed }
         assertFalse(saved); vm.saveApi(draft.copy(model = "backup-id")) { saved = true }; await { saved }
         assertEquals("backup-id", runBlocking { settings.read().model })

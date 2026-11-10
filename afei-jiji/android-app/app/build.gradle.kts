@@ -39,8 +39,8 @@ android {
         applicationId = "cn.afei.jiji"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.0.0-rc13"
+        versionCode = 14
+        versionName = "1.0.0-rc14"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

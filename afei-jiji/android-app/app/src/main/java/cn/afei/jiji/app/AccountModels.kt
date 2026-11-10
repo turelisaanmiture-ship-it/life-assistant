@@ -99,10 +99,10 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
         val base = try { normalizeApiBase(draft.base) } catch (_: Exception) { error("服务地址无效，请填写不带密钥或查询参数的HTTPS根地址，可包含 /v1") }
         val key = draft.key.trim().takeIf { it.isNotEmpty() } ?: withContext(Dispatchers.IO) { secrets.read(base) } ?: error("请填写当前服务地址的API密钥")
         require(key.length <= 8192 && key.none { it.isWhitespace() || it.isISOControl() }) { "密钥包含空格或换行，请重新粘贴完整密钥" }
-        return ApiConfig(base, draft.model.trim(), key, usesDeepSeekProtocol(base))
+        return ApiConfig(base, draft.model.trim(), key, usesDeepSeekProtocol(base), thinking = settingsStore.read().contextMode == "balanced")
     }
 
-    private fun fingerprint(config: ApiConfig): String = sha256(listOf(config.base, config.model, config.key, config.deepSeek.toString()).joinToString("\u0000"))
+    private fun fingerprint(config: ApiConfig): String = sha256(listOf(config.base, config.model, config.key, config.deepSeek.toString(), config.thinking.toString()).joinToString("\u0000"))
     private fun apiFailure(error: Exception, network: Boolean = true): String = when {
         error is ProviderException -> error.message ?: "服务拒绝请求"
         error is SocketTimeoutException || error.cause is SocketTimeoutException -> "连接超时，请检查网络和服务地址后重试"
@@ -139,7 +139,7 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
                 check(service.epoch() == epoch) { "数据已恢复，请重新核对配置" }
                 if (requestId != apiRequestId) return@launch
                 verifiedApi = epoch to fingerprint(selectedConfig)
-                apiSetup.value = ApiSetupState(available, "连接成功：$selected 的流式回复与工具调用已验证，可以保存配置。", connected = true)
+                apiSetup.value = ApiSetupState(available, "连接成功：$selected 的流式回复、工具调用和结果续接已验证，可以保存配置。", connected = true)
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
                 if (requestId == apiRequestId) apiSetup.value = apiSetup.value.copy(message = "$phase：${apiFailure(error)}", running = false, connected = false, failed = true)

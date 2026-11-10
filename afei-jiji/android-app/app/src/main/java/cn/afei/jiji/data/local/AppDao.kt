@@ -62,6 +62,10 @@ interface AppDao {
     @Query("SELECT * FROM guidance_sessions WHERE epoch=:epoch AND generation=:generation AND updatedAt>=:since AND stage!='closed' ORDER BY updatedAt DESC,rowid DESC LIMIT 1")
     suspend fun latestGuidance(epoch: String, generation: Long, since: Long): GuidanceSession?
     @Query("DELETE FROM guidance_sessions") suspend fun clearGuidance()
+    @Query("UPDATE guidance_sessions SET generation=:next,revision=revision+1 WHERE epoch=:epoch AND generation=:previous")
+    suspend fun rebindGuidance(epoch: String, previous: Long, next: Long)
+    @Query("SELECT * FROM ai_turns WHERE epoch=:epoch AND guidanceId=:guidanceId ORDER BY createdAt DESC,rowid DESC LIMIT 12")
+    suspend fun guidanceTurns(epoch: String, guidanceId: String): List<AiTurn>
     @Query("DELETE FROM guidance_sessions WHERE updatedAt<:before") suspend fun expireGuidance(before: Long)
     @Insert suspend fun put(value: ChangeBatch)
     @Upsert suspend fun put(value: ChangeEvent)
@@ -147,6 +151,7 @@ interface AppDao {
     @Query("SELECT * FROM quota_revisions ORDER BY effectiveDate,`order`") fun observeQuotaRevisions(): Flow<List<QuotaRevision>>
 
     @Query("SELECT * FROM plans WHERE deletedAt IS NULL ORDER BY createdAt,id") fun observePlans(): Flow<List<Plan>>
+    @Query("SELECT COUNT(*) FROM plans WHERE deletedAt IS NULL") suspend fun storedPlanCount(): Long
     @Query("SELECT * FROM plan_progress WHERE day=:day") fun observeProgress(day: String): Flow<List<PlanProgress>>
     @Query("SELECT * FROM plan_progress WHERE planId=:id ORDER BY day") suspend fun progress(id: String): List<PlanProgress>
     @Query("SELECT * FROM plan_progress WHERE planId=:id AND day=:day") suspend fun progress(id: String, day: String): PlanProgress?

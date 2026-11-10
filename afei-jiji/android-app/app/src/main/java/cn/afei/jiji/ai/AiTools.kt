@@ -87,17 +87,19 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         JsonObject(root + ("function" to JsonObject(function + ("parameters" to JsonObject(parameters + ("properties" to narrowed))))))
     })
 
-    fun currentTime(): JsonObject = ZonedDateTime.now(clock).let { now -> buildJsonObject {
-        put("local_datetime", now.toLocalDateTime().withNano(0).format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME)); put("date", now.toLocalDate().toString())
-        put("time", now.toLocalTime().withSecond(0).withNano(0).toString()); put("zone_id", now.zone.id); put("utc_offset", now.offset.id)
-        put("source", "用户手机系统时钟")
-    } }
+    fun currentTime(): JsonObject = DateFacts.snapshot(clock)
 
     suspend fun query(args: JsonObject, settings: AppSettings, day: LocalDate): String = records.db.useReaderConnection { connection ->
         connection.deferredTransaction {
             val serial = dao.state().writeSerial
             val data = json.parseToJsonElement(queryData(args, settings, day))
-            buildJsonObject { put("read_serial", serial); put("as_of", day.toString()); put("data", data) }.toString()
+            buildJsonObject { put("read_serial", serial); put("as_of", day.toString()); put("data", data)
+                if (args.string("module") == "plan") {
+                    put("stored_plan_count", dao.storedPlanCount()); put("selection", args)
+                    put("may_have_more", data is JsonArray && data.size >= (args.number("limit") ?: 5).coerceIn(1, 20))
+                    put("scope_note", "data只包含本次日期/关键词/ID筛选结果；当天没有安排不代表整套计划不存在。stored_plan_count是全部未回收计划数。")
+                }
+            }.toString()
                 .also { require(it.length <= 32_000) { "结果较多，请缩小查询范围" } }
         }
     }
@@ -390,6 +392,13 @@ class AiTools @Inject constructor(private val records: RecordService, private va
     }
 
     private fun continuationId(sourceId: String) = UUID.nameUUIDFromBytes((sourceId + ":continued-measurement").toByteArray()).toString()
+    private suspend fun planDefaults(turn: AiTurn, text: String): Boolean {
+        if (PlanConversationIntent.allowsAssumptions(text)) return true
+        val session = turn.guidanceId?.let { dao.guidance(it) } ?: return false
+        if (session.epoch != turn.epoch || session.generation != turn.generation) return false
+        val source = dao.message(session.goalMessageId) ?: return false
+        return !source.archived && source.meta.deletedAt == null && PlanConversationIntent.allowsAssumptions(source.text)
+    }
 
     private suspend fun operation(value: JsonObject, turn: AiTurn, userText: String): Mutation {
         val kind = value.string("module") ?: error("缺少模块")
@@ -436,7 +445,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 val start = data.string("start_date") ?: previous?.startDate ?: error("计划日期尚未明确")
                 Plan(meta, data.string("title") ?: previous?.title ?: error("计划内容尚未明确"), planKind, start,
                     if (planKind == PlanKind.DAY) start else if (data.containsKey("end_date")) data.string("end_date") else previous?.endDate,
-                    if (data.containsKey("clock") && IntentPolicy.hasExplicitClock(userText)) data.string("clock") else previous?.clock,
+                    if (data.containsKey("clock") && (IntentPolicy.hasExplicitClock(userText) || (previous == null && planDefaults(turn, userText)))) data.string("clock") else previous?.clock,
                     data.string("time_hint") ?: previous?.timeHint, previous?.adjustmentsJson ?: "[]",
                     if (data.containsKey("steps")) json.encodeToString(json.decodeFromJsonElement<List<PlanStep>>(data["steps"]!!)) else previous?.stepsJson ?: "[]",
                     if (data.containsKey("repeat_weekdays")) json.encodeToString(json.decodeFromJsonElement<List<Int>>(data["repeat_weekdays"]!!)) else previous?.weekdaysJson ?: "[]")
@@ -478,6 +487,9 @@ class AiTools @Inject constructor(private val records: RecordService, private va
             is LedgerEntry -> { put("type", record.type.name.lowercase()); put("amount", Money.format(record.cents)); put("category", record.category); put("note", record.note); put("date", record.occurredDate); put("time", record.occurredTime?.let(::JsonPrimitive) ?: JsonNull) }
             is Plan -> { put("title", record.title); put("kind", record.kind.name.lowercase()); put("start_date", record.startDate); put("end_date", record.endDate?.let(::JsonPrimitive) ?: JsonNull); put("clock", record.clock?.let(::JsonPrimitive) ?: JsonNull); put("time_hint", record.timeHint?.let(::JsonPrimitive) ?: JsonNull)
                 val schedule = PlanSchedule(record); val today = onDate
+                put("start_weekday", DateFacts.weekday(LocalDate.parse(record.startDate)))
+                put("first_execution", schedule.nextDay(LocalDate.parse(record.startDate))?.let { JsonPrimitive(DateFacts.label(it)) } ?: JsonNull)
+                put("next_execution", schedule.nextDay(today)?.let { JsonPrimitive(DateFacts.label(it)) } ?: JsonNull)
                 val progressToday = dao.progress(record.meta.id, today.toString())
                 val occurrences = (schedule.sources(today) + listOfNotNull(today.takeIf { progressToday != null })).distinct()
                 put("steps", json.encodeToJsonElement(PlanContent.steps(record).map { if (includeBody) it else it.copy(detail = it.detail.take(60)) }))

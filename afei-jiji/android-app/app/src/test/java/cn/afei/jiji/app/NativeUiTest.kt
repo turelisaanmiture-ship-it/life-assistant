@@ -88,7 +88,8 @@ class NativeUiTest {
                 request.method == "POST" && request.url.encodedPath == "/v1/chat/completions" -> {
                     val input = request.body!!.let { val buffer = okio.Buffer(); it.writeTo(buffer); json.parseToJsonElement(buffer.readUtf8()).jsonObject }
                     val probe = input["tools"]?.jsonArray?.any { it.jsonObject["function"]?.jsonObject?.get("name")?.jsonPrimitive?.content == "connection_probe" } == true
-                    if (probe) apiProbeResponse() else apiTextResponse("配置已生效，可以正常聊天。")
+                    val continued = input["messages"]!!.jsonArray.any { it.jsonObject["role"]?.jsonPrimitive?.content == "tool" }
+                    if (probe && !continued) apiProbeResponse() else apiTextResponse("配置已生效，可以正常聊天。")
                 }
                 else -> "{}"
             }
@@ -220,6 +221,21 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("智能").performClick()
         awaitUi { runBlocking { shell.settingsStore.read().contextMode == "economy" } }
         assertTrue(runBlocking { db.dao().allLedger().isEmpty() && db.dao().allPlans().isEmpty() }); assertTrue(apiRequests.isEmpty())
+    }
+    @Test fun anOffDayStillExposesTheSavedPlanAndCanOpenItsNextScheduledDate() {
+        runBlocking {
+            val plan = Plan(newMeta(db.dao().state().epoch, id = "off-day-plan"), "非执行日也能找到的计划", PlanKind.DAILY, "2026-11-01", weekdaysJson = "[1,3,5]")
+            records.execute(MutationBatch("off-day-seed", plan.meta.epoch, listOf(Mutation.Put(plan, 0))))
+        }
+        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        compose.onNodeWithText("全部计划 · 1 项").performScrollTo().performClick()
+        compose.onNodeWithText("非执行日也能找到的计划").assertExists()
+        compose.onNodeWithText("日程中的下次安排：2026-11-02 星期一").assertExists()
+        capture("51-off-day-all-plans", dialog = true)
+        compose.onNodeWithText("查看安排日期").performClick()
+        awaitUi { plans.week.value.selected?.toString() == "2026-11-02" }
+        compose.onNodeWithText("非执行日也能找到的计划").assertExists()
+        capture("52-next-scheduled-day")
     }
     @Test @Config(qualifiers = "w320dp-h720dp-xhdpi") fun aNarrowLargeFontComposerKeepsTheRightButtonsVisibleAndItsModesReachable() {
         compose.setContent {

@@ -33,6 +33,11 @@ class ConversationFlowTest {
         val value = ToolLoopProgress()
         repeat(100) { index -> assertFalse(value.stalled(listOf(RawToolCall("call-$index", "query_records", "{\"module\":\"note\",\"text\":\"topic-$index\"}")))) }
     }
+    @Test fun screenshotCreationAndSpeechSynonymsWorkWithoutTreatingNegationAsPermission() {
+        for (text in listOf("你帮我随便搞一个健身计划，我用于做个实验测试，你直接自动补全吧，你不需要问我任何问题。", "OKOK直接开始计划。", "也没有创造计划开始创造。")) assertTrue(text, PlanConversationIntent.wantsPlan(text))
+        for (text in listOf("别创建计划", "不要开始计划", "如果创建计划会怎么样", "只是讨论，不要保存", "一周四天，没有旧伤")) assertFalse(text, PlanConversationIntent.wantsPlan(text))
+        assertTrue(PlanConversationIntent.checksExecution("你没有记啊。")); assertFalse(PlanConversationIntent.checksExecution("再建另一个计划"))
+    }
     @Test fun equivalentArgumentsAndRepeatedCyclesAreDetectedWithoutATotalTurnLimit() {
         val one = RawToolCall("a", "query_records", """{"module":"note","text":"旧记录"}""")
         val same = one.copy(id = "b", arguments = """{"text":"旧记录","module":"note"}""")
