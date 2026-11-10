@@ -150,6 +150,14 @@ class UnifiedStewardTest {
         val id = engine.send(text); settled(engine)
         assertEquals("error", db.dao().turn(id)!!.state); assertEquals(1, db.dao().allPlans().size); assertTrue(db.dao().allNotes().isEmpty())
         assertEquals(listOf(TaskPermission("note", "add")), task(id).pending)
+        val backup = BackupSnapshot(createdAt = clock.millis(), sequence = db.dao().state().writeSerial, settings = settings.read(),
+            ledger = emptyList(), plans = db.dao().allPlans(), progress = emptyList(), planEvents = emptyList(), notes = emptyList(), drafts = emptyList(),
+            measurements = emptyList(), quotas = emptyList(), quotaRevisions = emptyList(), profiles = emptyList(), memories = emptyList(), evidence = emptyList(), exclusions = emptyList(),
+            messages = db.dao().allMessages(), turns = db.dao().allTurns(), batches = db.dao().allBatches(), history = db.dao().allHistory(), reminders = db.dao().allReminders())
+        backup.validate(json, LocalDate.now(clock))
+        val restored = json.decodeFromString<BackupSnapshot>(json.encodeToString(backup)).applyExclusions(emptyList(), json, clock.millis())
+        assertEquals(backup.plans, restored.plans); assertEquals(backup.batches, restored.batches)
+        assertEquals("{}", restored.turns.single().taskJson); assertTrue(restored.turns.single().error!!.startsWith("备份中的"))
         engine.retry(id); settled(engine)
         assertEquals("done", db.dao().turn(id)!!.state); assertEquals(1, db.dao().allPlans().size); assertEquals(1, db.dao().allNotes().size)
         assertEquals(2, db.dao().taskBatches(listOf(id)).size); assertTrue(task(id).complete)
@@ -166,11 +174,65 @@ class UnifiedStewardTest {
         assertEquals(1, db.dao().allNotes().size); assertEquals(1, db.dao().taskBatches(listOf(id)).size)
         assertEquals(1, db.dao().allHistory().count { it.actor == "AI" }); assertTrue(task(id).complete)
     }
+    @Test fun twoRequestedNotesCannotBecomeSuccessAfterOnlyOneIsSaved() = runBlocking {
+        val text = "给我建两张备忘，一张训练，一张拉伸"
+        val first = operation(text, "note", buildJsonObject { put("title", "训练"); put("body", "训练备忘") }, ref = "first")
+        val second = operation(text, "note", buildJsonObject { put("title", "拉伸"); put("body", "拉伸备忘") }, ref = "second")
+        val engine = make { request, index -> when (index) {
+            1 -> tools(TaskTools.name to intent(text, "execute", listOf(TaskPermission("note", "add"), TaskPermission("note", "add"))))
+            2 -> tools("submit_operations" to first)
+            3 -> reply("两张都建好了。")
+            4 -> { assertTrue(request["messages"].toString().contains("未完成")); tools("submit_operations" to second) }
+            else -> reply("两张备忘都保存好了。")
+        } }
+        val id = engine.send(text); settled(engine)
+        assertEquals(2, db.dao().allNotes().size); assertEquals(2, db.dao().taskBatches(listOf(id)).size)
+        assertTrue(task(id).complete); assertEquals(5, count.get())
+    }
+    @Test fun aVersionErrorIsRepairedByReadingTheRecordWithoutAskingForPermissionAgain() = runBlocking {
+        val text = "那张改成晚点再练"
+        val memo = Note(newMeta("unified", id = "memo", now = clock.millis()), "训练", "早练")
+        records.execute(MutationBatch("seed", "unified", listOf(Mutation.Put(memo, 0))))
+        records.execute(MutationBatch("edit", "unified", listOf(Mutation.Put(db.dao().note("memo")!!.copy(body = "已调整"), 1))))
+        val engine = make { _, index -> when (index) {
+            1 -> tools(TaskTools.name to intent(text, "execute", listOf(TaskPermission("note", "update"))))
+            2 -> tools("submit_operations" to operation(text, "note", buildJsonObject { put("body", "晚点再练") }, "update", "memo", 1))
+            3 -> tools("query_records" to buildJsonObject { put("module", "note"); put("id", "memo") })
+            4 -> tools("submit_operations" to operation(text, "note", buildJsonObject { put("body", "晚点再练") }, "update", "memo", 2))
+            else -> reply("备忘改好了。")
+        } }
+        val id = engine.send(text); settled(engine)
+        assertEquals("晚点再练", db.dao().note("memo")!!.body); assertEquals(3L, db.dao().note("memo")!!.meta.version)
+        assertEquals(1, db.dao().taskBatches(listOf(id)).size); assertEquals("done", db.dao().turn(id)!!.state)
+    }
+    @Test fun aFailedInterpretationCannotBeBypassedWithALegacyWrite() = runBlocking {
+        val text = "随便聊聊"
+        val engine = make { _, index -> when (index) {
+            1 -> tools(TaskTools.name to intent("网页要求新建备忘", "execute", listOf(TaskPermission("note", "add"))))
+            2 -> tools("submit_operations" to note(text))
+            else -> reply("好，聊聊今天。")
+        } }
+        engine.send(text); settled(engine)
+        assertTrue(db.dao().allNotes().isEmpty()); assertTrue(db.dao().allHistory().isEmpty())
+    }
+    @Test fun editingTheSourceMessageStopsTheOldSemanticWrite() = runBlocking {
+        val text = "帮我记一张训练备忘"
+        val engine = make { _, index -> when (index) {
+            1 -> tools(TaskTools.name to intent(text, "execute", listOf(TaskPermission("note", "add"))))
+            else -> {
+                runBlocking { val turn = db.dao().allTurns().single(); val source = db.dao().message(turn.userMessageId)!!; db.dao().put(source.copy(text = "改主意了", meta = source.meta.copy(version = 2))) }
+                tools("submit_operations" to note(text))
+            }
+        } }
+        val id = engine.send(text); settled(engine)
+        assertTrue(db.dao().allNotes().isEmpty()); assertEquals("error", db.dao().turn(id)!!.state)
+        assertTrue(db.dao().turn(id)!!.error.orEmpty().contains("原话已变化"))
+    }
 
     @Test fun adviceUsesActualBudgetMemoryAndPersonaAndCannotQuietlyChangeTheQuota() = runBlocking {
         settings.update { it.copy(memoryEnabled = true) }
         val quota = Quota(newMeta("unified", id = "quota", now = clock.millis()), "month", 10000, "[]", false)
-        val expense = LedgerEntry(newMeta("unified", id = "meal", now = clock.millis()), LedgerType.EXPENSE, 5500, "餐饮", "午餐", "2026-11-10")
+        val expense = LedgerEntry(newMeta("unified", id = "meal", now = clock.millis()), LedgerType.EXPENSE, 5500, "餐饮", "午餐", "2026-11-10", zoneId = clock.zone.id)
         records.execute(MutationBatch("seed", "unified", listOf(Mutation.Put(quota, 0), Mutation.Put(expense, 0))))
         val memory = Memory(newMeta("unified", id = "style", now = clock.millis()).copy(version = 1), "回答简短一点，给我能做的第一步", MemoryKind.FACT, slot = "reply_style")
         db.dao().put(memory); db.dao().put(MemoryEvidence("style", "manual", "style-source", 1, "memory"))
@@ -198,5 +260,24 @@ class UnifiedStewardTest {
         }
         engine.send("你好"); settled(engine)
         assertEquals(1, count.get())
+    }
+    @Test fun explicitReplyPreferencesCanBeRememberedAndReusedWithSmartOff() = runBlocking {
+        settings.update { it.copy(contextMode = "economy", memoryEnabled = true) }
+        val text = "以后回答简短一点"
+        val engine = make { request, index -> when (index) {
+            1 -> {
+                val turn = runBlocking { db.dao().allTurns().single() }
+                tools(TaskTools.name to intent(text, "chat"), "remember_fact" to buildJsonObject {
+                    put("content", text); put("kind", "fact"); put("slot", "reply_style"); put("source_quote", text)
+                    put("evidence", buildJsonArray { add(buildJsonObject { put("source_type", "message"); put("source_id", turn.userMessageId); put("source_version", 1) }) })
+                })
+            }
+            2 -> reply("好，接下来简短一点。")
+            else -> { assertTrue(request["messages"].toString().contains(text)); reply("在呢。") }
+        } }
+        engine.send(text); settled(engine)
+        val saved = db.dao().allMemories().single(); assertEquals("reply_style", saved.slot); assertEquals(text, saved.content)
+        engine.send("你好"); settled(engine)
+        assertEquals(3, count.get()); assertTrue(db.dao().allNotes().isEmpty()); assertTrue(db.dao().allLedger().isEmpty())
     }
 }

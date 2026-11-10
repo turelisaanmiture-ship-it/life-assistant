@@ -119,8 +119,13 @@ data class BackupSnapshot(
                 event.copy(summary = "印象操作", beforeJson = redact(event.beforeJson), afterJson = redact(event.afterJson))
             }
         }
-        return copy(memories = cleaned, evidence = evidence.filter { it.memoryId !in erased }, exclusions = merged,
-            history = redactedHistory, turns = turns.map { it.copy(frozenActions = null, taskJson = "{}", state = if (it.state in setOf("done", "cancelled", "error", "interrupted")) it.state else "interrupted") })
+        val cleanedTurns = turns.map { turn ->
+            val task = StewardTask.read(json, turn)
+            val unfinished = task.intent != null && !task.complete && (task.pending.isNotEmpty() || task.intent.mode == "clarify")
+            turn.copy(frozenActions = null, taskJson = "{}", state = if (turn.state in setOf("done", "cancelled", "error", "interrupted")) turn.state else "interrupted",
+                error = if (unfinished) "备份中的任务尚未全部完成，已保存内容仍保留。请重新说明要继续的部分。" else turn.error)
+        }
+        return copy(memories = cleaned, evidence = evidence.filter { it.memoryId !in erased }, exclusions = merged, history = redactedHistory, turns = cleanedTurns)
     }
 }
 

@@ -208,7 +208,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                         if (turn.state in setOf("error", "interrupted") && active == null) {
                             Text(turn.error ?: "上次请求中断，没有自动重发。", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
                             val task = StewardTask.read(vm.json, turn)
-                            TextButton(onClick = { vm.retry(turn.id) }, enabled = live == null && "chat-retry" !in busy) { Text(if (task.intent != null && !task.complete && task.pending.isNotEmpty()) "继续剩余步骤" else if (allEvents.isEmpty()) "主动重试" else "只补回复", fontSize = 14.sp) }
+                            if (turn.error?.startsWith("备份中的") != true) TextButton(onClick = { vm.retry(turn.id) }, enabled = live == null && "chat-retry" !in busy) { Text(if (task.intent != null && !task.complete && task.pending.isNotEmpty()) "继续剩余步骤" else if (allEvents.isEmpty()) "主动重试" else "只补回复", fontSize = 14.sp) }
                         }
                     }
                 }

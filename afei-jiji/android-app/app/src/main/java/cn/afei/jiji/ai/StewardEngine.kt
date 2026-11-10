@@ -108,7 +108,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val continuing = preferences.fullAccess && task.intent?.mode in setOf("execute", "clarify") && !task.complete
         val receipt = dao.batch(original.batchId ?: "auto:$id") ?: dao.confirmedBatch(original.confirmationOf ?: id)
             ?: if (continuing) taskReceipts(original).lastOrNull()?.batch else null
-        if (receipt == null && original.error?.startsWith("备份中的") == true) error("这是恢复前未完成的请求，请重新发送需要的任务")
+        if (original.error?.startsWith("备份中的") == true) error("这是恢复前未完成的请求，已保存内容仍保留。请重新说明要继续的部分")
         val current = dao.state()
         check(original.epoch == current.epoch) { "数据已恢复，请重新核对任务" }
         val queryAgain = receipt == null && (recheck || original.generation != current.generation || original.state == "awaiting_confirmation")
@@ -344,7 +344,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                         user.meta.id, user.meta.version, turn.epoch, turn.generation, clock.millis()))
                     "{\"status\":\"tone_updated\",\"business_records_changed\":false}"
                 }.getOrElse { buildJsonObject { put("error", it.message ?: "未更新聊天氛围") }.toString() } }
-                val memoryCalls = if (preferences.contextMode == "balanced") response.tools.filter { it.name == "remember_fact" } else emptyList()
+                val memoryCalls = if (preferences.contextMode == "balanced" || intent != null) response.tools.filter { it.name == "remember_fact" } else emptyList()
                 val memoryResults = mutableMapOf<String, String>()
                 if (memoryCalls.isNotEmpty()) {
                     val result = try {
@@ -480,6 +480,9 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         currentCoroutineContext().ensureActive()
         val state = dao.state()
         check(state.epoch == turn.epoch && state.generation == turn.generation) { "请求已停止或权限已变化" }
+        StewardTask.intent(json, turn)?.let { intent ->
+            check(dao.message(turn.userMessageId)?.let { it.role == "user" && !it.archived && it.meta.deletedAt == null && it.meta.version == intent.sourceVersion && it.text.contains(intent.quote) } == true) { "需求原话已变化，请重新核对" }
+        }
     }
 
     private suspend fun request(config: ApiConfig, messages: List<JsonObject>, schemas: JsonArray?, turn: AiTurn): ChatResponse {
