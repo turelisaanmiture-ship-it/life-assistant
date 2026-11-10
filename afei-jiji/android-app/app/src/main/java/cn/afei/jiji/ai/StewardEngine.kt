@@ -803,7 +803,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                     if (message.role == "user" && old != null && old.taskJson != "{}") {
                         val task = StewardTask.read(json, old)
                         put("previous_task_goal", task.intent?.goal?.let(::JsonPrimitive) ?: JsonNull)
-                        put("unfinished_operations", json.encodeToJsonElement(task.pending))
+                        put("unfinished_operations", json.encodeToJsonElement(task.pending.take(20))); put("unfinished_count", task.pending.size)
                         put("previous_task_complete", task.complete)
                     }
                 }) }

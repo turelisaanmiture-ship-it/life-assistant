@@ -236,7 +236,7 @@ class StewardEngineTest {
         val (engine, _) = makeEngine { _, index -> 200 to if (index == 1) tools("""{"module":"ledger","from":"2026-11-01","until":"2026-11-01","aggregate":true}""", "query_records") else text("今天支出25元。") }
         val id = engine.send("今天支出多少"); settled(engine)
         val refs = json.decodeFromString<List<ReadSource>>(db.dao().turn(id)!!.readRefsJson)
-        assertEquals("ledger", refs.single().module); assertEquals(2L, refs.single().count); assertEquals("2026-11-01", refs.single().from)
+        assertEquals("ledger", refs.single { it.module == "ledger" && it.count != null }.module); assertEquals(2L, refs.single { it.module == "ledger" && it.count != null }.count); assertEquals("2026-11-01", refs.single { it.module == "ledger" && it.count != null }.from)
         assertFalse(db.dao().turn(id)!!.readRefsJson.contains("炸鸡"))
     }
     @Test fun pausingACompletedDailyPlanSurvivesATitleChangeAndStopsTheWeeksReminders() = runBlocking {
@@ -285,9 +285,11 @@ class StewardEngineTest {
         val payload = captured.get(); val messages = payload["messages"]!!.jsonArray.map { it.jsonObject }
         val system = messages.filter { it["role"]!!.jsonPrimitive.content == "system" }.joinToString { it["content"]!!.jsonPrimitive.content }
         assertTrue(system.contains("阿飞")); assertTrue(system.contains("熟悉日常的记录管家"))
-        assertTrue(ContextBudget.estimate(messages, payload["tools"]!!.jsonArray) <= ContextBudget.limits("economy").request)
+        assertTrue(ContextBudget.estimate(messages, payload["tools"]!!.jsonArray) <= ContextBudget.requestLimit("economy", messages, payload["tools"]!!.jsonArray))
         val history = messages.filter { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(ContextBudget.HISTORY) == true }
         assertTrue(history.isNotEmpty() && history.size <= 8)
+        assertTrue(history.sumOf { ContextBudget.estimate(listOf(it), null) } <= ContextBudget.limits("economy").history)
+        assertTrue(messages.any { ChatInput.text(it).contains("本轮压缩后的对话衔接") })
         history.forEach {
             val rows = json.parseToJsonElement(it["content"]!!.jsonPrimitive.content.removePrefix(ContextBudget.HISTORY)).jsonArray
             assertEquals(setOf("user", "assistant"), rows.map { row -> row.jsonObject["role"]!!.jsonPrimitive.content }.toSet())

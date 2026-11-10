@@ -104,7 +104,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
                 if (satisfied && current is Plan && goal.op in setOf("delete", "delete_all"))
                     satisfied = id !in pendingReminderIds
                 if (satisfied && current != null && goal.expected.isNotEmpty() && goal.op !in setOf("delete", "delete_all", "forget")) {
-                    val actual = tools.document(current)
+                    val actual = expectedDocument(current, goal)
                     satisfied = goal.expected.all { (key, value) -> actual[key] == value }
                 }
                 if (!satisfied) missing += id
@@ -116,6 +116,28 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
             })
         }
         return task.copy(checks = checks, revision = task.revision + 1)
+    }
+
+    private suspend fun expectedDocument(record: BusinessRecord, goal: TaskGoal): JsonObject {
+        val day = goal.expected["on_date"]?.jsonPrimitive?.content?.let(java.time.LocalDate::parse) ?: java.time.LocalDate.now(clock)
+        val actual = tools.document(record, onDate = day).toMutableMap()
+        if (record is Plan) {
+            actual["on_date"] = JsonPrimitive(day.toString())
+            if (goal.op == "schedule") {
+                val timing = PlanSchedule(record).timing(day)
+                actual["clock"] = timing.clock?.let(::JsonPrimitive) ?: JsonNull
+                actual["time_hint"] = timing.timeHint?.let(::JsonPrimitive) ?: JsonNull
+                actual["day"] = JsonPrimitive(timing.day.toString())
+                actual["state"] = JsonPrimitive(timing.state ?: "active")
+            }
+            if (goal.op == "goal") actual["state"] = JsonPrimitive(dao.lastPlanEvent(record.meta.id, day.toString())?.state ?: "active")
+            if (goal.expected.keys.any { it in setOf("done", "completed_steps") }) {
+                val progress = dao.progress(record.meta.id, day.toString())
+                actual["done"] = JsonPrimitive(progress?.done == true)
+                actual["completed_steps"] = json.encodeToJsonElement(PlanContent.checked(progress).sorted())
+            }
+        }
+        return JsonObject(actual)
     }
 
     fun factReply(task: StewardTask): String {

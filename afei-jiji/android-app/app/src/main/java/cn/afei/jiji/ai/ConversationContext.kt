@@ -32,7 +32,7 @@ class ConversationContext(private val records: RecordService, private val json: 
                 val previous = message.turnId?.let { dao.turn(it) } ?: continue
                 result += runCatching { json.decodeFromString<List<ReadSource>>(previous.readRefsJson) }.getOrDefault(emptyList())
                 for (batch in dao.taskBatches(listOf(previous.id))) for (event in dao.batchEvents(batch.id))
-                    result += ReadSource(event.targetType, event.targetId)
+                    result += ReadSource(event.targetType)
             }
         }
         return KnowledgeSources.merge(emptyList(), result)
@@ -119,7 +119,7 @@ class ConversationContext(private val records: RecordService, private val json: 
             if (intent.operations.any { it.module !in settings.aiModules }) continue
             add(buildJsonObject {
                 put("task_id", previous.id); put("source_message_id", user.meta.id); put("goal", intent.goal)
-                put("state", previous.state); put("pending", json.encodeToJsonElement(task.pending)); put("complete", task.complete)
+                put("state", previous.state); put("pending", json.encodeToJsonElement(task.pending.take(20))); put("pending_count", task.pending.size); put("complete", task.complete)
                 put("rule", "旧任务仅为指代索引，不自动重放；先读取当前对象与回执")
             })
         }

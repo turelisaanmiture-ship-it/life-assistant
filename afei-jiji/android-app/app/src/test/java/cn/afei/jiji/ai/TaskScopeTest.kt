@@ -39,6 +39,7 @@ class TaskScopeTest {
         tools = AiTools(records, json, clock); planner = TaskPlanner(records, tools, json, clock)
         val plans = listOf(plan("food", "明天炸鸡", null), plan("strength", "力量训练", "fitness"), plan("cardio", "有氧", "fitness"), plan("diet", "饮食记录", "fitness"), plan("reading", "读书", "reading"))
         records.execute(MutationBatch("seed", epoch, plans.map { Mutation.Put(it, 0) }))
+        Unit
     }
     @After fun close() { db.close() }
     private fun plan(id: String, title: String, group: String?) = Plan(newMeta(epoch, id = id, now = clock.millis()), title, PlanKind.DAY, "2026-12-01", endDate = "2026-12-01", clock = "19:30", groupId = group, groupLabel = group)
@@ -124,6 +125,55 @@ class TaskScopeTest {
         records.undo("food-receipt", null, "undo", epoch)
         val checked = planner.verify(db.dao().turn(turn.id)!!)
         assertFalse(checked.checks.single { it.goalId == "food" }.satisfied)
+    }
+
+    @Test fun plansCreatedInOneMessageKeepSeparateGoalGroupsAndSharedFitnessComponents() = runBlocking {
+        val quote = "明早吃炸鸡，另外做减脂两项计划"
+        val created = store.create(quote)
+        val intent = TaskIntent("execute", "分别创建吃饭与训练安排", created.userMessageId, 1, created.generation, quote,
+            listOf(TaskPermission("plan", "add"), TaskPermission("plan", "add")), goals = listOf(
+                TaskGoal("meal-new", "plan", "add", "明早吃炸鸡"),
+                TaskGoal("fitness-new", "plan", "add", "做减脂两项计划", expectedCount = 2, groupId = "减脂新方案")))
+        store.persist(created.copy(taskJson = json.encodeToString(StewardTask(intent))))
+        val review = buildJsonObject { put("source_quote", quote); put("goals", buildJsonArray {
+            add(buildJsonObject { put("goal_id", "meal-new"); put("count", 1) }); add(buildJsonObject { put("goal_id", "fitness-new"); put("count", 2) })
+        }) }
+        store.persist(created.copy(taskJson = json.encodeToString(planner.review(review, created))))
+        var turn = db.dao().turn(created.id)!!
+        val args = buildJsonObject { put("actions", buildJsonArray {
+            listOf("炸鸡" to "meal-new", "力量" to "fitness-new", "有氧" to "fitness-new").forEachIndexed { index, (title, goal) -> add(buildJsonObject {
+                put("client_ref", "new-$index"); put("goal_id", goal); put("module", "plan"); put("op", "add"); put("source_quote", quote)
+                put("data", buildJsonObject { put("title", title); put("kind", "day"); put("start_date", "2026-11-11") })
+            }) }
+        }) }
+        val calls = listOf(RawToolCall("create", "submit_operations", args.toString()))
+        val changes = tools.mutations(calls, turn, quote, intent)
+        val plans = changes.filterIsInstance<Mutation.Put>().map { it.record as Plan }
+        assertNotEquals(plans[0].groupId, plans[1].groupId); assertEquals(plans[1].groupId, plans[2].groupId)
+        assertEquals("炸鸡", plans[0].groupLabel); assertEquals("减脂", plans[1].groupLabel)
+        store.persist(turn.copy(taskJson = json.encodeToString(planner.bind(turn, calls, changes))))
+        records.execute(MutationBatch("mixed-goal-create", epoch, changes, "AI", turn.id, generation = turn.generation))
+        turn = db.dao().turn(turn.id)!!
+        assertTrue(planner.verify(turn).checks.all { it.satisfied })
+        assertEquals(2, db.dao().planTargets(groupId = plans[1].groupId!!).size)
+    }
+
+    @Test fun schedulingPostconditionsCheckEffectiveTimeInsteadOfTheOldBaseClock() = runBlocking {
+        val created = store.create("食物计划从十二月一号起改为晚上九点")
+        val expected = buildJsonObject { put("on_date", "2026-12-01"); put("clock", "21:00") }
+        val intent = TaskIntent("execute", "调整实际执行时刻", created.userMessageId, 1, created.generation, "食物计划从十二月一号起改为晚上九点", listOf(TaskPermission("plan", "schedule")),
+            goals = listOf(TaskGoal("time", "plan", "schedule", "改为晚上九点", targetIds = listOf("food"), expected = expected)))
+        store.persist(created.copy(taskJson = json.encodeToString(StewardTask(planner.resolve(intent)))))
+        var turn = db.dao().turn(created.id)!!
+        val change = Mutation.Schedule("food", "future_time", "2026-12-01", clock = "21:00", expectedVersion = 1)
+        store.persist(turn.copy(taskJson = json.encodeToString(planner.bind(turn, emptyList(), listOf(change)))))
+        records.execute(MutationBatch("time-change", epoch, listOf(change), "AI", turn.id, generation = turn.generation))
+        turn = db.dao().turn(turn.id)!!
+        assertEquals("19:30", db.dao().plan("food")!!.clock)
+        assertTrue(planner.verify(turn).checks.single().satisfied)
+        val task = StewardTask.read(json, turn)
+        store.persist(turn.copy(taskJson = json.encodeToString(task.copy(intent = task.intent!!.copy(goals = task.intent.goals.map { it.copy(expected = JsonObject(expected + ("clock" to JsonPrimitive("22:00")))) }), revision = task.revision + 1))))
+        assertFalse(planner.verify(db.dao().turn(turn.id)!!).checks.single().satisfied)
     }
 
     @Test fun scopedUndoResolvesReceiptObjectsAndCannotUndoOtherTargetsInTheSameBatch() = runBlocking {

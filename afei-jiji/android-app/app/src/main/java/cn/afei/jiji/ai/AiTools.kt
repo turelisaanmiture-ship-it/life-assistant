@@ -462,18 +462,14 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 val previous = old as? Plan
                 val planKind = data.string("kind")?.let { PlanKind.valueOf(it.uppercase()) } ?: previous?.kind ?: PlanKind.DAY
                 val start = data.string("start_date") ?: previous?.startDate ?: error("计划日期尚未明确")
+                val grouping = if (previous != null) previous.groupId to previous.groupLabel else planGrouping(value, turn, data.string("title").orEmpty(), userText)
                 Plan(meta, data.string("title") ?: previous?.title ?: error("计划内容尚未明确"), planKind, start,
                     if (planKind == PlanKind.DAY) start else if (data.containsKey("end_date")) data.string("end_date") else previous?.endDate,
                     if (data.containsKey("clock") && (IntentPolicy.hasExplicitClock(userText) || (previous == null && planDefaults(turn, userText)))) data.string("clock") else previous?.clock,
                     data.string("time_hint") ?: previous?.timeHint, previous?.adjustmentsJson ?: "[]",
                     if (data.containsKey("steps")) json.encodeToString(json.decodeFromJsonElement<List<PlanStep>>(data["steps"]!!)) else previous?.stepsJson ?: "[]",
                     if (data.containsKey("repeat_weekdays")) json.encodeToString(json.decodeFromJsonElement<List<Int>>(data["repeat_weekdays"]!!)) else previous?.weekdaysJson ?: "[]",
-                    if (previous != null) previous.groupId else (dao.turn(turn.id)?.guidanceId ?: turn.id).let { "created:$it" },
-                    if (previous != null) previous.groupLabel else when {
-                        (data.string("title").orEmpty() + userText).contains("减脂") -> "减脂"
-                        StewardTask.intent(json, dao.turn(turn.id) ?: turn)?.topic == "fitness" -> "健身"
-                        else -> data.string("title")?.substringBefore('·')?.take(80)
-                    })
+                    grouping.first, grouping.second)
             }
             "note" -> {
                 val previous = old as? Note
@@ -502,6 +498,29 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         }
         validateRecord(record, LocalDate.parse(turn.localDate))
         return Mutation.Put(record, expected)
+    }
+
+    private suspend fun planGrouping(action: JsonObject, turn: AiTurn, title: String, userText: String): Pair<String, String?> {
+        val current = dao.turn(turn.id) ?: turn
+        val intent = StewardTask.intent(json, current)
+        val goals = intent?.goals.orEmpty().filter { it.module == "plan" && it.op == "add" }
+        val declared = action.string("goal_id")
+        require(goals.size <= 1 || declared != null) { "本轮新建多套计划，请为每项填写goal_id，避免把不同目标错误归为一套；不需用户确认" }
+        val goal = if (declared != null) goals.singleOrNull { it.id == declared } else goals.singleOrNull()
+        require(goals.isEmpty() || goal != null) { "新计划需要对应本轮真实目标编号" }
+        val existing = goal?.groupId?.let { dao.planTargets(groupId = it).firstOrNull() }
+        if (existing != null) return existing.groupId!! to existing.groupLabel
+        val base = current.guidanceId ?: turn.id
+        val key = goal?.let { it.groupId ?: it.id }
+        val id = "created:$base" + if (key == null) "" else ":${sha256(key).take(16)}"
+        val quote = goal?.quote ?: userText
+        val label = when {
+            quote.contains("减脂") -> "减脂"
+            quote.contains("健身") -> "健身"
+            goal?.groupId != null -> goal.groupId.take(200)
+            else -> title.substringBefore('·').take(200)
+        }
+        return id to label
     }
 
     suspend fun document(record: BusinessRecord, includeBody: Boolean = true, onDate: LocalDate = LocalDate.now(clock)): JsonObject = buildJsonObject {

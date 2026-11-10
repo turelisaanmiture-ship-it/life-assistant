@@ -86,7 +86,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
             require(note.topic.length in 1..100 && note.summary.length in 1..2000 && refs.size in 1..40)
             val cutoff = maxOf(state.contextCutoffAt, dao.exclusions().maxOfOrNull { it.at } ?: 0)
             val messages = dao.messagesByIds(refs.map { it.id }).associateBy { it.meta.id }
-            if (refs.any { ref -> messages[ref.id]?.let { !it.archived && it.meta.deletedAt == null && it.meta.epoch == turn.epoch && it.meta.version == ref.version && it.meta.createdAt > cutoff && it.meta.createdAt <= turn.createdAt } != true }) return@writeTransaction false
+            if (refs.any { ref -> messages[ref.id]?.let { !it.archived && it.meta.deletedAt == null && it.meta.epoch == turn.epoch && it.meta.version == ref.version && it.meta.createdAt > cutoff && it.meta.createdAt <= turn.createdAt + 1 } != true }) return@writeTransaction false
             dao.putConversationNote(note.copy(epoch = turn.epoch)); true
         }
     } }

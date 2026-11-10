@@ -779,7 +779,7 @@ class NativeUiTest {
         val before = compose.onNodeWithText("2026年11月").fetchSemanticsNode().boundsInRoot
         val tabs = compose.onNodeWithText("小字条").fetchSemanticsNode().boundsInRoot
         assertTrue(before.top >= tabs.bottom)
-        compose.onNodeWithText("添加计划").performScrollTo()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("添加计划"))
         compose.onNodeWithText("2026年11月").assertIsDisplayed()
         assertEquals(before.top, compose.onNodeWithText("2026年11月").fetchSemanticsNode().boundsInRoot.top, 1f)
         capture("56-fixed-calendar-large-font")

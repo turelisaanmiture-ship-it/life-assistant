@@ -76,8 +76,11 @@ class PersistenceTest {
             assertEquals(900L, db.dao().plan("old-plan")!!.meta.deletedAt)
             assertEquals(7L, db.dao().state().writeSerial)
             assertTrue(db.dao().allConversationNotes().isEmpty())
+            val brief = ConversationNote("durable-context", "disk-epoch", "原需求", "带来源的讨论索引", json.encodeToString(listOf(ConversationSource("raw", 1))), 750, 750)
+            db.dao().putConversationNote(brief)
             db.close(); db = open(); bind()
             assertEquals(forgetAt, db.dao().state().contextCutoffAt)
+            assertEquals(brief, db.dao().allConversationNotes().single())
         }
     }
     @Test fun upgradingRc14KeepsOldTurnsAndReceiptsAndAllowsDurableMultipleSteps() = runBlocking {

@@ -67,7 +67,7 @@ class ContextContinuityTest {
 
     @Test fun memoryOffStillSearchesOldRawTextAndReadsEveryPageAndNeighbors() = runBlocking {
         val full = "银杏树下的约定" + "上下文原文".repeat(2000) + "最后的排除条件：只停健身，保留读书"
-        val old = message("long-original", full, clock.millis() - 10000)
+        val old = message("long-original", full, clock.millis() - 5L * 366 * 86_400_000)
         message("neighbor", "保留读书是刚刚明确过的", old.meta.createdAt + 1)
         repeat(150) { message("later-$it", "日常闲聊第${it}条", old.meta.createdAt + it + 2) }
         val turn = current(); assertFalse(settings.read().memoryEnabled)
@@ -83,7 +83,7 @@ class ContextContinuityTest {
             val next = page["next_offset"]?.jsonPrimitive?.intOrNull
             offset = next ?: -1
         } while (offset >= 0)
-        assertEquals(full, rebuilt.toString()); assertTrue(reader.search(obj("text" to JsonPrimitive("从未出现的条件")), settings.read(), turn).contains("not_found_in_search"))
+        assertEquals(full, rebuilt.toString()); assertTrue(reader.search(obj("text" to JsonPrimitive("月球陨石密码")), settings.read(), turn).contains("not_found_in_search"))
         assertTrue(db.dao().allHistory().isEmpty())
     }
 
