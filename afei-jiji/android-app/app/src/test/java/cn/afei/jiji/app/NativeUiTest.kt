@@ -228,6 +228,7 @@ class NativeUiTest {
             records.execute(MutationBatch("off-day-seed", plan.meta.epoch, listOf(Mutation.Put(plan, 0))))
         }
         launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        awaitUi { plans.plans.value.size == 1 }
         compose.onNodeWithText("全部计划 · 1 项").performScrollTo().performClick()
         compose.onNodeWithText("非执行日也能找到的计划").assertExists()
         compose.onNodeWithText("日程中的下次安排：2026-11-02 星期一").assertExists()

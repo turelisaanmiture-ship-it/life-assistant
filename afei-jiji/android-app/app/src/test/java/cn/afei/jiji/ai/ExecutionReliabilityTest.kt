@@ -73,6 +73,7 @@ class ExecutionReliabilityTest {
         assertEquals("20:00", saved.clock); assertEquals("2026-11-11", PlanSchedule(saved).nextDay(LocalDate.parse(saved.startDate)).toString())
         assertEquals(1, db.dao().allHistory().count { it.targetType == "plan" && it.action == "添加" })
         val turn = db.dao().turn(id)!!; assertEquals("done", turn.state); assertNotNull(turn.batchId)
+        assertTrue(json.decodeFromString<GuidanceBrief>(db.dao().guidance(turn.guidanceId!!)!!.briefJson).planDraft.isEmpty())
         val text = db.dao().message(turn.assistantMessageId)!!.text
         assertFalse(text.contains("周一")); assertTrue(text.contains("2026-11-11 星期三"))
         assertTrue(db.dao().allMemories().isEmpty()); assertTrue(db.dao().allMeasurements().isEmpty())

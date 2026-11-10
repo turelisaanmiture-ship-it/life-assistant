@@ -354,5 +354,8 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         if (session.topic != "fitness" || validFindings(session).any { it.status == "compared" }) return ""
         return "公开资料尚未完成多源对照，这份先作为通用草案，适用条件和动作强度仍需核对。\n\n"
     }
-    suspend fun stage(turn: AiTurn, stage: String) { current(turn, includeLatest = false)?.let { save(turn, it.copy(stage = stage)) } }
+    suspend fun stage(turn: AiTurn, stage: String) { current(turn, includeLatest = false)?.let {
+        val brief = json.decodeFromString<GuidanceBrief>(it.briefJson)
+        save(turn, it.copy(stage = stage, briefJson = if (stage == "active") json.encodeToString(brief.copy(planDraft = emptyList())) else it.briefJson))
+    } }
 }
