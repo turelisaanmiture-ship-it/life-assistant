@@ -204,7 +204,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                             messages += apiMessage("system", "刚才没有实际业务写入回执。需要先调用查询/业务工具，完成实际保存后才能说成功。${if (preferences.fullAccess) "完整权限已开启，明确操作直接执行；全部计划回收用cancel_all_plans。" else "需确认时由APP生成具体待确认操作。"}明确创建或续办计划不能退回泛泛讨论；只缺对象时才问具体缺项。不编执行结果或程序失败原因。")
                             continue
                         }
-                        val message = "这次操作尚未提交成功，原需求和草案已保留，可以重试。"
+                        val message = "这次没有改动记录，操作尚未提交成功。原需求和草案已保留，可以重试。"
                         check(conversations.persist(turn.copy(state = "error", frozenActions = null, error = message), message)); return
                     }
                     val issue = if (preferences.contextMode == "balanced") guidance.answerIssue(turn, visible) else null

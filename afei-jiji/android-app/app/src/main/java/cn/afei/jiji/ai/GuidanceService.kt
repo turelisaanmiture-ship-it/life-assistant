@@ -25,6 +25,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         (PlanConversationIntent.wantsPlan(text) || Regex("想|希望|怎么|如何|帮.*(?:制定|安排)|建议|方案").containsMatchIn(text)) && Regex("健身|锻炼|减脂|增肌|训练|练全身|练腿").containsMatchIn(text) -> "fitness"
         Regex("想学|学习计划|备考|怎么学").containsMatchIn(text) -> "learning"
         Regex("怎么省|想省钱|储蓄计划|预算建议").containsMatchIn(text) -> "budget"
+        PlanConversationIntent.newSubject(text) -> "general"
         else -> null
     }
     private fun simpleRecord(text: String) = Regex("\\d+(?:\\.\\d+)?\\s*(?:元|块)").containsMatchIn(text) && !Regex("想|如何|怎么|建议|方案|预算|计划|健身|锻炼").containsMatchIn(text)
@@ -33,6 +34,11 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         if (Regex("^(?:你好|早安|晚安|谢谢|哈哈|随便聊|聊聊)").containsMatchIn(text)) return null
         val topic = goal(text)
         var session = current(turn)
+        if (session != null && topic == null && PlanConversationIntent.checksExecution(text)) {
+            val subject = PlanConversationIntent.referenceSubject(text)
+            val original = dao.message(session.goalMessageId)?.text.orEmpty()
+            if (subject.isNotBlank() && !original.contains(subject)) return null
+        }
         if (turn.state == "replying" && session == null) return null
         if (session == null && topic == null) return null
         val newRequest = turn.state == "querying" && session?.goalMessageId != turn.userMessageId
@@ -332,7 +338,8 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         if (!PlanConversationIntent.checksExecution(text)) return null
         val session = current(turn) ?: return null
         val candidates = listOfNotNull(dao.message(session.goalMessageId)) + dao.guidanceTurns(turn.epoch, session.id).mapNotNull { dao.message(it.userMessageId) }
-        return candidates.firstOrNull { it.role == "user" && !it.archived && it.meta.deletedAt == null && PlanConversationIntent.wantsPlan(it.text) }?.text
+        val subject = PlanConversationIntent.referenceSubject(text)
+        return candidates.firstOrNull { it.role == "user" && !it.archived && it.meta.deletedAt == null && PlanConversationIntent.wantsPlan(it.text) && (subject.isBlank() || it.text.contains(subject)) }?.text
     }
     suspend fun testPlan(turn: AiTurn, text: String): Boolean {
         val original = current(turn)?.let { dao.message(it.goalMessageId)?.text }.orEmpty()
@@ -341,10 +348,15 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
     suspend fun existingPlanReceipt(turn: AiTurn, text: String): Receipt? {
         if (!PlanConversationIntent.checksExecution(text)) return null
         val session = current(turn) ?: return null
+        val subject = PlanConversationIntent.referenceSubject(text)
+        val original = dao.message(session.goalMessageId)?.text.orEmpty()
         for (previous in dao.guidanceTurns(turn.epoch, session.id).filter { it.id != turn.id }) {
             val batch = dao.batch(previous.batchId ?: "auto:${previous.id}") ?: continue
             val events = dao.batchEvents(batch.id)
-            if (events.any { it.targetType == "plan" && it.action == "添加" && !it.undone && dao.plan(it.targetId)?.meta?.deletedAt == null && dao.plan(it.targetId) != null }) return Receipt(batch, events)
+            if (events.any { event ->
+                val plan = if (event.targetType == "plan") dao.plan(event.targetId) else null
+                event.action == "添加" && !event.undone && plan != null && plan.meta.deletedAt == null && (subject.isBlank() || original.contains(subject) || plan.title.contains(subject))
+            }) return Receipt(batch, events)
         }
         return null
     }

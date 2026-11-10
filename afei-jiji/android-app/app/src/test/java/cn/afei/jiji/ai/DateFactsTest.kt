@@ -11,6 +11,7 @@ class DateFactsTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-10T02:49:00Z"), ZoneId.of("Asia/Shanghai"))
     @Test fun aTuesdayHasOneProgramComputedWeekdayAndTheNextWeeklyOccurrenceIsWednesday() {
         val time = DateFacts.snapshot(clock)
+        assertEquals("2026-11-10T10:49:00+08:00", time["local_datetime"]!!.jsonPrimitive.content)
         assertEquals(2, time["weekday"]!!.jsonPrimitive.int); assertEquals("星期二", time["weekday_name"]!!.jsonPrimitive.content)
         assertNotNull(DateFacts.issue("今天正好是周一，已经建好了。", clock)); assertNull(DateFacts.issue("今天是星期二。", clock))
         assertNotNull(DateFacts.issue("首次是2026-11-11 星期一。", clock)); assertNull(DateFacts.issue("“今天是周一”这个说法有误。", clock))

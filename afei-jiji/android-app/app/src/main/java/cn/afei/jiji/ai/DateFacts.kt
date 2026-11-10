@@ -3,6 +3,7 @@ package cn.afei.jiji.ai
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import kotlinx.serialization.json.*
 
 object DateFacts {
@@ -10,7 +11,7 @@ object DateFacts {
     fun label(day: LocalDate) = "$day ${weekday(day)}"
     fun snapshot(clock: Clock): JsonObject = ZonedDateTime.now(clock).let { now -> buildJsonObject {
         val day = now.toLocalDate()
-        put("local_datetime", now.withNano(0).toOffsetDateTime().toString()); put("date", day.toString())
+        put("local_datetime", now.withNano(0).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)); put("date", day.toString())
         put("time", now.toLocalTime().withSecond(0).withNano(0).toString()); put("zone_id", now.zone.id); put("utc_offset", now.offset.id)
         put("weekday", day.dayOfWeek.value); put("weekday_name", weekday(day))
         put("tomorrow", label(day.plusDays(1))); put("yesterday", label(day.minusDays(1))); put("source", "用户手机系统时钟与程序日历计算")

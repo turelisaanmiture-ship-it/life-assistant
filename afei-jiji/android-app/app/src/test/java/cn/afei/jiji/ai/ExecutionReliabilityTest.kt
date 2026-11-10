@@ -127,4 +127,27 @@ class ExecutionReliabilityTest {
         engine.send(next); settled(engine)
         assertEquals(1, db.dao().allPlans().size); assertEquals(1, db.dao().allHistory().count { it.targetType == "plan" && it.action == "添加" })
     }
+    @Test fun aNewNamedPlanDoesNotInheritThePreviousFitnessTestTask() = runBlocking {
+        val next = "帮我创建一个喝水计划"
+        val engine = make { request, index -> when (index) {
+            1 -> tools("submit_operations" to plan(original))
+            2 -> response("已创建测试计划。")
+            3 -> {
+                val context = request["messages"]!!.jsonArray.map { ChatInput.text(it.jsonObject) }.first { it.startsWith(GuidanceTools.CONTEXT) }.removePrefix(GuidanceTools.CONTEXT)
+                val data = json.parseToJsonElement(context).jsonObject
+                assertEquals("general", data["topic"]!!.jsonPrimitive.content); assertFalse(data["test_plan_only"]!!.jsonPrimitive.boolean)
+                assertFalse(data["user_allows_plan_defaults"]!!.jsonPrimitive.boolean)
+                val action = plan(next)["actions"]!!.jsonArray.single().jsonObject
+                val payload = JsonObject(action + ("data" to JsonObject(action["data"]!!.jsonObject - "clock" + ("title" to JsonPrimitive("喝水计划")))))
+                tools("submit_operations" to buildJsonObject { put("actions", JsonArray(listOf(payload))) })
+            }
+            else -> response("计划已保存，见实际记录卡。")
+        } }
+        val first = engine.send(original); settled(engine)
+        val second = engine.send(next); settled(engine)
+        assertEquals(2, db.dao().allPlans().size)
+        assertNull(db.dao().allPlans().single { it.title == "喝水计划" }.clock)
+        assertNotEquals(db.dao().turn(first)!!.guidanceId, db.dao().turn(second)!!.guidanceId)
+        assertEquals("喝水", PlanConversationIntent.referenceSubject("你没有记喝水计划啊。"))
+    }
 }
