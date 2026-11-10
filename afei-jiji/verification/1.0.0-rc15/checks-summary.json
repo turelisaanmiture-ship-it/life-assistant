@@ -1,0 +1,23 @@
+{
+  "source": "4c3e709ce4f389971ec1cc7958d7cbb91b0c5380",
+  "run_id": 42783012326,
+  "run_url": "https://github.com/shidifu/life-assistant/actions/runs/42783012326",
+  "tests": 319,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "lint": {
+    "debug": {
+      "Warning": 21
+    },
+    "release": {
+      "Warning": 21
+    }
+  },
+  "native_screenshots": 54,
+  "runtime_components": 118,
+  "room_schema": 9,
+  "build_inputs": 157,
+  "device_acceptance": "pending: actual model conversation quality, microphone, cover installation",
+  "scope": "Controlled protocol/Room/UI regressions; source does not include user API keys. Real model intelligence and phone behavior still require device acceptance."
+}

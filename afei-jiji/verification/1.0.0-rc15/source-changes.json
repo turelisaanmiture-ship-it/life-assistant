@@ -1,0 +1,204 @@
+{
+  "base": "b4b2fd6ee03e04773b312ab87e11aed67a9699c0",
+  "source": "4c3e709ce4f389971ec1cc7958d7cbb91b0c5380",
+  "files": [
+    {
+      "path": "afei-jiji/android-app/app/build.gradle.kts",
+      "base_blob": "ec3358bff1d1affe9bab11d96766cc5c4c9e3f76",
+      "source_blob": "be94034fd3bcaaf23c5841e79e240a72774e9804",
+      "bytes": 7101
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/9.json",
+      "base_blob": null,
+      "source_blob": "283800576d1401c8f514aba87e60d65425a79da9",
+      "bytes": 64249
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/AiTools.kt",
+      "base_blob": "c160a4f7f1f7ae7a47323b5bcffd93f1df520f2f",
+      "source_blob": "a0dd9b7cf3a37b9c90d4e06f0b4a49a0b4a42da3",
+      "bytes": 59072
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ContextBudget.kt",
+      "base_blob": "a72c8acca87379e7596e16c45b936fc0cfe9ad12",
+      "source_blob": "3f570196d28f941ad3d298c24d585ef3e6948d96",
+      "bytes": 3741
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ConversationStore.kt",
+      "base_blob": "82c23bf84c44c6e530ff0a27f2f0b2077d5850e8",
+      "source_blob": "b035f6506d8baa1a7268e49ac17b4f187351a310",
+      "bytes": 9332
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/GuidanceService.kt",
+      "base_blob": "8ba49cbca436f024a2247c3e39b52e1c7ad796ab",
+      "source_blob": "bf6ae33e483d5bd8ba6c4601f9efe8f84228e72a",
+      "bytes": 33610
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/GuidanceTools.kt",
+      "base_blob": "d5f5f48c7a759f5aa209cd304c7d220e333e59ac",
+      "source_blob": "431abb5f7c4855b85f8af20f9ce02f836cb1a544",
+      "bytes": 7747
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/PersonaContext.kt",
+      "base_blob": "b5327d0f5b1d2c63fd89a08d290eaeb31942bb8f",
+      "source_blob": "35c022b3102f47eb72c13631cd308c1773e4ebdc",
+      "bytes": 2029
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/StewardEngine.kt",
+      "base_blob": "13ccde803b154e2cbde6d18cca268d8ca54b99e3",
+      "source_blob": "b016b1472002139127f3f1ed56cf39f8512870e7",
+      "bytes": 65553
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/TaskTools.kt",
+      "base_blob": null,
+      "source_blob": "8f354ed85fe48db7d5d9286c2f0ab3bdf1bb692e",
+      "bytes": 8273
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/AccountModels.kt",
+      "base_blob": "ae661c661d7faeadd421a8d441834984e8c8c75e",
+      "source_blob": "0203f122b2fb1ff7263289a1f91cc60e32324729",
+      "bytes": 15691
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/AppModule.kt",
+      "base_blob": "ff0635057708acc704fb9b17c79e9f977456e881",
+      "source_blob": "05f05e9830148a96506cbd1e3a6264a9aa5fa188",
+      "bytes": 2389
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/ChatModels.kt",
+      "base_blob": "bd402bca003d41e72e87dde33fe79213dfa76571",
+      "source_blob": "d23bced013154795ee9ef20e3955bb7941306c3c",
+      "bytes": 15543
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/AppDao.kt",
+      "base_blob": "3d8493b517d97bfef4d79c552fc80470a47022d7",
+      "source_blob": "a93877f35736edba09f19f9401fcad22f4768b64",
+      "bytes": 29434
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/AppDatabase.kt",
+      "base_blob": "39222203c4bc649218bd8db194eb32498eee650d",
+      "source_blob": "eecdcac1384c667ccda596a5b2b6ce4ea55b1cef",
+      "bytes": 5752
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/Entities.kt",
+      "base_blob": "f93a85113da90866283abe45f429e6cf23953053",
+      "source_blob": "b7c37751523d16af0ade308020d35b1fe5a886db",
+      "bytes": 9541
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/settings/SettingsStore.kt",
+      "base_blob": "adba9eb2c1fdbcacab7467d7bec3dab2f47bfd2a",
+      "source_blob": "6b491879978366c4ada671ea919fa1cb25900952",
+      "bytes": 6678
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/settings/StewardPersona.kt",
+      "base_blob": "ed022996589d544729809d01078f5cd15d362783",
+      "source_blob": "9d4fb4f0fd4ec5821bcb5b5e52ce0ebfba9ac43c",
+      "bytes": 1397
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/BackupFormat.kt",
+      "base_blob": "8b3062af8db1d4c5feeac0d9b9c0d2918d680fe4",
+      "source_blob": "f7037e3031caf11af3a3b88fb07f44b31c6aa8c5",
+      "bytes": 10598
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/RecordService.kt",
+      "base_blob": "86a58961b7b7129a6ee49d4442f133dfdf62e4b3",
+      "source_blob": "dc87842b0db103a202ff5b5c92a545f00aac4499",
+      "bytes": 38956
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/Rules.kt",
+      "base_blob": "24c06777ebd6c603bcad0d0ea11d5d546d9eed74",
+      "source_blob": "06e3a2f301bf6545dce24c5f255736763fec325e",
+      "bytes": 10036
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/StewardTask.kt",
+      "base_blob": null,
+      "source_blob": "6daf059f430eb2750b93732addaa8eacf98e5563",
+      "bytes": 2538
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/account/ApiSheet.kt",
+      "base_blob": "ce7309479a067c52b2a80709e290ddbdb801d92d",
+      "source_blob": "a8b91928ae5851c595f017c06b34be6d1f50d7eb",
+      "bytes": 9788
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/ChatScreen.kt",
+      "base_blob": "85d63f01c13686833b5035c0ea671ea901b862a2",
+      "source_blob": "1210c7cf03af44c1edf99c413ef278dc0cae4457",
+      "bytes": 23716
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/BackupService.kt",
+      "base_blob": "96e9e52d00b8db21eb4c93b86875ee8b7a39980b",
+      "source_blob": "368d89d394301969da1c97ff2a3eaa89db40d07b",
+      "bytes": 18062
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/GuidanceServiceTest.kt",
+      "base_blob": "65e829498ead49a284650f1e9d2fda74ecdf79c7",
+      "source_blob": "f01431b0bb1288acb712577c25ab654f0f3e820d",
+      "bytes": 13223
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/TaskIntentTest.kt",
+      "base_blob": null,
+      "source_blob": "8ff4884c7f5b1a25e5c425591a2951257ab044ad",
+      "bytes": 4579
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/UnifiedStewardTest.kt",
+      "base_blob": null,
+      "source_blob": "04b95076866432434466040f51d08eff3b26541c",
+      "bytes": 20954
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/app/ApiSetupTest.kt",
+      "base_blob": "fdd5d29de4f0d34794d6149450ed5adc6a7a6af5",
+      "source_blob": "60a9b8d96c55bb58b9ff3bb50324762bb403650e",
+      "bytes": 12850
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/app/NativeUiTest.kt",
+      "base_blob": "365212570378762e615628674361258dc16750ec",
+      "source_blob": "33f64194090b7ef94b7bb24d6d773b1ee43963ee",
+      "bytes": 67199
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/PersistenceTest.kt",
+      "base_blob": "b455c733d75c95b377c1060bec38f9c3495aac05",
+      "source_blob": "debc37423e16dd7836fac9ad9a2a376666d71e9d",
+      "bytes": 23635
+    },
+    {
+      "path": "afei-jiji/docs/05-开发进度与验证.md",
+      "base_blob": "ed3be38ad83edf243612dae512894a9e5131d98d",
+      "source_blob": "378845dad0bb4c74b8488b94f7fc98618216e154",
+      "bytes": 33212
+    },
+    {
+      "path": "afei-jiji/docs/21-统一管家协作与rc15设计.md",
+      "base_blob": null,
+      "source_blob": "8a447544f583775b7e3e4a04534f3d6312de0395",
+      "bytes": 4751
+    }
+  ]
+}

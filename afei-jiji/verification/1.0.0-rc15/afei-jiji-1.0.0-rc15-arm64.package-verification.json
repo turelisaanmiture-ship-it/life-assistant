@@ -1,0 +1,41 @@
+{
+  "bytes": 275648341,
+  "sha256": "a9e8ba5f5efd8e4b889cafb3a42e558893e8c58a58dfba60ae4bb9b9ce3eb40d",
+  "manifest": {
+    "manifest": {
+      "versionCode": 15,
+      "versionName": "1.0.0-rc15",
+      "compileSdkVersion": 37,
+      "compileSdkVersionCodename": "17",
+      "package": "cn.afei.jiji",
+      "platformBuildVersionCode": 37,
+      "platformBuildVersionName": 17
+    },
+    "uses-sdk": {
+      "minSdkVersion": 26,
+      "targetSdkVersion": 36
+    },
+    "application": {
+      "theme": 2131492873,
+      "label": "啊飞记记",
+      "icon": 2131165184,
+      "name": "cn.afei.jiji.app.AfeiApplication",
+      "allowBackup": false,
+      "supportsRtl": true,
+      "extractNativeLibs": false,
+      "fullBackupContent": 2131623936,
+      "usesCleartextTraffic": false,
+      "appComponentFactory": "androidx.core.app.CoreComponentFactory",
+      "dataExtractionRules": 2131623938
+    }
+  },
+  "identical_members": 132,
+  "crc": "passed",
+  "zip_alignment": "16KiB native / 4B stored",
+  "elf_alignment": "16KiB ARM64",
+  "model_hashes": "passed",
+  "licenses": "matched",
+  "private_keys": "absent",
+  "room_schema": 9,
+  "room_identity_hash": "05f46552e506cd9548061548dadb8115"
+}

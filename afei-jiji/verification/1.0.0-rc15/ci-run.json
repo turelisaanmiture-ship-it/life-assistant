@@ -1,0 +1,13 @@
+{
+  "id": 42783012326,
+  "job": 129717343509,
+  "status": "completed",
+  "conclusion": "success",
+  "source": "4c3e709ce4f389971ec1cc7958d7cbb91b0c5380",
+  "build_lines": [
+    "2026-11-10T08:41:16.3255351Z BUILD SUCCESSFUL in 10m 44s",
+    "2026-11-10T08:45:54.4321497Z BUILD SUCCESSFUL in 4m 37s",
+    "2026-11-10T08:52:23.7976201Z BUILD SUCCESSFUL in 6m 28s"
+  ],
+  "unexpected_log_errors": []
+}

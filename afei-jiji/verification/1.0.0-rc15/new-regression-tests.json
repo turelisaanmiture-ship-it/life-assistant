@@ -1,0 +1,98 @@
+[
+  {
+    "class": "GuidanceServiceTest",
+    "method": "aSemanticBudgetQuestionWithAnAmountCanUseResearchWithoutBecomingABookkeepingTask"
+  },
+  {
+    "class": "TaskIntentTest",
+    "method": "naturalLanguageDecisionIsBoundToTheActualMessageAndGeneration"
+  },
+  {
+    "class": "TaskIntentTest",
+    "method": "sourceAndModeCannotBeUsedToSmuggleUnrequestedWrites"
+  },
+  {
+    "class": "TaskIntentTest",
+    "method": "fullAccessStillRespectsTheIndependentMemorySwitch"
+  },
+  {
+    "class": "TaskIntentTest",
+    "method": "twoRecordsOfTheSameKindNeedTwoCompletedOperations"
+  },
+  {
+    "class": "TaskIntentTest",
+    "method": "defaultPersonaBecomesHelpfulWithoutOverwritingTheUsersOwnBoundaries"
+  },
+  {
+    "class": "TaskIntentTest",
+    "method": "boundedContextKeepsTheCurrentTaskAndLatestToolPair"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "aNaturalContinuationCanSaveTheExistingDraftWithoutACreateKeyword"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "semanticCancellationDoesNotNeedOneOfTheLegacyRemovalWords"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "fullAccessCanReadWriteVerifyAndWriteAgainEvenWithSmartOff"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "retryAfterTheSecondStepFailsKeepsTheFirstReceiptAndOnlyCompletesTheRemainder"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "anIdenticalWriteToolCanBeRetriedWithoutCreatingAnotherRecord"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "twoRequestedNotesCannotBecomeSuccessAfterOnlyOneIsSaved"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "aVersionErrorIsRepairedByReadingTheRecordWithoutAskingForPermissionAgain"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "aFailedInterpretationCannotBeBypassedWithALegacyWrite"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "editingTheSourceMessageStopsTheOldSemanticWrite"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "adviceUsesActualBudgetMemoryAndPersonaAndCannotQuietlyChangeTheQuota"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "smartModeUsesItsSelectedModelAndKeepsTheSameUserContext"
+  },
+  {
+    "class": "UnifiedStewardTest",
+    "method": "explicitReplyPreferencesCanBeRememberedAndReusedWithSmartOff"
+  },
+  {
+    "class": "ApiSetupTest",
+    "method": "aSeparateSmartModelIsActuallyProbedAndSaved"
+  },
+  {
+    "class": "ApiSetupTest",
+    "method": "failureOfTheSmartProbeCannotBeReportedAsBothModesConnected"
+  },
+  {
+    "class": "NativeUiTest",
+    "method": "aSeparateSmartModelCanBeSelectedVerifiedAndSaved"
+  },
+  {
+    "class": "NativeUiTest",
+    "method": "everyActualStepOfOneTaskIsVisibleInTheConversation"
+  },
+  {
+    "class": "PersistenceTest",
+    "method": "upgradingRc14KeepsOldTurnsAndReceiptsAndAllowsDurableMultipleSteps"
+  }
+]

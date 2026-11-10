@@ -1,0 +1,272 @@
+[
+  {
+    "name": "01-ai-empty.png",
+    "bytes": 93934,
+    "sha256": "2d7aada58df5ebf4dc62ed0cd180ee39a46bcf3d0c81cbcf47d48af65ea8082e"
+  },
+  {
+    "name": "02-ledger-empty.png",
+    "bytes": 102813,
+    "sha256": "fb861957e693b39b68fa179287c665fc02e242df4f8faf91e9120f3427647fe4"
+  },
+  {
+    "name": "03-plans-empty.png",
+    "bytes": 91074,
+    "sha256": "33a0fa992387da4f3154ba6100c9370bb04865e4d42638b8375fb28e421feb0b"
+  },
+  {
+    "name": "04-health-empty.png",
+    "bytes": 134624,
+    "sha256": "76907354d1872660512d2a8e117b4502a3304a932a7756e3b83de179f2e5c68f"
+  },
+  {
+    "name": "05-account.png",
+    "bytes": 147411,
+    "sha256": "a7ef9c242530430027936354956c27d66e7be614b0c6403772880a30b70eb29f"
+  },
+  {
+    "name": "06-ledger-saved.png",
+    "bytes": 120090,
+    "sha256": "8dbcc8abdc03b65fad839599dfb55331c4c31e12b08cc01bb65a0fdf4c67815f"
+  },
+  {
+    "name": "07-plan-completed-today.png",
+    "bytes": 99987,
+    "sha256": "8a1b149241b6244ade305132e2f082223be7f952f73f8c21f80dfaea302298b7"
+  },
+  {
+    "name": "08-note-grid.png",
+    "bytes": 69079,
+    "sha256": "730f3f329d1bad65e87a99e1aa9e5e42cd7e134b1df6c770fd0bd63d8e2c04fa"
+  },
+  {
+    "name": "09-health-weight-only.png",
+    "bytes": 109906,
+    "sha256": "c49cdb33cf2ae438765af9dc3b5879c3fabd69812766475f83c1a829ae35ff11"
+  },
+  {
+    "name": "10-chat-current-record.png",
+    "bytes": 113634,
+    "sha256": "473f195959e32a15aee236e9fbb23ecd3568ae6d06facdf550a6629a8005329b"
+  },
+  {
+    "name": "11-api-connected.png",
+    "bytes": 215617,
+    "sha256": "1b4fafec84e99a9f7b3aeef5b25ea1e2ac97646c4e701b2a143842e585b52459"
+  },
+  {
+    "name": "12-api-failed.png",
+    "bytes": 234148,
+    "sha256": "af4731f3a6fdff202d32abb5ef1dce55f7e7d26364c0f8abae33b8b05242ef50"
+  },
+  {
+    "name": "13-api-chat-reply.png",
+    "bytes": 78796,
+    "sha256": "8665d011a8fd23b46534cb1fd2130a5cc64438025ad6afa851626ed21104e384"
+  },
+  {
+    "name": "14-chat-send-from-history.png",
+    "bytes": 161499,
+    "sha256": "3dfbcbe30dbd41166c69073ea1aae09438457ce4aa2176b34c7318124de628f4"
+  },
+  {
+    "name": "15-chat-viewport-resize.png",
+    "bytes": 93001,
+    "sha256": "eae202f0deac74f89cf44b6b82bbc19391018dd3a9bb1d65266d9a10c2196588"
+  },
+  {
+    "name": "16-steward-persona.png",
+    "bytes": 208682,
+    "sha256": "3699d6ca61304a6a549511697115b9647b3b55482882c3a726632dc01c186f59"
+  },
+  {
+    "name": "17-steward-context-budget.png",
+    "bytes": 96000,
+    "sha256": "032a848b0292550ff009c33ec3b91b64b940c122f11e5f4621ff59b7d1592e75"
+  },
+  {
+    "name": "18-steward-profile-memory.png",
+    "bytes": 118885,
+    "sha256": "3268b26df25c6e66ebe46fb922ea5121624fdf6be89f71b2f72c94375a66125a"
+  },
+  {
+    "name": "19-plan-cancel-confirmation.png",
+    "bytes": 120441,
+    "sha256": "ae29e47ad255b28ecb5a44d57c1055ac1d732a1492fcd9d83ff630b989d2931b"
+  },
+  {
+    "name": "20-plan-cancel-receipt.png",
+    "bytes": 131755,
+    "sha256": "b5bc91ed365e4d55f8bd9033d18f7468d9ccdc0389d2fe1a18b8c660c9a30515"
+  },
+  {
+    "name": "21-plan-canceled-list.png",
+    "bytes": 81737,
+    "sha256": "4cabd474b255f586d87030b51abbd8f808c81ce6cc870c6bf65402ef3233403b"
+  },
+  {
+    "name": "22-local-global-search.png",
+    "bytes": 64593,
+    "sha256": "f7349bffc9d09dc16a6e311841fa9c94427caa5ecdf1536c7c23869b9cad201c"
+  },
+  {
+    "name": "23-pending-raw-message.png",
+    "bytes": 66119,
+    "sha256": "820a47d515f74f5e1a8a3a3a311931ab69de651b132b1908b6271c4240ab4bfa"
+  },
+  {
+    "name": "24-persona-scroll-stable.png",
+    "bytes": 177443,
+    "sha256": "e3a29d5c3f780889ef28b809a78b60b8cbeba96bde870f832be5a63517ca3880"
+  },
+  {
+    "name": "25-narrow-screen-large-font.png",
+    "bytes": 134666,
+    "sha256": "d0d8f367da73d2e9cba43c874addd30f9688e2c888dac46a3c2e9b5d23d93b6f"
+  },
+  {
+    "name": "26-plan-skip-once.png",
+    "bytes": 100408,
+    "sha256": "c018ff992fe7f221107cc1cc38fca75e82822d49dabf097f313e9fbd6d5c3928"
+  },
+  {
+    "name": "27-ledger-filters-and-over-quota.png",
+    "bytes": 114141,
+    "sha256": "0af0297a6bb2c963659f939f3747a35d9525e35424d6d0d3a90cea65b1aef8ba"
+  },
+  {
+    "name": "28-ledger-other-month.png",
+    "bytes": 96681,
+    "sha256": "6f01877b4f713fc66ccc43ff90b3f3f0a16d11c3493f7f90e16ffd2924b26e73"
+  },
+  {
+    "name": "29-plan-selected-date-and-today.png",
+    "bytes": 81557,
+    "sha256": "65b1b3be4c923f0dc53ec945046fad4168abbdc559be2efc53251899e279b4a3"
+  },
+  {
+    "name": "30-training-action-checklist.png",
+    "bytes": 113479,
+    "sha256": "6835079d04cfc88e15ad7eab7f6f9dda6691a9b366c0563359d5a1387e97bf99"
+  },
+  {
+    "name": "31-guidance-report-and-sources.png",
+    "bytes": 178232,
+    "sha256": "e7775b7bc2f12e0e3eb3bcae1e51567a265ca991e0e5cbd6ca3fdc76dcac8123"
+  },
+  {
+    "name": "32-native-markdown.png",
+    "bytes": 15992,
+    "sha256": "104e23534aecbae3687c22d24b434b846ca8b51f495bc90f9ee4e3824e645484"
+  },
+  {
+    "name": "33-cleared-chat.png",
+    "bytes": 94702,
+    "sha256": "95a176fee57b72a0de117bab18f2612c99e7faf13ecf7fc5662a02a1f5eb62b8"
+  },
+  {
+    "name": "34-photo-message.png",
+    "bytes": 104618,
+    "sha256": "c88712dce889095d00fcbfba655d607273e0dc7a19855b8d0d1a5805497f4b2d"
+  },
+  {
+    "name": "35-ledger-daily.png",
+    "bytes": 109153,
+    "sha256": "a430c69413977d421365fe8875aa9d141e23f5376785374369b00ac46796be48"
+  },
+  {
+    "name": "36-ledger-yearly.png",
+    "bytes": 118468,
+    "sha256": "e22f86c6c4375746737582a10b6d264eec1863288156f3e3fa807f656adb1130"
+  },
+  {
+    "name": "37-steward-menu.png",
+    "bytes": 123660,
+    "sha256": "f5706d4c4adeacfd6fbeb69582c3d12e1b43c62f721b7369ad024b43d422a053"
+  },
+  {
+    "name": "38-memory.png",
+    "bytes": 123066,
+    "sha256": "25766e766400af49ab683f1a26fa36682efee995b853d7d7c92ced2dfd1fa131"
+  },
+  {
+    "name": "39-voice-recording.png",
+    "bytes": 359287,
+    "sha256": "8932453dcd70613ed12c4b69500d9263582ab182a61a7d962942189bd92de75d"
+  },
+  {
+    "name": "40-voice-cancel.png",
+    "bytes": 383858,
+    "sha256": "c114bce993436d62cdfacec687425b8fc8949206cc516b93116cb598f0d2c9cc"
+  },
+  {
+    "name": "41-voice-ready.png",
+    "bytes": 94572,
+    "sha256": "a633bfd76402e9240ca6cd134e104183020e17158fce84c757ee76a11d5267e4"
+  },
+  {
+    "name": "42-inline-composer.png",
+    "bytes": 93934,
+    "sha256": "2d7aada58df5ebf4dc62ed0cd180ee39a46bcf3d0c81cbcf47d48af65ea8082e"
+  },
+  {
+    "name": "43-photo-panel.png",
+    "bytes": 102018,
+    "sha256": "06f611fbc41c1d7210bccf7c3dfca37cd50ac6c4f3d1c07a0fbb6b02ade3f154"
+  },
+  {
+    "name": "44-voice-left.png",
+    "bytes": 360115,
+    "sha256": "31fde39fad7a0110c3e0c9d1b67b64c407c27bb8da6329aba1a2d49e6a3595ac"
+  },
+  {
+    "name": "45-voice-right.png",
+    "bytes": 364963,
+    "sha256": "80129c0776a5c8e590b35c203491482037b65ed107af8d446ce7dbb0bb9a4eec"
+  },
+  {
+    "name": "46-voice-return.png",
+    "bytes": 371131,
+    "sha256": "1119ec364bbf7e51ceca4b32141dd9ff2dc7a9676d8306e74ed846e27ad21fc6"
+  },
+  {
+    "name": "47-voice-sent.png",
+    "bytes": 129659,
+    "sha256": "6ec09d4406c4c02f7563bc41fb67931df96a3e99e0d8159a22f4779249f3021f"
+  },
+  {
+    "name": "48-transcribing-edit.png",
+    "bytes": 101085,
+    "sha256": "a9597336d1ccadfee05b7ad0f97bdd7bd8c8d1425ad6c1676f80981381cab227"
+  },
+  {
+    "name": "49-composer-modes-on.png",
+    "bytes": 97059,
+    "sha256": "a3c83faab11bb32c73b1eb9cd2e82a5ece17c06d1aab85b3a4d9deeefb73ecad"
+  },
+  {
+    "name": "50-narrow-composer-large-font.png",
+    "bytes": 110689,
+    "sha256": "301f1fa84670d178ab453efee5ab0ba52989607e6405dc730c069daf3d0c92f1"
+  },
+  {
+    "name": "51-off-day-all-plans.png",
+    "bytes": 41792,
+    "sha256": "36f76c8004f94b7e1b8a5b1fb623c6b63d5709e390335952830ada30410f996b"
+  },
+  {
+    "name": "52-next-scheduled-day.png",
+    "bytes": 88687,
+    "sha256": "6cd0ee35a43b4d384217f6a8190a10c86f43556d5f55de0bee7155e0ac9b6a5c"
+  },
+  {
+    "name": "53-smart-model-selection.png",
+    "bytes": 193445,
+    "sha256": "72d27f6b1d20e567d6f4f30aa21d24ee233780714518b8aa1a7e930c0a0c7fec"
+  },
+  {
+    "name": "54-task-step-receipts.png",
+    "bytes": 125732,
+    "sha256": "e816f18be6d0596d7f6bb981c015a384e0bfb50f3b3e1a07e687a40480cae23a"
+  }
+]
