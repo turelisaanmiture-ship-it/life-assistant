@@ -764,7 +764,7 @@ class NativeUiTest {
     @Test fun planCalendarRemainsBelowTabsAfterScrollingAndCountsExplainTodayVersusAll() {
         runBlocking {
             val values = (1..8).map { Plan(newMeta("ui-test", id = "today-$it"), "当天任务$it", PlanKind.DAILY, "2026-11-01") } +
-                Plan(newMeta("ui-test", id = "future-plan"), "下月开始的安排", PlanKind.DAY, "2026-12-01")
+                Plan(newMeta("ui-test", id = "future-plan"), "下月开始的安排", PlanKind.DAY, "2026-12-01", endDate = "2026-12-01")
             records.execute(MutationBatch("calendar-fixture", "ui-test", values.map { Mutation.Put(it, 0) }))
         }
         compose.setContent {

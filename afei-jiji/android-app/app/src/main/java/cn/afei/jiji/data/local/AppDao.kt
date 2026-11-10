@@ -84,6 +84,8 @@ interface AppDao {
     @Query("SELECT * FROM guidance_sessions WHERE id IN (:ids)") suspend fun guidances(ids: List<String>): List<GuidanceSession>
     @Query("SELECT * FROM guidance_sessions WHERE epoch=:epoch AND generation=:generation AND updatedAt>=:since AND stage!='closed' ORDER BY updatedAt DESC,rowid DESC LIMIT 1")
     suspend fun latestGuidance(epoch: String, generation: Long, since: Long): GuidanceSession?
+    @Query("DELETE FROM guidance_sessions WHERE goalMessageId=:id OR id IN (SELECT guidanceId FROM ai_turns WHERE userMessageId=:id OR assistantMessageId=:id)")
+    suspend fun invalidateGuidanceMessage(id: String)
     @Query("DELETE FROM guidance_sessions") suspend fun clearGuidance()
     @Query("UPDATE guidance_sessions SET generation=:next,revision=revision+1 WHERE epoch=:epoch AND generation=:previous")
     suspend fun rebindGuidance(epoch: String, previous: Long, next: Long)

@@ -84,6 +84,8 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
         }
         is Plan -> {
             require(record.title.isNotBlank() && record.title.length <= 200) { "请填写计划标题" }
+            require(record.groupId == null || record.groupId.length in 1..200) { "计划分组编号不正确" }
+            require(record.groupLabel == null || record.groupLabel.length <= 200) { "计划分组名称过长" }
             val start = LocalDate.parse(record.startDate)
             val end = record.endDate?.let(LocalDate::parse)
             require(end == null || end >= start) { "结束日期不能早于开始日期" }

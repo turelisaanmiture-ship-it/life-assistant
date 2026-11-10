@@ -49,11 +49,13 @@ class ContextContinuityTest {
         db.dao().put(session)
         val note = ConversationNote("brief", epoch, "健身", "这套安排有三项", json.encodeToString(listOf(ConversationSource(old.meta.id, 1))), old.meta.createdAt, old.meta.createdAt)
         db.dao().putConversationNote(note)
-        val plan = Plan(newMeta(epoch, id = "food", now = clock.millis()), "明早炸鸡", PlanKind.DAY, "2026-11-11")
+        val plan = Plan(newMeta(epoch, id = "food", now = clock.millis()), "明早炸鸡", PlanKind.DAY, "2026-11-11", endDate = "2026-11-11")
         records.execute(MutationBatch("seed", epoch, listOf(Mutation.Put(plan, 0))))
         records.execute(MutationBatch("remove", epoch, listOf(Mutation.Delete("plan", "food", 1))))
         assertEquals(0L, db.dao().state().contextCutoffAt); assertEquals("none", db.dao().state().contextBoundaryReason)
         assertEquals(session.summary, db.dao().guidance(session.id)!!.summary)
+        assertEquals(db.dao().state().generation, db.dao().guidance(session.id)!!.generation)
+        assertEquals(session.id, db.dao().latestGuidance(epoch, db.dao().state().generation, 0)!!.id)
         var turn = current()
         assertTrue(reader.search(obj("text" to JsonPrimitive("减脂")), settings.read(), turn).contains("original"))
         assertEquals(1, reader.notes(settings.read(), turn).size)
@@ -125,7 +127,7 @@ class ContextContinuityTest {
     }
 
     @Test fun futurePlanPagingReportsActualTotalAndStableGroup() = runBlocking {
-        val plans = (1..23).map { Plan(newMeta(epoch, id = "future-$it", now = clock.millis() + it), "减脂·第${it}项", PlanKind.DAY, "2026-12-01", groupId = "fitness", groupLabel = "减脂") }
+        val plans = (1..23).map { Plan(newMeta(epoch, id = "future-$it", now = clock.millis() + it), "减脂·第${it}项", PlanKind.DAY, "2026-12-01", endDate = "2026-12-01", groupId = "fitness", groupLabel = "减脂") }
         records.execute(MutationBatch("first", epoch, plans.take(20).map { Mutation.Put(it, 0) }))
         records.execute(MutationBatch("last", epoch, plans.drop(20).map { Mutation.Put(it, 0) }))
         val tools = AiTools(records, json, clock)

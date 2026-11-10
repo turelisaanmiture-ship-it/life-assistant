@@ -129,7 +129,7 @@ class UnifiedStewardTest {
     @Test fun partialCancellationCannotBecomeAllDoneAndTheRemainingFuturePlansAreActuallyRemoved() = runBlocking {
         val text = "取消明天炸鸡，另外减脂那套以后也不要了，读书保留。"
         val plans = listOf("food" to null, "strength" to "fitness", "cardio" to "fitness", "diet" to "fitness", "reading" to "reading").map { (id, group) ->
-            Plan(newMeta("unified", id = id, now = clock.millis()), id, PlanKind.DAY, "2026-12-01", clock = "10:00", groupId = group, groupLabel = group)
+            Plan(newMeta("unified", id = id, now = clock.millis()), id, PlanKind.DAY, "2026-12-01", endDate = "2026-12-01", clock = "10:00", groupId = group, groupLabel = group)
         }
         records.execute(MutationBatch("seed-scope", "unified", plans.map { Mutation.Put(it, 0) }))
         val base = intent(text, "execute", listOf(TaskPermission("plan", "delete"), TaskPermission("plan", "delete")))

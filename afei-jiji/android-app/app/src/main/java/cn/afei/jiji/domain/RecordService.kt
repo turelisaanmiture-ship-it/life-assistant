@@ -276,6 +276,10 @@ class RecordService @Inject constructor(
                 val invalidateRequest = forgetting || (deletedSources && batch.actor != "AI")
                 val nextState = state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0, contextCutoffAt = if (forgetting) now() else state.contextCutoffAt, contextBoundaryReason = if (forgetting) "forget" else state.contextBoundaryReason)
                 if (forgetting) { dao.clearGuidance(); dao.clearConversationNotes() }
+                else {
+                    batch.mutations.filterIsInstance<Mutation.Delete>().filter { it.kind == "message" }.forEach { dao.invalidateGuidanceMessage(it.id) }
+                    if (invalidateRequest) dao.rebindGuidance(state.epoch, state.generation, nextState.generation)
+                }
                 dao.put(nextState)
                 batch.turnId?.let { id -> dao.turn(id)?.let { turn ->
                     val actions = if (bulkPlans) listOf(TaskPermission("plan", "delete_all")) else batch.mutations.map { it.taskPermission() }
@@ -364,6 +368,10 @@ class RecordService @Inject constructor(
                 dao.put(receipt)
                 val invalidateRequest = contextChanged && actor != "AI"
                 if (privacyChanged) { dao.clearGuidance(); dao.clearConversationNotes() }
+                else {
+                    candidates.filter { it.targetType == "message" }.forEach { dao.invalidateGuidanceMessage(it.targetId) }
+                    if (invalidateRequest) dao.rebindGuidance(state.epoch, state.generation, state.generation + 1)
+                }
                 dao.put(state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0,
                     contextCutoffAt = if (privacyChanged) now() else state.contextCutoffAt, contextBoundaryReason = if (privacyChanged) "forget" else state.contextBoundaryReason))
                 turnId?.let { id -> dao.turn(id)?.let { dao.put(it.copy(batchId = receipt.id, frozenActions = null, state = "replying", generation = state.generation + if (invalidateRequest) 1 else 0,

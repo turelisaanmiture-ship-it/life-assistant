@@ -99,8 +99,8 @@ class SettingsStore @Inject constructor(
             cn.afei.jiji.domain.validateSettings(next)
             if (before.memoryEnabled != next.memoryEnabled || before.fullAccess != next.fullAccess || before.apiBase != next.apiBase || before.model != next.model || before.smartModel != next.smartModel || before.allowedModules != next.allowedModules || before.personality != next.personality || before.persona != next.persona || before.contextMode != next.contextMode || before.externalAiAcknowledged != next.externalAiAcknowledged) {
                 val state = db.dao().state()
-                val scopeChanged = before.aiModules != next.aiModules || before.memoryEnabled != next.memoryEnabled
-                val controlsOnly = !scopeChanged && before.apiBase == next.apiBase && before.externalAiAcknowledged == next.externalAiAcknowledged
+                val scopeReduced = (before.aiModules - next.aiModules).isNotEmpty()
+                val controlsOnly = !scopeReduced && before.apiBase == next.apiBase && before.externalAiAcknowledged == next.externalAiAcknowledged
                 if (controlsOnly) db.dao().rebindGuidance(state.epoch, state.generation, state.generation + 1) else db.dao().clearGuidance()
                 db.dao().put(state.copy(generation = state.generation + 1))
             }

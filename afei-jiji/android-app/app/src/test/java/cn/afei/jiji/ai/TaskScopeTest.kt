@@ -41,7 +41,7 @@ class TaskScopeTest {
         records.execute(MutationBatch("seed", epoch, plans.map { Mutation.Put(it, 0) }))
     }
     @After fun close() { db.close() }
-    private fun plan(id: String, title: String, group: String?) = Plan(newMeta(epoch, id = id, now = clock.millis()), title, PlanKind.DAY, "2026-12-01", clock = "19:30", groupId = group, groupLabel = group)
+    private fun plan(id: String, title: String, group: String?) = Plan(newMeta(epoch, id = id, now = clock.millis()), title, PlanKind.DAY, "2026-12-01", endDate = "2026-12-01", clock = "19:30", groupId = group, groupLabel = group)
     private suspend fun task(): AiTurn {
         val turn = store.create(text)
         val intent = TaskIntent("execute", "取消食物和减脂整组，保留读书", turn.userMessageId, 1, turn.generation, text,

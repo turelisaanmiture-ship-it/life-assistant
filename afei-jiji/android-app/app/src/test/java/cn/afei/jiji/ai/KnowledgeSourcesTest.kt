@@ -6,9 +6,9 @@ import org.junit.Test
 
 class KnowledgeSourcesTest {
     @Test fun rotatingDetailedSourcesNeverErasesAnEarlierRestrictedModule() {
-        val private = ReadSource("measurement", "weight", 1)
+        val restricted = ReadSource("measurement", "weight", 1)
         val newer = (1..25).map { ReadSource("note", "note-$it", 1) }
-        val merged = KnowledgeSources.merge(listOf(private), newer)
+        val merged = KnowledgeSources.merge(listOf(restricted), newer)
         assertTrue(merged.any { it.module == "measurement" })
         assertTrue(merged.any { it.id == "note-25" })
     }
