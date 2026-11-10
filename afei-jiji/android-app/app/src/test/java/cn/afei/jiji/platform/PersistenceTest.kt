@@ -34,7 +34,7 @@ class PersistenceTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-01T04:00:00Z"), ZoneId.of("Asia/Shanghai"))
     private val name = "afei-persistence-test.db"
     private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9)
+        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10)
         .setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO)
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).build()
     private fun bind() {
@@ -49,6 +49,36 @@ class PersistenceTest {
     private suspend fun add(id: String) {
         val record = LedgerEntry(newMeta("disk-epoch", id = id, now = clock.millis()), LedgerType.EXPENSE, 30, "伙食", id, "2026-11-01", zoneId = clock.zone.id)
         records.execute(MutationBatch("add-$id", "disk-epoch", listOf(Mutation.Put(record, 0))))
+    }
+    @Test fun upgradingRc15RemovesAccidentalCutoffsButKeepsExplicitForgetAndArchivedChat() = runBlocking {
+        for (forgetAt in listOf(0L, 500L)) {
+            db.close(); context.deleteDatabase(name)
+            val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/9.json").readText()).jsonObject["database"]!!.jsonObject
+            BundledSQLiteDriver().open(context.getDatabasePath(name).absolutePath).use { connection ->
+                for (entry in schema["entities"]!!.jsonArray) {
+                    val table = entry.jsonObject; val tableName = table["tableName"]!!.jsonPrimitive.content
+                    connection.execSQL(table["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                    table["indices"]?.jsonArray?.forEach { index -> connection.execSQL(index.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)) }
+                }
+                schema["setupQueries"]!!.jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+                connection.execSQL("INSERT INTO app_meta (id,epoch,writeSerial,generation,lastRestoreId,contextCutoffAt) VALUES (1,'disk-epoch',7,0,NULL,1000)")
+                connection.execSQL("INSERT INTO messages (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,role,text,turnId,archived,imageCount) VALUES ('raw','disk-epoch',1,750,750,NULL,'用户','Asia/Shanghai','Asia/Shanghai','user','删除食物前的完整要求',NULL,0,0)")
+                connection.execSQL("INSERT INTO messages (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,role,text,turnId,archived,imageCount) VALUES ('archived','disk-epoch',1,750,750,NULL,'用户','Asia/Shanghai','Asia/Shanghai','user','曾明确清空的旧聊天',NULL,1,0)")
+                connection.execSQL("INSERT INTO plans (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,title,kind,startDate) VALUES ('old-plan','disk-epoch',2,600,900,900,'AI','Asia/Shanghai','Asia/Shanghai','旧计划','DAY','2026-11-11')")
+                if (forgetAt > 0) connection.execSQL("INSERT INTO memory_exclusions (id,contentHash,evidenceJson,at) VALUES ('forget','hash','[]',$forgetAt)")
+                connection.execSQL("PRAGMA user_version=9")
+            }
+            db = open(); bind()
+            assertEquals(forgetAt, db.dao().state().contextCutoffAt)
+            assertEquals(if (forgetAt > 0) "forget" else "none", db.dao().state().contextBoundaryReason)
+            assertEquals("删除食物前的完整要求", db.dao().message("raw")!!.text)
+            assertTrue(db.dao().message("archived")!!.archived)
+            assertEquals(900L, db.dao().plan("old-plan")!!.meta.deletedAt)
+            assertEquals(7L, db.dao().state().writeSerial)
+            assertTrue(db.dao().allConversationNotes().isEmpty())
+            db.close(); db = open(); bind()
+            assertEquals(forgetAt, db.dao().state().contextCutoffAt)
+        }
     }
     @Test fun upgradingRc14KeepsOldTurnsAndReceiptsAndAllowsDurableMultipleSteps() = runBlocking {
         db.close(); context.deleteDatabase(name)

@@ -10,14 +10,29 @@ import androidx.sqlite.execSQL
     entities = [LedgerEntry::class, Plan::class, PlanProgress::class, PlanEvent::class, Note::class,
         NoteDraft::class, Measurement::class, Quota::class, QuotaRevision::class, Profile::class,
         Memory::class, MemoryEvidence::class, MemoryExclusion::class, Message::class, ChatImage::class, AiTurn::class,
-        ChangeBatch::class, ChangeEvent::class, ReminderTask::class, AppMeta::class, GuidanceSession::class, RecallDocument::class, RecallSearch::class],
-    version = 9,
+        ChangeBatch::class, ChangeEvent::class, ReminderTask::class, AppMeta::class, GuidanceSession::class, RecallDocument::class, RecallSearch::class, ConversationNote::class],
+    version = 10,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
     companion object {
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE app_meta ADD COLUMN contextBoundaryReason TEXT NOT NULL DEFAULT 'none'")
+                // All supported explicit forget paths write exclusions; cleared chats remain archived.
+                // Ordinary deletes/settings and restoration must not permanently hide valid raw chat.
+                connection.execSQL("UPDATE app_meta SET contextCutoffAt=COALESCE((SELECT MAX(at) FROM memory_exclusions),0), contextBoundaryReason=CASE WHEN EXISTS(SELECT 1 FROM memory_exclusions) THEN 'forget' ELSE 'none' END")
+                connection.execSQL("ALTER TABLE plans ADD COLUMN groupId TEXT DEFAULT NULL")
+                connection.execSQL("ALTER TABLE plans ADD COLUMN groupLabel TEXT DEFAULT NULL")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_plans_groupId ON plans(groupId)")
+                connection.execSQL("UPDATE plans SET groupId=(SELECT 'created:' || COALESCE(t.guidanceId,e.batchId) FROM change_log e LEFT JOIN change_batches b ON b.id=e.batchId LEFT JOIN ai_turns t ON t.id=b.turnId WHERE e.targetType='plan' AND e.targetId=plans.id AND e.action='添加' ORDER BY e.at,e.id LIMIT 1), groupLabel=CASE WHEN instr(title,'·')>1 THEN trim(substr(title,1,instr(title,'·')-1)) ELSE NULL END")
+                connection.execSQL("CREATE TABLE IF NOT EXISTS conversation_notes (id TEXT NOT NULL, epoch TEXT NOT NULL, topic TEXT NOT NULL, summary TEXT NOT NULL, sourcesJson TEXT NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, PRIMARY KEY(id))")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_conversation_notes_epoch_updatedAt ON conversation_notes(epoch,updatedAt)")
+            }
+        }
+
         val MIGRATION_8_9 = object : Migration(8, 9) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE ai_turns ADD COLUMN taskJson TEXT NOT NULL DEFAULT '{}'")

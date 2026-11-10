@@ -47,14 +47,32 @@ class UnifiedStewardTest {
     private fun reply(text: String) = "data: " + buildJsonObject { put("choices", buildJsonArray { add(buildJsonObject {
         put("delta", buildJsonObject { put("content", text) }); put("finish_reason", "stop")
     }) }) } + "\n\ndata: [DONE]\n\n"
-    private fun tools(vararg calls: Pair<String, JsonObject>) = "data: " + buildJsonObject { put("choices", buildJsonArray { add(buildJsonObject {
+    private fun tools(vararg calls: Pair<String, JsonObject>) = rawTools(*calls.map { it.first to it.second.toString() }.toTypedArray())
+    private fun rawTools(vararg calls: Pair<String, String>) = "data: " + buildJsonObject { put("choices", buildJsonArray { add(buildJsonObject {
         put("delta", buildJsonObject { put("tool_calls", buildJsonArray { calls.forEachIndexed { index, call -> add(buildJsonObject {
-            put("index", index); put("id", "call-${count.get()}-$index"); put("function", buildJsonObject { put("name", call.first); put("arguments", call.second.toString()) })
+            put("index", index); put("id", "call-${count.get()}-$index"); put("function", buildJsonObject { put("name", call.first); put("arguments", call.second) })
         }) } }) }); put("finish_reason", "tool_calls")
     }) }) } + "\n\ndata: [DONE]\n\n"
     private fun intent(text: String, mode: String, operations: List<TaskPermission> = emptyList(), defaults: Boolean = false, draft: Boolean = false, topic: String = "general", test: Boolean = false) = buildJsonObject {
         put("mode", mode); put("goal", text); put("source_quote", text); put("operations", json.encodeToJsonElement(operations))
-        put("allow_defaults", defaults); put("test_only", test); put("topic", topic); put("use_draft", draft)
+        put("goals", buildJsonArray { operations.forEachIndexed { index, operation -> add(buildJsonObject {
+            put("id", "goal-$index"); put("module", operation.module); put("op", operation.op); put("source_quote", text)
+            put("expected_count", 1); put("target_ids", buildJsonArray {
+                if (operation.op != "add") runBlocking { when (operation.module) {
+                    "plan" -> db.dao().allPlans().filter { it.meta.deletedAt == null }.forEach { add(it.meta.id) }
+                    "note" -> db.dao().allNotes().filter { it.meta.deletedAt == null }.forEach { add(it.meta.id) }
+                    else -> Unit
+                } }
+            }); put("text", ""); put("all_matching", false); put("exclude_ids", JsonArray(emptyList())); put("expected", JsonObject(emptyMap()))
+        }) } }); put("allow_defaults", defaults); put("test_only", test); put("topic", topic); put("use_draft", draft)
+    }
+    private fun review(text: String) = buildJsonObject {
+        put("source_quote", text); put("goals", buildJsonArray {
+            val current = runBlocking { db.dao().allTurns().maxBy { it.createdAt } }
+            StewardTask.read(json, current).intent!!.goals.forEach { goal -> add(buildJsonObject {
+                put("goal_id", goal.id); put("count", if (goal.op == "add") goal.expectedCount else goal.targetIds.size)
+            }) }
+        })
     }
     private fun operation(text: String, module: String, data: JsonObject, op: String = "add", id: String? = null, version: Long = 0, ref: String = module) = buildJsonObject {
         put("actions", buildJsonArray { add(buildJsonObject {
@@ -78,6 +96,67 @@ class UnifiedStewardTest {
     }
     private suspend fun settled(value: StewardEngine) { withTimeout(25_000) { value.live.first { it == null } } }
     private fun task(id: String) = runBlocking { StewardTask.read(json, db.dao().turn(id)!!) }
+
+    @Test fun malformedToolArgumentsAreRepairedBeforeOneRealWriteWithoutExposingRawPayload() = runBlocking {
+        val text = "记一张训练备忘"
+        val engine = make { request, index -> when (index) {
+            1 -> tools(TaskTools.name to intent(text, "execute", listOf(TaskPermission("note", "add"))))
+            2 -> rawTools("submit_operations" to "{private-argument-payload")
+            3 -> {
+                assertFalse(request.toString().contains("private-argument-payload"))
+                assertTrue(request.toString().contains("重新生成合法JSON对象"))
+                tools("submit_operations" to note(text))
+            }
+            else -> reply("备忘记好了。")
+        } }
+        val id = engine.send(text); settled(engine)
+        assertEquals("done", db.dao().turn(id)!!.state); assertEquals(1, db.dao().allNotes().size)
+        assertEquals(1, task(id).formatRepairs); assertEquals("tool_arguments", task(id).failure!!.stage)
+        assertEquals(1, db.dao().taskBatches(listOf(id)).size)
+        assertFalse(db.dao().turn(id)!!.taskJson.contains("private-argument-payload"))
+    }
+
+    @Test fun repeatedMalformedToolsStopAfterTwoRepairsAndExecuteNoneOfTheMixedResponse() = runBlocking {
+        val text = "记一张训练备忘"
+        val engine = make { _, _ -> rawTools("submit_operations" to note(text).toString(), "query_records" to "{private-broken-second-call") }
+        val id = engine.send(text); settled(engine)
+        assertEquals(3, count.get()); assertEquals(2, task(id).formatRepairs)
+        assertEquals("error", db.dao().turn(id)!!.state); assertTrue(db.dao().allNotes().isEmpty()); assertTrue(db.dao().allHistory().isEmpty())
+        assertFalse(db.dao().turn(id)!!.error.orEmpty().contains("private-broken"))
+        assertEquals("query_records", task(id).failure!!.tool)
+    }
+
+    @Test fun partialCancellationCannotBecomeAllDoneAndTheRemainingFuturePlansAreActuallyRemoved() = runBlocking {
+        val text = "取消明天炸鸡，另外减脂那套以后也不要了，读书保留。"
+        val plans = listOf("food" to null, "strength" to "fitness", "cardio" to "fitness", "diet" to "fitness", "reading" to "reading").map { (id, group) ->
+            Plan(newMeta("unified", id = id, now = clock.millis()), id, PlanKind.DAY, "2026-12-01", clock = "10:00", groupId = group, groupLabel = group)
+        }
+        records.execute(MutationBatch("seed-scope", "unified", plans.map { Mutation.Put(it, 0) }))
+        val base = intent(text, "execute", listOf(TaskPermission("plan", "delete"), TaskPermission("plan", "delete")))
+        val scoped = JsonObject(base + ("goals" to JsonArray(base["goals"]!!.jsonArray.mapIndexed { index, item ->
+            JsonObject(item.jsonObject + mapOf("target_ids" to if (index == 0) buildJsonArray { add("food") } else JsonArray(emptyList()),
+                "group_id" to if (index == 1) JsonPrimitive("fitness") else JsonNull, "all_matching" to JsonPrimitive(index == 1)))
+        })))
+        val engine = make { request, index -> when (index) {
+            1 -> tools(TaskTools.name to scoped)
+            2 -> tools(TaskTools.reviewName to review(text), "cancel_plan" to buildJsonObject { put("id", "food"); put("expected_version", 1); put("source_quote", text) })
+            3 -> reply("都已经清空了，所有计划都处理完了。")
+            4 -> {
+                assertTrue(request["messages"].toString().contains("未完成"))
+                tools("submit_operations" to buildJsonObject { put("actions", buildJsonArray {
+                    listOf("strength", "cardio", "diet").forEach { id -> add(buildJsonObject {
+                        put("client_ref", id); put("goal_id", "goal-1"); put("module", "plan"); put("op", "delete"); put("id", id); put("expected_version", 1); put("source_quote", text)
+                    }) }
+                }) })
+            }
+            else -> reply("这次都取消好了。")
+        } }
+        val id = engine.send(text); settled(engine)
+        assertEquals("done", db.dao().turn(id)!!.state); assertTrue(task(id).complete); assertTrue(task(id).checks.all { it.satisfied })
+        assertEquals(4, db.dao().allPlans().count { it.meta.deletedAt != null }); assertNull(db.dao().plan("reading")!!.meta.deletedAt)
+        assertEquals(4, db.dao().allHistory().count { it.actor == "AI" }); assertEquals(0L, db.dao().state().contextCutoffAt)
+        assertTrue(db.dao().message(db.dao().turn(id)!!.assistantMessageId)!!.text.contains("4项计划"))
+    }
 
     @Test fun aNaturalContinuationCanSaveTheExistingDraftWithoutACreateKeyword() = runBlocking {
         val first = "我想健身，做实验测试，先别创建计划，先聊聊。"
@@ -124,7 +203,7 @@ class UnifiedStewardTest {
             assertEquals("disabled", request["thinking"]!!.jsonObject["type"]!!.jsonPrimitive.content)
             when (index) {
                 1 -> tools(TaskTools.name to intent(text, "execute", listOf(TaskPermission("plan", "schedule"), TaskPermission("note", "update"))))
-                2 -> tools("query_records" to buildJsonObject { put("module", "plan"); put("id", "training") })
+                2 -> tools(TaskTools.reviewName to review(text), "query_records" to buildJsonObject { put("module", "plan"); put("id", "training") })
                 3 -> tools("adjust_plan" to buildJsonObject { put("id", "training"); put("expected_version", 1); put("op", "future_time"); put("day", "2026-11-10"); put("clock", "21:00"); put("source_quote", text) })
                 4 -> { assertTrue(request["messages"].toString().contains("completed_batch_count")); tools("query_records" to buildJsonObject { put("module", "note"); put("id", "memo") }) }
                 5 -> tools("submit_operations" to operation(text, "note", buildJsonObject { put("body", "九点训练。") }, "update", "memo", 1))
@@ -142,7 +221,7 @@ class UnifiedStewardTest {
         val text = "建一条周一三五的安排和一张训练备忘，时间你自行补全。"
         val engine = make { request, index -> when (index) {
             1 -> tools(TaskTools.name to intent(text, "execute", listOf(TaskPermission("plan", "add"), TaskPermission("note", "add")), defaults = true))
-            2 -> tools("submit_operations" to plan(text))
+            2 -> tools(TaskTools.reviewName to review(text), "submit_operations" to plan(text))
             3 -> throw IOException("controlled interrupted continuation")
             4 -> { assertTrue(request["messages"].toString().contains("草案里的居家安排")); assertTrue(request["messages"].toString().contains("completed_batch_count")); tools("submit_operations" to note(text)) }
             else -> reply("安排和备忘都保存好了。")
@@ -180,7 +259,7 @@ class UnifiedStewardTest {
         val second = operation(text, "note", buildJsonObject { put("title", "拉伸"); put("body", "拉伸备忘") }, ref = "second")
         val engine = make { request, index -> when (index) {
             1 -> tools(TaskTools.name to intent(text, "execute", listOf(TaskPermission("note", "add"), TaskPermission("note", "add"))))
-            2 -> tools("submit_operations" to first)
+            2 -> tools(TaskTools.reviewName to review(text), "submit_operations" to first)
             3 -> reply("两张都建好了。")
             4 -> { assertTrue(request["messages"].toString().contains("未完成")); tools("submit_operations" to second) }
             else -> reply("两张备忘都保存好了。")

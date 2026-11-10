@@ -43,12 +43,12 @@ import java.time.LocalDate
         PageHeader(if (notesMode) "小字条" else "计划", "一件一件来，慢慢也会完成", { if (notesMode) notes.open(null) else vm.newPlan() }, onSearch = onSearch)
         ChoiceRow(listOf(false to "计划", true to "小字条"), notesMode) { vm.notesMode.value = it }
         if (notesMode) NotesGrid(notes)
-        else LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
+        else Column(Modifier.weight(1f)) {
+            run {
                 val heading = week.selected ?: week.monday.plusDays(3)
                 DateHeader("${heading.year}年${heading.monthValue}月", if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
             }
-            item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 (0..6).forEach { offset ->
                     val day = week.monday.plusDays(offset.toLong())
                     val selected = week.selected == day
@@ -59,9 +59,13 @@ import java.time.LocalDate
                         Box(Modifier.size(5.dp).background(if (day != today) Color.Transparent else if (selected) Color.White else Forest, CircleShape))
                     }
                 }
-            } }
+            }
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             item { Row(verticalAlignment = Alignment.CenterVertically) { Text(week.selected?.let { "$it 的安排" } ?: "选择一天，看看安排", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp); TextButton(onClick = { historyOpen = true }) { Text("过往计划", fontSize = 12.sp) } } }
-            item { TextButton(onClick = { allOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("全部计划 · ${allPlans.size} 项", fontSize = 13.sp) } }
+            item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("当天安排 · ${rows.size} 项", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { allOpen = true }) { Text("全部计划 · ${allPlans.size} 项", fontSize = 13.sp) }
+            } }
             if (week.selected != null && rows.isEmpty()) item { EmptyState("这天没有安排。") }
             items(rows, key = { it.plan.meta.id + it.sourceDay }) { row ->
                 val plan = row.plan
@@ -84,6 +88,7 @@ import java.time.LocalDate
                 Spacer(Modifier.height(9.dp))
             }
             item { SoftButton("添加计划", onClick = vm::newPlan) }
+            }
         }
     }
     RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)

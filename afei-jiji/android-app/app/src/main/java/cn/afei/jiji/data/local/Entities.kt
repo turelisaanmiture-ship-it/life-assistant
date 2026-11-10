@@ -46,7 +46,7 @@ data class LedgerEntry(
 ) : BusinessRecord
 
 @Serializable @SerialName("plan")
-@Entity(tableName = "plans", primaryKeys = ["id"], indices = [Index("startDate", "endDate"), Index("deletedAt")])
+@Entity(tableName = "plans", primaryKeys = ["id"], indices = [Index("startDate", "endDate"), Index("deletedAt"), Index("groupId")])
 data class Plan(
     @Embedded override val meta: RecordMeta,
     val title: String,
@@ -58,6 +58,8 @@ data class Plan(
     @ColumnInfo(defaultValue = "'[]'") val adjustmentsJson: String = "[]",
     @ColumnInfo(defaultValue = "'[]'") val stepsJson: String = "[]",
     @ColumnInfo(defaultValue = "'[]'") val weekdaysJson: String = "[]",
+    @ColumnInfo(defaultValue = "NULL") val groupId: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val groupLabel: String? = null,
 ) : BusinessRecord
 
 @Serializable
@@ -202,7 +204,8 @@ data class ChangeEvent(
 data class ReminderTask(@PrimaryKey val id: String, val objectId: String, val day: String, val epoch: String, val recordVersion: Long, val dueAt: Long, val pending: Boolean = true, val delivered: Boolean = false, val sourceDay: String? = null)
 
 @Entity(tableName = "app_meta")
-data class AppMeta(@PrimaryKey val id: Int = 1, val epoch: String, val writeSerial: Long = 0, val generation: Long = 0, val lastRestoreId: String? = null, val contextCutoffAt: Long = 0)
+data class AppMeta(@PrimaryKey val id: Int = 1, val epoch: String, val writeSerial: Long = 0, val generation: Long = 0, val lastRestoreId: String? = null, val contextCutoffAt: Long = 0,
+    @ColumnInfo(defaultValue = "'none'") val contextBoundaryReason: String = "none")
 
 data class LedgerTotals(val expense: Long, val income: Long, val refunds: Long, val transfers: Long, val count: Long)
 data class TrashItem(val kind: String, val id: String, val title: String, val deletedAt: Long, val version: Long, val epoch: String)
@@ -229,3 +232,13 @@ val BusinessRecord.label: String get() = when (this) {
     is Measurement -> measuredAt + " 测量"; is Quota -> "消费配额"; is Profile -> "个人资料"
     is Memory -> "一条印象"; is Message -> "一条聊天记录"
 }
+
+
+@Serializable
+data class ConversationSource(val id: String, val version: Long)
+
+/** Derived navigation data for the active conversation, never execution authority. */
+@Serializable
+@Entity(tableName = "conversation_notes", indices = [Index("epoch", "updatedAt")])
+data class ConversationNote(@PrimaryKey val id: String, val epoch: String, val topic: String, val summary: String,
+    val sourcesJson: String, val createdAt: Long, val updatedAt: Long)

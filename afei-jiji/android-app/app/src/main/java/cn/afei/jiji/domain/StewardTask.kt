@@ -3,6 +3,7 @@ package cn.afei.jiji.domain
 import cn.afei.jiji.data.local.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class TaskPermission(val module: String, val op: String)
@@ -22,11 +23,12 @@ data class TaskIntent(
     val topic: String = "general",
     val useDraft: Boolean = false,
     val question: String? = null,
+    val goals: List<TaskGoal> = emptyList(),
 ) {
     fun appliesTo(turn: AiTurn) = sourceMessageId == turn.userMessageId && generation == turn.generation
-    fun permits(module: String, op: String) = mode == "execute" && operations.any {
+    fun permits(module: String, op: String) = mode == "execute" && (operations.any {
         it.module == module && (it.op == op || (module == "plan" && op == "delete" && it.op == "delete_all"))
-    }
+    } || goals.any { it.module == module && it.op == "add" && op == "update" && it.targetIds.isNotEmpty() })
 }
 
 @Serializable
@@ -34,12 +36,29 @@ data class StewardTask(
     val intent: TaskIntent? = null,
     val completedActions: List<TaskPermission> = emptyList(),
     val complete: Boolean = false,
+    val revision: Long = 0,
+    val formatRepairs: Int = 0,
+    val failure: TaskFailure? = null,
+    val contextManifest: ContextManifest? = null,
+    val effects: List<TaskEffect> = emptyList(),
+    val checks: List<GoalCheck> = emptyList(),
+    val coverageReviewed: Boolean = false,
 ) {
     val pending: List<TaskPermission> get() {
+        if (intent?.goals?.isNotEmpty() == true) return intent.goals.flatMap { goal ->
+            val check = checks.firstOrNull { it.goalId == goal.id }
+            if (check?.satisfied == true) emptyList() else {
+                val done = effects.filter { it.goalId == goal.id && (it.op == goal.op || goal.op == "delete_all" && it.op == "delete") }.map { it.id }.distinct()
+                val count = if (check != null) check.remainingIds.size.coerceAtLeast(1)
+                    else if (goal.op == "add") (goal.expectedCount - done.size).coerceAtLeast(0)
+                    else if (goal.resolved) goal.targetIds.count { it !in done } else goal.expectedCount
+                List(count) { TaskPermission(goal.module, goal.op) }
+            }
+        }
         val completed = completedActions.toMutableList()
         return intent?.operations.orEmpty().filter { !completed.remove(it) }
     }
-    fun applied(actions: List<TaskPermission>) = copy(completedActions = completedActions + actions, complete = false)
+    fun applied(actions: List<TaskPermission>) = copy(completedActions = completedActions + actions, complete = false, revision = revision + 1)
     companion object {
         fun read(json: Json, turn: AiTurn): StewardTask = runCatching { json.decodeFromString<StewardTask>(turn.taskJson) }.getOrDefault(StewardTask())
         fun intent(json: Json, turn: AiTurn): TaskIntent? = read(json, turn).intent?.takeIf { it.appliesTo(turn) }
@@ -58,3 +77,27 @@ fun Mutation.taskPermission(): TaskPermission = when (this) {
     is Mutation.Remember -> TaskPermission("memory", "add")
     is Mutation.Revert -> TaskPermission("receipt", "undo")
 }
+
+
+@Serializable
+data class TaskFailure(val code: String, val stage: String, val tool: String? = null, val argumentChars: Int? = null, val offset: Int? = null)
+
+@Serializable
+data class ContextManifest(val includedMessageIds: List<String> = emptyList(), val availableMessages: Long = 0,
+    val boundaryReason: String = "none", val compacted: Boolean = false, val estimatedInput: Int = 0)
+
+
+@Serializable
+data class TaskGoal(val id: String, val module: String, val op: String, val quote: String,
+    val expectedCount: Int = 1, val targetIds: List<String> = emptyList(), val text: String = "",
+    val groupId: String? = null, val allMatching: Boolean = false, val excludeIds: List<String> = emptyList(),
+    val expected: JsonObject = JsonObject(emptyMap()), val resolved: Boolean = false, val targetVersions: Map<String, Long> = emptyMap()) {
+    fun permits(module: String, op: String, targetId: String) = this.module == module && targetId in targetIds &&
+        (this.op == op || this.op == "delete_all" && op == "delete" || this.op == "add" && op == "update")
+}
+
+@Serializable
+data class TaskEffect(val goalId: String, val module: String, val op: String, val id: String, val version: Long, val batchId: String)
+
+@Serializable
+data class GoalCheck(val goalId: String, val satisfied: Boolean, val remainingIds: List<String>, val count: Int, val status: String)

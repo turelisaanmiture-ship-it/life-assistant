@@ -31,12 +31,13 @@ data class BackupSnapshot(
     val history: List<ChangeEvent>,
     val reminders: List<ReminderTask>,
     val images: List<ChatImage> = emptyList(),
+    val contextNotes: List<ConversationNote> = emptyList(),
 ) {
     fun counts(): Map<String, Int> = linkedMapOf("账目" to ledger.size, "计划" to plans.size, "逐日进度" to progress.size,
         "目标状态" to planEvents.size, "字条" to notes.size, "草稿" to drafts.size, "测量" to measurements.size,
         "配额" to quotas.size, "配额规则" to quotaRevisions.size, "个人资料" to profiles.size, "印象" to memories.size,
         "依据" to evidence.size, "遗忘约束" to exclusions.size, "聊天" to messages.size, "对话轮次" to turns.size,
-        "操作批次" to batches.size, "操作历史" to history.size, "提醒任务" to reminders.size).apply { if (images.isNotEmpty()) put("聊天图片", images.size) }
+        "操作批次" to batches.size, "操作历史" to history.size, "提醒任务" to reminders.size).apply { if (images.isNotEmpty()) put("聊天图片", images.size); if (contextNotes.isNotEmpty()) put("对话阶段记录", contextNotes.size) }
 
     fun validate(json: Json, today: LocalDate) {
         require(formatVersion == 1) { "暂不支持这个备份版本" }
@@ -61,6 +62,12 @@ data class BackupSnapshot(
         unique(evidence.map { it.memoryId + ":" + it.sourceType + ":" + it.sourceId }, "记忆依据")
         unique(reminders.map { it.id }, "提醒任务")
         unique(images.map { it.id }, "聊天图片")
+        unique(contextNotes.map { it.id }, "对话阶段记录")
+        contextNotes.forEach { note ->
+            require(note.id.isNotBlank() && note.topic.length in 1..100 && note.summary.length in 1..2000 && note.createdAt >= 0 && note.updatedAt >= note.createdAt)
+            val refs = json.decodeFromString<List<ConversationSource>>(note.sourcesJson)
+            require(refs.size in 1..40 && refs.all { it.id.isNotBlank() && it.version > 0 })
+        }
         val messageIds = messages.filter { it.role == "user" }.map { it.meta.id }.toSet()
         images.forEach { require(it.messageId in messageIds) { "图片没有对应的聊天消息" }; it.validate() }
         images.groupBy { it.messageId }.values.forEach { group -> require(group.map { it.position }.sorted() == group.indices.toList()) { "聊天图片顺序不正确" } }
@@ -125,7 +132,12 @@ data class BackupSnapshot(
             turn.copy(frozenActions = null, taskJson = "{}", state = if (turn.state in setOf("done", "cancelled", "error", "interrupted")) turn.state else "interrupted",
                 error = if (unfinished) "备份中的任务尚未全部完成，已保存内容仍保留。请重新说明要继续的部分。" else turn.error)
         }
-        return copy(memories = cleaned, evidence = evidence.filter { it.memoryId !in erased }, exclusions = merged, history = redactedHistory, turns = cleanedTurns)
+        val messagesById = messages.associateBy { it.meta.id }
+        val privacyFloor = merged.maxOfOrNull { it.at } ?: 0
+        val retainedNotes = contextNotes.filter { note -> runCatching {
+            json.decodeFromString<List<ConversationSource>>(note.sourcesJson).all { ref -> messagesById[ref.id]?.let { !it.archived && it.meta.deletedAt == null && it.meta.version == ref.version && it.meta.createdAt > privacyFloor } == true }
+        }.getOrDefault(false) }
+        return copy(memories = cleaned, evidence = evidence.filter { it.memoryId !in erased }, exclusions = merged, history = redactedHistory, turns = cleanedTurns, contextNotes = retainedNotes)
     }
 }
 

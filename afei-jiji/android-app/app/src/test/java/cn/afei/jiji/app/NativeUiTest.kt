@@ -745,6 +745,46 @@ class NativeUiTest {
         awaitUi { compose.onAllNodesWithContentDescription("服务地址 URL").fetchSemanticsNodes().isEmpty() }
         assertEquals("test-model", runBlocking { shell.settingsStore.read().model })
     }
+    @Test fun aZeroCommitFailureShowsOneErrorAndRetryInsteadOfContinueRemainingSteps() {
+        val error = "操作参数自动修正未完成，请重新尝试"
+        runBlocking {
+            val turn = conversations.create("明天十点吃炸鸡，预算四十五块，只建计划")
+            val intent = TaskIntent("execute", "明天的吃饭计划", turn.userMessageId, 1, turn.generation, "明天十点吃炸鸡，预算四十五块，只建计划",
+                listOf(TaskPermission("plan", "add")), goals = listOf(TaskGoal("food", "plan", "add", "明天十点吃炸鸡")))
+            conversations.persist(turn.copy(state = "error", error = error, taskJson = account.json.encodeToString(StewardTask(intent))), error)
+        }
+        launch()
+        awaitUi { compose.onAllNodesWithText("主动重试").fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText(error).assertCountEquals(1)
+        compose.onNodeWithText("继续剩余步骤").assertDoesNotExist()
+        assertTrue(runBlocking { db.dao().allHistory().isEmpty() })
+        capture("55-zero-commit-retry")
+    }
+
+    @Test fun planCalendarRemainsBelowTabsAfterScrollingAndCountsExplainTodayVersusAll() {
+        runBlocking {
+            val values = (1..8).map { Plan(newMeta("ui-test", id = "today-$it"), "当天任务$it", PlanKind.DAILY, "2026-11-01") } +
+                Plan(newMeta("ui-test", id = "future-plan"), "下月开始的安排", PlanKind.DAY, "2026-12-01")
+            records.execute(MutationBatch("calendar-fixture", "ui-test", values.map { Mutation.Put(it, 0) }))
+        }
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.4f)) {
+                AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) }
+            }
+        }
+        compose.onNodeWithContentDescription("打开计划").performClick()
+        awaitUi { plans.rows.value.size == 8 && compose.onAllNodesWithText("全部计划 · 9 项").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("当天安排 · 8 项").assertExists()
+        val before = compose.onNodeWithText("2026年11月").fetchSemanticsNode().boundsInRoot
+        val tabs = compose.onNodeWithText("小字条").fetchSemanticsNode().boundsInRoot
+        assertTrue(before.top >= tabs.bottom)
+        compose.onNodeWithText("添加计划").performScrollTo()
+        compose.onNodeWithText("2026年11月").assertIsDisplayed()
+        assertEquals(before.top, compose.onNodeWithText("2026年11月").fetchSemanticsNode().boundsInRoot.top, 1f)
+        capture("56-fixed-calendar-large-font")
+    }
+
     @Test fun everyActualStepOfOneTaskIsVisibleInTheConversation() {
         val id = runBlocking {
             shell.settingsStore.update { it.copy(fullAccess = true) }

@@ -161,8 +161,9 @@ class StewardEngineTest {
         }
         val input = "青石镇今天不记账，只想聊天"
         engine.send(input); settled(engine)
-        assertEquals(2, calls.get())
-        val first = payloads[0]["messages"]!!.jsonArray.toString(); val second = payloads[1]["messages"]!!.jsonArray.toString()
+        assertEquals(3, calls.get())
+        val first = payloads[0]["messages"]!!.jsonArray.toString(); val second = payloads.last()["messages"]!!.jsonArray.toString()
+        assertEquals(1, db.dao().allConversationNotes().size)
         assertTrue(first.contains(ContextBudget.HISTORY)); assertTrue(first.contains(input)); assertTrue(second.contains(input))
         assertFalse(second.contains(ContextBudget.HISTORY)); assertFalse(second.contains(ContextBudget.RECALL))
         assertTrue(db.dao().allLedger().isEmpty()); assertNotNull(db.dao().message("old-user")); assertNotNull(db.dao().message("old-assistant"))
@@ -272,20 +273,21 @@ class StewardEngineTest {
     private fun income() = ledger("income", "100", "跑外卖", incomeText, "income")
     private fun replay(quote: String?) = "{\"actions\":[${ledger("new-chicken-id", "20", "炸鸡", quote)},${ledger("new-water-id", "5", "水", quote)},${ledger("income", "100", "跑外卖", quote, "income")}] }"
     private fun body(request: Request): JsonObject = request.body!!.let { val buffer = okio.Buffer(); it.writeTo(buffer); json.parseToJsonElement(buffer.readUtf8()).jsonObject }
-    @Test fun normalConversationUsesThePersonaAndABoundedContextWithoutBackgroundModelCalls() = runBlocking {
+    @Test fun longConversationUsesPersonaAndOneForegroundSourceBoundSummary() = runBlocking {
         settings.update { it.copy(persona = it.persona.copy(name = "阿飞", identity = "熟悉日常的记录管家")) }
         val conversations = ConversationStore(db, gate, clock)
         repeat(20) { index -> val turn = conversations.create("过去的话题$index，" + "这是之前的生活琐事。".repeat(20)); conversations.persist(turn.copy(state = "done"), "之前的回应。".repeat(20)) }
         val captured = java.util.concurrent.atomic.AtomicReference<JsonObject>()
         val (engine, calls) = makeEngine { request, _ -> captured.set(body(request)); 200 to text("嗯，今天怎么样？") }
         engine.send("聊聊今天吧"); settled(engine)
-        assertEquals(1, calls.get()); assertTrue(db.dao().allHistory().isEmpty())
+        assertEquals(2, calls.get()); assertTrue(db.dao().allHistory().isEmpty())
+        assertEquals(1, db.dao().allConversationNotes().size)
         val payload = captured.get(); val messages = payload["messages"]!!.jsonArray.map { it.jsonObject }
         val system = messages.filter { it["role"]!!.jsonPrimitive.content == "system" }.joinToString { it["content"]!!.jsonPrimitive.content }
         assertTrue(system.contains("阿飞")); assertTrue(system.contains("熟悉日常的记录管家"))
         assertTrue(ContextBudget.estimate(messages, payload["tools"]!!.jsonArray) <= ContextBudget.limits("economy").request)
         val history = messages.filter { it["content"]?.jsonPrimitive?.contentOrNull?.startsWith(ContextBudget.HISTORY) == true }
-        assertTrue(history.isNotEmpty() && history.size <= 4)
+        assertTrue(history.isNotEmpty() && history.size <= 8)
         history.forEach {
             val rows = json.parseToJsonElement(it["content"]!!.jsonPrimitive.content.removePrefix(ContextBudget.HISTORY)).jsonArray
             assertEquals(setOf("user", "assistant"), rows.map { row -> row.jsonObject["role"]!!.jsonPrimitive.content }.toSet())
@@ -639,9 +641,23 @@ class StewardEngineTest {
         var receiptId = ""
         var lastRequest = ""
         val (engine, calls) = makeEngine { request, index -> lastRequest = body(request)["messages"].toString(); 200 to when (index) {
-            1 -> { assertTrue(body(request).toString().contains("完整权限已开启")); tools("""{"source_quote":"全部的计划都回收吧"}""", "cancel_all_plans") }
-            4 -> tools("""{"module":"plan","include_manual":true}""", "query_recent_receipts")
-            5 -> {
+            1 -> {
+                assertTrue(body(request).toString().contains("完整权限已开启"))
+                val intent = buildJsonObject {
+                    put("mode", "execute"); put("goal", "回收全部计划"); put("source_quote", "全部的计划都回收吧")
+                    put("operations", buildJsonArray { add(buildJsonObject { put("module", "plan"); put("op", "delete_all") }) })
+                    put("allow_defaults", false); put("test_only", false); put("topic", "general"); put("use_draft", false)
+                    put("goals", buildJsonArray { add(buildJsonObject {
+                        put("id", "all"); put("module", "plan"); put("op", "delete_all"); put("source_quote", "全部的计划都回收吧")
+                        put("expected_count", 1); put("target_ids", JsonArray(emptyList())); put("text", ""); put("all_matching", true); put("exclude_ids", JsonArray(emptyList())); put("expected", JsonObject(emptyMap()))
+                    }) })
+                }
+                tools(intent.toString(), TaskTools.name)
+            }
+            2 -> tools("""{"source_quote":"全部的计划都回收吧","goals":[{"goal_id":"all","count":25}]}""", TaskTools.reviewName)
+            3 -> tools("""{"source_quote":"全部的计划都回收吧"}""", "cancel_all_plans")
+            6 -> tools("""{"module":"plan","include_manual":true}""", "query_recent_receipts")
+            7 -> {
                 val result = body(request)["messages"]!!.jsonArray.map { it.jsonObject }.last { it["role"]!!.jsonPrimitive.content == "tool" }["content"]!!.jsonPrimitive.content
                 val receipt = json.parseToJsonElement(result).jsonArray.map { it.jsonObject }.single { it["batch_id"]!!.jsonPrimitive.content == receiptId }
                 assertEquals(25, receipt["item_count"]!!.jsonPrimitive.int); assertTrue(receipt["items_limited"]!!.jsonPrimitive.boolean)
@@ -650,7 +666,7 @@ class StewardEngineTest {
             }
             else -> text("已按你的要求处理，实际结果见记录卡。")
         } }
-        val id = engine.send("全部的计划都回收吧"); settled(engine); receiptId = "auto:$id"
+        val id = engine.send("全部的计划都回收吧"); settled(engine); receiptId = db.dao().taskBatches(listOf(id)).single().id
         assertEquals(25, db.dao().batchEvents(receiptId).size)
         assertTrue(db.dao().allPlans().all { it.meta.deletedAt != null })
         assertTrue(db.dao().pendingReminders().isEmpty())
@@ -660,7 +676,7 @@ class StewardEngineTest {
         engine.retry(id); settled(engine)
         assertEquals(25, db.dao().allHistory().count { it.action == "删除" })
         engine.send("撤销刚才那次回收操作"); settled(engine)
-        assertEquals(db.dao().allTurns().joinToString { "${it.state}: ${it.error}" } + "\n" + lastRequest, 6, calls.get()); assertTrue(db.dao().allPlans().all { it.meta.deletedAt == null })
+        assertEquals(db.dao().allTurns().joinToString { "${it.state}: ${it.error}" } + "\n" + lastRequest, 8, calls.get()); assertTrue(db.dao().allPlans().all { it.meta.deletedAt == null })
         assertEquals(25, db.dao().pendingReminders().size)
     }
     @Test fun everydayRecycleWordingInDefaultModeNeedsOnlyOneConcreteConfirmation() = runBlocking {

@@ -1,7 +1,8 @@
 package cn.afei.jiji.ai
 
 import cn.afei.jiji.data.local.*
-import cn.afei.jiji.domain.WriteGate
+import cn.afei.jiji.domain.*
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -14,7 +15,7 @@ import javax.inject.Singleton
 data class ConversationBoundary(val epoch: String, val generation: Long)
 
 @Singleton
-class ConversationStore @Inject constructor(val db: AppDatabase, private val gate: WriteGate, private val clock: Clock) {
+class ConversationStore @Inject constructor(val db: AppDatabase, private val gate: WriteGate, private val clock: Clock, private val json: Json = Json { encodeDefaults = true }) {
     /** Startup only. Restore a review card, never resume a network request or perform a write. */
     suspend fun recoverAfterRestart() = withContext(Dispatchers.IO) { gate.mutex.withLock {
         check(!gate.ready.value) { "对话恢复只能在打开本地数据前进行" }
@@ -70,9 +71,23 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
             val current = dao.turn(turn.id) ?: return@writeTransaction false
             if (current.state == "cancelled") return@writeTransaction false
             dao.put(turn.copy(readRefsJson = KnowledgeSources.mergeJson(current.readRefsJson, turn.readRefsJson), guidanceId = turn.guidanceId ?: current.guidanceId,
-                taskJson = if (turn.taskJson == "{}") current.taskJson else turn.taskJson))
+                taskJson = if (turn.taskJson == "{}" || StewardTask.read(json, turn).revision < StewardTask.read(json, current).revision) current.taskJson else turn.taskJson))
             if (text != null) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = AssistantText.visible(text), meta = message.meta.copy(updatedAt = clock.millis(), updatedZone = clock.zone.id, version = message.meta.version + 1))) }
             true
+        }
+    } }
+
+    suspend fun saveContextNote(turn: AiTurn, note: ConversationNote): Boolean = withContext(Dispatchers.IO) { gate.mutex.withLock {
+        gate.checkWritable()
+        db.writeTransaction {
+            val dao = db.dao(); val state = dao.state()
+            if (state.epoch != turn.epoch || state.generation != turn.generation || dao.turn(turn.id)?.state in setOf(null, "cancelled", "interrupted")) return@writeTransaction false
+            val refs = json.decodeFromString<List<ConversationSource>>(note.sourcesJson)
+            require(note.topic.length in 1..100 && note.summary.length in 1..2000 && refs.size in 1..40)
+            val cutoff = maxOf(state.contextCutoffAt, dao.exclusions().maxOfOrNull { it.at } ?: 0)
+            val messages = dao.messagesByIds(refs.map { it.id }).associateBy { it.meta.id }
+            if (refs.any { ref -> messages[ref.id]?.let { !it.archived && it.meta.deletedAt == null && it.meta.epoch == turn.epoch && it.meta.version == ref.version && it.meta.createdAt > cutoff && it.meta.createdAt <= turn.createdAt } != true }) return@writeTransaction false
+            dao.putConversationNote(note.copy(epoch = turn.epoch)); true
         }
     } }
 
@@ -82,7 +97,7 @@ class ConversationStore @Inject constructor(val db: AppDatabase, private val gat
         db.writeTransaction {
             val dao = db.dao(); val state = dao.state()
             dao.unfinishedTurns().forEach { dao.put(it.copy(state = "cancelled", frozenActions = null, error = null)) }
-            dao.archiveConversation(); dao.clearGuidance()
+            dao.archiveConversation(); dao.clearGuidance(); dao.clearConversationNotes()
             dao.put(state.copy(generation = state.generation + 1, writeSerial = state.writeSerial + 1))
         }
     } }

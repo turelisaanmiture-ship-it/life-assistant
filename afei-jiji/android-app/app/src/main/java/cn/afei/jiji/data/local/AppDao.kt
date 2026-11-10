@@ -55,6 +55,29 @@ interface AppDao {
     @Transaction suspend fun archiveConversation() { archiveMessageRows(); clearRecall("message") }
     @Query("SELECT * FROM messages WHERE role='user' AND imageCount>0 AND archived=0 AND deletedAt IS NULL AND epoch=:epoch AND createdAt>:since AND createdAt<=:until ORDER BY createdAt DESC,id DESC LIMIT 1")
     suspend fun latestImageMessage(epoch: String, since: Long, until: Long): Message?
+    @Upsert suspend fun putConversationNote(value: ConversationNote)
+    @Query("SELECT * FROM conversation_notes WHERE epoch=:epoch ORDER BY updatedAt DESC,id DESC LIMIT :limit")
+    suspend fun conversationNotes(epoch: String, limit: Int = 8): List<ConversationNote>
+    @Query("SELECT * FROM conversation_notes") suspend fun allConversationNotes(): List<ConversationNote>
+    @Query("DELETE FROM conversation_notes") suspend fun clearConversationNotes()
+    @Query("SELECT * FROM messages WHERE id IN (:ids)") suspend fun messagesByIds(ids: List<String>): List<Message>
+    @Query("SELECT * FROM messages WHERE turnId IN (:ids) ORDER BY createdAt,id") suspend fun messagesForTurns(ids: List<String>): List<Message>
+    @Query("SELECT * FROM messages WHERE epoch=:epoch AND archived=0 AND deletedAt IS NULL AND createdAt>:since AND createdAt<=:until AND text LIKE :query ESCAPE '!' ORDER BY createdAt DESC,id DESC LIMIT :limit")
+    suspend fun searchConversationRows(epoch: String, since: Long, until: Long, query: String, limit: Int): List<Message>
+    @Query("SELECT COUNT(*) FROM messages WHERE epoch=:epoch AND archived=0 AND deletedAt IS NULL AND createdAt>:since AND createdAt<=:until")
+    suspend fun conversationCount(epoch: String, since: Long, until: Long): Long
+    @Query("SELECT * FROM ai_turns WHERE epoch=:epoch AND createdAt>:since AND createdAt<:until AND taskJson<>'{}' ORDER BY createdAt DESC,id DESC LIMIT :limit")
+    suspend fun contextTasks(epoch: String, since: Long, until: Long, limit: Int = 8): List<AiTurn>
+    @Query("SELECT * FROM plans WHERE deletedAt IS NULL AND title LIKE :query AND startDate<=:until AND (endDate IS NULL OR endDate>=:from OR adjustmentsJson<>'[]') AND (:groupId='' OR groupId=:groupId) ORDER BY createdAt DESC,id DESC LIMIT :limit OFFSET :offset")
+    suspend fun queryPlanPage(from: String, until: String, query: String, limit: Int, offset: Int, groupId: String = ""): List<Plan>
+    @Query("SELECT COUNT(*) FROM plans WHERE deletedAt IS NULL AND title LIKE :query AND startDate<=:until AND (endDate IS NULL OR endDate>=:from OR adjustmentsJson<>'[]') AND (:groupId='' OR groupId=:groupId)")
+    suspend fun countQueryPlans(from: String, until: String, query: String, groupId: String = ""): Long
+    @Query("SELECT * FROM plans WHERE deletedAt IS NULL AND (:groupId='' OR groupId=:groupId) AND (title LIKE :query OR groupLabel LIKE :query) ORDER BY createdAt,id")
+    suspend fun planTargets(query: String = "%", groupId: String = ""): List<Plan>
+    @Query("SELECT * FROM messages WHERE epoch=:epoch AND archived=0 AND deletedAt IS NULL AND createdAt>:since AND createdAt<:at ORDER BY createdAt DESC,id DESC LIMIT :limit")
+    suspend fun conversationBefore(epoch: String, since: Long, at: Long, limit: Int): List<Message>
+    @Query("SELECT * FROM messages WHERE epoch=:epoch AND archived=0 AND deletedAt IS NULL AND createdAt>:since AND createdAt>:at AND createdAt<=:until ORDER BY createdAt,id LIMIT :limit")
+    suspend fun conversationAfter(epoch: String, since: Long, at: Long, until: Long, limit: Int): List<Message>
     @Upsert suspend fun put(value: AiTurn)
     @Upsert suspend fun put(value: GuidanceSession)
     @Query("SELECT * FROM guidance_sessions WHERE id=:id") suspend fun guidance(id: String): GuidanceSession?

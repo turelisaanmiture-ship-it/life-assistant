@@ -15,7 +15,10 @@ class TaskIntentTest {
     private fun args(mode: String = "execute", module: String = "plan", quote: String = user.text) = buildJsonObject {
         put("mode", mode); put("goal", "接着当前需求"); put("source_quote", quote)
         put("operations", buildJsonArray { if (mode == "execute") add(buildJsonObject { put("module", module); put("op", if (module == "memory") "forget" else "add") }) })
-        put("allow_defaults", true); put("test_only", false); put("topic", "general"); put("use_draft", true)
+        put("goals", buildJsonArray { if (mode == "execute") add(buildJsonObject {
+            put("id", "goal-0"); put("module", module); put("op", if (module == "memory") "forget" else "add"); put("source_quote", quote)
+            put("expected_count", 1); put("target_ids", JsonArray(emptyList())); put("text", ""); put("all_matching", false); put("exclude_ids", JsonArray(emptyList())); put("expected", JsonObject(emptyMap()))
+        }) }); put("allow_defaults", true); put("test_only", false); put("topic", "general"); put("use_draft", true)
     }
     @Test fun naturalLanguageDecisionIsBoundToTheActualMessageAndGeneration() {
         val intent = TaskTools.parse(args(), turn, user, settings)
@@ -36,7 +39,7 @@ class TaskIntentTest {
     }
     @Test fun twoRecordsOfTheSameKindNeedTwoCompletedOperations() {
         val op = TaskPermission("note", "add")
-        val intent = TaskTools.parse(args(), turn, user, settings).copy(operations = listOf(op, op))
+        val intent = TaskTools.parse(args(), turn, user, settings).copy(operations = listOf(op, op), goals = emptyList())
         val first = StewardTask(intent).applied(listOf(op))
         assertEquals(listOf(op), first.pending)
         assertTrue(first.applied(listOf(op)).pending.isEmpty())

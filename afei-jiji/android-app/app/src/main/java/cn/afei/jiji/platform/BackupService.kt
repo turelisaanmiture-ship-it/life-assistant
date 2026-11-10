@@ -66,7 +66,7 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
     private suspend fun snapshot(state: AppMeta, preference: AppSettings): BackupSnapshot = BackupSnapshot(createdAt = clock.millis(), sequence = state.writeSerial, settings = preference,
         ledger = dao.allLedger(), plans = dao.allPlans(), progress = dao.allProgress(), planEvents = dao.allPlanEvents(), notes = dao.allNotes(), drafts = dao.allDrafts(), measurements = dao.allMeasurements(),
         quotas = dao.allQuota(), quotaRevisions = dao.allQuotaRevisions(), profiles = dao.allProfiles(), memories = dao.allMemories(), evidence = dao.allEvidence(), exclusions = dao.exclusions(), messages = dao.allMessages(),
-        turns = dao.allTurns(), batches = dao.allBatches(), history = dao.allHistory(), reminders = dao.allReminders(), images = dao.allImages())
+        turns = dao.allTurns(), batches = dao.allBatches(), history = dao.allHistory(), reminders = dao.allReminders(), images = dao.allImages(), contextNotes = dao.allConversationNotes())
 
     suspend fun capture(): BackupSnapshot = withContext(Dispatchers.IO) {
         gate.mutex.lock()
@@ -214,10 +214,10 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
     private suspend fun replaceDatabase(value: BackupSnapshot, marker: RestoreMarker, before: AppMeta) = db.writeTransaction {
         dao.clearLedger(); dao.clearPlans(); dao.clearProgress(); dao.clearPlanEvents(); dao.clearNotes(); dao.clearDrafts()
         dao.clearMeasurements(); dao.clearQuota(); dao.clearQuotaRevisions(); dao.clearProfiles(); dao.clearMemories(); dao.clearAllEvidence()
-        dao.clearImages(); dao.clearMessages(); dao.clearTurns(); dao.clearBatches(); dao.clearHistory(); dao.clearReminders(); dao.clearGuidance()
+        dao.clearImages(); dao.clearMessages(); dao.clearTurns(); dao.clearBatches(); dao.clearHistory(); dao.clearReminders(); dao.clearGuidance(); dao.clearConversationNotes()
         fun BusinessRecord.rebased() = withMeta(meta.copy(epoch = marker.epoch))
         (value.ledger + value.plans + value.notes + value.measurements + value.quotas + value.profiles + value.memories + value.messages).forEach { dao.putRecord(it.rebased()) }
-        value.images.forEach { dao.putImage(it) }
+        value.images.forEach { dao.putImage(it) }; value.contextNotes.forEach { dao.putConversationNote(it.copy(epoch = marker.epoch)) }
         value.progress.forEach { dao.put(it) }; value.planEvents.forEach { dao.put(it) }; value.drafts.forEach { dao.put(it) }
         value.quotaRevisions.forEach { dao.put(it) }; value.evidence.forEach { dao.put(it) }; value.exclusions.forEach { dao.put(it) }
         value.turns.forEach { dao.put(it.copy(epoch = marker.epoch, state = if (it.state == "done") "done" else "interrupted", frozenActions = null, guidanceId = null, taskJson = "{}")) }
@@ -227,7 +227,7 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
         val eventId = UUID.randomUUID().toString()
         dao.put(ChangeEvent(eventId, batchId, "用户", "backup", "backup", marker.id, "恢复", "从本地备份恢复数据", null, null, null, 1, clock.millis(), zoneId = clock.zone.id))
         dao.put(ChangeBatch(batchId, sha256(marker.id), null, null, "用户", marker.epoch, clock.millis(), json.encodeToString(listOf(eventId))))
-        dao.put(before.copy(epoch = marker.epoch, generation = before.generation + 1, writeSerial = maxOf(before.writeSerial, value.sequence) + 1, lastRestoreId = marker.id, contextCutoffAt = clock.millis()))
+        dao.put(before.copy(epoch = marker.epoch, generation = before.generation + 1, writeSerial = maxOf(before.writeSerial, value.sequence) + 1, lastRestoreId = marker.id, contextCutoffAt = value.exclusions.maxOfOrNull { it.at } ?: 0, contextBoundaryReason = if (value.exclusions.isEmpty()) "restore" else "forget"))
     }
 
     private suspend fun finishRestore(marker: RestoreMarker) {

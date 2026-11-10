@@ -10,6 +10,20 @@ import java.time.LocalDate
 class BackupFormatTest {
     private val json = Json { encodeDefaults = true; classDiscriminator = "recordType" }
     private fun empty() = BackupSnapshot(createdAt = 1, sequence = 0, settings = AppSettings(), ledger = emptyList(), plans = emptyList(), progress = emptyList(), planEvents = emptyList(), notes = emptyList(), drafts = emptyList(), measurements = emptyList(), quotas = emptyList(), quotaRevisions = emptyList(), profiles = emptyList(), memories = emptyList(), evidence = emptyList(), exclusions = emptyList(), messages = emptyList(), turns = emptyList(), batches = emptyList(), history = emptyList(), reminders = emptyList())
+    @Test fun sourceBoundConversationNotesRoundTripAndInvalidSourcesAreDroppedOnRestore() {
+        val source = Message(newMeta("old", id = "raw", now = 100).copy(version = 1), "user", "每周练三次", null)
+        val brief = ConversationNote("brief", "old", "训练", "每周三次", json.encodeToString(listOf(ConversationSource("raw", 1))), 100, 100)
+        val original = empty().copy(messages = listOf(source), contextNotes = listOf(brief))
+        val decoded = json.decodeFromString<BackupSnapshot>(json.encodeToString(original))
+        decoded.validate(json, LocalDate.parse("2026-11-10"))
+        assertEquals(brief, decoded.applyExclusions(emptyList(), json, 200).contextNotes.single())
+        assertTrue(decoded.copy(messages = listOf(source.copy(meta = source.meta.copy(version = 2)))).applyExclusions(emptyList(), json, 200).contextNotes.isEmpty())
+        assertTrue(decoded.copy(messages = listOf(source.copy(archived = true))).applyExclusions(emptyList(), json, 200).contextNotes.isEmpty())
+        val exclusion = MemoryExclusion("forget", memoryHash("每周练三次"), "[]", 150)
+        assertTrue(decoded.applyExclusions(listOf(exclusion), json, 200).contextNotes.isEmpty())
+        val legacy = JsonObject(json.encodeToJsonElement(original).jsonObject - "contextNotes")
+        assertTrue(json.decodeFromJsonElement<BackupSnapshot>(legacy).contextNotes.isEmpty())
+    }
     @Test fun oldSettingsKeepTheirStyleWhileNewPersonaAndProfileFieldsRoundTrip() {
         val legacy = json.encodeToJsonElement(AppSettings(personality = "少说两句，直接一点")).jsonObject
         val restored = json.decodeFromJsonElement<AppSettings>(JsonObject(legacy - setOf("persona", "contextMode")))

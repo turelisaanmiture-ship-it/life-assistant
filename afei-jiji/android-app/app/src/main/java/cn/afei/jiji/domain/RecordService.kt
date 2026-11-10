@@ -72,6 +72,10 @@ class RecordService @Inject constructor(
                         checkTaskSource(turn)
                         val intent = StewardTask.intent(json, turn)
                         if (intent != null) require(batch.mutations.all { val action = it.taskPermission(); intent.permits(action.module, action.op) }) { "操作不在当前需求范围" }
+                        if (!intent?.goals.isNullOrEmpty()) require(batch.mutations.all { mutation ->
+                            val action = mutation.taskPermission()
+                            intent!!.goals.any { it.permits(action.module, action.op, mutation.target.second) }
+                        }) { "操作对象不在当前目标的已核对范围" }
                         require(dao.taskBatches(listOf(id)).isEmpty() || (preferences.fullAccess && intent?.mode == "execute")) { "继续新步骤前需要重新核对当前目标，已保存内容不能重复提交" }
                     }
                 }
@@ -270,16 +274,16 @@ class RecordService @Inject constructor(
                 val forgetting = batch.mutations.any { it is Mutation.Forget }
                 val deletedSources = batch.mutations.any { it is Mutation.Delete }
                 val invalidateRequest = forgetting || (deletedSources && batch.actor != "AI")
-                val nextState = state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0, contextCutoffAt = if (forgetting || deletedSources) now() else state.contextCutoffAt)
-                if (forgetting || deletedSources) dao.clearGuidance()
+                val nextState = state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0, contextCutoffAt = if (forgetting) now() else state.contextCutoffAt, contextBoundaryReason = if (forgetting) "forget" else state.contextBoundaryReason)
+                if (forgetting) { dao.clearGuidance(); dao.clearConversationNotes() }
                 dao.put(nextState)
                 batch.turnId?.let { id -> dao.turn(id)?.let { turn ->
                     val actions = if (bulkPlans) listOf(TaskPermission("plan", "delete_all")) else batch.mutations.map { it.taskPermission() }
                     dao.put(turn.copy(batchId = receipt.id, frozenActions = null, state = if (forgetting) "done" else "replying", generation = nextState.generation,
-                        taskJson = progressedTask(turn, actions)))
+                        taskJson = progressedTask(turn, actions, batch.mutations.map { it.taskPermission() to it.target.second }, receipt.id)))
                     if (forgetting) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = "已经忘记相关印象，并停止沿用旧上下文。原始账目、字条和聊天仍保留。", meta = message.meta.copy(updatedAt = now(), version = message.meta.version + 1))) }
                 } }
-                finishLinkedConfirmation(batch.turnId, batch.mutations.map { it.taskPermission() })
+                finishLinkedConfirmation(batch.turnId, batch.mutations.map { it.taskPermission() }, batch.mutations.map { it.taskPermission() to it.target.second }, receipt.id)
                 Receipt(receipt, events)
             }.also { receipt -> if (receipt.events.any { it.action == "遗忘印象" }) privacy.erase(dao.exclusions()) }
         }
@@ -316,6 +320,7 @@ class RecordService @Inject constructor(
                 var sequence = state.writeSerial
                 val events = mutableListOf<ChangeEvent>()
                 var privacyChanged = false
+                var contextChanged = false
                 for (event in candidates) {
                     val current = dao.getRecord(event.targetType, event.targetId)!!
                     val beforeSnapshot = event.beforeJson?.let { json.decodeFromString<RecordSnapshot>(it) }
@@ -329,7 +334,8 @@ class RecordService @Inject constructor(
                     if (restored is Message && current is Message) restored = restored.copy(text = current.text, archived = current.archived, imageCount = current.imageCount)
                     val metadata = current.meta.copy(version = current.meta.version + 1, updatedAt = now(), updatedZone = clock.zone.id, deletedAt = restored.meta.deletedAt)
                     restored = restored.withMeta(metadata)
-                    privacyChanged = privacyChanged || current is Memory || current is Message || restored.meta.deletedAt != null
+                    privacyChanged = privacyChanged || current is Memory
+                    contextChanged = contextChanged || current is Memory || current is Message || restored.meta.deletedAt != null
                     dao.putRecord(restored)
                     sequence++
                     if (restored is Plan) {
@@ -351,22 +357,28 @@ class RecordService @Inject constructor(
                 }
                 val receipt = ChangeBatch(commandId, sha256("undo:$batchId:$eventId"), turnId, confirmationId, actor, state.epoch, now(), json.encodeToString(events.map { it.id }))
                 dao.put(receipt)
-                val invalidateRequest = privacyChanged && actor != "AI"
-                if (privacyChanged) dao.clearGuidance()
+                val invalidateRequest = contextChanged && actor != "AI"
+                if (privacyChanged) { dao.clearGuidance(); dao.clearConversationNotes() }
                 dao.put(state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0,
-                    contextCutoffAt = if (privacyChanged) now() else state.contextCutoffAt))
+                    contextCutoffAt = if (privacyChanged) now() else state.contextCutoffAt, contextBoundaryReason = if (privacyChanged) "forget" else state.contextBoundaryReason))
                 turnId?.let { id -> dao.turn(id)?.let { dao.put(it.copy(batchId = receipt.id, frozenActions = null, state = "replying", generation = state.generation + if (invalidateRequest) 1 else 0,
-                    taskJson = progressedTask(it, candidates.map { event -> TaskPermission(event.targetType, "undo") }))) } }
-                finishLinkedConfirmation(turnId, candidates.map { TaskPermission(it.targetType, "undo") })
+                    taskJson = progressedTask(it, candidates.map { event -> TaskPermission(event.targetType, "undo") }, candidates.map { TaskPermission(it.targetType, "undo") to it.targetId }, receipt.id))) } }
+                finishLinkedConfirmation(turnId, candidates.map { TaskPermission(it.targetType, "undo") }, candidates.map { TaskPermission(it.targetType, "undo") to it.targetId }, receipt.id)
                 Receipt(receipt, events)
             }.also { receipt -> if (receipt.events.any { it.targetType == "memory" }) privacy.erase(dao.exclusions()) }
         }
     }
 
-    private fun progressedTask(turn: AiTurn, actions: List<TaskPermission>): String {
+    private suspend fun progressedTask(turn: AiTurn, actions: List<TaskPermission>, targets: List<Pair<TaskPermission, String>> = emptyList(), batchId: String? = null): String {
         val task = StewardTask.read(json, turn)
         if (task.intent?.let { it.appliesTo(turn) && it.mode == "execute" } != true) return turn.taskJson
-        return json.encodeToString(task.applied(actions))
+        val effects = mutableListOf<TaskEffect>()
+        if (batchId != null) for ((action, id) in targets) {
+            val version = dao.getRecord(action.module, id)?.meta?.version ?: continue
+            for (goal in task.intent.goals.filter { it.permits(action.module, action.op, id) })
+                effects += TaskEffect(goal.id, action.module, action.op, id, version, batchId)
+        }
+        return json.encodeToString(task.applied(actions).copy(effects = (task.effects + effects).distinct(), checks = emptyList()))
     }
 
     private suspend fun checkTaskSource(turn: AiTurn) {
@@ -387,15 +399,15 @@ class RecordService @Inject constructor(
         require(json.decodeFromString<List<Mutation>>(source.frozenActions) == mutations) { "确认内容与待执行操作不一致" }
     }
 
-    private suspend fun finishLinkedConfirmation(turnId: String?, actions: List<TaskPermission>) {
+    private suspend fun finishLinkedConfirmation(turnId: String?, actions: List<TaskPermission>, targets: List<Pair<TaskPermission, String>> = emptyList(), batchId: String? = null) {
         val sourceId = turnId?.let { dao.turn(it)?.confirmationOf } ?: return
         dao.turn(sourceId)?.let { source ->
-            val progressed = progressedTask(source, actions)
+            val progressed = progressedTask(source, actions, targets, batchId)
             val task = runCatching { json.decodeFromString<StewardTask>(progressed) }.getOrDefault(StewardTask())
             val remaining = task.intent != null && task.pending.isNotEmpty()
             dao.put(source.copy(state = if (remaining) "interrupted" else "done", frozenActions = null,
                 error = if (remaining) "本次保存已完成，原目标仍有未完成部分，可以继续处理。" else null,
-                taskJson = if (task.intent == null) source.taskJson else json.encodeToString(task.copy(complete = !remaining))))
+                taskJson = if (task.intent == null) source.taskJson else json.encodeToString(task.copy(complete = !remaining, revision = task.revision + 1))))
             dao.message(source.assistantMessageId)?.let { message -> dao.put(message.copy(text = "已按你的确认执行，结果见后面的记录卡。", meta = message.meta.copy(updatedAt = now(), version = message.meta.version + 1))) }
         }
     }

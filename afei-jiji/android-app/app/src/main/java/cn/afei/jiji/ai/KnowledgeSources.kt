@@ -35,6 +35,12 @@ object KnowledgeSources {
                 category = args["category"]?.jsonPrimitive?.contentOrNull, text = args["text"]?.jsonPrimitive?.contentOrNull, count = data["count"]?.jsonPrimitive?.longOrNull))
         else collect(value)
     }
-    fun merge(previous: List<ReadSource>, next: List<ReadSource>) = (previous + next).distinct().takeLast(20)
+    fun merge(previous: List<ReadSource>, next: List<ReadSource>): List<ReadSource> {
+        val all = (previous + next).distinct()
+        val recent = all.takeLast(20)
+        // Do not lose a restricted module just because a long tool loop rotated its detailed refs out.
+        val omittedModules = all.map { it.module }.distinct() - recent.map { it.module }.toSet()
+        return omittedModules.map { ReadSource(it) } + recent
+    }
     fun mergeJson(previous: String, next: String): String = Json.encodeToString(merge(Json.decodeFromString(previous), Json.decodeFromString(next)))
 }

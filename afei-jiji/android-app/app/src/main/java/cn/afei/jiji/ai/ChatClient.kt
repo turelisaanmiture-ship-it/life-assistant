@@ -29,6 +29,9 @@ class ProviderException(val status: Int) : IOException(when (status) {
     else -> "服务暂时不可用（$status）"
 })
 
+data class ToolSyntaxFailure(val tool: String, val argumentChars: Int, val offset: Int?, val code: String)
+class ToolArgumentsException(val failures: List<ToolSyntaxFailure>) : IllegalArgumentException("服务返回的操作参数未能解析")
+
 class StreamAssembler(private val json: Json) {
     private data class Parts(var id: String = "", val name: StringBuilder = StringBuilder(), val arguments: StringBuilder = StringBuilder())
     private val content = StringBuilder()
@@ -70,8 +73,13 @@ class StreamAssembler(private val json: Json) {
         }
         val tools = calls.values.map { part ->
             require(part.id.isNotBlank() && part.name.isNotBlank()) { "工具调用身份不完整" }
-            val arguments = try { json.parseToJsonElement(part.arguments.toString()) } catch (_: Exception) { error("工具参数格式无效，未执行新操作") }
-            require(arguments is JsonObject) { "工具参数格式无效" }
+            val raw = part.arguments.toString()
+            val name = part.name.toString().takeIf { Regex("[A-Za-z0-9_]{1,128}").matches(it) } ?: "unknown"
+            val arguments = try { json.parseToJsonElement(raw) } catch (error: Exception) {
+                val offset = Regex("offset ([0-9]+)").find(error.message.orEmpty())?.groupValues?.get(1)?.toIntOrNull()
+                throw ToolArgumentsException(listOf(ToolSyntaxFailure(name, raw.length, offset, "invalid_json")))
+            }
+            if (arguments !is JsonObject) throw ToolArgumentsException(listOf(ToolSyntaxFailure(name, raw.length, null, "object_required")))
             RawToolCall(part.id, part.name.toString(), part.arguments.toString())
         }
         require(tools.map { it.id }.distinct().size == tools.size) { "工具调用身份重复" }

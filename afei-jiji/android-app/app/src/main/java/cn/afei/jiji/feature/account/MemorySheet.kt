@@ -67,7 +67,7 @@ import cn.afei.jiji.domain.MemorySlot
                         onCheckedChange = { value -> vm.updateSettings { it.copy(memoryEnabled = value, allowedModules = if (value) it.allowedModules + "memory" else it.allowedModules) } },
                         modifier = Modifier.semantics { contentDescription = "启用记忆" })
                 }
-                Text(if (settings.memoryActive) "只记有依据的重要事情、偏好和习惯。记忆是参考，账目、计划等以 App 内的实际数据为准。" else "不开启也能查账、安排计划。关闭后不读取或生成个人记忆，也不检索旧聊天；已有记忆留在这里，由你管理。", fontSize = 13.sp, color = Forest, lineHeight = 21.sp)
+                Text(if (settings.memoryActive) "只记有依据的重要事情、偏好和习惯。记忆是参考，账目、计划等以 App 内的实际数据为准。" else "关闭后不读取或生成长期个人记忆；当前保留的聊天仍可检索和回读，也能查账、安排计划。已有记忆由你管理。", fontSize = 13.sp, color = Forest, lineHeight = 21.sp)
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("关于你 · ${memories.count { it.valid && (it.windowEnd == null || it.windowEnd >= today.toString()) && it.kind != MemoryKind.UNCONFIRMED }} 条有效记忆", Modifier.weight(1f), color = Muted, fontSize = 12.sp)

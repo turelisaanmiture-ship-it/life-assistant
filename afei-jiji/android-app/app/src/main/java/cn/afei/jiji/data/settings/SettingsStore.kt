@@ -102,8 +102,7 @@ class SettingsStore @Inject constructor(
                 val scopeChanged = before.aiModules != next.aiModules || before.memoryEnabled != next.memoryEnabled
                 val controlsOnly = !scopeChanged && before.apiBase == next.apiBase && before.externalAiAcknowledged == next.externalAiAcknowledged
                 if (controlsOnly) db.dao().rebindGuidance(state.epoch, state.generation, state.generation + 1) else db.dao().clearGuidance()
-                db.dao().put(state.copy(generation = state.generation + 1,
-                    contextCutoffAt = if (before.aiModules != next.aiModules || before.memoryEnabled != next.memoryEnabled) System.currentTimeMillis() else state.contextCutoffAt))
+                db.dao().put(state.copy(generation = state.generation + 1))
             }
             replaceUnderBarrier(next)
             next
