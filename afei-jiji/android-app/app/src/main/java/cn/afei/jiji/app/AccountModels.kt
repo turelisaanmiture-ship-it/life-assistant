@@ -22,7 +22,7 @@ import javax.inject.Inject
 
 data class HistoryFilter(val module: String = "", val actor: String = "", val query: String = "", val from: String = "", val until: String = "")
 data class EvidenceView(val reference: MemoryEvidence, val source: BusinessRecord?)
-data class ApiDraft(val provider: String, val base: String, val model: String, val key: String, val modules: Set<String>)
+data class ApiDraft(val provider: String, val base: String, val model: String, val key: String, val modules: Set<String>, val smartModel: String = "")
 data class ApiSetupState(val models: List<String> = emptyList(), val message: String? = null, val running: Boolean = false, val connected: Boolean = false, val failed: Boolean = false)
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -99,10 +99,11 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
         val base = try { normalizeApiBase(draft.base) } catch (_: Exception) { error("服务地址无效，请填写不带密钥或查询参数的HTTPS根地址，可包含 /v1") }
         val key = draft.key.trim().takeIf { it.isNotEmpty() } ?: withContext(Dispatchers.IO) { secrets.read(base) } ?: error("请填写当前服务地址的API密钥")
         require(key.length <= 8192 && key.none { it.isWhitespace() || it.isISOControl() }) { "密钥包含空格或换行，请重新粘贴完整密钥" }
-        return ApiConfig(base, draft.model.trim(), key, usesDeepSeekProtocol(base), thinking = settingsStore.read().contextMode == "balanced")
+        return ApiConfig(base, draft.model.trim(), key, usesDeepSeekProtocol(base), thinking = false)
     }
 
     private fun fingerprint(config: ApiConfig): String = sha256(listOf(config.base, config.model, config.key, config.deepSeek.toString(), config.thinking.toString()).joinToString("\u0000"))
+    private fun fingerprint(daily: ApiConfig, smart: ApiConfig) = sha256(fingerprint(daily) + ":" + fingerprint(smart))
     private fun apiFailure(error: Exception, network: Boolean = true): String = when {
         error is ProviderException -> error.message ?: "服务拒绝请求"
         error is SocketTimeoutException || error.cause is SocketTimeoutException -> "连接超时，请检查网络和服务地址后重试"
@@ -134,12 +135,21 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
                 phase = "连接测试失败"
                 apiSetup.value = ApiSetupState(available, "已获取${available.size}个模型，正在测试 $selected…", running = true)
                 val selectedConfig = config.copy(model = selected)
+                val smartName = draft.smartModel.trim().ifBlank { selected }
+                require(smartName in available) { "请选择服务列表中可用的智能模型，或沿用日常模型" }
+                val smartConfig = selectedConfig.copy(model = smartName, thinking = true)
                 client.testTools(selectedConfig, register)
+                if (smartName != selected || selectedConfig.deepSeek) {
+                    ensureActive()
+                    if (requestId != apiRequestId) return@launch
+                    apiSetup.value = ApiSetupState(available, "日常模型已通过，正在验证智能模型 $smartName…", running = true)
+                    client.testTools(smartConfig, register)
+                }
                 ensureActive()
                 check(service.epoch() == epoch) { "数据已恢复，请重新核对配置" }
                 if (requestId != apiRequestId) return@launch
-                verifiedApi = epoch to fingerprint(selectedConfig)
-                apiSetup.value = ApiSetupState(available, "连接成功：$selected 的流式回复、工具调用和结果续接已验证，可以保存配置。", connected = true)
+                verifiedApi = epoch to fingerprint(selectedConfig, smartConfig)
+                apiSetup.value = ApiSetupState(available, "连接成功：日常模型 $selected、智能模型 $smartName 的流式回复、工具调用和结果续接已验证，可以保存配置。", connected = true)
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
                 if (requestId == apiRequestId) apiSetup.value = apiSetup.value.copy(message = "$phase：${apiFailure(error)}", running = false, connected = false, failed = true)
@@ -153,10 +163,11 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
             try {
                 check(epoch != null) { "数据正在准备，请稍后再试" }
                 val config = config(draft)
-                check(verifiedApi == (epoch to fingerprint(config)) && apiSetup.value.connected) { "配置已修改或尚未连接成功，请先获取模型列表并完成自动测试" }
+                val smartConfig = config.copy(model = draft.smartModel.trim().ifBlank { config.model }, thinking = true)
+                check(verifiedApi == (epoch to fingerprint(config, smartConfig)) && apiSetup.value.connected) { "配置已修改或尚未连接成功，请先获取模型列表并完成自动测试" }
                 check(service.epoch() == epoch) { "数据已恢复，请重新核对配置" }
                 if (draft.key.isNotBlank()) withContext(Dispatchers.IO) { secrets.save(config.base, config.key) }
-                settingsStore.update(expectedEpoch = epoch) { it.copy(provider = draft.provider, apiBase = config.base, model = config.model, allowedModules = draft.modules, fullAccess = it.fullAccess && draft.modules == it.allowedModules, externalAiAcknowledged = true) }
+                settingsStore.update(expectedEpoch = epoch) { it.copy(provider = draft.provider, apiBase = config.base, model = config.model, smartModel = draft.smartModel.trim(), allowedModules = draft.modules, fullAccess = it.fullAccess && draft.modules == it.allowedModules, externalAiAcknowledged = true) }
                 hasKey.value = true
                 onSaved(); notices.show("AI 配置已保存，可以返回管家聊天")
             } catch (error: CancellationException) { throw error }

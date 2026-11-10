@@ -179,11 +179,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                                     Button(onClick = { vm.confirm(turn.id) }, enabled = live == null && changes.isNotEmpty() && "chat-confirm" !in busy) { Text("确认修改", fontSize = 14.sp) } }
                             } }
                         }
-                        val batchId = turn.batchId ?: "auto:${turn.id}"
+                        val batchIds = cards.taskBatches[turn.id].orEmpty().ifEmpty { listOf(turn.batchId ?: "auto:${turn.id}") }
+                        val allEvents = batchIds.flatMap { cards.events[it].orEmpty() }
+                        batchIds.forEachIndexed { step, batchId ->
                         val events = cards.events[batchId].orEmpty()
                         if (events.isNotEmpty()) {
                             Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Soft, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) { Text("实际记录 · ${events.size} 项", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                Row(verticalAlignment = Alignment.CenterVertically) { Text(if (batchIds.size > 1) "实际记录 · 第${step + 1}步 · ${events.size} 项" else "实际记录 · ${events.size} 项", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                                     if (events.size > 1) TextButton(onClick = { vm.undo(batchId, cards.epoch) }, enabled = events.any { !it.undone } && live == null) { Text("撤销整组", fontSize = 12.sp) } }
                                 events.forEachIndexed { i, event ->
                                     val record = cards.current[event.targetType to event.targetId]
@@ -202,9 +204,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                                 }
                             }
                         }
+                        }
                         if (turn.state in setOf("error", "interrupted") && active == null) {
                             Text(turn.error ?: "上次请求中断，没有自动重发。", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
-                            TextButton(onClick = { vm.retry(turn.id) }, enabled = live == null && "chat-retry" !in busy) { Text(if (events.isEmpty()) "主动重试" else "只补回复", fontSize = 14.sp) }
+                            val task = StewardTask.read(vm.json, turn)
+                            TextButton(onClick = { vm.retry(turn.id) }, enabled = live == null && "chat-retry" !in busy) { Text(if (task.intent != null && !task.complete && task.pending.isNotEmpty()) "继续剩余步骤" else if (allEvents.isEmpty()) "主动重试" else "只补回复", fontSize = 14.sp) }
                         }
                     }
                 }

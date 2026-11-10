@@ -220,7 +220,7 @@ class BackupService @Inject constructor(@ApplicationContext private val context:
         value.images.forEach { dao.putImage(it) }
         value.progress.forEach { dao.put(it) }; value.planEvents.forEach { dao.put(it) }; value.drafts.forEach { dao.put(it) }
         value.quotaRevisions.forEach { dao.put(it) }; value.evidence.forEach { dao.put(it) }; value.exclusions.forEach { dao.put(it) }
-        value.turns.forEach { dao.put(it.copy(epoch = marker.epoch, state = if (it.state == "done") "done" else "interrupted", frozenActions = null, guidanceId = null)) }
+        value.turns.forEach { dao.put(it.copy(epoch = marker.epoch, state = if (it.state == "done") "done" else "interrupted", frozenActions = null, guidanceId = null, taskJson = "{}")) }
         value.batches.forEach { dao.put(it) }; value.history.forEach { dao.put(it) }
         // Old reminder tasks are not replayed. The coordinator rebuilds future valid plans.
         val batchId = "restore:${marker.id}"

@@ -128,7 +128,7 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
 fun validateSettings(value: AppSettings) {
     require(value.stewardControlVersion in 0..1)
     require(value.revision >= 0 && value.defaultPage in setOf("ledger", "plan", "ai", "health", "me")) { "设置中的默认页面不正确" }
-    require(value.provider in setOf("deepseek", "custom") && value.apiBase.length <= 2048 && value.model.length <= 200)
+    require(value.provider in setOf("deepseek", "custom") && value.apiBase.length <= 2048 && value.model.length <= 200 && value.smartModel.length <= 200)
     val url = java.net.URI(value.apiBase)
     require(url.scheme == "https" && !url.host.isNullOrBlank() && url.userInfo == null && url.query == null && url.fragment == null) { "设置中的服务地址不正确" }
     require(value.personality.isNotBlank() && value.personality.length <= 2000 && value.chatDraft.length <= 5000)

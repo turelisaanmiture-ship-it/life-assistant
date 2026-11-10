@@ -67,7 +67,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         ]
     """).jsonArray
 
-    fun schemasFor(settings: AppSettings): JsonArray = JsonArray((schemas + if (settings.contextMode == "balanced") GuidanceTools.schemas else emptyList()).mapNotNull { schema ->
+    fun schemasFor(settings: AppSettings): JsonArray = JsonArray((schemas + TaskTools.schema + if (settings.contextMode == "balanced") GuidanceTools.schemas else emptyList()).mapNotNull { schema ->
         val root = schema.jsonObject; val function = root["function"]!!.jsonObject
         val name = function["name"]!!.jsonPrimitive.content
         if (name in setOf("remember_fact", "forget_memory", "set_conversation_tone", "search_user_history") && "memory" !in settings.aiModules) return@mapNotNull null
@@ -81,7 +81,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         val properties = parameters["properties"]!!.jsonObject
         fun withModules(value: JsonObject, modules: Set<String>): JsonObject = JsonObject(value + ("module" to JsonObject(value["module"]!!.jsonObject + ("enum" to JsonArray(modules.sorted().map(::JsonPrimitive))))))
         val narrowed = if (name != "submit_operations") withModules(properties, if (name == "query_records") settings.aiModules else business) else {
-            val actions = properties["actions"]!!.jsonObject; val items = actions["items"]!!.jsonObject
+            val actions = properties["actions"]!!.jsonObject.let { if (settings.fullAccess) JsonObject(it - "maxItems") else it }; val items = actions["items"]!!.jsonObject
             JsonObject(properties + ("actions" to JsonObject(actions + ("items" to JsonObject(items + ("properties" to withModules(items["properties"]!!.jsonObject, business)))))))
         }
         JsonObject(root + ("function" to JsonObject(function + ("parameters" to JsonObject(parameters + ("properties" to narrowed))))))
@@ -250,8 +250,10 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         }
     }.toString()
 
-    suspend fun mutations(calls: List<RawToolCall>, turn: AiTurn, userText: String): List<Mutation> {
+    suspend fun mutations(calls: List<RawToolCall>, turn: AiTurn, userText: String, intent: TaskIntent? = null): List<Mutation> {
         val preferences = records.settingsSnapshot()
+        require(intent == null || intent.appliesTo(turn)) { "需求判断已失效，请重新理解本轮原话" }
+        if (intent != null) require(dao.message(turn.userMessageId)?.let { !it.archived && it.meta.deletedAt == null && it.role == "user" && it.meta.version == intent.sourceVersion && it.text.contains(intent.quote) } == true) { "需求原话已变化，请重新核对" }
         val bulkPlans = calls.any { it.name == "cancel_all_plans" }
         val changes = mutableListOf<Mutation>()
         val operations = linkedMapOf<String, JsonObject>()
@@ -266,6 +268,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                         val quote = value.string("source_quote")?.takeIf { it.isNotBlank() } ?: error("每项操作都需要source_quote引用当前用户消息的原文；不能重放历史任务")
                         require(userText.contains(quote)) { "操作依据不在当前用户消息中，请只提交本轮新增或明确要求修改的内容，历史已提交记录不得重记" }
                         val ref = value.string("client_ref")?.takeIf { it.length in 1..100 } ?: error("操作缺少明确项目编号")
+                        require(intent == null || intent.permits(value.string("module").orEmpty(), value.string("op").orEmpty())) { "这项操作不在本轮实际需求范围；聊天或咨询不能顺带修改记录" }
                         val key = when (value.string("op")) {
                             "add" -> "new:$ref"
                             // Distinct action references must reach the typed checklist merge below.
@@ -294,22 +297,23 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                     changes += memories.prepare(draft, evidence, args.string("id"), args.number("expected_version"), args.number("based_on_serial"))
                 }
                 "forget_memory" -> {
-                    require(Regex("忘记|遗忘|别记住|不要记").containsMatchIn(userText)) { "没有得到遗忘的明确指令" }
+                    require(if (intent != null) intent.permits("memory", "forget") else Regex("忘记|遗忘|别记住|不要记").containsMatchIn(userText)) { "没有得到遗忘的明确指令" }
                     changes += Mutation.Forget(args.string("id") ?: error("缺少印象编号"), args.number("expected_version") ?: error("缺少印象版本"))
                 }
                 "undo_operations" -> {
-                    require(Regex("撤销|撤回刚|刚才.*不记|刚才.*取消").containsMatchIn(userText) || IntentPolicy.cancelsPlan(userText)) { "没有得到撤销的明确指令" }
+                    require(intent != null || Regex("撤销|撤回刚|刚才.*不记|刚才.*取消").containsMatchIn(userText) || IntentPolicy.cancelsPlan(userText)) { "没有得到撤销的明确指令" }
                     require(calls.size == 1 && args.keys.all { it in setOf("batch_id", "event_id") }) { "撤销需要单独处理" }
                     val batchId = args.string("batch_id") ?: error("缺少实际回执编号")
                     val selected = dao.batchEvents(batchId).filter { !it.undone && (args.string("event_id") == null || it.id == args.string("event_id")) }
-                    if (IntentPolicy.cancelsPlan(userText) && selected.isNotEmpty() && selected.all { it.targetType == "plan" }) {
+                    require(intent == null || selected.all { intent.permits(it.targetType, "undo") || (it.targetType == "plan" && intent.permits("plan", "delete")) }) { "撤销对象不在本轮需求范围" }
+                    if ((intent?.permits("plan", "delete") ?: IntentPolicy.cancelsPlan(userText)) && selected.isNotEmpty() && selected.all { it.targetType == "plan" }) {
                         // Cancel the plan as it exists now, not its old creation snapshot (progress bumps its version).
                         changes += selected.map { it.targetId }.distinct().map { id -> val plan = dao.plan(id) ?: error("计划已不存在"); require(plan.meta.deletedAt == null) { "计划已取消" }; Mutation.Delete("plan", id, plan.meta.version) }
                     } else changes += Mutation.Revert(batchId, args.string("event_id"))
                 }
                 "cancel_plan" -> {
                     require(args.keys == setOf("id", "expected_version", "source_quote"))
-                    require(IntentPolicy.cancelsPlan(userText)) { "请明确是取消整个计划，还是只取消当天完成" }
+                    require(if (intent != null) intent.permits("plan", "delete") else IntentPolicy.cancelsPlan(userText)) { "请明确是取消整个计划，还是只取消当天完成" }
                     require(args.string("source_quote")?.let { it.isNotBlank() && userText.contains(it) } == true) { "取消计划需要本轮用户原话" }
                     val id = args.string("id") ?: error("缺少计划编号"); val plan = dao.plan(id) ?: error("计划已不存在")
                     require(plan.meta.deletedAt == null && args.number("expected_version") == plan.meta.version) { "计划已变化，请重新查询" }
@@ -319,7 +323,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                     require(preferences.fullAccess && "plan" in preferences.aiModules) { "回收全部计划需要开启完整权限" }
                     require(calls.size == 1 && args.keys == setOf("source_quote")) { "全部计划回收需单独执行" }
                     val quote = args.string("source_quote").orEmpty()
-                    require(quote.isNotBlank() && userText.contains(quote) && IntentPolicy.cancelsAllPlans(quote)) { "请明确要回收全部计划；仅取消一次打卡请使用进度操作" }
+                    require(quote.isNotBlank() && userText.contains(quote) && (if (intent != null) intent.permits("plan", "delete_all") else IntentPolicy.cancelsAllPlans(quote))) { "请明确要回收全部计划；仅取消一次打卡请使用进度操作" }
                     changes += dao.allPlans().filter { it.meta.deletedAt == null }.map { Mutation.Delete("plan", it.meta.id, it.meta.version) }
                     require(changes.isNotEmpty()) { "所有计划都已在回收站，没有需要回收的计划" }
                 }
@@ -330,7 +334,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                     val plan = dao.plan(id) ?: error("计划已不存在")
                     require(plan.meta.deletedAt == null && args.number("expected_version") == plan.meta.version) { "计划已变化，请重新查询" }
                     val op = args.string("op") ?: error("缺少调整方式")
-                    require(Regex("跳过|暂停|恢复|推迟|延后|改|调整|重新|晚点|取消").containsMatchIn(userText)) { "没有得到明确调整指令" }
+                    require(if (intent != null) intent.permits("plan", "schedule") else Regex("跳过|暂停|恢复|推迟|延后|改|调整|重新|晚点|取消").containsMatchIn(userText)) { "没有得到明确调整指令" }
                     require(args.string("clock") == null || IntentPolicy.hasExplicitClock(userText)) { "具体提醒时分需要用户说明" }
                     val change = Mutation.Schedule(id, op, args.string("day") ?: error("请明确调整哪次，或从哪天开始"), args.string("until"), args.string("target_day"), args.string("clock"), args.string("time_hint"), plan.meta.version)
                     PlanSchedule(plan).adjusted(change, LocalDate.parse(turn.localDate))
@@ -339,7 +343,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 else -> error("不支持的写入工具")
             }
         }
-        require(if (bulkPlans) changes.isNotEmpty() else operations.size + changes.size in 1..20) { "一次最多处理20项变化" }
+        require(if (bulkPlans || preferences.fullAccess) operations.isNotEmpty() || changes.isNotEmpty() else operations.size + changes.size in 1..20) { "一次最多处理20项变化" }
         for ((_, value) in operations) {
             if (IntentPolicy.isTimeSupplement(userText) && value.string("source_message_id") == null) {
                 require(value.string("op") == "update") { "只补时间时不能另建记录，请关联未保存的健康请求或更新已保存的原记录" }
@@ -364,8 +368,8 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 } else grouped += change
             } else grouped += change
         }
-        IntentPolicy.check(userText, grouped)
-        if (RecordFocus.correcting(userText)) {
+        if (intent == null) IntentPolicy.check(userText, grouped)
+        if (intent == null && RecordFocus.correcting(userText)) {
             val focus = RecordFocus(records, this).targets(turn)
             if (!RecordFocus.addingAnother(userText) && focus.any { it is LedgerEntry }) require(changes.none { it is Mutation.Put && it.record is LedgerEntry && it.expectedVersion == 0L }) { "这是对刚才账目的纠正，请使用已有真实ID修改，不要另记一笔" }
             if (RecordFocus.retracting(userText) && !Regex("删除|删掉|移除|去掉").containsMatchIn(userText)) require(changes.filterIsInstance<Mutation.Delete>().all { d -> focus.any { it.kind == d.kind && it.meta.id == d.id } }) { "只可撤掉刚才可核对的那笔记录；请先确认对象" }
@@ -393,6 +397,8 @@ class AiTools @Inject constructor(private val records: RecordService, private va
 
     private fun continuationId(sourceId: String) = UUID.nameUUIDFromBytes((sourceId + ":continued-measurement").toByteArray()).toString()
     private suspend fun planDefaults(turn: AiTurn, text: String): Boolean {
+        val intent = StewardTask.intent(json, turn)
+        if (intent != null) return intent.permits("plan", "add") && intent.allowDefaults
         if (PlanConversationIntent.allowsAssumptions(text)) return true
         val session = turn.guidanceId?.let { dao.guidance(it) } ?: return false
         if (session.epoch != turn.epoch || session.generation != turn.generation) return false

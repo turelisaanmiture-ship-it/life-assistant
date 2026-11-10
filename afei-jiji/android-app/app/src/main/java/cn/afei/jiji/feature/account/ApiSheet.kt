@@ -26,11 +26,13 @@ import cn.afei.jiji.data.settings.AppSettings
     var provider by rememberSaveable { mutableStateOf(settings.provider) }
     var base by rememberSaveable { mutableStateOf(settings.apiBase) }
     var model by rememberSaveable { mutableStateOf(settings.model) }
+    var smartModel by rememberSaveable { mutableStateOf(settings.smartModel) }
     // Credentials stay out of saved instance state, ordinary settings and logs.
     var key by remember { mutableStateOf("") }
     var modules by remember { mutableStateOf(settings.allowedModules) }
     var permissionsOpen by rememberSaveable { mutableStateOf(false) }
     var modelsOpen by remember { mutableStateOf(false) }
+    var smartModelsOpen by remember { mutableStateOf(false) }
     val busy by vm.busy.collectAsStateWithLifecycle()
     val state by vm.apiSetup.collectAsStateWithLifecycle()
     val hasKey by vm.hasKey.collectAsStateWithLifecycle()
@@ -38,7 +40,7 @@ import cn.afei.jiji.data.settings.AppSettings
     val keyboard = LocalSoftwareKeyboardController.current
     val saving = "api-save" in busy
     val moduleLabels = listOf("ledger" to "记账", "plan" to "计划", "note" to "小字条", "measurement" to "健康测量", "profile" to "健康资料", "quota" to "配额", "memory" to "印象")
-    fun draft() = ApiDraft(provider, base, model, key, modules)
+    fun draft() = ApiDraft(provider, base, model, key, modules, smartModel)
     fun finishInput() { focus.clearFocus(); keyboard?.hide() }
     DisposableEffect(vm) { vm.resetApiSetup(); onDispose { vm.resetApiSetup() } }
     AppSheet("AI 服务接入", close) { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -61,6 +63,7 @@ import cn.afei.jiji.data.settings.AppSettings
             modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "连接状态" }) {
             Text(message, fontSize = 14.sp, lineHeight = 24.sp, color = if (state.failed) MaterialTheme.colorScheme.onErrorContainer else Forest, modifier = Modifier.padding(12.dp))
         } }
+        Text("日常模型", fontSize = 14.sp, color = Muted)
         Box {
             OutlinedButton(onClick = { finishInput(); modelsOpen = true }, enabled = state.models.isNotEmpty() && !saving, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "选择模型" }) {
                 Text(model.ifBlank { "获取列表后选择模型" }, fontSize = 16.sp, modifier = Modifier.weight(1f)); Text("▾")
@@ -72,6 +75,22 @@ import cn.afei.jiji.data.settings.AppSettings
                 })
             } }
         }
+        Text("智能模型", fontSize = 14.sp, color = Muted)
+        Box {
+            OutlinedButton(onClick = { finishInput(); smartModelsOpen = true }, enabled = state.models.isNotEmpty() && !saving, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "选择智能模型" }) {
+                Text(smartModel.ifBlank { "沿用日常模型" }, fontSize = 16.sp, modifier = Modifier.weight(1f)); Text("▾")
+            }
+            DropdownMenu(smartModelsOpen, { smartModelsOpen = false }) {
+                DropdownMenuItem(text = { Text("沿用日常模型", fontSize = 16.sp) }, onClick = {
+                    smartModelsOpen = false; smartModel = ""; vm.selectApiModel(draft())
+                })
+                state.models.forEach { name -> DropdownMenuItem(text = { Text(name, fontSize = 16.sp) }, modifier = Modifier.semantics { contentDescription = "智能模型 $name" }, onClick = {
+                    smartModelsOpen = false
+                    if (name != smartModel || !state.connected) { smartModel = name; vm.selectApiModel(draft()) }
+                }) }
+            }
+        }
+        Text("开启输入栏的智能后使用智能模型，并在兼容接口上开启思考。可选择推理能力更强的模型；默认沿用日常模型，实际能力取决于所选服务。", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
         TextButton(onClick = { permissionsOpen = !permissionsOpen }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 Text("允许管家读取和操作", fontSize = 16.sp)

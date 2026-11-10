@@ -168,10 +168,11 @@ data class AiTurn(
     val confirmationOf: String? = null,
     @ColumnInfo(defaultValue = "'[]'") val readRefsJson: String = "[]",
     val guidanceId: String? = null,
+    @ColumnInfo(defaultValue = "'{}'") val taskJson: String = "{}",
 )
 
 @Serializable
-@Entity(tableName = "change_batches", indices = [Index(value = ["turnId"], unique = true), Index(value = ["confirmationId"], unique = true)])
+@Entity(tableName = "change_batches", indices = [Index("turnId"), Index(value = ["confirmationId"], unique = true)])
 data class ChangeBatch(@PrimaryKey val id: String, val fingerprint: String, val turnId: String?, val confirmationId: String?, val actor: String, val epoch: String, val at: Long, val eventIdsJson: String)
 
 @Serializable

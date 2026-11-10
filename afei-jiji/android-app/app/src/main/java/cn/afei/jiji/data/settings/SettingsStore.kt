@@ -27,6 +27,7 @@ data class AppSettings(
     val provider: String = "deepseek",
     val apiBase: String = "https://api.deepseek.com",
     val model: String = "",
+    val smartModel: String = "",
     val personality: String = "熟悉、坦率，偶尔轻轻吐槽。尊重我的感受，说过别劝了就收住。",
     val persona: StewardPersona = StewardPersona(),
     val contextMode: String = "economy",
@@ -44,7 +45,9 @@ data class AppSettings(
     val personaExamplesVersion: Int = 0,
     val memoryEnabled: Boolean = false,
     val fullAccess: Boolean = false,
+    val personaGuidanceVersion: Int = 0,
 ) {
+    val activeModel: String get() = if (contextMode == "balanced") smartModel.ifBlank { model } else model
     val memoryActive: Boolean get() = "memory" in aiModules
     val aiModules: Set<String> get() {
         val modules = if (fullAccess) StewardAccess.modules else allowedModules
@@ -57,9 +60,9 @@ object StewardAccess {
     // rc6 enables the user's requested complete record control once. Later explicit restrictions persist.
     fun upgrade(value: AppSettings): AppSettings {
         val access = if (value.stewardControlVersion == 0) value.copy(allowedModules = modules, stewardControlVersion = 1) else value
-        if (access.personaExamplesVersion != 0) return access
-        val persona = if (access.persona.examples == LegacyPersonaExamples.defaults) access.persona.copy(examples = emptyList()) else access.persona
-        return access.copy(persona = persona, personaExamplesVersion = 1)
+        val examples = if (access.personaExamplesVersion == 0 && access.persona.examples == LegacyPersonaExamples.defaults) emptyList() else access.persona.examples
+        val boundaries = if (access.personaGuidanceVersion == 0 && access.persona.boundaries == StewardPersona.LEGACY_BOUNDARIES) StewardPersona.DEFAULT_BOUNDARIES else access.persona.boundaries
+        return access.copy(persona = access.persona.copy(examples = examples, boundaries = boundaries), personaExamplesVersion = 1, personaGuidanceVersion = 1)
     }
 }
 
@@ -94,10 +97,10 @@ class SettingsStore @Inject constructor(
             val before = read()
             val next = transform(before).copy(revision = before.revision + 1, stewardControlVersion = 1)
             cn.afei.jiji.domain.validateSettings(next)
-            if (before.memoryEnabled != next.memoryEnabled || before.fullAccess != next.fullAccess || before.apiBase != next.apiBase || before.model != next.model || before.allowedModules != next.allowedModules || before.personality != next.personality || before.persona != next.persona || before.contextMode != next.contextMode || before.externalAiAcknowledged != next.externalAiAcknowledged) {
+            if (before.memoryEnabled != next.memoryEnabled || before.fullAccess != next.fullAccess || before.apiBase != next.apiBase || before.model != next.model || before.smartModel != next.smartModel || before.allowedModules != next.allowedModules || before.personality != next.personality || before.persona != next.persona || before.contextMode != next.contextMode || before.externalAiAcknowledged != next.externalAiAcknowledged) {
                 val state = db.dao().state()
                 val scopeChanged = before.aiModules != next.aiModules || before.memoryEnabled != next.memoryEnabled
-                val controlsOnly = !scopeChanged && before.apiBase == next.apiBase && before.model == next.model && before.personality == next.personality && before.persona == next.persona && before.externalAiAcknowledged == next.externalAiAcknowledged
+                val controlsOnly = !scopeChanged && before.apiBase == next.apiBase && before.externalAiAcknowledged == next.externalAiAcknowledged
                 if (controlsOnly) db.dao().rebindGuidance(state.epoch, state.generation, state.generation + 1) else db.dao().clearGuidance()
                 db.dao().put(state.copy(generation = state.generation + 1,
                     contextCutoffAt = if (before.aiModules != next.aiModules || before.memoryEnabled != next.memoryEnabled) System.currentTimeMillis() else state.contextCutoffAt))

@@ -102,6 +102,7 @@ interface AppDao {
     @Query("SELECT * FROM quota WHERE id IN (:ids)") suspend fun quotaByIds(ids: List<String>): List<Quota>
     @Query("SELECT * FROM ai_turns WHERE userMessageId IN (SELECT id FROM messages WHERE archived=0 AND deletedAt IS NULL) ORDER BY createdAt DESC LIMIT 1") fun observeLatestTurn(): Flow<AiTurn?>
     @Query("SELECT * FROM change_batches WHERE id=:id") suspend fun batch(id: String): ChangeBatch?
+    @Query("SELECT * FROM change_batches WHERE turnId IN (:turnIds) OR confirmationId IN (:turnIds) ORDER BY at,rowid") suspend fun taskBatches(turnIds: List<String>): List<ChangeBatch>
     @Query("SELECT * FROM change_batches WHERE actor='AI' AND turnId IN (SELECT id FROM ai_turns ORDER BY createdAt DESC LIMIT 15) ORDER BY at DESC LIMIT 5") suspend fun recentAiBatches(): List<ChangeBatch>
     @Query("SELECT * FROM change_batches b WHERE (:includeManual OR b.actor='AI') AND EXISTS (SELECT 1 FROM change_log e WHERE e.batchId=b.id AND (:module='' OR e.targetType=:module) AND (:targetId='' OR e.targetId=:targetId)) ORDER BY b.at DESC,b.rowid DESC LIMIT :limit")
     suspend fun queryBatches(module: String, targetId: String, includeManual: Boolean, limit: Int): List<ChangeBatch>

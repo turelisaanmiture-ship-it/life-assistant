@@ -34,7 +34,7 @@ class PersistenceTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-01T04:00:00Z"), ZoneId.of("Asia/Shanghai"))
     private val name = "afei-persistence-test.db"
     private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8)
+        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9)
         .setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO)
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).build()
     private fun bind() {
@@ -49,6 +49,34 @@ class PersistenceTest {
     private suspend fun add(id: String) {
         val record = LedgerEntry(newMeta("disk-epoch", id = id, now = clock.millis()), LedgerType.EXPENSE, 30, "伙食", id, "2026-11-01", zoneId = clock.zone.id)
         records.execute(MutationBatch("add-$id", "disk-epoch", listOf(Mutation.Put(record, 0))))
+    }
+    @Test fun upgradingRc14KeepsOldTurnsAndReceiptsAndAllowsDurableMultipleSteps() = runBlocking {
+        db.close(); context.deleteDatabase(name)
+        val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/8.json").readText()).jsonObject["database"]!!.jsonObject
+        BundledSQLiteDriver().open(context.getDatabasePath(name).absolutePath).use { connection ->
+            for (entry in schema["entities"]!!.jsonArray) {
+                val table = entry.jsonObject; val tableName = table["tableName"]!!.jsonPrimitive.content
+                connection.execSQL(table["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                table["indices"]?.jsonArray?.forEach { index -> connection.execSQL(index.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)) }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+            connection.execSQL("INSERT INTO app_meta (id,epoch,writeSerial,generation,lastRestoreId,contextCutoffAt) VALUES (1,'disk-epoch',7,0,NULL,0)")
+            connection.execSQL("INSERT INTO messages (id,epoch,version,createdAt,updatedAt,deletedAt,source,createdZone,updatedZone,role,text,turnId,archived,imageCount) VALUES ('old-user','disk-epoch',1,1,1,NULL,'用户','Asia/Shanghai','Asia/Shanghai','user','保留原话','old-turn',0,0)")
+            connection.execSQL("INSERT INTO ai_turns (id,userMessageId,assistantMessageId,epoch,generation,localDate,zoneId,createdAt,state) VALUES ('old-turn','old-user','old-assistant','disk-epoch',0,'2026-11-01','Asia/Shanghai',1,'done')")
+            connection.execSQL("INSERT INTO change_batches (id,fingerprint,turnId,confirmationId,actor,epoch,at,eventIdsJson) VALUES ('first-step','first','old-turn',NULL,'AI','disk-epoch',1,'[]')")
+            connection.execSQL("PRAGMA user_version=8")
+        }
+        db = open(); bind()
+        assertEquals("保留原话", db.dao().message("old-user")!!.text)
+        assertEquals("{}", db.dao().turn("old-turn")!!.taskJson)
+        val state = StewardTask(TaskIntent("execute", "接着处理", "old-user", 1, 0, "保留原话", listOf(TaskPermission("note", "add"))))
+        db.dao().put(db.dao().turn("old-turn")!!.copy(taskJson = json.encodeToString(state)))
+        db.dao().put(ChangeBatch("second-step", "second", "old-turn", null, "AI", "disk-epoch", 2, "[]"))
+        assertEquals(2, db.dao().taskBatches(listOf("old-turn")).size)
+        assertEquals(7L, db.dao().state().writeSerial)
+        db.close(); db = open(); bind()
+        assertEquals(state, StewardTask.read(json, db.dao().turn("old-turn")!!))
+        assertEquals(listOf("first-step", "second-step"), db.dao().taskBatches(listOf("old-turn")).map { it.id })
     }
     @Test fun upgradingRc9BuildsAResumableRecallIndexWithoutChangingOriginalHistory() = runBlocking {
         db.close(); context.deleteDatabase(name)

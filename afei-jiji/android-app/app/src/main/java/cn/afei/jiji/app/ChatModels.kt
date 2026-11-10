@@ -22,7 +22,8 @@ import javax.inject.Inject
 data class VoiceTarget(val epoch: String, val generation: Long, val draft: String, val imageIds: List<String>)
 
 data class ChatCards(val epoch: String = "", val turns: Map<String, AiTurn> = emptyMap(), val events: Map<String, List<ChangeEvent>> = emptyMap(),
-    val current: Map<Pair<String, String>, BusinessRecord> = emptyMap(), val frozen: Map<String, List<Mutation>> = emptyMap(), val sources: Map<String, List<ReadSource>> = emptyMap(), val guidance: Map<String, GuidanceSession> = emptyMap())
+    val current: Map<Pair<String, String>, BusinessRecord> = emptyMap(), val frozen: Map<String, List<Mutation>> = emptyMap(), val sources: Map<String, List<ReadSource>> = emptyMap(), val guidance: Map<String, GuidanceSession> = emptyMap(),
+    val taskBatches: Map<String, List<String>> = emptyMap())
 data class PendingItem(val turn: AiTurn, val text: String, val committed: Boolean, val previews: List<String>, val confirmationCurrent: Boolean)
 data class SourceInspection(val title: String, val explanation: String, val records: List<BusinessRecord>)
 
@@ -110,7 +111,7 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
                     mutationText(change, record)
                 }
             }
-            PendingItem(turn, dao.message(turn.userMessageId)?.text.orEmpty(), (dao.batch(turn.batchId ?: "auto:${turn.id}") ?: dao.confirmedBatch(turn.confirmationOf ?: turn.id)) != null, previews, current)
+            PendingItem(turn, dao.message(turn.userMessageId)?.text.orEmpty(), (dao.batch(turn.batchId ?: "auto:${turn.id}") ?: dao.confirmedBatch(turn.confirmationOf ?: turn.id)) != null || dao.taskBatches(listOf(turn.id)).isNotEmpty(), previews, current)
         }
     } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val latest = dao.observeLatestTurn().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -118,12 +119,13 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
         (active?.messageId?.takeIf { it.isNotBlank() } ?: turn?.assistantMessageId) to (active != null)
     }.distinctUntilChanged().flatMapLatest { (id, _) -> if (id == null) flowOf(null) else dao.observeMessage(id) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-    val cards = combine(visibleTurns, service.db.invalidationTracker.createFlow("app_meta", "ai_turns", "change_log", "transactions", "plans", "notes", "measurements", "memories", "quota", "profile", "guidance_sessions")) { ids, _ -> ids }
+    val cards = combine(visibleTurns, service.db.invalidationTracker.createFlow("app_meta", "ai_turns", "change_batches", "change_log", "transactions", "plans", "notes", "measurements", "memories", "quota", "profile", "guidance_sessions")) { ids, _ -> ids }
         .mapLatest { ids -> withContext(Dispatchers.IO) {
             val turns = if (ids.isEmpty()) emptyList() else dao.turns(ids)
             val frozen = turns.mapNotNull { t -> t.frozenActions?.let { raw -> t.id to runCatching { json.decodeFromString<List<Mutation>>(raw) }.getOrDefault(emptyList()) } }.toMap()
             val sources = turns.associate { t -> t.id to runCatching { json.decodeFromString<List<ReadSource>>(t.readRefsJson) }.getOrDefault(emptyList()) }
-            val batchIds = (turns.flatMap { listOfNotNull(it.batchId, "auto:${it.id}", "confirm:${it.id}") } + frozen.values.flatten().filterIsInstance<Mutation.Revert>().map { it.batchId }).distinct()
+            val tasks = if (ids.isEmpty()) emptyList() else dao.taskBatches(ids)
+            val batchIds = (tasks.map { it.id } + turns.flatMap { listOfNotNull(it.batchId, "auto:${it.id}", "confirm:${it.id}") } + frozen.values.flatten().filterIsInstance<Mutation.Revert>().map { it.batchId }).distinct()
             val events = if (batchIds.isEmpty()) emptyList() else dao.eventsForBatches(batchIds)
             val targets = (events.map { it.targetType to it.targetId } + frozen.values.flatten().map { it.target } + sources.values.flatten().mapNotNull { source -> source.id?.let { source.module to it } }).distinct().groupBy({ it.first }, { it.second })
             val current = mutableListOf<BusinessRecord>()
@@ -134,7 +136,8 @@ class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeB
             }
             val guidanceIds = turns.mapNotNull { it.guidanceId }.distinct()
             val guidance = if (guidanceIds.isEmpty()) emptyMap() else dao.guidances(guidanceIds).associateBy { it.id }
-            ChatCards(dao.state().epoch, turns.associateBy { it.id }, events.groupBy { it.batchId }, current.associateBy { it.kind to it.meta.id }, frozen, sources, guidance)
+            ChatCards(dao.state().epoch, turns.associateBy { it.id }, events.groupBy { it.batchId }, current.associateBy { it.kind to it.meta.id }, frozen, sources, guidance,
+                tasks.filter { it.turnId != null }.groupBy { it.turnId!! }.mapValues { entry -> entry.value.map { it.id } })
         } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ChatCards())
     init {
         viewModelScope.launch { draft.value = settings.read().chatDraft }

@@ -50,7 +50,7 @@ class RecordService @Inject constructor(
             val preferences = settings.read()
             db.writeTransaction {
                 val bulkPlans = preferences.fullAccess && batch.actor == "AI" && batch.expectedSerial != null && batch.mutations.all { it is Mutation.Delete && it.kind == "plan" }
-                require(batch.mutations.isNotEmpty() && (bulkPlans || batch.mutations.size <= 20)) { "一次最多处理20项操作" }
+                require(batch.mutations.isNotEmpty() && (bulkPlans || (preferences.fullAccess && batch.actor == "AI") || batch.mutations.size <= 20)) { "一次最多处理20项操作" }
                 require(batch.actor in setOf("用户", "AI")) { "未知操作来源" }
                 val state = dao.state()
                 check(state.epoch == batch.epoch) { "数据已恢复过，请重新打开并核对这次操作" }
@@ -68,6 +68,12 @@ class RecordService @Inject constructor(
                 batch.turnId?.let { id ->
                     val turn = dao.turn(id) ?: error("原任务已不存在")
                     check(turn.epoch == state.epoch && turn.generation == state.generation && turn.state !in setOf("cancelled", "interrupted")) { "原任务已停止或确认已失效" }
+                    if (batch.actor == "AI") {
+                        checkTaskSource(turn)
+                        val intent = StewardTask.intent(json, turn)
+                        if (intent != null) require(batch.mutations.all { val action = it.taskPermission(); intent.permits(action.module, action.op) }) { "操作不在当前需求范围" }
+                        require(dao.taskBatches(listOf(id)).isEmpty() || (preferences.fullAccess && intent?.mode == "execute")) { "继续新步骤前需要重新核对当前目标，已保存内容不能重复提交" }
+                    }
                 }
                 checkLinkedConfirmation(batch.turnId, batch.confirmationId, batch.mutations, state)
                 require(batch.mutations.map { it.target }.distinct().size == batch.mutations.size) { "同一批次对同一记录有冲突操作，请重新核对" }
@@ -268,10 +274,12 @@ class RecordService @Inject constructor(
                 if (forgetting || deletedSources) dao.clearGuidance()
                 dao.put(nextState)
                 batch.turnId?.let { id -> dao.turn(id)?.let { turn ->
-                    dao.put(turn.copy(batchId = receipt.id, frozenActions = null, state = if (forgetting) "done" else "replying", generation = nextState.generation))
+                    val actions = if (bulkPlans) listOf(TaskPermission("plan", "delete_all")) else batch.mutations.map { it.taskPermission() }
+                    dao.put(turn.copy(batchId = receipt.id, frozenActions = null, state = if (forgetting) "done" else "replying", generation = nextState.generation,
+                        taskJson = progressedTask(turn, actions)))
                     if (forgetting) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = "已经忘记相关印象，并停止沿用旧上下文。原始账目、字条和聊天仍保留。", meta = message.meta.copy(updatedAt = now(), version = message.meta.version + 1))) }
                 } }
-                finishLinkedConfirmation(batch.turnId)
+                finishLinkedConfirmation(batch.turnId, batch.mutations.map { it.taskPermission() })
                 Receipt(receipt, events)
             }.also { receipt -> if (receipt.events.any { it.action == "遗忘印象" }) privacy.erase(dao.exclusions()) }
         }
@@ -290,7 +298,7 @@ class RecordService @Inject constructor(
                     return@writeTransaction Receipt(old, dao.batchEvents(old.id))
                 } }
                 check(generation == null || generation == state.generation) { "操作已停止或权限已变化" }
-                turnId?.let { require(dao.turn(it)?.state !in setOf(null, "cancelled", "interrupted")) { "原任务已停止或确认已失效" } }
+                turnId?.let { id -> val turn = dao.turn(id); require(turn?.state !in setOf(null, "cancelled", "interrupted")) { "原任务已停止或确认已失效" }; if (actor == "AI") checkTaskSource(turn!!) }
                 checkLinkedConfirmation(turnId, confirmationId, listOf(Mutation.Revert(batchId, eventId)), state)
                 val source = dao.batch(batchId) ?: error("找不到原操作回执")
                 val candidates = dao.batchEvents(source.id).filter { !it.undone && (eventId == null || it.id == eventId) }
@@ -347,11 +355,24 @@ class RecordService @Inject constructor(
                 if (privacyChanged) dao.clearGuidance()
                 dao.put(state.copy(writeSerial = sequence, generation = state.generation + if (invalidateRequest) 1 else 0,
                     contextCutoffAt = if (privacyChanged) now() else state.contextCutoffAt))
-                turnId?.let { id -> dao.turn(id)?.let { dao.put(it.copy(batchId = receipt.id, frozenActions = null, state = "replying", generation = state.generation + if (invalidateRequest) 1 else 0)) } }
-                finishLinkedConfirmation(turnId)
+                turnId?.let { id -> dao.turn(id)?.let { dao.put(it.copy(batchId = receipt.id, frozenActions = null, state = "replying", generation = state.generation + if (invalidateRequest) 1 else 0,
+                    taskJson = progressedTask(it, candidates.map { event -> TaskPermission(event.targetType, "undo") }))) } }
+                finishLinkedConfirmation(turnId, candidates.map { TaskPermission(it.targetType, "undo") })
                 Receipt(receipt, events)
             }.also { receipt -> if (receipt.events.any { it.targetType == "memory" }) privacy.erase(dao.exclusions()) }
         }
+    }
+
+    private fun progressedTask(turn: AiTurn, actions: List<TaskPermission>): String {
+        val task = StewardTask.read(json, turn)
+        if (task.intent?.let { it.appliesTo(turn) && it.mode == "execute" } != true) return turn.taskJson
+        return json.encodeToString(task.applied(actions))
+    }
+
+    private suspend fun checkTaskSource(turn: AiTurn) {
+        val intent = StewardTask.intent(json, turn) ?: return
+        val source = dao.message(turn.userMessageId)
+        check(source?.let { it.role == "user" && !it.archived && it.meta.deletedAt == null && it.meta.version == intent.sourceVersion && it.text.contains(intent.quote) } == true) { "需求原话已变化，请重新核对" }
     }
 
     private suspend fun checkLinkedConfirmation(turnId: String?, confirmationId: String?, mutations: List<Mutation>, state: AppMeta) {
@@ -359,16 +380,22 @@ class RecordService @Inject constructor(
         val sourceId = execution.confirmationOf ?: return
         require(confirmationId == sourceId) { "确认没有关联到原操作" }
         val source = dao.turn(sourceId) ?: error("原确认已不存在")
+        checkTaskSource(source)
         check(source.state == "confirming" && source.epoch == state.epoch && source.generation == state.generation && source.frozenActions != null) { "原操作已停止或确认已失效" }
         val intent = dao.message(source.userMessageId)
         check(intent != null && intent.role == "user" && intent.meta.deletedAt == null) { "原操作消息已移除" }
         require(json.decodeFromString<List<Mutation>>(source.frozenActions) == mutations) { "确认内容与待执行操作不一致" }
     }
 
-    private suspend fun finishLinkedConfirmation(turnId: String?) {
+    private suspend fun finishLinkedConfirmation(turnId: String?, actions: List<TaskPermission>) {
         val sourceId = turnId?.let { dao.turn(it)?.confirmationOf } ?: return
         dao.turn(sourceId)?.let { source ->
-            dao.put(source.copy(state = "done", frozenActions = null, error = null))
+            val progressed = progressedTask(source, actions)
+            val task = runCatching { json.decodeFromString<StewardTask>(progressed) }.getOrDefault(StewardTask())
+            val remaining = task.intent != null && task.pending.isNotEmpty()
+            dao.put(source.copy(state = if (remaining) "interrupted" else "done", frozenActions = null,
+                error = if (remaining) "本次保存已完成，原目标仍有未完成部分，可以继续处理。" else null,
+                taskJson = if (task.intent == null) source.taskJson else json.encodeToString(task.copy(complete = !remaining))))
             dao.message(source.assistantMessageId)?.let { message -> dao.put(message.copy(text = "已按你的确认执行，结果见后面的记录卡。", meta = message.meta.copy(updatedAt = now(), version = message.meta.version + 1))) }
         }
     }

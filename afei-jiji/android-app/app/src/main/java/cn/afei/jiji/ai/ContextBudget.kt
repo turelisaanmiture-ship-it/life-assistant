@@ -14,7 +14,14 @@ object ContextBudget {
     fun estimate(messages: List<JsonObject>, schemas: JsonArray?): Int = messages.sumOf {
         (if (it["content"] is JsonArray) estimate(ChatInput.text(it)) + ChatInput.imageCount(it) * ChatInput.IMAGE_ESTIMATE else estimate(it.toString())) + 16
     } + (schemas?.let { estimate(it.toString()) } ?: 0)
-    fun requestLimit(mode: String, messages: List<JsonObject>): Int = if (mode == "balanced") Int.MAX_VALUE else limits(mode).request + messages.sumOf { ChatInput.imageCount(it) } * ChatInput.IMAGE_ESTIMATE
+    fun requestLimit(mode: String, messages: List<JsonObject>, schemas: JsonArray? = null): Int {
+        if (mode == "balanced") return Int.MAX_VALUE
+        val budget = limits(mode)
+        val essential = messages.filterNot { item -> item["role"]?.jsonPrimitive?.contentOrNull == "system" &&
+            listOf(RECALL, HISTORY, MEMORY, FOCUS, GuidanceTools.CONTEXT).any { ChatInput.text(item).startsWith(it) } }
+        return maxOf(budget.request + messages.sumOf { ChatInput.imageCount(it) } * ChatInput.IMAGE_ESTIMATE,
+            estimate(essential, schemas) + budget.history + budget.memories)
+    }
 
     fun afterOverflow(messages: List<JsonObject>): List<JsonObject> {
         val result = messages.filterNot { message ->
@@ -40,6 +47,14 @@ object ContextBudget {
                 if (index < 0) break
                 result.removeAt(index)
             }
+        }
+        while (estimate(result, schemas) > limit) {
+            val calls = result.indices.filter { result[it]["tool_calls"] != null }
+            if (calls.size < 2) break
+            val start = calls.first(); var end = start + 1
+            while (end < result.size && result[end]["role"]?.jsonPrimitive?.contentOrNull == "tool") end++
+            if (end == start + 1) break
+            result.subList(start, end).clear()
         }
         require(estimate(result, schemas) <= limit) { "这次输入或查询结果较多，请缩小范围，或点击输入栏的智能按钮" }
         return result

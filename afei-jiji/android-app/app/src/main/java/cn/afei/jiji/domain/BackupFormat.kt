@@ -120,7 +120,7 @@ data class BackupSnapshot(
             }
         }
         return copy(memories = cleaned, evidence = evidence.filter { it.memoryId !in erased }, exclusions = merged,
-            history = redactedHistory, turns = turns.map { it.copy(frozenActions = null, state = if (it.state in setOf("done", "cancelled", "error", "interrupted")) it.state else "interrupted") })
+            history = redactedHistory, turns = turns.map { it.copy(frozenActions = null, taskJson = "{}", state = if (it.state in setOf("done", "cancelled", "error", "interrupted")) it.state else "interrupted") })
     }
 }
 

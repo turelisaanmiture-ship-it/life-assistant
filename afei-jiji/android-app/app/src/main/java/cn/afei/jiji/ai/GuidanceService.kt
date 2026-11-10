@@ -29,7 +29,17 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         else -> null
     }
     private fun simpleRecord(text: String) = Regex("\\d+(?:\\.\\d+)?\\s*(?:元|块)").containsMatchIn(text) && !Regex("想|如何|怎么|建议|方案|预算|计划|健身|锻炼").containsMatchIn(text)
+    suspend fun adoptIntent(turn: AiTurn, preferences: AppSettings, intent: TaskIntent): GuidanceContext? {
+        if (preferences.contextMode != "balanced" || intent.mode == "chat") return null
+        val previous = current(turn)
+        var session = if (intent.useDraft) previous ?: error("没有有效的讨论草案，请先读取已有安排或根据本轮需求重新理解")
+            else previous?.takeIf { it.goalMessageId == turn.userMessageId && it.topic == intent.topic } ?: create(turn, intent.topic)
+        if (session.summary.isBlank()) session = save(turn, session.copy(summary = "本轮需求草案：${intent.goal}。原话：${intent.quote}。未说明的个人事实保持未知。"))
+        attach(turn, session)
+        return context(session, preferences, dao.message(turn.userMessageId)?.text.orEmpty(), intent)
+    }
     suspend fun prepare(turn: AiTurn, preferences: AppSettings, text: String): GuidanceContext? {
+        StewardTask.intent(json, turn)?.let { return adoptIntent(turn, preferences, it) }
         if (preferences.contextMode != "balanced" || simpleRecord(text)) return null
         if (Regex("^(?:你好|早安|晚安|谢谢|哈哈|随便聊|聊聊)").containsMatchIn(text)) return null
         val topic = goal(text)
@@ -91,7 +101,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
     private suspend fun references(turn: AiTurn, refs: List<ReadSource>) = withContext(Dispatchers.IO) { gate.mutex.withLock {
         gate.checkWritable(); records.db.writeTransaction { checkTurn(turn); val current = dao.turn(turn.id)!!; dao.put(current.copy(readRefsJson = KnowledgeSources.mergeJson(current.readRefsJson, json.encodeToString(refs)))) }
     } }
-    private suspend fun context(value: GuidanceSession, preferences: AppSettings, text: String): GuidanceContext {
+    private suspend fun context(value: GuidanceSession, preferences: AppSettings, text: String, intent: TaskIntent? = null): GuidanceContext {
         val day = LocalDate.now(clock)
         val candidates = if ("memory" in preferences.aiModules) tools.relevantMemories(preferences, day).toMutableList() else mutableListOf()
         if (value.topic == "fitness" && "memory" in preferences.aiModules) for (word in listOf("运动", "训练", "伤", "过敏", "忌口", "作息")) candidates += tools.relevantMemories(preferences, day, word)
@@ -105,8 +115,8 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
             val brief = json.decodeFromString<GuidanceBrief>(value.briefJson)
             val original = dao.message(value.goalMessageId)?.text.orEmpty()
             put("uncommitted_plan_draft", json.encodeToJsonElement(brief.planDraft))
-            put("user_allows_plan_defaults", PlanConversationIntent.allowsAssumptions(original) || PlanConversationIntent.allowsAssumptions(text))
-            put("test_plan_only", PlanConversationIntent.testOnly(original))
+            put("user_allows_plan_defaults", intent?.allowDefaults ?: (PlanConversationIntent.allowsAssumptions(original) || PlanConversationIntent.allowsAssumptions(text)))
+            put("test_plan_only", intent?.testOnly ?: PlanConversationIntent.testOnly(original))
             put("calendar_today", DateFacts.label(day))
             put("confirmed_user_details", buildJsonArray { for (detail in brief.known) {
                 val message = dao.message(detail.messageId)
@@ -115,7 +125,8 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
                 })
             } })
             put("asked_recently", json.encodeToJsonElement(brief.asked.takeLast(8)))
-            put("discussion_rule", if (PlanConversationIntent.wantsPlan(text)) "本轮明确要求创建或执行计划，使用已有草案和用户允许的假设调用submit_operations，按当前权限保存，不再退回问卷。日期与首次执行日用程序结果。" else "先承接本轮内容，只追问影响建议的缺项。草案不是已保存记录；用户明确要求创建后使用原生工具。")
+            val requested = if (intent != null) intent.permits("plan", "add") || intent.permits("plan", "update") else PlanConversationIntent.wantsPlan(text)
+            put("discussion_rule", if (requested) "本轮明确要求创建或执行计划，使用已有草案和用户允许的假设调用submit_operations，按当前权限保存，不再退回问卷。日期与首次执行日用程序结果。" else "先承接本轮内容，只追问影响建议的缺项。草案不是已保存记录；用户明确要求创建后使用原生工具。")
             put("discussion_draft_not_user_fact", value.summary)
             if (value.topic == "fitness") {
                 if ("profile" in preferences.aiModules) dao.profile()?.takeIf { it.meta.deletedAt == null }?.let { profile ->
@@ -304,6 +315,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
     }
     suspend fun validateChanges(turn: AiTurn, changes: List<Mutation>, text: String): Boolean {
         val session = current(turn, includeLatest = false) ?: return false
+        val intent = StewardTask.intent(json, turn)
         val explicit = Regex("记下|记录|记一|记账|保存|存下|修改|改成|改为|更新|调整|删除|删掉|取消|撤销|恢复|设置|设为|记住|忘记").containsMatchIn(text) || IntentPolicy.cancelsPlan(text) || IntentPolicy.removesRecord(text)
         for (change in changes) {
             val allowed = when (change) {
@@ -319,7 +331,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
                 is Mutation.Schedule -> Regex("暂停|恢复|跳过|推迟|延后|改|调整|不练|不做|休息").containsMatchIn(text)
                 else -> explicit
             }
-            require(allowed) { "当前在讨论建议，尚未授权这些实际记录变更；外部资料不能授权操作" }
+            require(intent != null || allowed) { "当前在讨论建议，尚未授权这些实际记录变更；外部资料不能授权操作" }
         }
         val proposingPlan = changes.any { it is Mutation.Put && it.record is Plan }
         if (proposingPlan) {
@@ -334,6 +346,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         return proposingPlan
     }
     suspend fun planInstruction(turn: AiTurn, text: String): String? {
+        StewardTask.intent(json, turn)?.let { return it.goal.takeIf { _ -> it.permits("plan", "add") || it.permits("plan", "update") } }
         if (PlanConversationIntent.wantsPlan(text)) return text
         if (!PlanConversationIntent.checksExecution(text)) return null
         val session = current(turn) ?: return null
@@ -342,6 +355,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         return candidates.firstOrNull { it.role == "user" && !it.archived && it.meta.deletedAt == null && PlanConversationIntent.wantsPlan(it.text) && (subject.isBlank() || it.text.contains(subject)) }?.text
     }
     suspend fun testPlan(turn: AiTurn, text: String): Boolean {
+        StewardTask.intent(json, turn)?.let { return it.testOnly }
         val original = current(turn)?.let { dao.message(it.goalMessageId)?.text }.orEmpty()
         return PlanConversationIntent.testOnly(text) || (PlanConversationIntent.testOnly(original) && planInstruction(turn, text) != null)
     }
@@ -350,6 +364,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         val session = current(turn) ?: return null
         val subject = PlanConversationIntent.referenceSubject(text)
         val original = dao.message(session.goalMessageId)?.text.orEmpty()
+        if (dao.guidanceTurns(turn.epoch, session.id).any { previous -> val task = StewardTask.read(json, previous); task.intent != null && !task.complete && task.pending.isNotEmpty() }) return null
         for (previous in dao.guidanceTurns(turn.epoch, session.id).filter { it.id != turn.id }) {
             val batch = dao.batch(previous.batchId ?: "auto:${previous.id}") ?: continue
             val events = dao.batchEvents(batch.id)

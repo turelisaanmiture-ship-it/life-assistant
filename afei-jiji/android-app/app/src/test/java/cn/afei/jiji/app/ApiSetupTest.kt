@@ -114,6 +114,30 @@ class ApiSetupTest {
         var saved = false; vm.saveApi(draft.copy(model = "real-id")) { saved = true }; await { vm.apiSetup.value.message?.startsWith("保存失败") == true }
         assertFalse(saved); assertFalse(runBlocking { settings.read().externalAiAcknowledged }); assertTrue(secrets.values.isEmpty())
     }
+    @Test fun aSeparateSmartModelIsActuallyProbedAndSaved() {
+        val input = draft.copy(smartModel = "backup-id")
+        val selected = connected(input)
+        assertEquals(5, requests.size)
+        val used = requests.filter { it.method == "POST" }.map { request -> request.body!!.let { val b = okio.Buffer(); it.writeTo(b); json.parseToJsonElement(b.readUtf8()).jsonObject["model"]!!.jsonPrimitive.content } }
+        assertEquals(listOf("real-id", "real-id", "backup-id", "backup-id"), used)
+        var saved = false; vm.saveApi(input.copy(model = selected)) { saved = true }; await { saved }
+        assertEquals("real-id", runBlocking { settings.read().activeModel })
+        runBlocking { settings.update { it.copy(contextMode = "balanced") } }
+        assertEquals("backup-id", runBlocking { settings.read().activeModel })
+        assertEquals(5, requests.size)
+    }
+    @Test fun failureOfTheSmartProbeCannotBeReportedAsBothModesConnected() {
+        val normal = reply
+        reply = { request ->
+            val model = request.body?.let { val b = okio.Buffer(); it.writeTo(b); json.parseToJsonElement(b.readUtf8()).jsonObject["model"]?.jsonPrimitive?.content }
+            if (model == "backup-id") 400 to "unsupported model" else normal(request)
+        }
+        await { vm.currentEpoch() != null }
+        vm.fetchModels(draft.copy(smartModel = "backup-id")) { }; await { vm.apiSetup.value.failed }
+        assertFalse(vm.apiSetup.value.connected); assertEquals(4, requests.size)
+        var saved = false; vm.saveApi(draft.copy(model = "real-id", smartModel = "backup-id")) { saved = true }; await { vm.apiSetup.value.message?.startsWith("保存失败") == true }
+        assertFalse(saved); assertFalse(runBlocking { settings.read().externalAiAcknowledged })
+    }
     @Test fun editingConfigurationInvalidatesTheOldSuccessfulCheck() {
         val selected = connected(); vm.resetApiSetup()
         var saved = false; vm.saveApi(draft.copy(model = selected)) { saved = true }; await { vm.apiSetup.value.failed }
@@ -144,6 +168,9 @@ class ApiSetupTest {
         connected(draft.copy(provider = "custom", base = "https://api.deepseek.com/v1"))
         val body = requests[1].body!!.let { val b = okio.Buffer(); it.writeTo(b); json.parseToJsonElement(b.readUtf8()).jsonObject }
         assertEquals("disabled", body["thinking"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals(5, requests.size)
+        val smart = requests[3].body!!.let { val b = okio.Buffer(); it.writeTo(b); json.parseToJsonElement(b.readUtf8()).jsonObject }
+        assertEquals("enabled", smart["thinking"]!!.jsonObject["type"]!!.jsonPrimitive.content)
     }
     @Test fun missingKeyAndInvalidAddressProduceInlineFeedbackBeforeAnyRequest() {
         await { vm.currentEpoch() != null }

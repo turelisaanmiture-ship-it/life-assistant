@@ -84,7 +84,7 @@ class NativeUiTest {
             val unauthorized = request.header("Authorization") == "Bearer bad-key"
             val body = when {
                 unauthorized -> "server echoed bad-key"
-                request.method == "GET" && request.url.encodedPath == "/v1/models" -> "{\"data\":[{\"id\":\"test-model\",\"name\":\"Display Name\"}]}"
+                request.method == "GET" && request.url.encodedPath == "/v1/models" -> "{\"data\":[{\"id\":\"test-model\",\"name\":\"Display Name\"},{\"id\":\"reasoning-model\"}]}"
                 request.method == "POST" && request.url.encodedPath == "/v1/chat/completions" -> {
                     val input = request.body!!.let { val buffer = okio.Buffer(); it.writeTo(buffer); json.parseToJsonElement(buffer.readUtf8()).jsonObject }
                     val probe = input["tools"]?.jsonArray?.any { it.jsonObject["function"]?.jsonObject?.get("name")?.jsonPrimitive?.content == "connection_probe" } == true
@@ -727,6 +727,42 @@ class NativeUiTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("这些记录后来发生过变化", substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1500L, runBlocking { db.dao().ledger("chat-meal")!!.cents })
         assertEquals(2, runBlocking { db.dao().allHistory().size })
+    }
+    @Test fun aSeparateSmartModelCanBeSelectedVerifiedAndSaved() {
+        launch(); compose.onNodeWithContentDescription("打开我的").performClick()
+        compose.onNodeWithText("AI 服务接入").performClick()
+        compose.onNodeWithContentDescription("服务地址 URL").performTextReplacement("https://provider.example/v1")
+        compose.onNodeWithContentDescription("API 密钥 Key").performTextInput("test-only-key")
+        compose.onNodeWithText("获取模型列表并测试连接").performScrollTo().performClick()
+        awaitUi(15_000) { account.apiSetup.value.connected }
+        compose.onNodeWithContentDescription("选择智能模型").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("智能模型 reasoning-model").performClick()
+        awaitUi(15_000) { account.apiSetup.value.connected && account.apiSetup.value.message.orEmpty().contains("智能模型 reasoning-model") }
+        compose.onNodeWithContentDescription("选择智能模型").performScrollTo()
+        capture("53-smart-model-selection", dialog = true)
+        compose.onNodeWithText("保存配置").performScrollTo().performClick()
+        awaitUi { runBlocking { shell.settingsStore.read().smartModel == "reasoning-model" } }
+        assertEquals("test-model", runBlocking { shell.settingsStore.read().model })
+    }
+    @Test fun everyActualStepOfOneTaskIsVisibleInTheConversation() {
+        val id = runBlocking {
+            shell.settingsStore.update { it.copy(fullAccess = true) }
+            val created = conversations.create("把两张备忘都记好")
+            val task = StewardTask(TaskIntent("execute", "把两张备忘都记好", created.userMessageId, 1, created.generation, "把两张备忘都记好",
+                listOf(TaskPermission("note", "add"), TaskPermission("note", "add"))))
+            val turn = created.copy(taskJson = account.json.encodeToString(task)); conversations.persist(turn)
+            val first = Note(newMeta(turn.epoch, id = "step-one"), "第一步备忘", "第一项已保存")
+            val second = Note(newMeta(turn.epoch, id = "step-two"), "第二步备忘", "第二项已保存")
+            records.execute(MutationBatch("first-real-step", turn.epoch, listOf(Mutation.Put(first, 0)), "AI", turn.id, generation = turn.generation))
+            records.execute(MutationBatch("second-real-step", turn.epoch, listOf(Mutation.Put(second, 0)), "AI", turn.id, generation = turn.generation))
+            conversations.persist(db.dao().turn(turn.id)!!.copy(state = "done"), "两张备忘都记好了。")
+            turn.id
+        }
+        launch()
+        awaitUi { chat.cards.value.taskBatches[id]?.size == 2 && compose.onAllNodesWithText("实际记录 · 第2步 · 1 项").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("实际记录 · 第1步 · 1 项").assertExists()
+        compose.onNodeWithText("实际记录 · 第2步 · 1 项").assertExists()
+        capture("54-task-step-receipts")
     }
     @Test fun apiSetupAutomaticallyTestsThenSavesAndTheStewardCanReply() {
         launch(); compose.onNodeWithContentDescription("打开我的").performClick()
