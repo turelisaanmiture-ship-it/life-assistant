@@ -398,32 +398,12 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                         catch (e: Exception) { buildJsonObject { put("error", e.message ?: "这次资料核对未完成"); put("business_records_changed", false) }.toString() }
                 }
                 turn = dao.turn(turn.id) ?: turn
-                val toneResults = response.tools.filter { it.name == "set_conversation_tone" }.associate { tool -> tool.id to runCatching {
-                    require("memory" in preferences.aiModules) { "当前未启用印象，不保存聊天氛围" }
-                    val args = json.parseToJsonElement(tool.arguments).jsonObject
-                    require(args.keys == setOf("mood", "intensity", "source_quote"))
-                    val quote = args["source_quote"]!!.jsonPrimitive.content
-                    require(quote.isNotBlank() && user.text.contains(quote)) { "聊天氛围需要本轮用户原话作为依据" }
-                    settings.saveTone(ConversationTone(args["mood"]!!.jsonPrimitive.content, args["intensity"]!!.jsonPrimitive.int,
-                        user.meta.id, user.meta.version, turn.epoch, turn.generation, clock.millis()))
-                    "{\"status\":\"tone_updated\",\"business_records_changed\":false}"
-                }.getOrElse { buildJsonObject { put("error", it.message ?: "未更新聊天氛围") }.toString() } }
+                val toneResults = response.tools.filter { it.name == "set_conversation_tone" }.associate { it.id to saveTone(it, turn, preferences, user) }
                 val memoryCalls = if (preferences.contextMode == "balanced" || intent != null) response.tools.filter { it.name == "remember_fact" } else emptyList()
                 val memoryResults = mutableMapOf<String, String>()
                 if (memoryCalls.isNotEmpty()) {
-                    val result = try {
-                        require("memory" in preferences.aiModules) { "当前未开启个人印象" }
-                        val identity = memoryCalls.map { item -> val args = json.parseToJsonElement(item.arguments).jsonObject
-                            listOf("content", "kind", "slot", "source_quote").joinToString("|") { key -> args[key].toString() }
-                        }.sorted().joinToString("\n")
-                        val batchId = "memory:${turn.id}:${sha256(identity)}"
-                        val old = dao.batch(batchId)
-                        val saved = if (old != null) Receipt(old, dao.batchEvents(old.id)) else records.execute(MutationBatch(batchId, turn.epoch,
-                            tools.mutations(memoryCalls, turn, user.text), "AI", generation = turn.generation))
-                        if (old == null && saved.events.isNotEmpty()) progress.changed()
-                        buildJsonObject { put("status", "remembered"); put("business_task_continues", true); put("count", saved.events.size) }.toString()
-                    } catch (e: CancellationException) { throw e }
-                    catch (e: Exception) { buildJsonObject { put("error", e.message ?: "这次印象未保存") }.toString() }
+                    val (result, changed) = rememberTools(memoryCalls, turn, preferences, user)
+                    if (changed) progress.changed()
                     memoryCalls.forEach { memoryResults[it.id] = result }
                 }
                 val writes = response.tools.filter { it.name !in setOf("query_records", "query_trash", "query_recent_receipts", "get_current_time", "search_user_history", "set_conversation_tone", TaskTools.name, TaskTools.reviewName) && it.name !in GuidanceTools.names && it.name !in ConversationTools.names && it !in memoryCalls }
@@ -499,31 +479,14 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                     else if (tool.name in ConversationTools.names) conversationResults.getValue(tool.id)
                     else if (tool.id in memoryResults) memoryResults.getValue(tool.id)
                     else if (tool.name == "set_conversation_tone") toneResults.getValue(tool.id)
-                    else if (tool.name in setOf("query_records", "query_trash", "query_recent_receipts", "get_current_time", "search_user_history")) runCatching {
-                        if (tool.name == "get_current_time") { require(json.parseToJsonElement(tool.arguments).jsonObject.isEmpty()); tools.currentTime().toString() }
-                        else if (tool.name == "search_user_history") tools.userHistory(json.parseToJsonElement(tool.arguments).jsonObject, settings.read(), turn)
-                        else if (tool.name == "query_recent_receipts") tools.recentReceipts(settings.read(), json.parseToJsonElement(tool.arguments).jsonObject)
-                        else if (tool.name == "query_trash") tools.trash(json.parseToJsonElement(tool.arguments).jsonObject, settings.read())
-                        else tools.query(json.parseToJsonElement(tool.arguments).jsonObject, settings.read(), LocalDate.parse(turn.localDate)) }
-                        .getOrElse { buildJsonObject { put("error", it.message ?: "查询失败") }.toString() }
+                    else if (tool.name in setOf("query_records", "query_trash", "query_recent_receipts", "get_current_time", "search_user_history")) readTool(tool, turn)
                     else writeResult ?: "{\"error\":\"未知工具\"}"
                     if (tool.name == "query_records") {
                         val sources = KnowledgeSources.query(json.parseToJsonElement(tool.arguments).jsonObject, result)
                         turn = turn.copy(readRefsJson = json.encodeToString(KnowledgeSources.merge(json.decodeFromString(turn.readRefsJson), sources)))
                         check(conversations.persist(turn)) { "查询来源已失效" }
                     }
-                    if (tool.name in setOf("search_conversation", "read_conversation")) {
-                        val value = runCatching { json.parseToJsonElement(result) }.getOrNull()
-                        fun ids(item: JsonElement?): List<String> = when (item) {
-                            is JsonObject -> listOfNotNull(item["message_id"]?.jsonPrimitive?.contentOrNull) + item.values.flatMap { ids(it) }
-                            is JsonArray -> item.flatMap { ids(it) }
-                            else -> emptyList()
-                        }
-                        val refs = tools.conversation.readSources(ids(value))
-                        val latest = dao.turn(turn.id) ?: turn
-                        check(conversations.persist(latest.copy(readRefsJson = json.encodeToString(KnowledgeSources.merge(json.decodeFromString(latest.readRefsJson), refs)))))
-                        turn = dao.turn(turn.id) ?: latest
-                    }
+                    if (tool.name in setOf("search_conversation", "read_conversation")) turn = captureConversationSources(result, turn)
                     messages += buildJsonObject { put("role", "tool"); put("tool_call_id", tool.id); put("content", result) }
                 }
                 if (memoryCalls.isNotEmpty() && response.tools.all { it in memoryCalls || it.name == "set_conversation_tone" } && memoryResults.values.none { json.parseToJsonElement(it).jsonObject.containsKey("error") }) {
@@ -538,6 +501,58 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { fail(turn, e) }
         finally { if (_live.value?.turnId == turn.id && _live.value?.phase != "正在停止") _live.value = null }
+    }
+
+    private suspend fun saveTone(tool: RawToolCall, turn: AiTurn, preferences: AppSettings, user: Message): String = try {
+        require("memory" in preferences.aiModules) { "当前未启用印象，不保存聊天氛围" }
+        val args = json.parseToJsonElement(tool.arguments).jsonObject
+        require(args.keys == setOf("mood", "intensity", "source_quote"))
+        val quote = args["source_quote"]!!.jsonPrimitive.content
+        require(quote.isNotBlank() && user.text.contains(quote)) { "聊天氛围需要本轮用户原话作为依据" }
+        settings.saveTone(ConversationTone(args["mood"]!!.jsonPrimitive.content, args["intensity"]!!.jsonPrimitive.int,
+            user.meta.id, user.meta.version, turn.epoch, turn.generation, clock.millis()))
+        "{\"status\":\"tone_updated\",\"business_records_changed\":false}"
+    } catch (error: CancellationException) { throw error }
+      catch (error: Exception) { toolError(error, "未更新聊天氛围") }
+
+    private suspend fun rememberTools(calls: List<RawToolCall>, turn: AiTurn, preferences: AppSettings, user: Message): Pair<String, Boolean> = try {
+        require("memory" in preferences.aiModules) { "当前未开启个人印象" }
+        val identity = calls.map { item -> val args = json.parseToJsonElement(item.arguments).jsonObject
+            listOf("content", "kind", "slot", "source_quote").joinToString("|") { key -> args[key].toString() }
+        }.sorted().joinToString("\n")
+        val batchId = "memory:${turn.id}:${sha256(identity)}"
+        val old = dao.batch(batchId)
+        val saved = if (old != null) Receipt(old, dao.batchEvents(old.id)) else records.execute(MutationBatch(batchId, turn.epoch,
+            tools.mutations(calls, turn, user.text), "AI", generation = turn.generation))
+        buildJsonObject { put("status", "remembered"); put("business_task_continues", true); put("count", saved.events.size) }.toString() to (old == null && saved.events.isNotEmpty())
+    } catch (error: CancellationException) { throw error }
+      catch (error: Exception) { toolError(error, "这次印象未保存") to false }
+
+    private fun toolError(error: Exception, fallback: String) = buildJsonObject { put("error", error.message ?: fallback) }.toString()
+
+    private suspend fun readTool(tool: RawToolCall, turn: AiTurn): String = try {
+        val args = json.parseToJsonElement(tool.arguments).jsonObject
+        when (tool.name) {
+            "get_current_time" -> { require(args.isEmpty()); tools.currentTime().toString() }
+            "search_user_history" -> tools.userHistory(args, settings.read(), turn)
+            "query_recent_receipts" -> tools.recentReceipts(settings.read(), args)
+            "query_trash" -> tools.trash(args, settings.read())
+            else -> tools.query(args, settings.read(), LocalDate.parse(turn.localDate))
+        }
+    } catch (error: CancellationException) { throw error }
+      catch (error: Exception) { toolError(error, "查询失败") }
+
+    private suspend fun captureConversationSources(result: String, turn: AiTurn): AiTurn {
+        val value = runCatching { json.parseToJsonElement(result) }.getOrNull()
+        fun ids(item: JsonElement?): List<String> = when (item) {
+            is JsonObject -> listOfNotNull(item["message_id"]?.jsonPrimitive?.contentOrNull) + item.values.flatMap { ids(it) }
+            is JsonArray -> item.flatMap { ids(it) }
+            else -> emptyList()
+        }
+        val refs = tools.conversation.readSources(ids(value))
+        val latest = dao.turn(turn.id) ?: turn
+        check(conversations.persist(latest.copy(readRefsJson = json.encodeToString(KnowledgeSources.merge(json.decodeFromString(latest.readRefsJson), refs)))))
+        return dao.turn(turn.id) ?: latest
     }
 
     private suspend fun confirmationText(changes: List<Mutation>): String {

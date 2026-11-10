@@ -48,7 +48,7 @@ data class StewardTask(
         if (intent?.goals?.isNotEmpty() == true) return intent.goals.flatMap { goal ->
             val check = checks.firstOrNull { it.goalId == goal.id }
             if (check?.satisfied == true) emptyList() else {
-                val done = effects.filter { it.goalId == goal.id && (it.op == goal.op || goal.op == "delete_all" && it.op == "delete") }.map { it.id }.distinct()
+                val done = effects.filter { it.goalId == goal.id && (it.op == goal.op || goal.op == "delete_all" && it.op == "delete") }.map { it.id }.toSet()
                 val count = if (check != null) check.remainingIds.size.coerceAtLeast(1)
                     else if (goal.op == "add") (goal.expectedCount - done.size).coerceAtLeast(0)
                     else if (goal.resolved) goal.targetIds.count { it !in done } else goal.expectedCount
@@ -92,7 +92,9 @@ data class TaskGoal(val id: String, val module: String, val op: String, val quot
     val expectedCount: Int = 1, val targetIds: List<String> = emptyList(), val text: String = "",
     val groupId: String? = null, val allMatching: Boolean = false, val excludeIds: List<String> = emptyList(),
     val expected: JsonObject = JsonObject(emptyMap()), val resolved: Boolean = false, val targetVersions: Map<String, Long> = emptyMap()) {
-    fun permits(module: String, op: String, targetId: String) = this.module == module && targetId in targetIds &&
+    @kotlinx.serialization.Transient private val targetSet: Set<String> = targetIds.toHashSet()
+    fun contains(id: String) = id in targetSet
+    fun permits(module: String, op: String, targetId: String) = this.module == module && contains(targetId) &&
         (this.op == op || this.op == "delete_all" && op == "delete" || this.op == "add" && op == "update")
 }
 

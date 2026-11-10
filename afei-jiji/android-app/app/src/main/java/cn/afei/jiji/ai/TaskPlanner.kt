@@ -54,9 +54,12 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
         require(!needsReview(intent) || task.coverageReviewed) { "先用review_task对照完整原话核对各目标和实际数量，再执行；无需让用户重复批准" }
         val goals = intent.goals.toMutableList()
         val actions = calls.filter { it.name == "submit_operations" }.flatMap { json.parseToJsonElement(it.arguments).jsonObject["actions"]!!.jsonArray }.map { it.jsonObject }
-        for (mutation in changes) {
-            val permission = mutation.taskPermission()
-            val target = mutation.target.second
+        val bindings = changes.flatMap { mutation ->
+            if (mutation is Mutation.Revert) dao.batchEvents(mutation.batchId).filter { !it.undone && (mutation.eventId == null || it.id == mutation.eventId) }
+                .map { Triple(TaskPermission(it.targetType, "undo"), it.targetId, it.afterVersion) }
+            else listOf(Triple(mutation.taskPermission(), mutation.target.second, mutation.expectedVersion))
+        }
+        for ((permission, target, expectedVersion) in bindings) {
             val declared = actions.firstOrNull { action ->
                 val id = if (action["op"]?.jsonPrimitive?.content == "add") {
                     if (action["module"]?.jsonPrimitive?.content in setOf("profile", "quota")) action["module"]!!.jsonPrimitive.content
@@ -66,15 +69,16 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
             }?.get("goal_id")?.jsonPrimitive?.contentOrNull
             val candidates = goals.withIndex().filter { (_, goal) ->
                 (declared == null || goal.id == declared) && goal.module == permission.module &&
-                    (goal.op == permission.op || goal.op == "delete_all" && permission.op == "delete" || goal.op == "add" && permission.op == "update" && target in goal.targetIds)
+                    (goal.op == permission.op || goal.op == "delete_all" && permission.op == "delete" || goal.op == "add" && permission.op == "update" && goal.contains(target))
             }
-            val chosen = candidates.firstOrNull { target in it.value.targetIds } ?: candidates.firstOrNull { (_, goal) ->
+            val chosen = candidates.firstOrNull { it.value.contains(target) } ?: candidates.firstOrNull { (_, goal) ->
                 !goal.resolved && (goal.op == "add" && goal.targetIds.size < goal.expectedCount || goal.op != "add" && goal.targetIds.isEmpty() && goal.expectedCount == 1)
             } ?: error("这项操作不在已核对的具体对象范围，或已超过该目标的数量")
             val goal = chosen.value
-            require(!goal.resolved || target in goal.targetIds) { "不能把新对象加入已经冻结的操作范围" }
+            require(!goal.resolved || goal.contains(target)) { "不能把新对象加入已经冻结的操作范围" }
+            if (goal.resolved) continue // Frozen IDs/versions are the scope snapshot; no O(n) copy for every batch item.
             goals[chosen.index] = goal.copy(targetIds = (goal.targetIds + target).distinct(),
-                targetVersions = goal.targetVersions + (target to mutation.expectedVersion), resolved = if (goal.op == "add") (goal.targetIds + target).distinct().size >= goal.expectedCount else true)
+                targetVersions = goal.targetVersions + (target to expectedVersion), resolved = if (goal.op == "add") (goal.targetIds + target).distinct().size >= goal.expectedCount else true)
         }
         return task.copy(intent = intent.copy(goals = goals), checks = emptyList(), revision = task.revision + 1)
     }
@@ -86,6 +90,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
         val pendingReminderIds = dao.allReminders().filter { it.pending }.map { it.objectId }.toSet()
         val checks = goals.map { goal ->
             val effects = task.effects.filter { it.goalId == goal.id }
+            val latestEffects = effects.associateBy { it.id }
             val ids = if (goal.op == "add") effects.filter { it.op == "add" }.map { it.id }.distinct() else goal.targetIds
             val missing = mutableListOf<String>()
             if (!goal.resolved || goal.op == "add" && ids.size < goal.expectedCount) missing += "unresolved:${goal.id}"
@@ -94,7 +99,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
                 var satisfied = current != null && when (goal.op) {
                     "delete", "delete_all", "forget" -> current.meta.deletedAt != null
                     "add", "restore" -> current.meta.deletedAt == null
-                    else -> effects.any { it.id == id && current.meta.version == it.version }
+                    else -> latestEffects[id]?.version == current.meta.version
                 }
                 if (satisfied && current is Plan && goal.op in setOf("delete", "delete_all"))
                     satisfied = id !in pendingReminderIds

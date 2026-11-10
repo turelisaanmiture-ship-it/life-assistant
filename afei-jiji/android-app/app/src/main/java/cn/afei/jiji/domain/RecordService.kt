@@ -310,6 +310,11 @@ class RecordService @Inject constructor(
                     val preferences = settings.read()
                     require((preferences.fullAccess || confirmationId != null) && candidates.all { it.targetType in preferences.aiModules && it.targetType != "memory" }) { "撤销需要确认或完整权限，且管家必须获准操作全部相关模块；印象请使用明确的遗忘操作" }
                     require(candidates.isNotEmpty()) { "这次操作已经撤销，没有待撤销的记录" }
+                    turnId?.let { id ->
+                        val intent = StewardTask.intent(json, dao.turn(id)!!)
+                        if (intent != null) require(candidates.all { event -> intent.permits(event.targetType, "undo") &&
+                            (intent.goals.isEmpty() || intent.goals.any { it.permits(event.targetType, "undo", event.targetId) }) }) { "撤销对象不在当前目标的已核对范围" }
+                    }
                 }
                 val conflicts = candidates.filter {
                     val current = dao.getRecord(it.targetType, it.targetId)

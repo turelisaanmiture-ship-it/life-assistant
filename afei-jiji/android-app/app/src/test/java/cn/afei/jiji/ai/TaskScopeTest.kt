@@ -126,6 +126,25 @@ class TaskScopeTest {
         assertFalse(checked.checks.single { it.goalId == "food" }.satisfied)
     }
 
+    @Test fun scopedUndoResolvesReceiptObjectsAndCannotUndoOtherTargetsInTheSameBatch() = runBlocking {
+        records.execute(MutationBatch("cancel-pair", epoch, listOf(Mutation.Delete("plan", "food", 1), Mutation.Delete("plan", "strength", 1))))
+        val created = store.create("只撤销食物的取消，其他保持")
+        val intent = TaskIntent("execute", "只撤销食物", created.userMessageId, 1, created.generation, "只撤销食物的取消，其他保持", listOf(TaskPermission("plan", "undo")),
+            goals = listOf(TaskGoal("food-undo", "plan", "undo", "只撤销食物的取消", targetIds = listOf("food"))))
+        store.persist(created.copy(taskJson = json.encodeToString(StewardTask(planner.resolve(intent)))))
+        var turn = db.dao().turn(created.id)!!
+        assertTrue(runCatching { planner.bind(turn, emptyList(), listOf(Mutation.Revert("cancel-pair"))) }.isFailure)
+        assertTrue(runCatching { records.undo("cancel-pair", null, "outside-scope", epoch, "AI", turn.id, turn.generation) }.isFailure)
+        assertNotNull(db.dao().plan("food")!!.meta.deletedAt); assertNotNull(db.dao().plan("strength")!!.meta.deletedAt)
+        val event = db.dao().batchEvents("cancel-pair").single { it.targetId == "food" }
+        val change = Mutation.Revert("cancel-pair", event.id)
+        val bound = planner.bind(turn, emptyList(), listOf(change)); store.persist(turn.copy(taskJson = json.encodeToString(bound)))
+        records.execute(MutationBatch("undo-food", epoch, listOf(change), "AI", turn.id, generation = turn.generation))
+        turn = db.dao().turn(turn.id)!!
+        assertTrue(planner.verify(turn).checks.single().satisfied)
+        assertNull(db.dao().plan("food")!!.meta.deletedAt); assertNotNull(db.dao().plan("strength")!!.meta.deletedAt)
+    }
+
     @Test fun retryIdentityIgnoresAnInventedNewClientReferenceButKeepsDifferentGoals() {
         val turn = AiTurn("turn", "u", "a", epoch, 0, "2026-11-10", clock.zone.id, clock.millis(), "querying")
         fun call(ref: String, goal: String) = listOf(RawToolCall("call-$ref", "submit_operations", """{"actions":[{"module":"note","op":"add","client_ref":"$ref","source_quote":"本轮原话","goal_id":"$goal","data":{"title":"相同内容","body":"备忘"}}]}"""))
