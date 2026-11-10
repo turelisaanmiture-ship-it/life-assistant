@@ -228,13 +228,18 @@ class NativeUiTest {
             records.execute(MutationBatch("off-day-seed", plan.meta.epoch, listOf(Mutation.Put(plan, 0))))
         }
         launch(); compose.onNodeWithContentDescription("打开计划").performClick()
-        awaitUi { plans.plans.value.size == 1 }
+        awaitUi { plans.plans.value.size == 1 && compose.onAllNodesWithText("全部计划 · 1 项").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("全部计划 · 1 项").performScrollTo().performClick()
         compose.onNodeWithText("非执行日也能找到的计划").assertExists()
         compose.onNodeWithText("日程中的下次安排：2026-11-02 星期一").assertExists()
         capture("51-off-day-all-plans", dialog = true)
         compose.onNodeWithText("查看安排日期").performClick()
-        awaitUi { plans.week.value.selected?.toString() == "2026-11-02" }
+        awaitUi {
+            plans.week.value.selected?.toString() == "2026-11-02" &&
+                plans.rows.value.any { it.plan.meta.id == "off-day-plan" && it.day.toString() == "2026-11-02" } &&
+                compose.onAllNodesWithText("查看安排日期").fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodesWithText("非执行日也能找到的计划").fetchSemanticsNodes().size == 1
+        }
         compose.onNodeWithText("非执行日也能找到的计划").assertExists()
         capture("52-next-scheduled-day")
     }
