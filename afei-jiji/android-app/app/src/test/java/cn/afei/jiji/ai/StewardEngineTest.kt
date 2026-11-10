@@ -637,7 +637,8 @@ class StewardEngineTest {
         seedRemovalPlans(25)
         settings.update { it.copy(fullAccess = true, allowedModules = setOf("note"), memoryEnabled = false) }
         var receiptId = ""
-        val (engine, calls) = makeEngine { request, index -> 200 to when (index) {
+        var lastRequest = ""
+        val (engine, calls) = makeEngine { request, index -> lastRequest = body(request)["messages"].toString(); 200 to when (index) {
             1 -> { assertTrue(body(request).toString().contains("完整权限已开启")); tools("""{"source_quote":"全部的计划都回收吧"}""", "cancel_all_plans") }
             4 -> tools("""{"module":"plan","include_manual":true}""", "query_recent_receipts")
             5 -> tools("""{"batch_id":"$receiptId"}""", "undo_operations")
@@ -653,20 +654,21 @@ class StewardEngineTest {
         engine.retry(id); settled(engine)
         assertEquals(25, db.dao().allHistory().count { it.action == "删除" })
         engine.send("撤销刚才那次回收操作"); settled(engine)
-        assertEquals(6, calls.get()); assertTrue(db.dao().allPlans().all { it.meta.deletedAt == null })
+        assertEquals(db.dao().allTurns().joinToString { "${it.state}: ${it.error}" } + "\n" + lastRequest, 6, calls.get()); assertTrue(db.dao().allPlans().all { it.meta.deletedAt == null })
         assertEquals(25, db.dao().pendingReminders().size)
     }
     @Test fun everydayRecycleWordingInDefaultModeNeedsOnlyOneConcreteConfirmation() = runBlocking {
         seedRemovalPlans(2)
         val quote = "全部的计划都回收吧"
         val actions = """{"actions":[{"client_ref":"one","op":"delete","module":"plan","id":"remove-0","expected_version":1,"source_quote":"$quote"},{"client_ref":"two","op":"delete","module":"plan","id":"remove-1","expected_version":1,"source_quote":"$quote"}]}"""
-        val (engine, calls) = makeEngine { _, index -> 200 to when (index) {
+        var lastRequest = ""
+        val (engine, calls) = makeEngine { request, index -> lastRequest = body(request)["messages"].toString(); 200 to when (index) {
             1 -> tools("""{"module":"plan"}""", "query_records")
             2 -> tools(actions)
             else -> text("两条计划已回收。")
         } }
         engine.send(quote); settled(engine)
-        assertEquals("awaiting_confirmation", db.dao().allTurns().single().state)
+        assertEquals(db.dao().allTurns().single().error + "\n" + lastRequest, "awaiting_confirmation", db.dao().allTurns().single().state)
         assertTrue(db.dao().allPlans().all { it.meta.deletedAt == null })
         engine.send("对"); settled(engine)
         assertEquals(3, calls.get()); assertTrue(db.dao().allPlans().all { it.meta.deletedAt != null })
@@ -693,7 +695,7 @@ class StewardEngineTest {
         val turn = ConversationStore(db, gate, clock).create("全部计划回收")
         val serial = db.dao().state().writeSerial
         val changes = AiTools(records, json, clock).mutations(listOf(RawToolCall("all", "cancel_all_plans", """{"source_quote":"全部计划回收"}""")), turn, "全部计划回收")
-        records.execute(MutationBatch("newer-plan", epoch, listOf(Mutation.Put(Plan(newMeta(epoch, id = "newer"), "后来加入的计划", PlanKind.DAY, "2026-11-01"), 0))))
+        records.execute(MutationBatch("newer-plan", epoch, listOf(Mutation.Put(Plan(newMeta(epoch, id = "newer"), "后来加入的计划", PlanKind.DAY, "2026-11-01", "2026-11-01"), 0))))
         assertTrue(runCatching { records.execute(MutationBatch("stale-bulk", epoch, changes, "AI", turn.id, generation = turn.generation, expectedSerial = serial)) }.isFailure)
         assertTrue(db.dao().allPlans().all { it.meta.deletedAt == null }); assertNull(db.dao().batch("stale-bulk"))
     }

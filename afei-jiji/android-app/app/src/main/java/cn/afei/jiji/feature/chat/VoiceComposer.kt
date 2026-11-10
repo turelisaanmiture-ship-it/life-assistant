@@ -130,8 +130,8 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ComposerMode("完整权限", controls?.fullAccess == true, controls != null && "chat-mode" !in busy && !capturing && "chat-clear" !in busy, vm::toggleFullAccess)
-                ComposerMode("智能", controls?.contextMode == "balanced", controls != null && "chat-mode" !in busy && !capturing && "chat-clear" !in busy, vm::toggleSmart)
+                ComposerMode("完整权限", controls?.fullAccess == true, controls != null && "chat-full-access" !in busy && !capturing && "chat-clear" !in busy, vm::toggleFullAccess)
+                ComposerMode("智能", controls?.contextMode == "balanced", controls != null && "chat-smart" !in busy && !capturing && "chat-clear" !in busy, vm::toggleSmart)
             }
             IconButton(onClick = image, enabled = enabled && !capturing, modifier = Modifier.size(48.dp).semantics { contentDescription = if (expanded) "收起更多输入方式" else "更多输入方式" }) {
                 Box(Modifier.size(24.dp).border(1.5.dp, Forest, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { SketchIcon(if (expanded) "close" else "plus", Modifier.size(18.dp)) }
@@ -189,3 +189,4 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
         Text(when (state.phase) { VoicePhase.PREPARING, VoicePhase.IDLE -> "正在准备语音…"; VoicePhase.STARTING -> "正在打开麦克风…"; VoicePhase.RECORDING -> "松手发送，上滑取消"; VoicePhase.FINISHING -> "正在转写…"; VoicePhase.CANCELLING -> "正在结束…"; VoicePhase.ERROR -> "点上方重试"; else -> "按住说话" }, fontSize = 16.sp, color = Forest, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
