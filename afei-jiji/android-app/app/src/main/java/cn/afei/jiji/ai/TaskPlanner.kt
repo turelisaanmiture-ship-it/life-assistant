@@ -106,7 +106,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
                 if (satisfied && current is Plan && goal.op in setOf("delete", "delete_all"))
                     satisfied = id !in pendingReminderIds
                 if (satisfied && current != null && goal.expected.isNotEmpty() && goal.op !in setOf("delete", "delete_all", "forget")) {
-                    val actual = expectedDocument(current, goal)
+                    val actual = expectedDocument(current, goal, turn.localDate)
                     val fields = goal.expected.filter { (key, value) -> !ExpectedValues.matches(key, value, actual[key]) }.keys
                     mismatched += fields
                     satisfied = fields.isEmpty()
@@ -125,8 +125,8 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
         return task.copy(checks = checks, revision = task.revision + 1)
     }
 
-    private suspend fun expectedDocument(record: BusinessRecord, goal: TaskGoal): JsonObject {
-        val day = goal.expected["on_date"]?.jsonPrimitive?.content?.let(java.time.LocalDate::parse) ?: java.time.LocalDate.now(clock)
+    private suspend fun expectedDocument(record: BusinessRecord, goal: TaskGoal, sourceDay: String): JsonObject {
+        val day = (goal.expected["on_date"] ?: goal.expected["age_as_of"])?.jsonPrimitive?.content?.let(java.time.LocalDate::parse) ?: java.time.LocalDate.parse(sourceDay)
         val actual = tools.document(record, onDate = day).toMutableMap()
         if (record is Plan) {
             actual["on_date"] = JsonPrimitive(day.toString())
@@ -160,7 +160,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
         val mismatches = task.checks.filter { !it.satisfied && it.status in setOf("value_mismatch", "state_changed") }
         if (mismatches.isNotEmpty()) return parts.joinToString("；").let { if (it.isBlank()) "已有记录保存" else it } +
             "；${mismatches.size}项目标的当前结果核对未通过，已保存内容保留。" +
-            if (mismatches.any { it.mismatchedFields.isNotEmpty() }) "需要核对的字段：${mismatches.flatMap { it.mismatchedFields }.distinct().joinToString("、")}。" else "请核对后来发生的修改。"
+            if (mismatches.any { it.mismatchedFields.isNotEmpty() }) "需要核对的内容：${mismatches.flatMap { it.mismatchedFields }.distinct().joinToString("、") { ExpectedValues.label(it) }}。" else "请核对后来发生的修改。"
         return parts.joinToString("；").ifBlank { "本轮目标尚未全部完成" } + if (pending > 0) "；还有${pending}项目标未完成，已保存部分保留。" else "。实际结果见记录卡。"
     }
 }

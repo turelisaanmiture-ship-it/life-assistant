@@ -197,4 +197,17 @@ class BusinessCapabilitiesTest {
         val absent = StreamAssembler(json); absent.accept("""{"choices":[{"delta":{"content":"收到"},"finish_reason":"stop"}]}"""); absent.accept("[DONE]")
         assertNull(absent.result().inputTokens)
     }
+    @Test fun oldAgeGoalsAreVerifiedOnTheirOriginalDateRatherThanTodaysBirthdayAge() = runBlocking {
+        var turn = task("我1984-07-08出生，现在42岁", listOf(TaskGoal("profile", "profile", "add", "现在42岁", expected = obj("""{"age":42}"""))))
+        turn = commit(turn, Mutation.Put(Profile(meta("profile").copy(version = 0), null, "1984-07-08"), 0), "birthday")
+        val nextYear = Clock.fixed(Instant.parse("2027-11-11T01:45:00Z"), clock.zone)
+        assertTrue(TaskPlanner(records, tools, json, nextYear).verify(turn).checks.single().satisfied)
+    }
+    @Test fun percentAndUnderscoreInAUserKeywordCannotExpandABatchScope() = runBlocking {
+        db.dao().put(Note(meta("literal"), "完成100%_测试", "保留"))
+        db.dao().put(Note(meta("other"), "完成100个测试", "保留"))
+        val found = query("""{"module":"note","text":"100%_"}""")
+        assertEquals(1L, found["matched_count"]!!.jsonPrimitive.long)
+        assertEquals("literal", found["data"]!!.jsonArray.single().jsonObject["id"]!!.jsonPrimitive.content)
+    }
 }

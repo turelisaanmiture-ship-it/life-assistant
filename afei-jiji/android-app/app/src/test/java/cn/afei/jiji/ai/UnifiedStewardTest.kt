@@ -359,4 +359,22 @@ class UnifiedStewardTest {
         engine.send("你好"); settled(engine)
         assertEquals(3, count.get()); assertTrue(db.dao().allNotes().isEmpty()); assertTrue(db.dao().allLedger().isEmpty())
     }
+    @Test fun anAgeMentionInConversationWritesHealthDataAndCarriesAnOperatingChapter() = runBlocking {
+        val text = "我42岁"
+        val engine = make { request, index -> when (index) {
+            1 -> {
+                assertTrue(request["messages"].toString().contains("age_as_of"))
+                tools(TaskTools.name to intent(text, "execute", listOf(TaskPermission("profile", "add"))))
+            }
+            2 -> tools("submit_operations" to operation(text, "profile", buildJsonObject { put("age", 42) }))
+            else -> reply("记下了，你现在42岁。")
+        } }
+        val id = engine.send(text); settled(engine)
+        val profile = db.dao().profile()!!
+        assertEquals(42, profile.reportedAge); assertEquals("2026-11-10", profile.ageAsOf); assertNull(profile.birthday)
+        assertEquals("done", db.dao().turn(id)!!.state)
+        assertEquals(1, db.dao().allHistory().count { it.targetType == "profile" && it.action == "添加" })
+        assertTrue(task(id).usage.guideChapters.contains("health")); assertTrue(task(id).usage.responses >= 2)
+    }
+
 }

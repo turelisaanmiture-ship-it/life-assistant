@@ -26,6 +26,10 @@ object HealthToolInput {
         val digits = "零一二三四五六七八九"
         if (text.all { it == '〇' || it in digits }) return text.map { if (it == '〇') '0' else ('0'.code + digits.indexOf(it)).toChar() }.joinToString("").toIntOrNull()
         val parts = text.split('十')
+        if ('百' in text) {
+            val hundreds = text.split('百')
+            if (hundreds.size == 2) return (chineseNumber(hundreds[0]) ?: return null) * 100 + (if (hundreds[1].isBlank()) 0 else chineseNumber(hundreds[1].trimStart('零', '〇')) ?: return null)
+        }
         if (parts.size == 2) return (if (parts[0].isBlank()) 1 else chineseNumber(parts[0]) ?: return null) * 10 + (if (parts[1].isBlank()) 0 else chineseNumber(parts[1]) ?: return null)
         return null
     }
@@ -63,12 +67,13 @@ object HealthToolInput {
             birthday = if (year != null && month != null && date != null) LocalDate.of(year, month, date).toString() else null
         }
         val reportedAge = patch.integer("age", previous?.reportedAge)
-        if (patch.has("age") && reportedAge != null) require(Regex("([0-9一二三四五六七八九十〇零]+)岁").findAll(userText).any { chineseNumber(it.groupValues[1]) == reportedAge } || userText.trim().trimEnd('。', '！', '!').toIntOrNull() == reportedAge) { "年龄需要本人明确提供，不能从其他数字猜测" }
+        if (patch.has("age") && reportedAge != null) require(Regex("([0-9一二三四五六七八九十百〇零]+)岁").findAll(userText).any { chineseNumber(it.groupValues[1]) == reportedAge } || Regex("(?:年龄|今年|现在)(?:是)?\\s*([0-9一二三四五六七八九十百〇零]+)").findAll(userText).any { chineseNumber(it.groupValues[1]) == reportedAge } || chineseNumber(userText.trim().trimEnd('。', '！', '!')) == reportedAge) { "年龄需要本人明确提供，不能从其他数字猜测" }
         val ageOn = if (reportedAge == null) null else if (patch.has("age")) patch.text("age_as_of") ?: day else patch.text("age_as_of", previous?.ageAsOf)
         if (patch.has("age") && reportedAge != null && birthday != null) require(age(LocalDate.parse(birthday), LocalDate.parse(ageOn!!)) == reportedAge) {
             "这次年龄与已有生日不一致，请先核对哪一项需要纠正，不覆盖生日" }
+        val birthChanged = listOf("birthday", "birth_year", "birth_month", "birth_day").any(patch::has)
         return Profile(meta, patch.text("height", previous?.heightMm?.let { BigDecimal.valueOf(it.toLong(), 1).toPlainString() })?.let { BigDecimal(it).movePointRight(1).intValueExact() },
-            birthday, year, month, date, reportedAge, ageOn)
+            birthday, if (birthChanged) year else previous?.birthYear, if (birthChanged) month else previous?.birthMonth, if (birthChanged) date else previous?.birthDay, reportedAge, ageOn)
     }
 
     fun measurement(meta: RecordMeta, previous: Measurement?, data: JsonObject, userText: String, turn: AiTurn): Measurement {

@@ -6,6 +6,7 @@ import java.time.LocalTime
 
 /** Compare business values, not a provider's JSON spelling. Text fields remain exact. */
 object ExpectedValues {
+    fun label(key: String): String = mapOf("weight" to "体重", "fat" to "体脂", "height" to "身高", "age" to "年龄", "birthday" to "生日", "age_as_of" to "年龄提供日期", "clock" to "安排时分", "time" to "发生时分", "measured_at" to "测量日期时间", "amount" to "金额", "body" to "字条正文", "title" to "内容", "start_date" to "开始日期", "end_date" to "结束日期", "done" to "完成情况", "state" to "状态")[key] ?: "要求的记录内容"
     private val numbers = setOf("amount", "weight", "fat", "height", "age", "birth_year", "birth_month", "birth_day")
     fun matches(key: String, expected: JsonElement, actual: JsonElement?): Boolean {
         if (actual == null) return false

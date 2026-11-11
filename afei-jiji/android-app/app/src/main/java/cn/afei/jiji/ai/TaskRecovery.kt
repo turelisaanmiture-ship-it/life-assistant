@@ -18,6 +18,7 @@ class TaskRecovery(private val records: RecordService, private val tools: AiTool
         val message = dao.message(old.userMessageId) ?: error("旧任务原话已不存在")
         require(message.role == "user" && tools.conversation.readable(message, current, settings)) { "此任务原话已清空、遗忘或不再可读取" }
         val intent = StewardTask.read(json, old).intent ?: error("旧任务没有可核对的目标清单")
+        require(intent.goals.isNotEmpty()) { "这个旧版本任务没有目标明细，请读取原话、当前记录与回执核对，不自动重放" }
         require(intent.sourceVersion == message.meta.version && intent.operations.all { it.module in settings.aiModules }) { "旧任务来源或开放范围已变化" }
         return old
     }

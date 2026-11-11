@@ -96,7 +96,9 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 put("group_id", buildJsonObject { put("type", "string") })
             }
         } else JsonObject(emptyMap())
-        JsonObject(root + ("function" to JsonObject(function + ("parameters" to JsonObject(parameters + ("properties" to JsonObject(narrowed + extra))))))))
+        val updatedParameters = JsonObject(parameters + ("properties" to JsonObject(narrowed + extra)))
+        val updatedFunction = JsonObject(function + ("parameters" to updatedParameters))
+        JsonObject(root + ("function" to updatedFunction))
     })
 
     fun currentTime(): JsonObject = DateFacts.snapshot(clock)
