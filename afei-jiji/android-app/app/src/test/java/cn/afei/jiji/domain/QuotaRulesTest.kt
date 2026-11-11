@@ -44,8 +44,16 @@ class QuotaRulesTest {
     @Test fun changingOnlyAClientReferenceCannotEvadeTheRepeatedCallGuard() {
         val guard = ToolLoopProgress()
         for (n in 1..3) {
-            val call = RawToolCall("call-$n", "submit_operations", """{"actions":[{"client_ref":"ref-$n","source_quote":"原话$n","module":"quota","op":"update","data":{"amount":20}}]}""")
+            val amount = listOf("20", "\"20.000\"", "20.00")[n - 1]
+            val categories = if (n == 2) "[\"水\",\"餐饮\"]" else "[\"伙食\",\"饮水\"]"
+            val call = RawToolCall("call-$n", "submit_operations", """{"actions":[{"client_ref":"ref-$n","source_quote":"原话$n","module":"quota","op":"update","data":{"amount":$amount,"categories":$categories}}]}""")
             assertEquals(n == 3, guard.stalled(listOf(call)))
+        }
+    }
+    @Test fun malformedButParseableOperationsStayAvailableForTheNormalParameterRepair() {
+        for (raw in listOf("{}", "[]", "{\"actions\":null}", "{\"actions\":[null]}")) {
+            val guard = ToolLoopProgress()
+            assertFalse(guard.stalled(listOf(RawToolCall("repairable", "submit_operations", raw))))
         }
     }
 }

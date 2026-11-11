@@ -207,7 +207,8 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
 
     private suspend fun updateTaskContext(messages: MutableList<JsonObject>, turn: AiTurn, preferences: AppSettings) {
         if (StewardTask.intent(json, dao.turn(turn.id) ?: turn)?.quotaOnly == true)
-            messages.removeAll { ChatInput.text(it).startsWith(GuidanceTools.CONTEXT) }
+            messages.removeAll { it["role"]?.jsonPrimitive?.contentOrNull == "system" &&
+                (ChatInput.text(it).startsWith(GuidanceTools.CONTEXT) || ChatInput.text(it).startsWith("APP已核对本轮是实际创建/续办计划请求。")) }
         messages.removeAll { it["role"]?.jsonPrimitive?.contentOrNull == "system" && ChatInput.text(it).startsWith(TaskTools.CONTEXT) }
         messages.add(1.coerceAtMost(messages.size), apiMessage("system", TaskTools.CONTEXT + taskData(turn, preferences)))
         val text = dao.message(turn.userMessageId)?.text.orEmpty()
@@ -284,12 +285,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
             while (true) {
                 round++
                 ensureCurrent(turn)
-                val schemas = tools.schemasFor(preferences).let { available ->
-                    if (StewardTask.intent(json, dao.turn(turn.id) ?: turn)?.quotaOnly == true) JsonArray(available.filter {
-                        it.jsonObject["function"]!!.jsonObject["name"]!!.jsonPrimitive.content !in GuidanceTools.names
-                    }) else available
-                }
-                var response = request(config, messages, schemas, turn)
+                var response = request(config, messages, taskSchemas(turn, preferences), turn)
                 turn = dao.turn(turn.id) ?: turn
                 val stalled = response.tools.isNotEmpty() && progress.stalled(response.tools)
                 if (stalled) {
@@ -384,31 +380,13 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                     return
                 }
                 messages += response.copy(text = AssistantText.visible(response.text)).asMessage()
-                val intentResults = linkedMapOf<String, String>()
-                for (tool in response.tools.filter { it.name == TaskTools.name }) {
-                    interpretationRequired = true
-                    intentResults[tool.id] = try {
-                        require(response.tools.count { it.name == TaskTools.name } == 1) { "一次只判断一个当前目标，合并所需操作范围" }
-                        interpret(tool, turn, preferences, user)
-                    } catch (e: CancellationException) { throw e }
-                    catch (e: Exception) { buildJsonObject { put("error", e.message ?: "本轮需求判断未完成"); put("business_records_changed", false) }.toString() }
-                }
+                if (response.tools.any { it.name == TaskTools.name }) interpretationRequired = true
+                val intentResults = interpretTools(response.tools, turn, preferences, user)
                 turn = dao.turn(turn.id) ?: turn
-                val reviewResults = linkedMapOf<String, String>()
-                for (tool in response.tools.filter { it.name == TaskTools.reviewName }) {
-                    reviewResults[tool.id] = try {
-                        val reviewed = planner.review(json.parseToJsonElement(tool.arguments).jsonObject, turn)
-                        check(conversations.persist(turn.copy(taskJson = json.encodeToString(reviewed))))
-                        "{\"reviewed\":true,\"business_records_changed\":false}"
-                    } catch (error: Exception) { buildJsonObject { put("error", error.message ?: "目标核对未完成") }.toString() }
-                    turn = dao.turn(turn.id) ?: turn
-                }
-                val taskResults = linkedMapOf<String, String>()
-                for (tool in response.tools.filter { it.name in BusinessTools.taskNames }) {
-                    ensureCurrent(turn)
-                    taskResults[tool.id] = invokeTaskTool(tool, turn, preferences)
-                    turn = dao.turn(turn.id) ?: turn
-                }
+                val reviewResults = reviewTools(response.tools, turn)
+                turn = dao.turn(turn.id) ?: turn
+                val taskResults = recoveryTools(response.tools, turn, preferences)
+                turn = dao.turn(turn.id) ?: turn
                 val intent = StewardTask.intent(json, turn)
                 if (intentResults.isNotEmpty() || reviewResults.isNotEmpty() || taskResults.isNotEmpty()) {
                     updateTaskContext(messages, turn, preferences)
@@ -586,6 +564,45 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         }
     } catch (e: CancellationException) { throw e }
       catch (e: Exception) { toolError(e, "旧任务未能核对，业务记录没有改动") }
+
+    private suspend fun taskSchemas(turn: AiTurn, preferences: AppSettings): JsonArray {
+        val available = tools.schemasFor(preferences)
+        if (StewardTask.intent(json, dao.turn(turn.id) ?: turn)?.quotaOnly != true) return available
+        return JsonArray(available.filter { it.jsonObject["function"]!!.jsonObject["name"]!!.jsonPrimitive.content !in GuidanceTools.names })
+    }
+
+    private suspend fun interpretTools(calls: List<RawToolCall>, turn: AiTurn, preferences: AppSettings, user: Message): Map<String, String> {
+        val selected = calls.filter { it.name == TaskTools.name }
+        val results = linkedMapOf<String, String>()
+        for (tool in selected) results[tool.id] = try {
+            require(selected.size == 1) { "一次只判断一个当前目标，合并所需操作范围" }
+            interpret(tool, dao.turn(turn.id) ?: turn, preferences, user)
+        } catch (error: CancellationException) { throw error }
+          catch (error: Exception) { buildJsonObject { put("error", error.message ?: "本轮需求判断未完成"); put("business_records_changed", false) }.toString() }
+        return results
+    }
+
+    private suspend fun reviewTools(calls: List<RawToolCall>, initial: AiTurn): Map<String, String> {
+        val results = linkedMapOf<String, String>()
+        for (tool in calls.filter { it.name == TaskTools.reviewName }) results[tool.id] = try {
+            val turn = dao.turn(initial.id) ?: initial
+            val reviewed = planner.review(json.parseToJsonElement(tool.arguments).jsonObject, turn)
+            check(conversations.persist(turn.copy(taskJson = json.encodeToString(reviewed))))
+            "{\"reviewed\":true,\"business_records_changed\":false}"
+        } catch (error: CancellationException) { throw error }
+          catch (error: Exception) { buildJsonObject { put("error", error.message ?: "目标核对未完成") }.toString() }
+        return results
+    }
+
+    private suspend fun recoveryTools(calls: List<RawToolCall>, initial: AiTurn, preferences: AppSettings): Map<String, String> {
+        val results = linkedMapOf<String, String>()
+        for (tool in calls.filter { it.name in BusinessTools.taskNames }) {
+            val turn = dao.turn(initial.id) ?: initial
+            ensureCurrent(turn)
+            results[tool.id] = invokeTaskTool(tool, turn, preferences)
+        }
+        return results
+    }
 
     private suspend fun readTool(tool: RawToolCall, turn: AiTurn): String = try {
         val args = json.parseToJsonElement(tool.arguments).jsonObject
