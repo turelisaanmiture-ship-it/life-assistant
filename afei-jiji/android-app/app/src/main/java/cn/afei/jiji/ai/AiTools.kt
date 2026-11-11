@@ -185,7 +185,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
             "profile" -> dao.profile()?.let { document(it) } ?: JsonNull
             "quota" -> {
                 if (until > day) buildJsonObject { put("status", "尚未开始") }
-                else records.quotaStatus(until).let { status -> buildJsonObject { put("cutoff", until.toString()); put("used", Money.format(status.used)); put("over", Money.format(status.over)); put("remaining", Money.format(status.remaining)); put("rule", status.quota?.let { document(it) } ?: JsonNull) } }
+                else records.quotaStatus(until).let { status -> buildJsonObject { put("cutoff", until.toString()); put("used", Money.format(status.used)); put("over", Money.format(status.over)); put("remaining", Money.format(status.remaining)); put("rule", status.quota?.let { document(it) } ?: JsonNull); put("category_status", buildJsonArray { status.categories.forEach { category -> add(buildJsonObject { put("category", category.category); put("limit", Money.format(category.limitCents)); put("used", Money.format(category.used)); put("remaining", Money.format(category.remaining)); put("over", Money.format(category.over)) }) } }) } }
             }
             "memory" -> JsonArray(relevantMemories(settings, day, text, candidatesOverride = dao.memoryToolPage(day.toString(), literalLike(text), limit, offset)).map { document(it) })
             else -> error("不支持这个查询模块")
@@ -529,16 +529,16 @@ class AiTools @Inject constructor(private val records: RecordService, private va
             "note" -> setOf("title", "body", "append", "title_auto")
             "measurement" -> setOf("measured_at", "weight", "fat", "time_known")
             "profile" -> setOf("height", "birthday", "birth_year", "birth_month", "birth_day", "age", "age_as_of")
-            else -> setOf("period", "amount", "categories", "remind")
+            else -> setOf("period", "amount", "categories", "category_limits", "remind")
         }
         require(data.keys.all { it in allowed || it == "clear_fields" }) { "操作含有不支持的业务字段" }
-        val nullable = when (kind) { "ledger" -> setOf("note", "time"); "plan" -> setOf("end_date", "clock", "time_hint"); "measurement" -> setOf("weight", "fat"); "profile" -> setOf("height", "birthday", "birth_year", "birth_month", "birth_day", "age", "age_as_of"); else -> emptySet() }
+        val nullable = when (kind) { "ledger" -> setOf("note", "time"); "plan" -> setOf("end_date", "clock", "time_hint"); "measurement" -> setOf("weight", "fat"); "profile" -> setOf("height", "birthday", "birth_year", "birth_month", "birth_day", "age", "age_as_of"); "quota" -> setOf("category_limits"); else -> emptySet() }
         val patch = FieldPatch(data, nullable)
         val record: BusinessRecord = when (kind) {
             "ledger" -> {
                 val previous = old as? LedgerEntry
                 LedgerEntry(meta, data.string("type")?.let { LedgerType.valueOf(it.uppercase()) } ?: previous?.type ?: LedgerType.EXPENSE,
-                    data.decimal("amount")?.let(Money::parse) ?: previous?.cents ?: error("金额尚未明确"), data.string("category") ?: previous?.category ?: "其他", patch.text("note", previous?.note) ?: "",
+                    data.decimal("amount")?.let(Money::parse) ?: previous?.cents ?: error("金额尚未明确"), data.string("category")?.let(LedgerCategories::canonical) ?: previous?.category ?: "其他", patch.text("note", previous?.note) ?: "",
                     data.string("date") ?: previous?.occurredDate ?: turn.localDate,
                     if (patch.has("time") && (patch.text("time") == null || IntentPolicy.hasExplicitClock(userText))) patch.text("time") else previous?.occurredTime, previous?.zoneId ?: turn.zoneId)
             }
@@ -564,7 +564,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
             }
             "measurement" -> HealthToolInput.measurement(meta, old as? Measurement, data, userText, turn)
             "profile" -> HealthToolInput.profile(meta, old as? Profile, data, userText, turn.localDate)
-            "quota" -> { val previous = old as? Quota; Quota(meta, data.string("period") ?: previous?.period ?: "day", data.decimal("amount")?.let(Money::parse) ?: previous?.limitCents ?: error("限额尚未明确"), data["categories"]?.jsonArray?.toString() ?: previous?.categoriesJson ?: "[]", data["remind"]?.jsonPrimitive?.booleanOrNull ?: previous?.remind ?: false) }
+            "quota" -> QuotaInput.record(meta, old as? Quota, data)
             else -> error("未知模块")
         }
         validateRecord(record, LocalDate.parse(turn.localDate))
@@ -631,7 +631,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 put("age_as_of", if (record.birthday != null) JsonPrimitive(onDate.toString()) else record.ageAsOf?.let(::JsonPrimitive) ?: JsonNull)
                 put("age_precision", if (record.birthday != null) "birthday_calculated" else if (record.reportedAge != null) "reported_on_date" else "unknown")
             }
-            is Quota -> { put("period", record.period); put("amount", Money.format(record.limitCents)); put("categories", json.parseToJsonElement(record.categoriesJson)); put("remind", record.remind) }
+            is Quota -> { put("period", record.period); put("amount", Money.format(record.limitCents)); put("categories", json.encodeToJsonElement(QuotaRules.categories(record))); put("category_limits", buildJsonObject { QuotaRules.limits(record).forEach { (category, cents) -> put(category, Money.format(cents)) } }); put("remind", record.remind) }
             is Memory -> { put("content", record.content); put("kind", record.kind.name.lowercase()); put("slot", record.slot?.let(::JsonPrimitive) ?: JsonNull); put("window_start", record.windowStart?.let(::JsonPrimitive) ?: JsonNull); put("window_end", record.windowEnd?.let(::JsonPrimitive) ?: JsonNull) }
             is Message -> { put("role", record.role); put("text", record.text) }
         }

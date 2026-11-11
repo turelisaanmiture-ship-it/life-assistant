@@ -15,7 +15,7 @@ fun recordText(record: BusinessRecord): String = when (record) {
     is Plan -> "${record.title}\n${when (record.kind) { PlanKind.DAY -> "日计划"; PlanKind.DAILY -> "重复计划"; PlanKind.WEEK -> "周目标"; PlanKind.MONTH -> "月目标" }} · ${record.startDate}${record.endDate?.let { "—$it" }.orEmpty()} ${record.clock ?: record.timeHint ?: "未指定时分"}" + PlanContent.describe(record) + if (record.adjustmentsJson == "[]") "" else "\n基础时间如上，最近调整：\n" + PlanSchedule(record).rules.takeLast(3).joinToString("\n") { it.description() }
     is Note -> "${record.title}\n${record.body}"
     is Measurement -> "测量：${measurementTime(record)}\n体重 ${record.weightGrams?.let { java.math.BigDecimal.valueOf(it, 3).stripTrailingZeros().toPlainString() + " kg" } ?: "未测"} · 体脂 ${record.fatBasisPoints?.let { java.math.BigDecimal.valueOf(it.toLong(), 2).stripTrailingZeros().toPlainString() + "%" } ?: "未测"}\n录入：${timeText(record.meta.createdAt, record.meta.createdZone)}"
-    is Quota -> "${when (record.period) { "day" -> "每日"; "week" -> "每周"; else -> "每月" }}配额 ¥${Money.format(record.limitCents)}\n${record.categoriesJson} · 提醒${if (record.remind) "开" else "关"}"
+    is Quota -> "${QuotaRules.period(record.period)}总配额 ¥${Money.format(record.limitCents)}\n${QuotaRules.scope(record)}" + QuotaRules.breakdown(record).takeIf { it.isNotBlank() }?.let { "\n$it" }.orEmpty() + "\n提醒${if (record.remind) "开" else "关"}"
     is Profile -> "身高 ${record.heightMm?.let { java.math.BigDecimal.valueOf(it.toLong(), 1).toPlainString() + "cm" } ?: "未提供"}\n出生信息 ${HealthDetails.birthdayLabel(record)}" + record.reportedAge?.let { "\n自述年龄 $it 岁（${record.ageAsOf} 提供）" }.orEmpty()
     is Memory -> record.content.ifBlank { "印象原文已遗忘" }
     is Message -> record.text.ifBlank { "聊天正文不保留在操作快照中" }

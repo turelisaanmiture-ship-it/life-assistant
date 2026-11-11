@@ -39,9 +39,10 @@ fun age(birthday: LocalDate, today: LocalDate): Int = Period.between(birthday, t
 fun sha256(text: String): String = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 fun memoryHash(text: String): String = sha256(text.trim().lowercase().replace(Regex("\\s+"), " "))
 
-data class QuotaStatus(val quota: Quota?, val range: DateRange?, val cutoff: LocalDate, val used: Long) {
+data class QuotaStatus(val quota: Quota?, val range: DateRange?, val cutoff: LocalDate, val used: Long, val categories: List<CategoryQuotaStatus> = emptyList()) {
     val remaining: Long get() = ((quota?.limitCents ?: 0) - used).coerceAtLeast(0)
     val over: Long get() = (used - (quota?.limitCents ?: 0)).coerceAtLeast(0)
+    val excessSignal: Long get() = maxOf(over, categories.sumOf { it.over })
 }
 
 data class PlanDay(val plan: Plan, val day: LocalDate, val progress: PlanProgress?, val latestEvent: PlanEvent?, val sourceDay: LocalDate = day, val displayClock: String? = plan.clock, val displayHint: String? = plan.timeHint, val scheduleState: String? = null, val scheduleDetail: String? = null) {
@@ -106,8 +107,7 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
         }
         is Quota -> {
             require(record.meta.id == "quota"); quotaRange(record.period, today); require(record.limitCents in 1..999_999_999_999)
-            val categories = Json.decodeFromString<List<String>>(record.categoriesJson)
-            require(categories.size <= 50 && categories.distinct().size == categories.size && categories.all { it.isNotBlank() && it.length <= 30 }) { "配额统计范围不正确" }
+            QuotaRules.validate(record)
         }
         is Profile -> {
             require(record.meta.id == "profile")

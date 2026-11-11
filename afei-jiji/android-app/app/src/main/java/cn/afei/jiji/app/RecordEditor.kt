@@ -18,7 +18,7 @@ import kotlinx.serialization.json.Json
 import java.math.BigDecimal
 import java.time.*
 
-private val categories = listOf("伙食", "饮水", "交通", "购物", "生活", "其他")
+private val categories = LedgerCategories.defaults
 fun LedgerType.chinese(): String = when (this) { LedgerType.EXPENSE -> "支出"; LedgerType.INCOME -> "收入"; LedgerType.REFUND -> "退款"; LedgerType.TRANSFER -> "转账" }
 fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; PlanKind.DAILY -> "每日计划"; PlanKind.WEEK -> "周计划"; PlanKind.MONTH -> "月计划" }
 
@@ -128,20 +128,30 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
 @Composable private fun QuotaForm(record: Quota, busy: Boolean, onSave: (BusinessRecord) -> Unit) {
     var period by rememberSaveable(record.meta.id) { mutableStateOf(record.period) }
     var amount by rememberSaveable(record.meta.id) { mutableStateOf(Money.format(record.limitCents)) }
-    var chosen by remember { mutableStateOf(Json.decodeFromString<List<String>>(record.categoriesJson).toSet()) }
+    var chosen by remember { mutableStateOf(QuotaRules.categories(record).toSet()) }
+    var limitsJson by rememberSaveable(record.meta.id) { mutableStateOf(Json.encodeToString(QuotaRules.limits(record).mapValues { Money.format(it.value) })) }
+    val limitFields = Json.decodeFromString<Map<String, String>>(limitsJson)
     var remind by rememberSaveable(record.meta.id) { mutableStateOf(record.remind) }
     SmallSection("周期")
     ChoiceRow(listOf("day" to "每日", "week" to "每周", "month" to "每月"), period) { period = it }
     SmallSection("限额")
-    Field("限额（元）", amount, { amount = it }, keyboardType = KeyboardType.Decimal)
+    Field("总限额（元）", amount, { amount = it }, keyboardType = KeyboardType.Decimal)
     SmallSection("统计范围")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterChip(chosen.isEmpty(), { chosen = emptySet() }, label = { Text("全部支出", fontSize = 12.sp) })
-        categories.forEach { category -> FilterChip(category in chosen, { chosen = if (category in chosen) chosen - category else chosen + category }, label = { Text(category, fontSize = 12.sp) }) }
+        (categories + chosen).distinct().forEach { category -> FilterChip(category in chosen, {
+            if (category in chosen) { chosen = chosen - category; limitsJson = Json.encodeToString(limitFields - category) } else chosen = chosen + category
+        }, label = { Text(category, fontSize = 12.sp) }) }
     }
+    SmallSection("分类限额（可选）")
+    (if (chosen.isEmpty()) (categories + limitFields.keys).distinct() else chosen.sorted()).forEach { category ->
+        Field("${category}限额（元，可留空）", limitFields[category].orEmpty(), { text -> limitsJson = Json.encodeToString(limitFields + (category to text)) }, keyboardType = KeyboardType.Decimal)
+    }
+    Text("总额和各分类限额分别生效；分项留空时只按总额限制。", color = Muted, fontSize = 12.sp)
     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("启用提醒", fontSize = 16.sp); Text("关闭后仍计算已花、剩余和超额", color = Muted, fontSize = 12.sp) }; Switch(remind, { remind = it }) }
     Text("修改从今天生效，历史查看保留当时规则；当前周期已有的匹配支出会计入。", color = Muted, fontSize = 12.sp)
-    Submit(busy, onSave) { record.copy(period = period, limitCents = Money.parse(amount), categoriesJson = Json.encodeToString(chosen.sorted()), remind = remind) }
+    Submit(busy, onSave) { record.copy(period = period, limitCents = Money.parse(amount), categoriesJson = Json.encodeToString(chosen.sorted()), remind = remind,
+        categoryLimitsJson = Json.encodeToString(limitFields.filterValues { it.isNotBlank() }.mapValues { Money.parse(it.value) })) }
 }
 
 @Composable private fun ProfileForm(record: Profile, busy: Boolean, onSave: (BusinessRecord) -> Unit) {

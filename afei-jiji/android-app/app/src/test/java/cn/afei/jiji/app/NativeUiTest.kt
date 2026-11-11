@@ -917,5 +917,58 @@ class NativeUiTest {
         capture("58-health-date-only")
     }
 
+    @Test fun splitQuotaShowsCategoryOverspendingAndBothLimitsRemainEditable() {
+        runBlocking {
+            records.execute(MutationBatch("split-quota-ui", "ui-test", listOf(
+                Mutation.Put(Quota(newMeta("ui-test", id = "quota"), "day", 2500, "[\"餐饮\",\"水\"]", false, "{\"餐饮\":2000,\"水\":500}"), 0),
+                Mutation.Put(LedgerEntry(newMeta("ui-test", id = "food-quota-ui"), LedgerType.EXPENSE, 2300, "伙食", "餐费", "2026-11-01", zoneId = "Asia/Shanghai"), 0),
+                Mutation.Put(LedgerEntry(newMeta("ui-test", id = "water-quota-ui"), LedgerType.EXPENSE, 100, "水", "买水", "2026-11-01", zoneId = "Asia/Shanghai"), 0))))
+        }
+        launch(); compose.onNodeWithContentDescription("打开记账").performClick()
+        awaitUi { compose.onAllNodesWithText("分类超额").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("分类超额").assertIsDisplayed()
+        compose.onNodeWithText("伙食：已花 ¥23.00 / 限额 ¥20.00").assertIsDisplayed()
+        compose.onNodeWithText("饮水：已花 ¥1.00 / 限额 ¥5.00").assertIsDisplayed()
+        compose.onNodeWithText("每日配额只统计 2026-11-01 当天").assertIsDisplayed()
+        capture("59-quota-category-limits")
+        compose.onNodeWithText("配额").performClick()
+        compose.onNodeWithText("总限额（元）").performScrollTo().performTextReplacement("27")
+        compose.onNodeWithText("伙食限额（元，可留空）").performScrollTo().performTextReplacement("24")
+        compose.onNodeWithText("保存").performScrollTo().performClick()
+        awaitUi { runBlocking { db.dao().quota()?.limitCents == 2700L && QuotaRules.limits(db.dao().quota()!!)["伙食"] == 2400L } && ledger.editor.value == null }
+        assertEquals(500L, runBlocking { QuotaRules.limits(db.dao().quota()!!)["饮水"] })
+    }
+
+    @Test fun quotaReceiptsCollapseIntoOneStableResultAndHistoryKeepsTheRealEarlierValues() {
+        val id = runBlocking {
+            shell.settingsStore.update { it.copy(fullAccess = true) }
+            val created = conversations.create("设置餐饮20、水5，合计25元限额")
+            val task = StewardTask(TaskIntent("execute", "配额设置", created.userMessageId, 1, created.generation, "设置餐饮20、水5，合计25元限额",
+                listOf(TaskPermission("quota", "add"), TaskPermission("quota", "update"), TaskPermission("quota", "update"))))
+            val turn = created.copy(taskJson = account.json.encodeToString(task)); conversations.persist(turn)
+            val first = Quota(newMeta(turn.epoch, id = "quota"), "day", 2000, "[\"伙食\"]", false)
+            records.execute(MutationBatch("quota-ui-first", turn.epoch, listOf(Mutation.Put(first, 0)), "AI", turn.id, generation = turn.generation))
+            val second = db.dao().quota()!!.copy(categoriesJson = "[\"伙食\",\"饮水\"]")
+            records.execute(MutationBatch("quota-ui-second", turn.epoch, listOf(Mutation.Put(second, 1)), "AI", turn.id, generation = turn.generation))
+            val third = db.dao().quota()!!.copy(limitCents = 2500, categoryLimitsJson = "{\"伙食\":2000,\"饮水\":500}")
+            records.execute(MutationBatch("quota-ui-third", turn.epoch, listOf(Mutation.Put(third, 2)), "AI", turn.id, generation = turn.generation))
+            conversations.persist(db.dao().turn(turn.id)!!.copy(state = "done"), "配额已设好，合计25元。")
+            val later = db.dao().quota()!!.copy(limitCents = 3000)
+            records.execute(MutationBatch("quota-ui-later", turn.epoch, listOf(Mutation.Put(later, 3))))
+            turn.id
+        }
+        launch()
+        awaitUi { chat.cards.value.taskBatches[id]?.size == 3 && compose.onAllNodesWithText("本次配额设置").fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("本次配额设置").assertCountEquals(1)
+        compose.onNodeWithText("每日总配额 ¥25.00", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("每日总配额 ¥30.00", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("实际记录 · 第2步 · 1 项").assertDoesNotExist()
+        compose.onNodeWithText("[\"伙食\"", substring = true).assertDoesNotExist()
+        capture("60-quota-stable-receipt")
+        compose.onNodeWithText("查看修改经过").performScrollTo().performClick()
+        compose.onNodeWithText("配额修改经过").assertIsDisplayed()
+        compose.onAllNodesWithText("每日总配额 ¥20.00", substring = true).onFirst().assertIsDisplayed()
+        capture("61-quota-historical-values", dialog = true)
+    }
 }
 

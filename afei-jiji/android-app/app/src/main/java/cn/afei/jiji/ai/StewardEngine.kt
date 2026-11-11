@@ -206,6 +206,8 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
     }
 
     private suspend fun updateTaskContext(messages: MutableList<JsonObject>, turn: AiTurn, preferences: AppSettings) {
+        if (StewardTask.intent(json, dao.turn(turn.id) ?: turn)?.quotaOnly == true)
+            messages.removeAll { ChatInput.text(it).startsWith(GuidanceTools.CONTEXT) }
         messages.removeAll { it["role"]?.jsonPrimitive?.contentOrNull == "system" && ChatInput.text(it).startsWith(TaskTools.CONTEXT) }
         messages.add(1.coerceAtMost(messages.size), apiMessage("system", TaskTools.CONTEXT + taskData(turn, preferences)))
         val text = dao.message(turn.userMessageId)?.text.orEmpty()
@@ -228,9 +230,15 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val context = guidance.adoptIntent(turn, preferences, intent)
         val current = dao.turn(turn.id) ?: turn
         check(conversations.persist(current.copy(taskJson = json.encodeToString(task.copy(intent = intent, complete = false, coverageReviewed = task.effects.isNotEmpty() && task.coverageReviewed, checks = emptyList(), revision = task.revision + 1)),
-            readRefsJson = if (context == null) current.readRefsJson else KnowledgeSources.mergeJson(current.readRefsJson, json.encodeToString(context.sources))))) { "需求判断已停止" }
+            guidanceId = if (intent.quotaOnly) null else current.guidanceId,
+            readRefsJson = if (intent.quotaOnly && task.effects.isEmpty()) "[]" else if (context == null) current.readRefsJson else KnowledgeSources.mergeJson(current.readRefsJson, json.encodeToString(context.sources))))) { "需求判断已停止" }
         return buildJsonObject {
             put("mode", intent.mode); put("goal", intent.goal)
+            if (intent.quotaOnly) {
+                put("current_quota", dao.quota()?.let { tools.document(it) } ?: JsonNull)
+                put("category_names", json.encodeToJsonElement(LedgerCategories.defaults))
+                put("quota_instruction", "这是一份配额设置。总额用amount，分项用category_limits；先核对最终完整值，一次提交，不需要方案或公开资料。已有配额按真实ID和版本update。")
+            }
             context?.let { put("available_context", it.value) }
             put("business_records_changed", false)
         }.toString()
@@ -250,6 +258,10 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                 receipt = records.execute(MutationBatch(turn.batchId ?: "auto:${turn.id}", turn.epoch, changes, "AI", turn.id, confirmationId = turn.confirmationOf, generation = turn.generation))
             }
             if (receipt != null && !continuingTask) { finalReply(turn, receipt, config, preferences); return }
+            if (continuingTask && initialTask.intent?.quotaOnly == true && initialTask.effects.isNotEmpty()) {
+                finishQuota(turn)
+                return
+            }
             val messages = context(turn, preferences).toMutableList()
             turn = dao.turn(turn.id) ?: turn
             val initialIntent = StewardTask.intent(json, turn)
@@ -272,7 +284,12 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
             while (true) {
                 round++
                 ensureCurrent(turn)
-                var response = request(config, messages, tools.schemasFor(preferences), turn)
+                val schemas = tools.schemasFor(preferences).let { available ->
+                    if (StewardTask.intent(json, dao.turn(turn.id) ?: turn)?.quotaOnly == true) JsonArray(available.filter {
+                        it.jsonObject["function"]!!.jsonObject["name"]!!.jsonPrimitive.content !in GuidanceTools.names
+                    }) else available
+                }
+                var response = request(config, messages, schemas, turn)
                 turn = dao.turn(turn.id) ?: turn
                 val stalled = response.tools.isNotEmpty() && progress.stalled(response.tools)
                 if (stalled) {
@@ -476,6 +493,8 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                         if (multiStep) {
                             turn = (dao.turn(turn.id) ?: turn).copy(state = "querying", frozenActions = null, error = null)
                             check(conversations.persist(turn)) { "操作已保存，但当前请求已经停止" }
+                            _live.value = _live.value?.copy(phase = "已保存，正在核对结果")
+                            if (finishQuota(turn)) return
                             if (changes.any { it is Mutation.Put && it.record is Plan }) guidance.stage(turn, "active")
                             progress.changed(); stepFailed = false
                             updateTaskContext(messages, turn, preferences)
@@ -773,7 +792,29 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         return response
     }
 
+    private suspend fun finishQuota(turn: AiTurn): Boolean {
+        val latest = dao.turn(turn.id) ?: turn
+        val previous = StewardTask.read(json, latest)
+        if (previous.intent?.quotaOnly != true) return false
+        val task = planner.verify(latest)
+        if (previous.complete && previous.checks.isNotEmpty() && previous.checks.all { it.satisfied } && task.checks.any { !it.satisfied }) {
+            check(conversations.persist(latest.copy(state = "done", error = null, frozenActions = null, guidanceId = null),
+                "这次配额设置已有完成记录。当前配额后来有修改，原操作保留，不重复执行。")) { "请求状态已变化" }
+            return true
+        }
+        val quota = dao.quota()?.takeIf { it.meta.deletedAt == null }
+        val complete = quota != null && task.checks.isNotEmpty() && task.checks.all { it.satisfied }
+        val answer = if (complete) {
+            val confirmation = QuotaRules.confirmation(quota!!)
+            if (task.effects.isEmpty()) "已核对，当前配额符合要求。" + confirmation.removePrefix("已设好，") else confirmation
+        } else planner.factReply(task) + "请核对最终总额和分类限额，已保存内容保留。"
+        check(conversations.persist(latest.copy(state = if (complete) "done" else "error", error = if (complete) null else answer,
+            frozenActions = null, guidanceId = null, taskJson = json.encodeToString(task.copy(complete = complete, revision = task.revision + 1))), answer)) { "请求状态已变化，已保存内容保留" }
+        return true
+    }
+
     private suspend fun finalReply(turn: AiTurn, receipt: Receipt, config: ApiConfig, preferences: AppSettings, checkedExisting: Boolean = false) {
+        if (finishQuota(turn)) return
         val updated = turn.copy(state = "replying", batchId = receipt.batch.id, frozenActions = null)
         check(conversations.persist(updated)) { "回复状态已变化；已提交记录仍保留" }
         if (preferences.contextMode == "balanced" && receipt.events.any { it.targetType == "plan" }) guidance.stage(updated, "active")

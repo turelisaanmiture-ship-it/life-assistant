@@ -56,7 +56,7 @@ class TaskRecovery(private val records: RecordService, private val tools: AiTool
                 add(buildJsonObject {
                     put("goal_id", goal.id); put("module", goal.module); put("op", goal.op); put("source_quote", goal.quote.take(500)); put("quote_truncated", goal.quote.length > 500)
                     put("expected", goal.expected); put("expected_count", goal.expectedCount); put("satisfied", check.satisfied); put("check_status", check.status)
-                    put("mismatched_fields", json.encodeToJsonElement(check.mismatchedFields)); put("remaining_count", check.remainingIds.size)
+                    put("mismatched_fields", json.encodeToJsonElement(check.mismatchedFields)); put("differences", json.encodeToJsonElement(check.details)); put("remaining_count", check.remainingIds.size)
                     put("remaining_ids", json.encodeToJsonElement(check.remainingIds.drop(targetOffset).take(targetLimit)))
                     put("targets", buildJsonArray { goal.targetIds.drop(targetOffset).take(targetLimit).forEach { id -> add(buildJsonObject {
                         put("module", goal.module); put("id", id)

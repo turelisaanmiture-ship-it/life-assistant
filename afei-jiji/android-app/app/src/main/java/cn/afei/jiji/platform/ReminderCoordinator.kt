@@ -94,7 +94,7 @@ class ReminderCoordinator @Inject constructor(@ApplicationContext private val co
         if (task.epoch != epoch || task.day != today) return false
         return if (task.objectId == "quota") {
             val status = records.quotaStatus(LocalDate.parse(task.day))
-            status.quota?.meta?.version == task.recordVersion && status.quota?.remind == true && status.over > 0
+            status.quota?.meta?.version == task.recordVersion && status.quota?.remind == true && status.excessSignal > 0
         } else {
             val plan = dao.plan(task.objectId)
             val at = plan?.let { PlanSchedule(it).timing(LocalDate.parse(task.sourceDay ?: task.day)) }
@@ -112,8 +112,8 @@ class ReminderCoordinator @Inject constructor(@ApplicationContext private val co
         var title = "啊飞记记"; var body = ""
         if (task.objectId == "quota") {
             val quota = records.quotaStatus(LocalDate.parse(task.day))
-            valid = valid && task.day == today && quota.quota?.meta?.version == task.recordVersion && quota.quota?.remind == true && quota.over > 0
-            title = "配额提醒"; body = "这段时间已超出配额 ¥${Money.format(quota.over)}，记账里可以查看。"
+            valid = valid && task.day == today && quota.quota?.meta?.version == task.recordVersion && quota.quota?.remind == true && quota.excessSignal > 0
+            title = "配额提醒"; body = quota.categories.filter { it.over > 0 }.takeIf { it.isNotEmpty() }?.joinToString("；") { "${it.category}已超出限额 ¥${Money.format(it.over)}" } ?: "这段时间已超出总配额 ¥${Money.format(quota.over)}，记账里可以查看。"
         } else {
             val plan = dao.plan(task.objectId)
             valid = valid && currentObject(task, state.epoch, today)

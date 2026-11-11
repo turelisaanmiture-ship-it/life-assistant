@@ -6,7 +6,7 @@ import kotlinx.serialization.json.*
 class ToolLoopProgress {
     private val recent = ArrayDeque<String>()
     private fun canonical(value: JsonElement): String = when (value) {
-        is JsonObject -> value.keys.sorted().joinToString(prefix = "{", postfix = "}") { key -> JsonPrimitive(key).toString() + ":" + canonical(value.getValue(key)) }
+        is JsonObject -> (value.keys - setOf("client_ref", "source_quote")).sorted().joinToString(prefix = "{", postfix = "}") { key -> JsonPrimitive(key).toString() + ":" + canonical(value.getValue(key)) }
         is JsonArray -> value.joinToString(prefix = "[", postfix = "]") { canonical(it) }
         else -> value.toString()
     }

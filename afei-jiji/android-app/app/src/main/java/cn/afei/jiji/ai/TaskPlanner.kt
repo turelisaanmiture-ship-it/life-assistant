@@ -11,7 +11,12 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
     private val dao get() = records.db.dao()
 
     suspend fun resolve(intent: TaskIntent): TaskIntent {
-        val goals = intent.goals.map { goal ->
+        require(intent.goals.count { it.module == "quota" && it.op in setOf("add", "update") } <= 1) { "总配额和各分类限额属于同一份设置，请合成一个quota目标，用amount保存总额、category_limits保存分项，不要创建互相覆盖的配额目标" }
+        val goals = intent.goals.map { raw ->
+            val goal = if (raw.module == "quota" && raw.op in setOf("add", "update")) {
+                require(raw.expectedCount == 1 && raw.expected.isNotEmpty()) { "配额是一个对象，请明确最终要求的总额、分类限额或开关，再一次提交" }
+                raw.copy(expected = QuotaInput.expected(raw.expected))
+            } else raw
             if (goal.op == "add") goal else {
                 require(!goal.allMatching || goal.module != "plan" || goal.op == "delete_all" || goal.groupId != null || goal.text.isNotBlank() || goal.targetIds.isNotEmpty()) { "仅取消某套计划时，需要实际分组、关键词或目标ID，不能使用全库空范围" }
                 val rows = if (goal.targetIds.isNotEmpty()) goal.targetIds.map { dao.getRecord(goal.module, it) ?: error("目标记录未找到，请先核对真实对象") }
@@ -49,6 +54,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
     }
 
     suspend fun bind(turn: AiTurn, calls: List<RawToolCall>, changes: List<Mutation>): StewardTask {
+        require(changes.count { it is Mutation.Put && it.record is Quota } <= 1) { "同一份配额只提交一次最终完整设置，不分次覆盖" }
         val task = StewardTask.read(json, dao.turn(turn.id) ?: turn)
         val intent = task.intent ?: return task
         if (intent.goals.isEmpty()) return task
@@ -76,6 +82,11 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
                 !goal.resolved && (goal.op == "add" && goal.targetIds.size < goal.expectedCount || goal.op != "add" && goal.targetIds.isEmpty() && goal.expectedCount == 1)
             } ?: error("这项操作不在已核对的具体对象范围，或已超过该目标的数量")
             val goal = chosen.value
+            val quota = changes.filterIsInstance<Mutation.Put>().map { it.record }.filterIsInstance<Quota>().firstOrNull { it.meta.id == target && permission.module == "quota" }
+            if (quota != null) {
+                val differences = QuotaInput.differences(goal.expected, tools.document(quota), "提交内容为")
+                require(differences.isEmpty()) { "配额尚未保存：${differences.joinToString("；")}。请修正为最终完整设置后一次提交" }
+            }
             require(!goal.resolved || goal.contains(target)) { "不能把新对象加入已经冻结的操作范围" }
             if (goal.resolved) continue // Frozen IDs/versions are the scope snapshot; no O(n) copy for every batch item.
             goals[chosen.index] = goal.copy(targetIds = (goal.targetIds + target).distinct(),
@@ -95,12 +106,14 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
             val ids = if (goal.op == "add") effects.filter { it.op == "add" }.map { it.id }.distinct() else goal.targetIds
             val missing = mutableListOf<String>()
             val mismatched = linkedSetOf<String>()
+            val details = linkedSetOf<String>()
             if (!goal.resolved || goal.op == "add" && ids.size < goal.expectedCount) missing += "unresolved:${goal.id}"
             for (id in ids) {
                 val current = dao.getRecord(goal.module, id)
                 var satisfied = current != null && when (goal.op) {
                     "delete", "delete_all", "forget" -> current.meta.deletedAt != null
                     "add", "restore" -> current.meta.deletedAt == null
+                    "update" -> latestEffects[id]?.version == current.meta.version || current is Quota && current.meta.deletedAt == null && effects.isEmpty() && goal.expected.isNotEmpty() && goal.targetVersions[id] == current.meta.version
                     else -> latestEffects[id]?.version == current.meta.version
                 }
                 if (satisfied && current is Plan && goal.op in setOf("delete", "delete_all"))
@@ -109,6 +122,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
                     val actual = expectedDocument(current, goal, turn.localDate)
                     val fields = goal.expected.filter { (key, value) -> !ExpectedValues.matches(key, value, actual[key]) }.keys
                     mismatched += fields
+                    if (current is Quota && fields.isNotEmpty()) details += QuotaInput.differences(goal.expected, actual)
                     satisfied = fields.isEmpty()
                 }
                 if (!satisfied) missing += id
@@ -120,7 +134,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
                 missing.isNotEmpty() -> "not_completed"
                 effects.isEmpty() -> "already_satisfied"
                 else -> "verified"
-            }, mismatched.toList())
+            }, mismatched.toList(), details.toList())
         }
         return task.copy(checks = checks, revision = task.revision + 1)
     }
@@ -158,6 +172,8 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
         }
         val pending = goals.size - complete.size
         val mismatches = task.checks.filter { !it.satisfied && it.status in setOf("value_mismatch", "state_changed") }
+        val details = mismatches.flatMap { it.details }.distinct()
+        if (details.isNotEmpty()) return "已有配额保存，当前核对有差异：${details.take(4).joinToString("；")}。原记录已保留。"
         if (mismatches.isNotEmpty()) return parts.joinToString("；").let { if (it.isBlank()) "已有记录保存" else it } +
             "；${mismatches.size}项目标的当前结果核对未通过，已保存内容保留。" +
             if (mismatches.any { it.mismatchedFields.isNotEmpty() }) "需要核对的内容：${mismatches.flatMap { it.mismatchedFields }.distinct().joinToString("、") { ExpectedValues.label(it) }}。" else "请核对后来发生的修改。"

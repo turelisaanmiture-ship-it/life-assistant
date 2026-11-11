@@ -25,6 +25,7 @@ data class TaskIntent(
     val question: String? = null,
     val goals: List<TaskGoal> = emptyList(),
 ) {
+    val quotaOnly: Boolean get() = mode == "execute" && goals.isNotEmpty() && goals.all { it.module == "quota" && it.op in setOf("add", "update") }
     fun appliesTo(turn: AiTurn) = sourceMessageId == turn.userMessageId && generation == turn.generation
     fun permits(module: String, op: String) = mode == "execute" && (operations.any {
         it.module == module && (it.op == op || (module == "plan" && op == "delete" && it.op == "delete_all"))
@@ -111,4 +112,4 @@ data class TaskEffect(val goalId: String, val module: String, val op: String, va
 
 @Serializable
 data class GoalCheck(val goalId: String, val satisfied: Boolean, val remainingIds: List<String>, val count: Int, val status: String,
-    val mismatchedFields: List<String> = emptyList())
+    val mismatchedFields: List<String> = emptyList(), val details: List<String> = emptyList())

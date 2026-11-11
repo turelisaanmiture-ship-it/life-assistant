@@ -74,6 +74,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     }
     var sourceChoices by remember { mutableStateOf<List<ReadSource>?>(null) }
     var guidanceChoice by remember { mutableStateOf<String?>(null) }
+    var quotaHistory by remember { mutableStateOf<List<ChangeEvent>?>(null) }
     val list = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboard = LocalClipboardManager.current
@@ -181,7 +182,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                         }
                         val batchIds = cards.taskBatches[turn.id].orEmpty().ifEmpty { listOf(turn.batchId ?: "auto:${turn.id}") }
                         val allEvents = batchIds.flatMap { cards.events[it].orEmpty() }
-                        batchIds.forEachIndexed { step, batchId ->
+                        if (allEvents.isNotEmpty() && allEvents.all { it.targetType == "quota" }) {
+                            QuotaReceiptCard(allEvents, cards.current["quota" to "quota"] as? Quota, vm.json, live != null,
+                                { quotaHistory = allEvents }, { (cards.current["quota" to "quota"] as? Quota)?.let(vm::edit) },
+                                { event -> vm.undo(event.batchId, cards.epoch, event.id) })
+                        } else batchIds.forEachIndexed { step, batchId ->
                         val events = cards.events[batchId].orEmpty()
                         if (events.isNotEmpty()) {
                             Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Soft, RoundedCornerShape(14.dp)).padding(12.dp)) {
@@ -208,7 +213,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                         if (turn.state in setOf("error", "interrupted") && active == null) {
                             if (turn.error == null || message.text.trim() != turn.error.trim()) Text(turn.error ?: "上次请求中断，没有自动重发。", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
                             val task = StewardTask.read(vm.json, turn)
-                            if (turn.error?.startsWith("备份中的") != true) TextButton(onClick = { vm.retry(turn.id) }, enabled = live == null && "chat-retry" !in busy) { Text(if (allEvents.isNotEmpty() && task.intent != null && !task.complete && task.pending.isNotEmpty()) "继续剩余步骤" else if (allEvents.isEmpty()) "主动重试" else "只补回复", fontSize = 14.sp) }
+                            if (turn.error?.startsWith("备份中的") != true) TextButton(onClick = { vm.retry(turn.id) }, enabled = live == null && "chat-retry" !in busy) { Text(if (task.intent?.quotaOnly == true && allEvents.isNotEmpty()) "重新核对配额" else if (allEvents.isNotEmpty() && task.intent != null && !task.complete && task.pending.isNotEmpty()) "继续剩余步骤" else if (allEvents.isEmpty()) "主动重试" else "只补回复", fontSize = 14.sp) }
                         }
                     }
                 }
@@ -248,6 +253,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
         dismissButton = { TextButton(onClick = { clearOpen = false }) { Text("取消") } })
     RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)
     if (pendingOpen) PendingSheet(vm) { pendingOpen = false }
+    quotaHistory?.let { events -> QuotaHistorySheet(events, vm.json) { quotaHistory = null } }
     sourceChoices?.let { sources -> SourceChoices(sources, cards.current, { sourceChoices = null; vm.inspectSource(it) }, { sourceChoices = null }) }
     guidanceChoice?.let { id -> cards.guidance[id]?.let { GuidanceReportSheet(it) { guidanceChoice = null } } }
     inspection?.let { value -> SourceInspectionSheet(value, { record ->

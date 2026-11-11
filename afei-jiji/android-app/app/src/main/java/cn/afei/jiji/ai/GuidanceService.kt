@@ -30,7 +30,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
     }
     private fun simpleRecord(text: String) = Regex("\\d+(?:\\.\\d+)?\\s*(?:元|块)").containsMatchIn(text) && !Regex("想|如何|怎么|建议|方案|预算|计划|健身|锻炼").containsMatchIn(text)
     suspend fun adoptIntent(turn: AiTurn, preferences: AppSettings, intent: TaskIntent): GuidanceContext? {
-        if (preferences.contextMode != "balanced" || intent.mode == "chat") return null
+        if (preferences.contextMode != "balanced" || intent.mode == "chat" || intent.quotaOnly) return null
         val previous = current(turn)
         var session = if (intent.useDraft) previous ?: error("没有有效的讨论草案，请先读取已有安排或根据本轮需求重新理解")
             else previous?.takeIf { it.goalMessageId == turn.userMessageId && it.topic == intent.topic } ?: create(turn, intent.topic)
@@ -185,6 +185,7 @@ class GuidanceService @Inject constructor(private val records: RecordService, pr
         return json.decodeFromString<List<ResearchFinding>>(value.findingsJson).mapNotNull { runCatching { WebEvidence.assess(it, fresh) }.getOrNull() }
     }
     suspend fun invoke(call: RawToolCall, turn: AiTurn, preferences: AppSettings, budget: ResearchBudget): String {
+        require(StewardTask.intent(json, dao.turn(turn.id) ?: turn)?.quotaOnly != true) { "本轮是配额设置，请核对并直接保存完整配额，无需调用方案或公开资料工具" }
         require(preferences.contextMode == "balanced") { "联网与方案协作需选择智能模式" }
         checkTurn(turn)
         val args = json.parseToJsonElement(call.arguments).jsonObject

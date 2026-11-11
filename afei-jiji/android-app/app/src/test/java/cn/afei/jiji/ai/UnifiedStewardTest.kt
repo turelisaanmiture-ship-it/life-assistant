@@ -377,4 +377,112 @@ class UnifiedStewardTest {
         assertTrue(task(id).usage.guideChapters.contains("health")); assertTrue(task(id).usage.responses >= 2)
     }
 
+    private fun quotaIntent(text: String, expected: JsonObject, op: String = "add"): JsonObject {
+        val base = intent(text, "execute", listOf(TaskPermission("quota", op)), topic = "budget")
+        return JsonObject(base + ("goals" to JsonArray(base["goals"]!!.jsonArray.map { JsonObject(it.jsonObject + ("expected" to expected)) })))
+    }
+    private val splitQuotaExpected get() = json.parseToJsonElement("""{"amount":"25.000","period":"day","categories":["水","餐饮"],"category_limits":{"餐饮":"20.000","水":5}}""").jsonObject
+    private val splitQuotaData get() = json.parseToJsonElement("""{"amount":25,"period":"day","categories":["餐饮","水"],"category_limits":{"餐饮":20,"水":5}}""").jsonObject
+
+    @Test fun theReportedFoodTwentyWaterFiveQuotaSavesOnceAndFinishesWithoutResearchOrAnotherModelCall() = runBlocking {
+        val text = "然后我打算每天给自己设置个约束，每天餐饮就消耗20块钱吧。然后水的话就是5块钱，合计就是25限额嘛。"
+        val value = make { request, index -> when (index) {
+            1 -> tools(TaskTools.name to quotaIntent(text, splitQuotaExpected))
+            2 -> {
+                val names = request["tools"]!!.jsonArray.map { it.jsonObject["function"]!!.jsonObject["name"]!!.jsonPrimitive.content }
+                assertTrue(names.none { it in GuidanceTools.names })
+                tools(TaskTools.reviewName to review(text), "submit_operations" to operation(text, "quota", splitQuotaData))
+            }
+            else -> throw AssertionError("A verified quota must finish without another model request")
+        } }
+        val id = value.send(text); settled(value)
+        val quota = db.dao().quota()!!; val turn = db.dao().turn(id)!!
+        assertEquals(2, count.get()); assertEquals("done", turn.state); assertNull(turn.error); assertNull(turn.guidanceId)
+        assertEquals(2500L, quota.limitCents); assertEquals(mapOf("伙食" to 2000L, "饮水" to 500L), QuotaRules.limits(quota))
+        assertTrue(task(id).complete); assertTrue(task(id).checks.all { it.satisfied }); assertTrue(db.dao().allLedger().isEmpty())
+        assertEquals(1, db.dao().taskBatches(listOf(id)).size)
+        assertEquals(1, db.dao().batchEvents(db.dao().taskBatches(listOf(id)).single().id).size)
+        assertEquals(0, json.parseToJsonElement(turn.readRefsJson).jsonArray.size)
+        val answer = db.dao().message(turn.assistantMessageId)!!.text
+        assertTrue(answer.contains("25.00元")); assertTrue(answer.contains("伙食 20.00元")); assertFalse(answer.contains("未通过"))
+    }
+    @Test fun anIncompleteTwentyYuanWriteIsRejectedBeforeSavingAndACompleteCorrectionSavesExactlyOnce() = runBlocking {
+        val text = "设置每日餐饮20、水5，合计25元限额"
+        val value = make { request, index -> when (index) {
+            1 -> tools(TaskTools.name to quotaIntent(text, splitQuotaExpected))
+            2 -> tools("submit_operations" to operation(text, "quota", json.parseToJsonElement("""{"amount":20,"categories":["餐饮"]}""").jsonObject, ref = "wrong-first"))
+            3 -> {
+                runBlocking { assertNull(db.dao().quota()); assertTrue(db.dao().taskBatches(db.dao().allTurns().map { it.id }).isEmpty()) }
+                assertTrue(request.toString().contains("配额尚未保存"))
+                tools("submit_operations" to operation(text, "quota", splitQuotaData, ref = "corrected"))
+            }
+            else -> throw AssertionError("Quota correction kept looping")
+        } }
+        val id = value.send(text); settled(value)
+        assertEquals(3, count.get()); assertEquals("done", db.dao().turn(id)!!.state)
+        assertEquals(1L, db.dao().quota()!!.meta.version); assertEquals(1, db.dao().taskBatches(listOf(id)).size)
+        assertTrue(task(id).complete)
+    }
+    @Test fun twoCompetingQuotaGoalsAreRejectedBeforeAnyWriteAndCanBeReplacedByOneCompleteGoal() = runBlocking {
+        val text = "设置每天餐饮20水5总共25元"
+        val value = make { _, index -> when (index) {
+            1 -> {
+                val invalid = intent(text, "execute", listOf(TaskPermission("quota", "add"), TaskPermission("quota", "add")), topic = "budget")
+                val goals = invalid["goals"]!!.jsonArray.map { JsonObject(it.jsonObject + ("expected" to splitQuotaExpected)) }
+                tools(TaskTools.name to JsonObject(invalid + ("goals" to JsonArray(goals))))
+            }
+            2 -> { runBlocking { assertNull(db.dao().quota()) }; tools(TaskTools.name to quotaIntent(text, splitQuotaExpected)) }
+            3 -> tools("submit_operations" to operation(text, "quota", splitQuotaData))
+            else -> throw AssertionError("Competing quota goals did not converge")
+        } }
+        val id = value.send(text); settled(value)
+        assertEquals("done", db.dao().turn(id)!!.state); assertEquals(1, task(id).intent!!.goals.size)
+        assertEquals(1, db.dao().taskBatches(listOf(id)).size); assertEquals(2500L, db.dao().quota()!!.limitCents)
+    }
+    @Test fun anAlreadyMatchingQuotaIsVerifiedWithoutChangingItsVersionOrCreatingAChangeEvent() = runBlocking {
+        val original = Quota(newMeta("unified", id = "quota", now = clock.millis()), "day", 2500, "[\"伙食\",\"饮水\"]", false, "{\"伙食\":2000,\"饮水\":500}")
+        records.execute(MutationBatch("existing-quota", "unified", listOf(Mutation.Put(original, 0))))
+        val text = "每日限额还是餐饮20、水5、合计25元"
+        val value = make { _, index -> when (index) {
+            1 -> tools(TaskTools.name to quotaIntent(text, splitQuotaExpected, "update"))
+            2 -> tools("submit_operations" to operation(text, "quota", splitQuotaData, "update", "quota", 1))
+            else -> throw AssertionError("Matching quota kept rewriting")
+        } }
+        val id = value.send(text); settled(value)
+        assertEquals("done", db.dao().turn(id)!!.state); assertTrue(task(id).complete)
+        assertEquals(1L, db.dao().quota()!!.meta.version)
+        assertTrue(db.dao().taskBatches(listOf(id)).flatMap { db.dao().batchEvents(it.id) }.isEmpty())
+        assertTrue(db.dao().message(db.dao().turn(id)!!.assistantMessageId)!!.text.contains("当前配额符合要求"))
+    }
+    @Test fun supplementingACompletedQuotaReplyKeepsItsHistoricalCompletionAfterALaterManualEdit() = runBlocking {
+        val text = "每日限额餐饮20、水5，合计25元"
+        val value = make { _, index -> when (index) {
+            1 -> tools(TaskTools.name to quotaIntent(text, splitQuotaExpected))
+            2 -> tools("submit_operations" to operation(text, "quota", splitQuotaData))
+            else -> throw AssertionError("Completed quota reply must use actual existing receipts")
+        } }
+        val id = value.send(text); settled(value)
+        records.execute(MutationBatch("later-quota-edit", "unified", listOf(Mutation.Put(db.dao().quota()!!.copy(limitCents = 3000), 1))))
+        value.retry(id); settled(value)
+        assertEquals(2, count.get()); assertEquals(3000L, db.dao().quota()!!.limitCents)
+        assertTrue(task(id).complete); assertEquals("done", db.dao().turn(id)!!.state)
+        assertTrue(db.dao().message(db.dao().turn(id)!!.assistantMessageId)!!.text.contains("后来有修改"))
+    }
+    @Test fun retryingAnOldConflictingQuotaReportsTheActualDifferenceWithoutOverwritingTheSavedValue() = runBlocking {
+        val text = "设置餐饮20、水5，合计25元"
+        val value = make { _, index -> when (index) {
+            1 -> tools(TaskTools.name to quotaIntent(text, splitQuotaExpected))
+            2 -> tools("submit_operations" to operation(text, "quota", splitQuotaData))
+            else -> throw AssertionError("Rechecking a saved quota must not call the model")
+        } }
+        val id = value.send(text); settled(value)
+        val turn = db.dao().turn(id)!!; val task = task(id)
+        val conflicting = task.copy(complete = false, intent = task.intent!!.copy(goals = task.intent.goals.map { goal -> goal.copy(expected = buildJsonObject { put("amount", 20) }) }))
+        conversations.persist(turn.copy(state = "error", error = "old-rc17-mismatch", taskJson = json.encodeToString(conflicting)))
+        value.retry(id); settled(value)
+        assertEquals(2, count.get()); assertEquals(2500L, db.dao().quota()!!.limitCents); assertEquals(1L, db.dao().quota()!!.meta.version)
+        val answer = db.dao().message(turn.assistantMessageId)!!.text
+        assertTrue(answer.contains("20.00")); assertTrue(answer.contains("25.00")); assertTrue(answer.contains("原记录已保留"))
+        assertEquals(1, db.dao().taskBatches(listOf(id)).size)
+    }
 }

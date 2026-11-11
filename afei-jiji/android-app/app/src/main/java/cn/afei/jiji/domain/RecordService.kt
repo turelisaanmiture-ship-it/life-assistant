@@ -94,7 +94,7 @@ class RecordService @Inject constructor(
                     (dao.getRecord(m.target.first, m.target.second) as? LedgerEntry)?.let { affectedDays += it.occurredDate }
                     ((m as? Mutation.Put)?.record as? LedgerEntry)?.let { affectedDays += it.occurredDate }
                 }
-                val beforeQuota = affectedDays.associateWith { quotaStatus(LocalDate.parse(it)).over }
+                val beforeQuota = affectedDays.associateWith { quotaStatus(LocalDate.parse(it)).excessSignal }
                 val events = mutableListOf<ChangeEvent>()
                 for (mutation in batch.mutations) {
                     val old = dao.getRecord(mutation.target.first, mutation.target.second)
@@ -114,7 +114,7 @@ class RecordService @Inject constructor(
                             validateRecord(mutation.record, today())
                             if (old != null && sameFields(old, mutation.record)) null else {
                                 action = if (old == null) "添加" else "修改"
-                                mutation.record
+                                if (mutation.record is Quota) QuotaRules.normalized(mutation.record) else mutation.record
                             }
                         }
                         is Mutation.Delete -> {
@@ -260,7 +260,7 @@ class RecordService @Inject constructor(
                 }
                 for (day in affectedDays) {
                     val status = quotaStatus(LocalDate.parse(day))
-                    if (status.quota?.remind == true && status.over > (beforeQuota[day] ?: 0)) {
+                    if (status.quota?.remind == true && status.excessSignal > (beforeQuota[day] ?: 0)) {
                         dao.put(ReminderTask("quota:${batch.id}", "quota", day, state.epoch, status.quota.meta.version, now()))
                         break
                     }
@@ -467,8 +467,11 @@ class RecordService @Inject constructor(
         val quota = json.decodeFromString<BusinessRecord>(revision.quotaJson) as Quota
         if (quota.meta.deletedAt != null) return@withContext QuotaStatus(null, null, day, 0)
         val range = quotaRange(quota.period, day)
-        val categories = json.decodeFromString<List<String>>(quota.categoriesJson)
-        QuotaStatus(quota, range, day, dao.quotaSpent(range.start.toString(), day.toString(), categories.isEmpty(), categories.ifEmpty { listOf("") }))
+        val categories = LedgerCategories.matching(QuotaRules.categories(quota))
+        val details = QuotaRules.limits(quota).map { (category, limit) ->
+            CategoryQuotaStatus(category, limit, dao.quotaSpent(range.start.toString(), day.toString(), false, LedgerCategories.matching(listOf(category))))
+        }
+        QuotaStatus(quota, range, day, dao.quotaSpent(range.start.toString(), day.toString(), categories.isEmpty(), categories.ifEmpty { listOf("") }), details)
     }
 
     suspend fun saveDraft(value: NoteDraft): Boolean = withContext(Dispatchers.IO) {
@@ -505,7 +508,7 @@ class RecordService @Inject constructor(
 
     private fun sameFields(a: BusinessRecord, b: BusinessRecord): Boolean {
         fun normalized(record: BusinessRecord): BusinessRecord {
-            val value = when (record) { is Message -> record.copy(text = ""); is Memory -> record.copy(content = ""); else -> record }
+            val value = when (record) { is Message -> record.copy(text = ""); is Memory -> record.copy(content = ""); is Quota -> QuotaRules.normalized(record); else -> record }
             return value.withMeta(value.meta.copy(epoch = "", version = 0, createdAt = 0, updatedAt = 0, source = "", createdZone = "", updatedZone = ""))
         }
         return normalized(a) == normalized(b)

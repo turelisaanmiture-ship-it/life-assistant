@@ -117,6 +117,7 @@ data class Quota(
     val limitCents: Long,
     val categoriesJson: String,
     val remind: Boolean,
+    @ColumnInfo(defaultValue = "'{}'") val categoryLimitsJson: String = "{}",
 ) : BusinessRecord
 
 @Serializable

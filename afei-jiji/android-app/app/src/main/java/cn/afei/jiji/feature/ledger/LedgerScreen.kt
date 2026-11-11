@@ -73,7 +73,7 @@ import java.time.format.DateTimeFormatter
                         }
                         TextButton(onClick = vm::configureQuota) { Text("配额", color = Color.White, fontSize = 14.sp) }
                     }
-                    quotaDate?.let { Text("配额截至 $it · 按原配额周期计算", color = Color(0xFFD8E5C8), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)) }
+                    quotaDate?.let { Text(if (quota?.quota?.period == "day") "每日配额只统计 $it 当天" else "配额截至 $it · 按原配额周期计算", color = Color(0xFFD8E5C8), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)) }
                     quota?.takeIf { it.quota != null }?.let { QuotaMeter(it) }
                 }
             }

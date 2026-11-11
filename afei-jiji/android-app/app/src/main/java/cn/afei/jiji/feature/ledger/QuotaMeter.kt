@@ -18,12 +18,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.afei.jiji.domain.Money
 import cn.afei.jiji.domain.QuotaStatus
+import cn.afei.jiji.domain.QuotaRules
 
 @Composable fun QuotaMeter(value: QuotaStatus) {
     val limit = value.quota?.limitCents ?: return
     val fraction = (value.used.toDouble() / limit.coerceAtLeast(1)).toFloat()
     val over = value.over > 0
-    val state = when { over -> "已超额"; value.remaining == 0L -> "配额已用完"; fraction >= .8f -> "接近配额"; else -> "配额内" }
+    val state = when { over -> "已超额"; value.categories.any { it.over > 0 } -> "分类超额"; value.remaining == 0L -> "配额已用完"; fraction >= .8f -> "接近配额"; else -> "配额内" }
     val accent = when { over -> Color(0xFFFF928A); fraction >= .8f -> Color(0xFFFFD28E); else -> Color(0xFFD5E7B4) }
     val progress by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "quota-spending")
     val percent = if (fraction >= 10f) "999%+" else "${if (value.used < limit) minOf(99, (fraction * 100).toInt()) else (fraction * 100).toInt()}%"
@@ -47,5 +48,12 @@ import cn.afei.jiji.domain.QuotaStatus
             Text("已使用 $percent", color = accent, fontSize = 12.sp)
         }
         Text("统计至 ${value.cutoff}", color = Color.White.copy(alpha = .65f), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Text("统计范围：${QuotaRules.scope(value.quota!!)}", color = Color.White.copy(alpha = .78f), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        value.categories.forEach { category ->
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Color.White.copy(alpha = .15f))
+            Text("${category.category}：已花 ¥${Money.format(category.used)} / 限额 ¥${Money.format(category.limitCents)}", color = Color.White, fontSize = 13.sp)
+            Text(if (category.over > 0) "超出 ¥${Money.format(category.over)}" else "还可花 ¥${Money.format(category.remaining)}",
+                color = if (category.over > 0) Color(0xFFFFC7BA) else Color.White.copy(alpha = .78f), fontSize = 12.sp)
+        }
     }
 }
