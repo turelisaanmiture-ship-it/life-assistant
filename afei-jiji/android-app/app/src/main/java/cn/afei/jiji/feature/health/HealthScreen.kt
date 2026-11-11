@@ -89,7 +89,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
             } }
             item { SmallSection("基本资料", "修改资料", vm::configureProfile) }
             item { Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(17.dp)) {
-                Text(profile?.heightMm?.let { "身高 ${BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros()} cm" } ?: "身高未填写", fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text(profile?.heightMm?.let { "身高 ${BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros().toPlainString()} cm" } ?: "身高未填写", fontSize = 16.sp, modifier = Modifier.weight(1f))
                 Text(profile?.let { HealthDetails.ageLabel(it, today) } ?: "年龄未填写", fontSize = 16.sp)
             } }
             item { SmallSection("最近记录", "查看全部", { historyOpen = true }) }

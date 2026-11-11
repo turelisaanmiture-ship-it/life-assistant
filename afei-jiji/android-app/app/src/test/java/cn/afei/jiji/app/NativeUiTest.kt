@@ -909,6 +909,7 @@ class NativeUiTest {
         launch(); compose.onNodeWithContentDescription("打开健康").performClick()
         awaitUi { health.profile.value?.reportedAge == 42 && health.series.value.records.size == 1 }
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
+        compose.onNodeWithText("身高 170 cm").assertIsDisplayed()
         compose.onNodeWithText("42 岁（2026-11-01 提供）").assertIsDisplayed()
         capture("57-health-reported-age")
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
