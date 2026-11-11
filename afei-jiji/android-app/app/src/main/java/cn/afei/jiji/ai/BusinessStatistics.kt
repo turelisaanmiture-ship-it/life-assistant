@@ -39,13 +39,20 @@ class BusinessStatistics(private val records: RecordService, private val json: J
                 val count = dao.measurementToolCount(first, last, metric)
                 val latest = dao.measurementToolPage(first, last, metric, 1, 0).firstOrNull()
                 val earliest = if (count == 0L) null else dao.measurementToolPage(first, last, metric, 1, (count - 1).toInt()).firstOrNull()
+                suspend fun orderKnown(m: Measurement?): Boolean {
+                    if (m == null) return false
+                    val date = m.measuredAt.take(10); val end = date + "T23:59:59.999999999"
+                    return dao.measurementToolCount(date, end, metric) <= 1 || dao.unknownMeasurementTimes(date, end, metric) == 0L
+                }
+                val firstKnown = orderKnown(earliest); val lastKnown = orderKnown(latest)
                 fun value(m: Measurement?) = if (metric == "weight") m?.weightGrams else m?.fatBasisPoints?.toLong()
                 extra = buildJsonObject {
                     put("sample_count", count); put("metric", metric); put("unit", if (metric == "weight") "kg" else "%")
-                    put("first_value", value(earliest)?.let { JsonPrimitive(BigDecimal.valueOf(it, scale).toPlainString()) } ?: JsonNull)
-                    put("latest_value", value(latest)?.let { JsonPrimitive(BigDecimal.valueOf(it, scale).toPlainString()) } ?: JsonNull)
+                    put("first_value", if (firstKnown) value(earliest)?.let { JsonPrimitive(BigDecimal.valueOf(it, scale).toPlainString()) } ?: JsonNull else JsonNull)
+                    put("latest_value", if (lastKnown) value(latest)?.let { JsonPrimitive(BigDecimal.valueOf(it, scale).toPlainString()) } ?: JsonNull else JsonNull)
+                    put("first_order_known", firstKnown); put("latest_order_known", lastKnown)
                     put("first_date", earliest?.measuredAt?.take(10)?.let(::JsonPrimitive) ?: JsonNull); put("latest_date", latest?.measuredAt?.take(10)?.let(::JsonPrimitive) ?: JsonNull)
-                    put("change", if (earliest == null || latest == null) JsonNull else JsonPrimitive(BigDecimal.valueOf(value(latest)!! - value(earliest)!!, scale).toPlainString()))
+                    put("change", if (!firstKnown || !lastKnown) JsonNull else JsonPrimitive(BigDecimal.valueOf(value(latest)!! - value(earliest)!!, scale).toPlainString()))
                 }
                 note = "每次有该项读数的有效测量等权平均；未测项目不当作0，不代表每天等权。首末按记录日期时间排序；同日未知时分不能推断实际先后。"
                 dao.measurementStatistics(first, last, grouping, metric).map { row -> buildJsonObject {

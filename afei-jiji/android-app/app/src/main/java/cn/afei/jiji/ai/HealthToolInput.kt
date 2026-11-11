@@ -17,7 +17,7 @@ class FieldPatch(private val data: JsonObject, nullable: Set<String>) {
     fun has(key: String) = key in data || key in cleared
     fun text(key: String, previous: String? = null): String? = if (!has(key)) previous
         else if (key in cleared || data[key] is JsonNull) null else data[key]?.jsonPrimitive?.content
-    fun integer(key: String, previous: Int? = null): Int? = if (!has(key)) previous else text(key)?.toInt()
+    fun integer(key: String, previous: Int? = null): Int? = if (!has(key)) previous else text(key)?.let { BigDecimal(it).intValueExact() }
 }
 
 object HealthToolInput {
@@ -46,7 +46,8 @@ object HealthToolInput {
         for ((key, suffix) in listOf("birth_year" to "年", "birth_month" to "月", "birth_day" to "[日号]")) {
             if (!patch.has(key) || patch.integer(key) == null) continue
             val value = patch.integer(key)
-            val grounded = Regex("([0-9一二三四五六七八九十〇零]+)$suffix").findAll(userText).any { chineseNumber(it.groupValues[1]) == value } ||
+            val rawAnswer = chineseNumber(userText.trim().trimEnd('。', '！', '!')) == value && listOf("birth_year", "birth_month", "birth_day").count(patch::has) == 1
+            val grounded = rawAnswer || Regex("([0-9一二三四五六七八九十〇零]+)$suffix").findAll(userText).any { chineseNumber(it.groupValues[1]) == value } ||
                 explicitDates(userText).any { when (key) { "birth_year" -> it.year; "birth_month" -> it.monthValue; else -> it.dayOfMonth } == value }
             require(grounded) { "出生信息需要用户明确提供；只有年龄时保存age，不推算生日" }
         }

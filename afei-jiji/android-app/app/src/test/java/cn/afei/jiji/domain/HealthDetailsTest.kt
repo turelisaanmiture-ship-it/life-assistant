@@ -62,4 +62,11 @@ class HealthDetailsTest {
         assertThrows(java.time.DateTimeException::class.java) { HealthDetails.validate(Profile(meta, null, null, birthMonth = 2, birthDay = 30), day) }
         assertThrows(IllegalArgumentException::class.java) { HealthDetails.validate(Profile(meta, null, null, reportedAge = 42, ageAsOf = "2026-11-12"), day) }
     }
+    @Test fun aShortAnswerCanSupplyOneBirthPartWithoutInventingTheRest() {
+        val profile = HealthToolInput.profile(meta, null, data("""{"birth_year":1984}"""), "1984", day.toString())
+        assertEquals(1984, profile.birthYear); assertNull(profile.birthday); assertNull(profile.birthMonth)
+        assertThrows(IllegalArgumentException::class.java) {
+            HealthToolInput.profile(meta, null, data("""{"birthday":"1984-01-01"}"""), "今天2026-11-11，我42岁", day.toString())
+        }
+    }
 }

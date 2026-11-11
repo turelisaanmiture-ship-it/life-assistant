@@ -907,10 +907,13 @@ class NativeUiTest {
                 Mutation.Put(Measurement(newMeta("ui-test", id = "date-only", now = 1), "2026-10-31T00:00", "Asia/Shanghai", 80000, timeKnown = false), 0))))
         }
         launch(); compose.onNodeWithContentDescription("打开健康").performClick()
-        awaitUi { compose.onAllNodesWithText("42 岁（2026-11-01 提供）").fetchSemanticsNodes().isNotEmpty() }
+        awaitUi { health.profile.value?.reportedAge == 42 && health.series.value.records.size == 1 }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
         compose.onNodeWithText("42 岁（2026-11-01 提供）").assertIsDisplayed()
+        capture("57-health-reported-age")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
         compose.onAllNodesWithText("2026-10-31（时分未提供）", substring = true).onFirst().assertIsDisplayed()
-        capture("57-health-age-and-date-only")
+        capture("58-health-date-only")
     }
 
 }

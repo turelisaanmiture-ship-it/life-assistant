@@ -287,6 +287,7 @@ class RecordService @Inject constructor(
                         taskJson = progressedTask(turn, actions, batch.mutations.map { it.taskPermission() to it.target.second }, receipt.id)))
                     if (forgetting) dao.message(turn.assistantMessageId)?.let { message -> dao.put(message.copy(text = "已经忘记相关印象，并停止沿用旧上下文。原始账目、字条和聊天仍保留。", meta = message.meta.copy(updatedAt = now(), version = message.meta.version + 1))) }
                 } }
+                propagateContinuation(batch.turnId)
                 finishLinkedConfirmation(batch.turnId, batch.mutations.map { it.taskPermission() }, batch.mutations.map { it.taskPermission() to it.target.second }, receipt.id)
                 Receipt(receipt, events)
             }.also { receipt -> if (receipt.events.any { it.action == "遗忘印象" }) privacy.erase(dao.exclusions()) }
@@ -376,6 +377,7 @@ class RecordService @Inject constructor(
                     contextCutoffAt = if (privacyChanged) now() else state.contextCutoffAt, contextBoundaryReason = if (privacyChanged) "forget" else state.contextBoundaryReason))
                 turnId?.let { id -> dao.turn(id)?.let { dao.put(it.copy(batchId = receipt.id, frozenActions = null, state = "replying", generation = state.generation + if (invalidateRequest) 1 else 0,
                     taskJson = progressedTask(it, candidates.map { event -> TaskPermission(event.targetType, "undo") }, candidates.map { TaskPermission(it.targetType, "undo") to it.targetId }, receipt.id))) } }
+                propagateContinuation(turnId)
                 finishLinkedConfirmation(turnId, candidates.map { TaskPermission(it.targetType, "undo") }, candidates.map { TaskPermission(it.targetType, "undo") to it.targetId }, receipt.id)
                 Receipt(receipt, events)
             }.also { receipt -> if (receipt.events.any { it.targetType == "memory" }) privacy.erase(dao.exclusions()) }
@@ -392,6 +394,30 @@ class RecordService @Inject constructor(
                 effects += TaskEffect(goal.id, action.module, action.op, id, version, batchId)
         }
         return json.encodeToString(task.applied(actions).copy(effects = (task.effects + effects).distinct(), checks = emptyList()))
+    }
+
+    /** Share actual receipts with the original task in the same transaction as the write. */
+    private suspend fun propagateContinuation(turnId: String?) {
+        var child = turnId?.let { dao.turn(it) } ?: return
+        val seen = mutableSetOf(child.id)
+        while (true) {
+            val childTask = StewardTask.read(json, child)
+            val parentId = childTask.continuedFrom ?: return
+            check(seen.add(parentId)) { "接续任务关联异常" }
+            val parent = dao.turn(parentId) ?: error("原任务已不存在")
+            val parentTask = StewardTask.read(json, parent)
+            val intent = parentTask.intent ?: error("原任务目标已不存在")
+            val childGoals = childTask.intent?.goals.orEmpty().associateBy { it.id }
+            val affected = childGoals.keys
+            val goals = intent.goals.map { goal -> childGoals[goal.id]?.let { current ->
+                goal.copy(targetIds = (goal.targetIds + current.targetIds).distinct(), targetVersions = goal.targetVersions + current.targetVersions, resolved = current.resolved)
+            } ?: goal }
+            val merged = parentTask.copy(intent = intent.copy(goals = goals), complete = false,
+                effects = (parentTask.effects + childTask.effects.filter { e -> intent.goals.any { it.id == e.goalId } }).distinct(),
+                checks = parentTask.checks.filter { it.goalId !in affected }, revision = parentTask.revision + 1)
+            child = parent.copy(taskJson = json.encodeToString(merged))
+            dao.put(child)
+        }
     }
 
     private suspend fun checkTaskSource(turn: AiTurn) {

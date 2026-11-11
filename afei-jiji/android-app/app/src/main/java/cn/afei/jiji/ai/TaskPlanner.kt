@@ -126,7 +126,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
     }
 
     private suspend fun expectedDocument(record: BusinessRecord, goal: TaskGoal, sourceDay: String): JsonObject {
-        val day = (goal.expected["on_date"] ?: goal.expected["age_as_of"])?.jsonPrimitive?.content?.let(java.time.LocalDate::parse) ?: java.time.LocalDate.parse(sourceDay)
+        val day = (goal.expected["on_date"] ?: goal.expected["age_as_of"])?.takeUnless { it is JsonNull }?.jsonPrimitive?.content?.let(java.time.LocalDate::parse) ?: java.time.LocalDate.parse(sourceDay)
         val actual = tools.document(record, onDate = day).toMutableMap()
         if (record is Plan) {
             actual["on_date"] = JsonPrimitive(day.toString())

@@ -157,7 +157,7 @@ class BusinessCapabilitiesTest {
         assertEquals(emptyList<String>(), StewardManual.selected("今天聊聊天", prefs))
         assertEquals(listOf("health"), StewardManual.selected("我42岁", prefs))
         val selected = ContextBudget.estimate(StewardManual.context("我42岁", prefs))
-        val whole = listOf("general", "health", "ledger", "plan", "note", "memory", "history").sumOf { ContextBudget.estimate(StewardManual.read(it, prefs)) }
+        val whole = listOf("general", "health", "ledger", "plan", "note", "memory", "history").filter { StewardManual.permitted(it, prefs) }.sumOf { ContextBudget.estimate(StewardManual.read(it, prefs)) }
         assertTrue(selected < whole / 2)
         val names = tools.schemasFor(prefs).map { it.jsonObject["function"]!!.jsonObject["name"]!!.jsonPrimitive.content }
         assertTrue(names.containsAll(BusinessTools.readNames)); assertFalse(names.any { Regex("delete_message|clear_conversation|set_api|set_permission|restore_backup").containsMatchIn(it) })
@@ -175,6 +175,9 @@ class BusinessCapabilitiesTest {
         store.persist(current.copy(taskJson = json.encodeToString(continued))); current = db.dao().turn(current.id)!!
         current = commit(current, Mutation.Put(Note(meta("mixed-note").copy(version = 0), "买菜", "买菜"), 0), "mixed-note")
         assertTrue(planner.verify(current).checks.all { it.satisfied }); assertEquals(1, db.dao().allMeasurements().size); assertEquals(1, db.dao().allNotes().size)
+        assertTrue(planner.verify(db.dao().turn(old.id)!!).checks.all { it.satisfied })
+        TaskRecovery(records, tools, gate, json, clock).finishOrigins(current, settings.read())
+        assertTrue(StewardTask.read(json, db.dao().turn(old.id)!!).complete); assertEquals("done", db.dao().turn(old.id)!!.state)
     }
     @Test fun aClearedOriginalMessageStopsAResumedWriteEvenWithoutAGenerationChange() = runBlocking {
         val old = task("写张买菜字条", listOf(TaskGoal("note", "note", "add", "买菜字条")))
@@ -209,5 +212,27 @@ class BusinessCapabilitiesTest {
         val found = query("""{"module":"note","text":"100%_"}""")
         assertEquals(1L, found["matched_count"]!!.jsonPrimitive.long)
         assertEquals("literal", found["data"]!!.jsonArray.single().jsonObject["id"]!!.jsonPrimitive.content)
+    }
+    @Test fun laterNormalEditsDoNotReopenACompletedTaskOrRestoreOldValues() = runBlocking {
+        var old = task("记录80公斤", listOf(TaskGoal("weight", "measurement", "add", "80公斤", expected = obj("""{"weight":80}"""))))
+        old = commit(old, Mutation.Put(measurement("later-edit", 80000).copy(meta = meta("later-edit").copy(version = 0)), 0), "initial-weight")
+        store.persist(old.copy(state = "done", taskJson = json.encodeToString(planner.verify(old).copy(complete = true))))
+        val record = db.dao().measurement("later-edit")!!
+        records.execute(MutationBatch("manual-later-edit", old.epoch, listOf(Mutation.Put(record.copy(weightGrams = 85000), record.meta.version))))
+        val current = task("继续刚才的体重记录", listOf(TaskGoal("remaining", "measurement", "add", "继续刚才的体重记录")))
+        val recovery = TaskRecovery(records, tools, gate, json, clock)
+        val checked = obj(recovery.inspect(buildJsonObject { put("task_id", old.id); put("recheck", true) }, current, settings.read()))
+        assertTrue(checked["historically_complete"]!!.jsonPrimitive.boolean); assertFalse(checked["program_verified_complete"]!!.jsonPrimitive.boolean)
+        assertTrue(StewardTask.read(json, db.dao().turn(old.id)!!).complete)
+        val (continued, _) = recovery.continued(buildJsonObject { put("task_id", old.id); put("source_quote", "继续刚才的体重记录") }, current, settings.read())
+        assertEquals("chat", continued.intent!!.mode); assertFalse(continued.intent.permits("measurement", "add")); assertFalse(continued.intent.permits("measurement", "update"))
+        assertEquals(85000L, db.dao().measurement("later-edit")!!.weightGrams); assertEquals(1, db.dao().allMeasurements().size)
+    }
+    @Test fun missingTimesDoNotManufactureADefiniteSameDayTrend() = runBlocking {
+        db.dao().put(measurement("unknown-time", 80000, "2026-11-11T00:00").copy(timeKnown = false))
+        db.dao().put(measurement("known-time", 82000, "2026-11-11T08:00"))
+        val stats = read("query_statistics", """{"module":"measurement","from":"2026-11-11","until":"2026-11-11"}""")
+        assertEquals(JsonNull, stats["change"]); assertFalse(stats["latest_order_known"]!!.jsonPrimitive.boolean)
+        assertEquals("81.000", stats["records"]!!.jsonArray.single().jsonObject["average"]!!.jsonPrimitive.content)
     }
 }

@@ -285,6 +285,12 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                 if (response.tools.isEmpty()) {
                     val visible = AssistantText.visible(response.text)
                     val currentTask = StewardTask.read(json, turn)
+                    if (currentTask.continuedFrom != null && currentTask.complete && currentTask.intent?.mode == "chat") {
+                        val facts = if (currentTask.checks.all { it.satisfied }) "核对过了，原任务已经完成，已有记录保留，这次没有重复添加。"
+                            else "原任务此前已完成，部分记录后来有变化；这次没有重做旧操作。需要调整时可以按现在的要求修改。"
+                        check(conversations.persist(turn.copy(state = "done", error = null), facts))
+                        return
+                    }
                     if (currentTask.intent?.mode == "execute" && currentTask.intent.goals.isNotEmpty()) {
                         val verified = planner.verify(turn)
                         check(conversations.persist(turn.copy(taskJson = json.encodeToString(verified))))
@@ -294,6 +300,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                             val facts = planner.factReply(verified)
                             val done = verified.copy(complete = true, revision = verified.revision + 1)
                             check(conversations.persist(turn.copy(state = "done", error = null, frozenActions = null, taskJson = json.encodeToString(done)), facts))
+                            if (done.continuedFrom != null) recovery.finishOrigins(dao.turn(turn.id) ?: turn, preferences)
                             guidance.answered(turn, facts)
                             return
                         }

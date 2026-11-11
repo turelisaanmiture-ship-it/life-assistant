@@ -28,9 +28,11 @@ class TaskRecovery(private val records: RecordService, private val tools: AiTool
         val serial = dao.state().writeSerial
         val verified = planner.verify(old)
         val oldIntent = requireNotNull(verified.intent)
+        val originalTask = StewardTask.read(json, old)
+        val historicallyComplete = originalTask.complete && originalTask.checks.isNotEmpty() && originalTask.checks.all { it.satisfied }
         val complete = verified.checks.isNotEmpty() && verified.checks.all { it.satisfied }
         val recheck = args["recheck"]?.jsonPrimitive?.booleanOrNull == true
-        if (recheck) gate.mutex.withLock {
+        if (recheck && !historicallyComplete) gate.mutex.withLock {
             gate.checkWritable()
             records.db.writeTransaction {
                 val state = dao.state(); val latest = dao.turn(old.id) ?: error("旧任务不存在")
@@ -47,6 +49,7 @@ class TaskRecovery(private val records: RecordService, private val tools: AiTool
             put("task_id", old.id); put("source_message_id", old.userMessageId); put("goal", oldIntent.goal)
             put("usage", json.encodeToJsonElement(verified.usage)); put("usage_note", "estimated为本地估算；provider为服务商返回，若providerUsageResponses少于responses则仅覆盖部分响应，不是完整计费。")
             put("read_serial", serial); put("program_verified_complete", complete); put("state_rechecked", recheck); put("business_records_changed", false)
+            put("historically_complete", historicallyComplete); put("historical_completion_preserved", historicallyComplete)
             put("matched_count", goals.size); put("offset", offset); put("has_more", goals.size > offset + limit); put("next_offset", if (goals.size > offset + limit) JsonPrimitive(offset + limit) else JsonNull)
             put("goals", buildJsonArray { goals.drop(offset).take(limit).forEach { goal ->
                 val check = verified.checks.first { it.goalId == goal.id }
@@ -76,6 +79,17 @@ class TaskRecovery(private val records: RecordService, private val tools: AiTool
         val old = source(args, current, settings)
         val verified = planner.verify(old)
         val oldIntent = requireNotNull(verified.intent)
+        val originalTask = StewardTask.read(json, old)
+        val historicallyComplete = originalTask.complete && originalTask.checks.isNotEmpty() && originalTask.checks.all { it.satisfied }
+        if (historicallyComplete || verified.checks.isNotEmpty() && verified.checks.all { it.satisfied }) {
+            if (!historicallyComplete) inspect(buildJsonObject { put("task_id", old.id); put("recheck", true) }, current, settings)
+            val task = verified.copy(intent = declared.copy(mode = "chat", goal = "核对旧任务：${oldIntent.goal}", operations = emptyList(), goals = emptyList()),
+                complete = true, continuedFrom = old.id, revision = verified.revision + 1)
+            return task to buildJsonObject {
+                put("continued_task_id", old.id); put("already_complete", true); put("current_values_match", verified.checks.all { it.satisfied }); put("business_records_changed", false)
+                put("note", "旧任务已有完成依据。后续正常修改不使它重新待办，本轮不能重放新增或恢复旧值。")
+            }.toString()
+        }
         val pending = oldIntent.goals.filter { goal -> verified.checks.none { it.goalId == goal.id && it.satisfied } }
         require(pending.all { declared.permits(it.module, it.op) }) { "当前声明范围没有覆盖旧任务剩余工作，请先补全当前意图" }
         val goalIds = pending.map { it.id }.toSet()
@@ -89,5 +103,16 @@ class TaskRecovery(private val records: RecordService, private val tools: AiTool
             put("continued_task_id", old.id); put("pending_goals", pending.size); put("already_complete", pending.isEmpty()); put("business_records_changed", false)
             put("note", "原目标与真实回执已接到本轮；不要重建目标或重做新增。需要review_task时核对当前完整原话，然后查询真实版本、仅提交剩余部分。")
         }.toString()
+    }
+
+    suspend fun finishOrigins(current: AiTurn, settings: AppSettings) {
+        val seen = mutableSetOf(current.id)
+        var id = StewardTask.read(json, current).continuedFrom
+        while (id != null) {
+            val currentId = id
+            check(seen.add(currentId)) { "接续任务关联异常" }
+            inspect(buildJsonObject { put("task_id", currentId); put("recheck", true) }, current, settings)
+            id = dao.turn(currentId)?.let { StewardTask.read(json, it).continuedFrom }
+        }
     }
 }

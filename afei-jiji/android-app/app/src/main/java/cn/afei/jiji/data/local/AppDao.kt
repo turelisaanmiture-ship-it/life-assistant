@@ -26,6 +26,8 @@ interface AppDao {
     suspend fun measurementToolPage(from: String, until: String, metric: String, limit: Int, offset: Int): List<Measurement>
     @Query("SELECT COUNT(*) FROM measurements WHERE deletedAt IS NULL AND measuredAt BETWEEN :from AND :until AND (:metric='' OR (:metric='weight' AND weightGrams IS NOT NULL) OR (:metric='fat' AND fatBasisPoints IS NOT NULL))")
     suspend fun measurementToolCount(from: String, until: String, metric: String): Long
+    @Query("SELECT COUNT(*) FROM measurements WHERE deletedAt IS NULL AND timeKnown=0 AND measuredAt BETWEEN :from AND :until AND ((:metric='weight' AND weightGrams IS NOT NULL) OR (:metric='fat' AND fatBasisPoints IS NOT NULL))")
+    suspend fun unknownMeasurementTimes(from: String, until: String, metric: String): Long
     @Query("SELECT * FROM memories WHERE valid=1 AND deletedAt IS NULL AND kind!='UNCONFIRMED' AND (windowEnd IS NULL OR windowEnd>=:day) AND content LIKE :text ESCAPE '!' ORDER BY updatedAt DESC,id DESC LIMIT :limit OFFSET :offset")
     suspend fun memoryToolPage(day: String, text: String, limit: Int, offset: Int): List<Memory>
     @Query("SELECT COUNT(*) FROM memories WHERE valid=1 AND deletedAt IS NULL AND kind!='UNCONFIRMED' AND (windowEnd IS NULL OR windowEnd>=:day) AND content LIKE :text ESCAPE '!'")
