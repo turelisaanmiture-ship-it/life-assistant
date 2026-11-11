@@ -25,7 +25,7 @@ import cn.afei.jiji.domain.QuotaRules
     val fraction = (value.used.toDouble() / limit.coerceAtLeast(1)).toFloat()
     val over = value.over > 0
     val state = when { over -> "已超额"; value.categories.any { it.over > 0 } -> "分类超额"; value.remaining == 0L -> "配额已用完"; fraction >= .8f -> "接近配额"; else -> "配额内" }
-    val accent = when { over -> Color(0xFFFF928A); fraction >= .8f -> Color(0xFFFFD28E); else -> Color(0xFFD5E7B4) }
+    val accent = when { value.excessSignal > 0 -> Color(0xFFFF928A); fraction >= .8f -> Color(0xFFFFD28E); else -> Color(0xFFD5E7B4) }
     val progress by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "quota-spending")
     val percent = if (fraction >= 10f) "999%+" else "${if (value.used < limit) minOf(99, (fraction * 100).toInt()) else (fraction * 100).toInt()}%"
     Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(Color.White.copy(alpha = .07f), RoundedCornerShape(13.dp)).padding(12.dp)) {

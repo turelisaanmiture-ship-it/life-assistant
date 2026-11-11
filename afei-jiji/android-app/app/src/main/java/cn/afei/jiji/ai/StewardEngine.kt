@@ -823,7 +823,8 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val complete = quota != null && task.checks.isNotEmpty() && task.checks.all { it.satisfied }
         val answer = if (complete) {
             val confirmation = QuotaRules.confirmation(quota!!)
-            if (task.effects.isEmpty()) "已核对，当前配额符合要求。" + confirmation.removePrefix("已设好，") else confirmation
+            val changed = taskReceipts(latest).any { receipt -> receipt.events.any { it.targetType == "quota" } }
+            if (changed) confirmation else "已核对，当前配额符合要求。" + confirmation.removePrefix("已设好，")
         } else planner.factReply(task) + "请核对最终总额和分类限额，已保存内容保留。"
         check(conversations.persist(latest.copy(state = if (complete) "done" else "error", error = if (complete) null else answer,
             frozenActions = null, guidanceId = null, taskJson = json.encodeToString(task.copy(complete = complete, revision = task.revision + 1))), answer)) { "请求状态已变化，已保存内容保留" }
