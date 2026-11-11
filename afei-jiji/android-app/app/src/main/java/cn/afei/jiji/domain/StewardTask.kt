@@ -43,6 +43,7 @@ data class StewardTask(
     val effects: List<TaskEffect> = emptyList(),
     val checks: List<GoalCheck> = emptyList(),
     val coverageReviewed: Boolean = false,
+    val continuedFrom: String? = null,
 ) {
     val pending: List<TaskPermission> get() {
         if (intent?.goals?.isNotEmpty() == true) return intent.goals.flatMap { goal ->
@@ -91,7 +92,8 @@ data class ContextManifest(val includedMessageIds: List<String> = emptyList(), v
 data class TaskGoal(val id: String, val module: String, val op: String, val quote: String,
     val expectedCount: Int = 1, val targetIds: List<String> = emptyList(), val text: String = "",
     val groupId: String? = null, val allMatching: Boolean = false, val excludeIds: List<String> = emptyList(),
-    val expected: JsonObject = JsonObject(emptyMap()), val resolved: Boolean = false, val targetVersions: Map<String, Long> = emptyMap()) {
+    val expected: JsonObject = JsonObject(emptyMap()), val resolved: Boolean = false, val targetVersions: Map<String, Long> = emptyMap(),
+    val filter: JsonObject = JsonObject(emptyMap())) {
     @kotlinx.serialization.Transient private val targetSet: Set<String> = targetIds.toHashSet()
     fun contains(id: String) = id in targetSet
     fun permits(module: String, op: String, targetId: String) = this.module == module && contains(targetId) &&
@@ -102,4 +104,5 @@ data class TaskGoal(val id: String, val module: String, val op: String, val quot
 data class TaskEffect(val goalId: String, val module: String, val op: String, val id: String, val version: Long, val batchId: String)
 
 @Serializable
-data class GoalCheck(val goalId: String, val satisfied: Boolean, val remainingIds: List<String>, val count: Int, val status: String)
+data class GoalCheck(val goalId: String, val satisfied: Boolean, val remainingIds: List<String>, val count: Int, val status: String,
+    val mismatchedFields: List<String> = emptyList())

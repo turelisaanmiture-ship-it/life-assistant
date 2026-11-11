@@ -99,6 +99,7 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
         is Note -> require(record.title.isNotBlank() && record.title.length <= 50 && record.body.isNotBlank() && record.body.length <= 2000) { "字条正文最多2000字，标题最多50字" }
         is Measurement -> {
             LocalDateTime.parse(record.measuredAt); ZoneId.of(record.zoneId)
+            require(record.timeKnown || LocalDateTime.parse(record.measuredAt).toLocalTime() == LocalTime.MIDNIGHT) { "未提供时分的测量只保留日期" }
             require(record.weightGrams != null || record.fatBasisPoints != null) { "至少填写体重或体脂" }
             require(record.weightGrams == null || record.weightGrams in 1..500_000)
             require(record.fatBasisPoints == null || record.fatBasisPoints in 1..10_000)
@@ -111,7 +112,7 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
         is Profile -> {
             require(record.meta.id == "profile")
             require(record.heightMm == null || record.heightMm in 300..3000)
-            record.birthday?.let { require(LocalDate.parse(it) <= today) { "出生日期不能在未来" } }
+            HealthDetails.validate(record, today)
         }
         is Memory -> {
             require(record.content.isNotBlank() && record.content.length <= 1000)

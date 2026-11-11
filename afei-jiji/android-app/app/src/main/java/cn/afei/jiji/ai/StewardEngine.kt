@@ -27,6 +27,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
     private val settings: SettingsStore, private val secrets: ApiKeyStore, private val client: ChatClient, private val tools: AiTools,
     private val gate: WriteGate, private val json: Json, private val clock: Clock,
     private val guidance: GuidanceService = GuidanceService(records, tools, tools.research, gate, json, clock)) : AutoCloseable {
+    private val recovery by lazy { TaskRecovery(records, tools, gate, json, clock) }
     private val planner by lazy { TaskPlanner(records, tools, json, clock) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _live = MutableStateFlow<LiveReply?>(null)
@@ -161,7 +162,11 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         conversations.discard(id)
     }
 
-    private suspend fun taskReceipts(turn: AiTurn): List<Receipt> = dao.taskBatches(listOf(turn.id)).filter { it.actor == "AI" }.map { Receipt(it, dao.batchEvents(it.id)) }
+    private suspend fun taskReceipts(turn: AiTurn): List<Receipt> {
+        val task = StewardTask.read(json, turn)
+        val inherited = task.effects.map { it.batchId }.distinct().mapNotNull { dao.batch(it) }
+        return (inherited + dao.taskBatches(listOf(turn.id))).distinctBy { it.id }.filter { it.actor == "AI" }.map { Receipt(it, dao.batchEvents(it.id)) }
+    }
 
     private suspend fun taskData(turn: AiTurn, preferences: AppSettings): JsonObject {
         val task = StewardTask.read(json, turn)
@@ -177,6 +182,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                     put("exclude_ids", json.encodeToJsonElement(goal.excludeIds.take(20))); put("expected", goal.expected)
                     task.checks.firstOrNull { it.goalId == goal.id }?.let { check ->
                         put("verified", check.satisfied); put("remaining_count", check.remainingIds.size); put("remaining_ids", json.encodeToJsonElement(check.remainingIds.take(20)))
+                        put("check_status", check.status); put("mismatched_fields", json.encodeToJsonElement(check.mismatchedFields))
                     }
                 }) } }))
             } ?: JsonNull)
@@ -202,6 +208,9 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
     private suspend fun updateTaskContext(messages: MutableList<JsonObject>, turn: AiTurn, preferences: AppSettings) {
         messages.removeAll { it["role"]?.jsonPrimitive?.contentOrNull == "system" && ChatInput.text(it).startsWith(TaskTools.CONTEXT) }
         messages.add(1.coerceAtMost(messages.size), apiMessage("system", TaskTools.CONTEXT + taskData(turn, preferences)))
+        val text = dao.message(turn.userMessageId)?.text.orEmpty()
+        messages.removeAll { ChatInput.text(it).startsWith(StewardManual.PREFIX) }
+        messages.add(1.coerceAtMost(messages.size), apiMessage("system", StewardManual.context(text, preferences, StewardTask.intent(json, turn))))
     }
 
     private suspend fun interpret(call: RawToolCall, turn: AiTurn, preferences: AppSettings, user: Message): String {
@@ -370,8 +379,14 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                     } catch (error: Exception) { buildJsonObject { put("error", error.message ?: "目标核对未完成") }.toString() }
                     turn = dao.turn(turn.id) ?: turn
                 }
+                val taskResults = linkedMapOf<String, String>()
+                for (tool in response.tools.filter { it.name in BusinessTools.taskNames }) {
+                    ensureCurrent(turn)
+                    taskResults[tool.id] = invokeTaskTool(tool, turn, preferences)
+                    turn = dao.turn(turn.id) ?: turn
+                }
                 val intent = StewardTask.intent(json, turn)
-                if (intentResults.isNotEmpty() || reviewResults.isNotEmpty()) {
+                if (intentResults.isNotEmpty() || reviewResults.isNotEmpty() || taskResults.isNotEmpty()) {
                     updateTaskContext(messages, turn, preferences)
                     planInstruction = if (intent != null) intent.goal.takeIf { intent.permits("plan", "add") || intent.permits("plan", "update") } else planInstruction
                     planRequested = planInstruction != null && "plan" in preferences.aiModules
@@ -406,13 +421,13 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                     if (changed) progress.changed()
                     memoryCalls.forEach { memoryResults[it.id] = result }
                 }
-                val writes = response.tools.filter { it.name !in setOf("query_records", "query_trash", "query_recent_receipts", "get_current_time", "search_user_history", "set_conversation_tone", TaskTools.name, TaskTools.reviewName) && it.name !in GuidanceTools.names && it.name !in ConversationTools.names && it !in memoryCalls }
+                val writes = response.tools.filter { it.name !in setOf("query_records", "query_trash", "query_recent_receipts", "get_current_time", "search_user_history", "set_conversation_tone", TaskTools.name, TaskTools.reviewName) && it.name !in BusinessTools.readNames && it.name !in BusinessTools.taskNames && it.name !in GuidanceTools.names && it.name !in ConversationTools.names && it !in memoryCalls }
                 var writeResult: String? = null
                 if (writes.isNotEmpty()) {
                     val multiStep = preferences.fullAccess && intent?.mode == "execute"
                     val stepId = if (multiStep) TaskTools.batchId(json, turn, writes) else "auto:${turn.id}"
                     try {
-                        require((intentResults.values + reviewResults.values).none { json.parseToJsonElement(it).jsonObject.containsKey("error") }) { "先修正本轮需求判断，再执行具体操作" }
+                        require((intentResults.values + reviewResults.values + taskResults.values).none { json.parseToJsonElement(it).jsonObject.containsKey("error") }) { "先修正本轮需求判断，再执行具体操作" }
                         require(!interpretationRequired || intent != null) { "先完成有效的本轮需求判断，不能绕过失败的判断直接写入" }
                         val already = if (multiStep) dao.batch(stepId) else null
                         if (already != null) {
@@ -477,12 +492,16 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                     else if (tool.name == TaskTools.reviewName) reviewResults.getValue(tool.id)
                     else if (tool.name in GuidanceTools.names) guidanceResults.getValue(tool.id)
                     else if (tool.name in ConversationTools.names) conversationResults.getValue(tool.id)
+                    else if (tool.name in BusinessTools.taskNames) taskResults.getValue(tool.id)
+                    else if (tool.name in BusinessTools.readNames) readTool(tool, turn)
                     else if (tool.id in memoryResults) memoryResults.getValue(tool.id)
                     else if (tool.name == "set_conversation_tone") toneResults.getValue(tool.id)
                     else if (tool.name in setOf("query_records", "query_trash", "query_recent_receipts", "get_current_time", "search_user_history")) readTool(tool, turn)
                     else writeResult ?: "{\"error\":\"未知工具\"}"
-                    if (tool.name == "query_records") {
-                        val sources = KnowledgeSources.query(json.parseToJsonElement(tool.arguments).jsonObject, result)
+                    if (tool.name == "query_records" || tool.name in BusinessTools.readNames - "read_operation_guide" || tool.name in BusinessTools.taskNames) {
+                        val args = json.parseToJsonElement(tool.arguments).jsonObject
+                        val sources = if (tool.name == "query_records") KnowledgeSources.query(args, result) else KnowledgeSources.collect(runCatching { json.parseToJsonElement(result) }.getOrDefault(JsonNull)) +
+                            listOfNotNull(args["module"]?.jsonPrimitive?.contentOrNull?.let { ReadSource(it, from = args["from"]?.jsonPrimitive?.contentOrNull, until = args["until"]?.jsonPrimitive?.contentOrNull) })
                         turn = turn.copy(readRefsJson = json.encodeToString(KnowledgeSources.merge(json.decodeFromString(turn.readRefsJson), sources)))
                         check(conversations.persist(turn)) { "查询来源已失效" }
                     }
@@ -530,6 +549,18 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
 
     private fun toolError(error: Exception, fallback: String) = buildJsonObject { put("error", error.message ?: fallback) }.toString()
 
+    private suspend fun invokeTaskTool(tool: RawToolCall, turn: AiTurn, preferences: AppSettings): String = try {
+        val args = json.parseToJsonElement(tool.arguments).jsonObject
+        if (tool.name == "inspect_task") recovery.inspect(args, turn, preferences) else {
+            val (task, result) = recovery.continued(args, turn, preferences)
+            val original = dao.turn(task.continuedFrom!!) ?: error("旧任务已不存在")
+            val refs = tools.conversation.readSources(listOf(original.userMessageId, original.assistantMessageId)) + task.intent!!.operations.map { ReadSource(it.module) }
+            check(conversations.persist(turn.copy(taskJson = json.encodeToString(task), readRefsJson = json.encodeToString(KnowledgeSources.merge(json.decodeFromString(turn.readRefsJson), refs)))))
+            result
+        }
+    } catch (e: CancellationException) { throw e }
+      catch (e: Exception) { toolError(e, "旧任务未能核对，业务记录没有改动") }
+
     private suspend fun readTool(tool: RawToolCall, turn: AiTurn): String = try {
         val args = json.parseToJsonElement(tool.arguments).jsonObject
         when (tool.name) {
@@ -537,6 +568,7 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
             "search_user_history" -> tools.userHistory(args, settings.read(), turn)
             "query_recent_receipts" -> tools.recentReceipts(settings.read(), args)
             "query_trash" -> tools.trash(args, settings.read())
+            in BusinessTools.readNames -> tools.support.invoke(tool.name, args, settings.read())
             else -> tools.query(args, settings.read(), LocalDate.parse(turn.localDate))
         }
     } catch (error: CancellationException) { throw error }
@@ -770,7 +802,13 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         val limits = ContextBudget.limits(preferences.contextMode)
         val memories = MemoryRecall.select(tools.relevantMemories(preferences, LocalDate.parse(turn.localDate), recallQuery = source.text), source.text, clock.millis())
         val lastForget = maxOf(dao.exclusions().maxOfOrNull { it.at } ?: 0, dao.state().contextCutoffAt)
-        val messages = mutableListOf(apiMessage("system", systemPrompt(turn, preferences)))
+        val messages = mutableListOf(apiMessage("system", systemPrompt(turn, preferences)), apiMessage("system", StewardManual.context(source.text, preferences, StewardTask.intent(json, turn))))
+        if ("profile" in preferences.aiModules && "health" in StewardManual.selected(source.text, preferences)) {
+            val profile = tools.query(buildJsonObject { put("module", "profile") }, preferences, LocalDate.now(clock))
+            messages += apiMessage("system", "当前健康资料（业务记录优先于过往印象；年龄若仅自述须保留提供日期）：$profile")
+            val latest = dao.turn(turn.id) ?: turn
+            check(conversations.persist(latest.copy(readRefsJson = json.encodeToString(KnowledgeSources.merge(json.decodeFromString(latest.readRefsJson), KnowledgeSources.query(buildJsonObject { put("module", "profile") }, profile))))))
+        }
         messages += PersonaContext.messages(preferences)
         guidance.prepare(turn, preferences, source.text)?.let { prepared ->
             val current = dao.turn(turn.id) ?: turn
@@ -874,14 +912,8 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         计划暂停、跳过、推迟和改时用adjust_plan：明确仅一次还是从某天起后续；source_day是原安排身份，day是显示日期，改期可能同一天多次，完成要用对应source_day。跳过不等于完成，暂停不等于删除，恢复暂停不倒填以前完成。future_time保留过去的时刻；暂停至某日含当天。范围不明只问缺的一点。
         只补“12.55”按12:55，或“就按现在”：可用source_message_id关联最近24小时内尚未保存的健康用户消息补齐体重身高；不得引用助手或已提交任务。已保存的查询后update，只补时间不能改体重/金额。不要让用户重说刚提供的资料。
         submit_operations.data约定（仅授权模块可用）：
-        ${if ("ledger" in preferences.aiModules) "ledger: type(expense/income/refund/transfer), amount(元十进制字符串), category, note, date(YYYY-MM-DD), time(可空HH:mm)。自动保留录入时间，消费时分未说可空，不追问不编造；退款转账不算普通收支。" else ""}
-        ${if ("plan" in preferences.aiModules) "plan: title, kind(day/daily/week/month), start_date, end_date(重复计划可空), clock(可空HH:mm), time_hint, steps([{id,title,detail}]最多12项), repeat_weekdays(周一=1至周日=7，daily可用，空数组每天)。progress用day/done；step_progress用day/checks([{id,done}])修改具体动作，或step_id/done单项；goal用state(active/achieved/ended)，当天完成不等于目标达成。明早保留时段，修改时保留未要求改的字段。" else ""}
-        ${if ("note" in preferences.aiModules) "note: title, body(最多2000字), append(与body二选一), title_auto。自动标题取首行；改长字条先按ID读全文，保留未要求改的字段。" else ""}
-        ${if ("measurement" in preferences.aiModules) "measurement: measured_at(YYYY-MM-DDTHH:mm), weight(kg), fat(百分比)，均可空但不能都无。当前测量未说时间按首次发送时刻；过去测量未说时分只问缺的时间。缺测不是0，不凭一次读数诊断。" else ""}
-        ${if ("profile" in preferences.aiModules) "profile: height(cm), birthday(YYYY-MM-DD)。生日必须明确提供，不按年龄推算。" else ""}
-        ${if ("quota" in preferences.aiModules) "quota: period(day/week/month), amount, categories(空数组为全部支出), remind。不擅自改通知。" else ""}
-        ${if ("memory" in preferences.aiModules) "个人记忆：明确长期偏好、称呼、工作可随正常工具流remember_fact，不为每笔消费或短期心情建记忆。fact需本轮用户消息依据及source_quote，程序只保存该原话，不保存扩写推断。重要事情、长期偏好、习惯与回复语气仅在本人明确表达时记录；引用、举例、假设及他人经历不当作用户事实。不得凭一次消费推断性格。单值资料用slot：name称呼、occupation目前工作、home_city常住城市、reply_style回复偏好；工作变了就更新该slot，不保留互相矛盾的当前值。兴趣、忌口、多个目标分别记，不能塞进单值资料。纠正其他印象传已知id/expected_version；原文重复会合并。观察要窗口、真实业务依据及查询read_serial作为based_on_serial，查询后有新记录先重查，不与本轮新增混写。单次吃过不能推断习惯；unconfirmed不是事实。印象带更新时间，新说明优先；不确定就直说，需要旧细节可按关键词查memory。已遗忘不重建，只有用户明确重新提供才更新决定。" else ""}
         ${if (preferences.contextMode == "balanced") GuidanceTools.instructions else ""}
+        ${StewardManual.general}
         ${TaskTools.instructions}
         ${ConversationTools.instructions}
     """.trimIndent()

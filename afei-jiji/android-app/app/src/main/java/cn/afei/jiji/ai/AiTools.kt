@@ -47,7 +47,9 @@ private fun JsonObject.number(key: String): Long? = this[key]?.takeUnless { it i
 @Singleton
 class AiTools @Inject constructor(private val records: RecordService, private val json: Json, private val clock: Clock,
     private val memories: MemoryService = MemoryService(records, json, clock),
-    val research: ResearchGateway = WebResearchClient(OkHttpClient(), clock)) {
+    val research: ResearchGateway = WebResearchClient(OkHttpClient(), clock),
+    private val reminderInspection: cn.afei.jiji.platform.ReminderInspection = cn.afei.jiji.platform.UnavailableReminderInspection) {
+    val support by lazy { BusinessReadTools(records, this, json, clock, reminderInspection) }
     private val dao get() = records.db.dao()
     val schemas: JsonArray = json.parseToJsonElement("""
         [
@@ -67,7 +69,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         ]
     """).jsonArray
 
-    fun schemasFor(settings: AppSettings): JsonArray = JsonArray((schemas + ConversationTools.schemas + TaskTools.schema + TaskTools.reviewSchema + if (settings.contextMode == "balanced") GuidanceTools.schemas else emptyList()).mapNotNull { schema ->
+    fun schemasFor(settings: AppSettings): JsonArray = JsonArray((schemas + BusinessTools.schemasFor(settings) + ConversationTools.schemas + TaskTools.schema + TaskTools.reviewSchema + if (settings.contextMode == "balanced") GuidanceTools.schemas else emptyList()).mapNotNull { schema ->
         val root = schema.jsonObject; val function = root["function"]!!.jsonObject
         val name = function["name"]!!.jsonPrimitive.content
         if (name in setOf("remember_fact", "forget_memory", "set_conversation_tone", "search_user_history") && "memory" !in settings.aiModules) return@mapNotNull null
@@ -84,8 +86,13 @@ class AiTools @Inject constructor(private val records: RecordService, private va
             val actions = properties["actions"]!!.jsonObject.let { if (settings.fullAccess) JsonObject(it - "maxItems") else it }; val items = actions["items"]!!.jsonObject
             JsonObject(properties + ("actions" to JsonObject(actions + ("items" to JsonObject(items + ("properties" to withModules(items["properties"]!!.jsonObject, business)))))))
         }
-        JsonObject(root + ("function" to JsonObject(function + ("parameters" to JsonObject(parameters + ("properties" to if (name == "query_records") JsonObject(narrowed + mapOf(
+        JsonObject(root + ("function" to JsonObject(function + ("parameters" to JsonObject(parameters + ("properties" to if (name in setOf("query_records", "query_trash")) JsonObject(narrowed + mapOf(
             "offset" to buildJsonObject { put("type", "integer"); put("minimum", 0) },
+            "read_serial" to buildJsonObject { put("type", "integer") },
+            "type" to buildJsonObject { put("type", "string"); put("enum", JsonArray(listOf("income", "expense", "refund", "transfer").map(::JsonPrimitive))) },
+            "from" to buildJsonObject { put("type", "string") },
+            "until" to buildJsonObject { put("type", "string") },
+            "metric" to buildJsonObject { put("type", "string"); put("enum", JsonArray(listOf("weight", "fat").map(::JsonPrimitive))) },
             "group_id" to buildJsonObject { put("type", "string") })) else narrowed))))))
     })
 
@@ -94,8 +101,10 @@ class AiTools @Inject constructor(private val records: RecordService, private va
     suspend fun query(args: JsonObject, settings: AppSettings, day: LocalDate): String = records.db.useReaderConnection { connection ->
         connection.deferredTransaction {
             val serial = dao.state().writeSerial
+            require(args.number("read_serial") == null || args.number("read_serial") == serial) { "记录在翻页期间发生变化，请从第一页重新查询" }
             val data = json.parseToJsonElement(queryData(args, settings, day))
             buildJsonObject { put("read_serial", serial); put("as_of", day.toString()); put("data", data)
+                if (args.string("module") != "plan") putAllPageMetadata(args, data, settings, day)
                 if (args.string("module") == "plan") {
                     put("stored_plan_count", dao.storedPlanCount()); put("selection", args)
                     val offset = (args.number("offset") ?: 0).coerceAtLeast(0)
@@ -114,24 +123,27 @@ class AiTools @Inject constructor(private val records: RecordService, private va
     }
 
     private suspend fun queryData(args: JsonObject, settings: AppSettings, day: LocalDate): String {
-        require(args.keys.all { it in setOf("module", "id", "from", "until", "category", "text", "limit", "aggregate", "offset", "group_id") }) { "查询含有不支持的字段" }
+        require(args.keys.all { it in setOf("module", "id", "from", "until", "category", "text", "limit", "aggregate", "offset", "group_id", "type", "metric", "read_serial") }) { "查询含有不支持的字段" }
         val kind = args.string("module") ?: error("查询缺少模块")
         require(kind in settings.aiModules) { "用户没有授权读取此模块" }
         args.string("id")?.let { id ->
             val record = (if (kind == "memory") relevantMemories(settings, day, id = id).firstOrNull() else dao.getRecord(kind, id))?.takeIf { it.meta.deletedAt == null } ?: return "{\"status\":\"not_found\"}"
             return document(record, onDate = args.string("from")?.let(LocalDate::parse) ?: day).toString()
         }
-        val from = args.string("from")?.let(LocalDate::parse) ?: if (kind == "plan") LocalDate.of(1, 1, 1) else day.withDayOfMonth(1)
+        val from = args.string("from")?.let(LocalDate::parse) ?: if (kind == "plan") LocalDate.of(1, 1, 1) else if (kind == "measurement") LocalDate.of(1, 1, 1) else day.withDayOfMonth(1)
         val until = args.string("until")?.let(LocalDate::parse) ?: if (kind == "plan") LocalDate.of(9999, 12, 31) else day
         require(from <= until) { "查询日期范围不正确" }
         val limit = (args.number("limit") ?: 5).coerceIn(1, 20).toInt()
         val text = args.string("text").orEmpty().take(200)
         val category = args.string("category").orEmpty()
+        val offset = (args.number("offset") ?: 0).coerceAtLeast(0).toInt()
+        val type = args.string("type").orEmpty().uppercase(); require(type in setOf("", "INCOME", "EXPENSE", "REFUND", "TRANSFER"))
+        val metric = args.string("metric").orEmpty(); require(metric in setOf("", "weight", "fat"))
         val result = when (kind) {
             "ledger" -> {
                 val aggregateOnly = args["aggregate"]?.jsonPrimitive?.booleanOrNull == true
-                val rows = if (aggregateOnly) emptyList() else dao.queryLedger(from.toString(), until.toString(), category, "%$text%", limit)
-                val totals = dao.queryTotals(from.toString(), until.toString(), category, "%$text%")
+                val rows = if (aggregateOnly) emptyList() else dao.ledgerToolPage(from.toString(), until.toString(), category, type, "%$text%", limit, offset)
+                val totals = dao.queryTotals(from.toString(), until.toString(), category, "%$text%", type)
                 buildJsonObject { put("cutoff", until.toString()); put("from", from.toString()); put("count", totals.count)
                     put("expense", Money.format(totals.expense)); put("income", Money.format(totals.income)); put("refunds", Money.format(totals.refunds)); put("transfers", Money.format(totals.transfers))
                     put("records", JsonArray(rows.map { document(it) })); put("aggregate_only", aggregateOnly); put("limited", !aggregateOnly && totals.count > rows.size) }
@@ -163,28 +175,28 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 })
                 put("occurrences_from", first.toString()); put("occurrences_limited", first > from)
             } })
-            "note" -> JsonArray(dao.queryNotes("%$text%", limit).map { document(it, includeBody = false) })
-            "measurement" -> JsonArray(dao.queryMeasurements(from.toString(), until.toString() + "T23:59:59.999999999", limit).map { document(it) })
+            "note" -> JsonArray(dao.noteToolPage(noteBounds(args).first, noteBounds(args).second, "%$text%", limit, offset).map { document(it, includeBody = false) })
+            "measurement" -> JsonArray(dao.measurementToolPage(from.toString(), until.toString() + "T23:59:59.999999999", metric, limit, offset).map { document(it) })
             "profile" -> dao.profile()?.let { document(it) } ?: JsonNull
             "quota" -> {
                 if (until > day) buildJsonObject { put("status", "尚未开始") }
                 else records.quotaStatus(until).let { status -> buildJsonObject { put("cutoff", until.toString()); put("used", Money.format(status.used)); put("over", Money.format(status.over)); put("remaining", Money.format(status.remaining)); put("rule", status.quota?.let { document(it) } ?: JsonNull) } }
             }
-            "memory" -> JsonArray(relevantMemories(settings, day, text).take(limit).map { document(it) })
+            "memory" -> JsonArray(relevantMemories(settings, day, text, candidatesOverride = dao.memoryToolPage(day.toString(), "%$text%", limit, offset)).map { document(it) })
             else -> error("不支持这个查询模块")
         }
         return result.toString().also { require(it.length <= 32_000) { "结果较多，请缩小查询范围" } }
     }
 
-    suspend fun relevantMemories(settings: AppSettings, day: LocalDate, text: String = "", id: String? = null, recallQuery: String = text): List<Memory> {
+    suspend fun relevantMemories(settings: AppSettings, day: LocalDate, text: String = "", id: String? = null, recallQuery: String = text, candidatesOverride: List<Memory>? = null): List<Memory> {
         if ("memory" !in settings.aiModules) return emptyList()
         val excluded = dao.exclusions().flatMap { json.decodeFromString<List<MemoryEvidence>>(it.evidenceJson) }.map { it.sourceType to it.sourceId }.toSet()
         val query = RecallIndex.query(recallQuery)
-        val hits = if (id != null || query.isEmpty()) emptyList() else
+        val hits = if (candidatesOverride != null || id != null || query.isEmpty()) emptyList() else
             dao.recall(query, "memory", dao.state().epoch, Long.MIN_VALUE, Long.MAX_VALUE, day = day.toString())
         val byId = if (hits.isEmpty()) emptyMap() else dao.memoriesByIds(hits.map { it.sourceId }).associateBy { it.meta.id }
         val recalled = hits.mapNotNull { hit -> byId[hit.sourceId]?.takeIf { it.meta.version == hit.sourceVersion } }
-        val candidates = if (id != null) listOfNotNull(dao.memory(id)) else if (text.isBlank()) dao.profileMemories(day.toString()) + dao.activeMemories(day.toString())
+        val candidates = candidatesOverride ?: if (id != null) listOfNotNull(dao.memory(id)) else if (text.isBlank()) dao.profileMemories(day.toString()) + dao.activeMemories(day.toString())
             else dao.searchMemories(day.toString(), "%${text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")}%")
         return (recalled + candidates).distinctBy { it.meta.id }.filter { memory ->
             val evidence = dao.evidence(memory.meta.id)
@@ -194,6 +206,63 @@ class AiTools @Inject constructor(private val records: RecordService, private va
     }
 
     val conversation = ConversationContext(records, json, clock)
+
+    suspend fun matchingTargets(goal: TaskGoal): List<BusinessRecord> {
+        require(goal.filter.keys.all { it in setOf("from", "until", "category", "type", "metric") }) { "批量范围包含不支持的筛选条件" }
+        val fields = when (goal.module) { "ledger" -> setOf("from", "until", "category", "type"); "measurement" -> setOf("from", "until", "metric"); else -> setOf("from", "until") }
+        require(goal.filter.keys.all { it in fields }) { "这个模块不支持这些批量筛选条件" }
+        require(goal.op != "restore" || goal.filter.keys.all { it in setOf("from", "until") }) { "批量恢复只支持删除日期和关键词筛选" }
+        require(goal.module != "measurement" || goal.text.isBlank() || goal.text in setOf("体重", "体脂", "测量", "测量记录", "健康测量")) { "测量没有备注关键词，请使用日期或metric筛选" }
+        val selectedFilter = JsonObject(goal.filter + if (goal.module == "measurement" && "metric" !in goal.filter && goal.text in setOf("体重", "体脂")) mapOf("metric" to JsonPrimitive(if (goal.text == "体重") "weight" else "fat")) else emptyMap())
+        val settings = records.settingsSnapshot()
+        require(goal.module in settings.aiModules)
+        val result = mutableListOf<BusinessRecord>()
+        var offset = 0; var serial: Long? = null
+        do {
+            val args = JsonObject(selectedFilter + buildJsonObject {
+                put("module", goal.module); put("text", if (goal.module == "measurement") "" else goal.text); put("limit", 20); put("offset", offset)
+                if (goal.op != "restore") { if ("from" !in goal.filter) put("from", "0001-01-01"); if ("until" !in goal.filter) put("until", "9999-12-31") }
+                serial?.let { put("read_serial", it) }
+            })
+            val response = json.parseToJsonElement(if (goal.op == "restore") trash(args, settings) else query(args, settings, LocalDate.now(clock))).jsonObject
+            serial = response["read_serial"]!!.jsonPrimitive.long
+            val data = if (goal.op == "restore") response["records"]!! else response["data"]!!
+            val rows = if (data is JsonArray) data else data.jsonObject["records"]!!.jsonArray
+            for (row in rows.jsonArray) {
+                val id = row.jsonObject["id"]!!.jsonPrimitive.content
+                result += dao.getRecord(goal.module, id) ?: error("批量范围刚刚发生变化，请重查")
+            }
+            val next = response["next_offset"]?.jsonPrimitive?.intOrNull
+            offset = next ?: -1
+        } while (offset >= 0)
+        require(dao.state().writeSerial == serial) { "批量范围发生变化，请重新核对" }
+        return result
+    }
+
+    private fun noteBounds(args: JsonObject): Pair<Long, Long> =
+        (args.string("from")?.let { LocalDate.parse(it).atStartOfDay(clock.zone).toInstant().toEpochMilli() } ?: 0L) to
+        (args.string("until")?.let { LocalDate.parse(it).plusDays(1).atStartOfDay(clock.zone).toInstant().toEpochMilli() - 1 } ?: Long.MAX_VALUE)
+
+    private suspend fun JsonObjectBuilder.putAllPageMetadata(args: JsonObject, data: JsonElement, settings: AppSettings, day: LocalDate) {
+        val kind = args.string("module")!!
+        val offset = (args.number("offset") ?: 0).coerceAtLeast(0)
+        val limit = (args.number("limit") ?: 5).coerceIn(1, 20)
+        val text = "%${args.string("text").orEmpty().take(200)}%"
+        val count = if (args.string("id") != null) if ((data as? JsonObject)?.get("status")?.jsonPrimitive?.contentOrNull == "not_found") 0L else 1L
+            else when (kind) {
+                "ledger" -> data.jsonObject["count"]!!.jsonPrimitive.long
+                "note" -> dao.noteToolCount(noteBounds(args).first, noteBounds(args).second, text)
+                "measurement" -> dao.measurementToolCount(args.string("from") ?: "0001-01-01", (args.string("until") ?: day.toString()) + "T23:59:59.999999999", args.string("metric").orEmpty())
+                "memory" -> dao.memoryToolCount(day.toString(), text)
+                else -> if (data is JsonNull) 0L else 1L
+            }
+        val aggregate = args["aggregate"]?.jsonPrimitive?.booleanOrNull == true
+        val more = !aggregate && args.string("id") == null && count > offset + limit
+        put("matched_count", if (kind == "memory") JsonNull else JsonPrimitive(count))
+        if (kind == "memory") { put("matched_candidate_count", count); put("scope_note", "记忆逐条校验来源；无效或越权项不返回，空页但has_more=true时继续翻页。") }
+        put("offset", offset); put("has_more", more); put("next_offset", if (more) JsonPrimitive(offset + limit) else JsonNull)
+        put("pagination_note", "offset翻页；将read_serial带入下一页可检测期间的数据变化。不能把一页当全部记录。")
+    }
 
     suspend fun userHistory(args: JsonObject, settings: AppSettings, turn: AiTurn): String {
         require("memory" in settings.aiModules) { "用户没有授权读取此模块" }
@@ -230,14 +299,22 @@ class AiTools @Inject constructor(private val records: RecordService, private va
     }
 
     suspend fun trash(args: JsonObject, settings: AppSettings): String {
-        require(args.keys.all { it in setOf("module", "text", "limit") })
+        require(args.keys.all { it in setOf("module", "text", "limit", "offset", "read_serial", "from", "until") })
         val module = args.string("module") ?: error("请指定要找回的记录模块")
         require(module in settings.aiModules && module != "memory") { "管家没有读取此模块的权限" }
-        return buildJsonArray {
-            dao.queryTrash(module, "%${args.string("text").orEmpty().take(200)}%", (args.number("limit") ?: 5).coerceIn(1, 20).toInt()).forEach { item ->
+        val offset = (args.number("offset") ?: 0).coerceAtLeast(0).toInt()
+        val limit = (args.number("limit") ?: 5).coerceIn(1, 20).toInt()
+        val serial = dao.state().writeSerial
+        require(args.number("read_serial") == null || args.number("read_serial") == serial) { "回收站已变化，请重新查询第一页" }
+        val text = "%${args.string("text").orEmpty().take(200)}%"
+        val bounds = noteBounds(args)
+        val count = dao.trashToolCount(module, text, bounds.first, bounds.second)
+        val items = buildJsonArray {
+            dao.trashToolPage(module, text, limit, offset, bounds.first, bounds.second).forEach { item ->
                 add(buildJsonObject { put("module", item.kind); put("id", item.id); put("title", item.title.take(200)); put("version", item.version); put("deleted_at", item.deletedAt) })
             }
-        }.toString()
+        }
+        return buildJsonObject { put("records", items); put("matched_count", count); put("read_serial", serial); put("has_more", count > offset + items.size); put("next_offset", if (count > offset + items.size) JsonPrimitive(offset + items.size) else JsonNull) }.toString()
     }
 
     suspend fun recentReceipts(settings: AppSettings, args: JsonObject = buildJsonObject {}): String = buildJsonArray {
@@ -445,18 +522,20 @@ class AiTools @Inject constructor(private val records: RecordService, private va
             "ledger" -> setOf("type", "amount", "category", "note", "date", "time")
             "plan" -> setOf("title", "kind", "start_date", "end_date", "clock", "time_hint", "steps", "repeat_weekdays")
             "note" -> setOf("title", "body", "append", "title_auto")
-            "measurement" -> setOf("measured_at", "weight", "fat")
-            "profile" -> setOf("height", "birthday")
+            "measurement" -> setOf("measured_at", "weight", "fat", "time_known")
+            "profile" -> setOf("height", "birthday", "birth_year", "birth_month", "birth_day", "age", "age_as_of")
             else -> setOf("period", "amount", "categories", "remind")
         }
-        require(data.keys.all { it in allowed }) { "操作含有不支持的业务字段" }
+        require(data.keys.all { it in allowed || it == "clear_fields" }) { "操作含有不支持的业务字段" }
+        val nullable = when (kind) { "ledger" -> setOf("note", "time"); "plan" -> setOf("end_date", "clock", "time_hint"); "measurement" -> setOf("weight", "fat"); "profile" -> setOf("height", "birthday", "birth_year", "birth_month", "birth_day", "age", "age_as_of"); else -> emptySet() }
+        val patch = FieldPatch(data, nullable)
         val record: BusinessRecord = when (kind) {
             "ledger" -> {
                 val previous = old as? LedgerEntry
                 LedgerEntry(meta, data.string("type")?.let { LedgerType.valueOf(it.uppercase()) } ?: previous?.type ?: LedgerType.EXPENSE,
-                    data.decimal("amount")?.let(Money::parse) ?: previous?.cents ?: error("金额尚未明确"), data.string("category") ?: previous?.category ?: "其他", data.string("note") ?: previous?.note ?: "",
+                    data.decimal("amount")?.let(Money::parse) ?: previous?.cents ?: error("金额尚未明确"), data.string("category") ?: previous?.category ?: "其他", patch.text("note", previous?.note) ?: "",
                     data.string("date") ?: previous?.occurredDate ?: turn.localDate,
-                    if (data.containsKey("time") && IntentPolicy.hasExplicitClock(userText)) data.string("time") else previous?.occurredTime, previous?.zoneId ?: turn.zoneId)
+                    if (patch.has("time") && (patch.text("time") == null || IntentPolicy.hasExplicitClock(userText))) patch.text("time") else previous?.occurredTime, previous?.zoneId ?: turn.zoneId)
             }
             "plan" -> {
                 val previous = old as? Plan
@@ -464,9 +543,9 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 val start = data.string("start_date") ?: previous?.startDate ?: error("计划日期尚未明确")
                 val grouping = if (previous != null) previous.groupId to previous.groupLabel else planGrouping(value, turn, data.string("title").orEmpty(), userText)
                 Plan(meta, data.string("title") ?: previous?.title ?: error("计划内容尚未明确"), planKind, start,
-                    if (planKind == PlanKind.DAY) start else if (data.containsKey("end_date")) data.string("end_date") else previous?.endDate,
-                    if (data.containsKey("clock") && (IntentPolicy.hasExplicitClock(userText) || (previous == null && planDefaults(turn, userText)))) data.string("clock") else previous?.clock,
-                    data.string("time_hint") ?: previous?.timeHint, previous?.adjustmentsJson ?: "[]",
+                    if (planKind == PlanKind.DAY) start else patch.text("end_date", previous?.endDate),
+                    if (patch.has("clock") && (patch.text("clock") == null || IntentPolicy.hasExplicitClock(userText) || (previous == null && planDefaults(turn, userText)))) patch.text("clock") else previous?.clock,
+                    patch.text("time_hint", previous?.timeHint), previous?.adjustmentsJson ?: "[]",
                     if (data.containsKey("steps")) json.encodeToString(json.decodeFromJsonElement<List<PlanStep>>(data["steps"]!!)) else previous?.stepsJson ?: "[]",
                     if (data.containsKey("repeat_weekdays")) json.encodeToString(json.decodeFromJsonElement<List<Int>>(data["repeat_weekdays"]!!)) else previous?.weekdaysJson ?: "[]",
                     grouping.first, grouping.second)
@@ -478,21 +557,8 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 val titleAuto = data["title_auto"]?.jsonPrimitive?.booleanOrNull ?: if (data.string("title") != null) false else previous?.titleAuto ?: true
                 Note(meta, if (titleAuto) body.lineSequence().firstOrNull { it.isNotBlank() }?.take(50).orEmpty() else data.string("title") ?: previous?.title ?: "", body, titleAuto, previous?.color ?: 0xFFF2EDDC)
             }
-            "measurement" -> {
-                val previous = old as? Measurement
-                val sentAt = Instant.ofEpochMilli(turn.createdAt).atZone(ZoneId.of(turn.zoneId)).toLocalDateTime().withSecond(0).withNano(0).toString()
-                var measured = data.string("measured_at") ?: previous?.measuredAt ?: sentAt
-                if (previous == null && LocalDateTime.parse(measured).toLocalDate().toString() != turn.localDate) require(IntentPolicy.hasExplicitClock(userText)) { "过去测量的具体时分尚未明确，请先询问" }
-                if (!IntentPolicy.hasExplicitClock(userText)) measured = previous?.measuredAt ?: sentAt
-                Measurement(meta, measured, previous?.zoneId ?: turn.zoneId, if (data.containsKey("weight")) data.decimal("weight")?.let(Money::grams) else previous?.weightGrams,
-                    if (data.containsKey("fat")) data.decimal("fat")?.let(Money::fat) else previous?.fatBasisPoints)
-            }
-            "profile" -> {
-                val previous = old as? Profile
-                val birthday = data.string("birthday") ?: previous?.birthday
-                if (birthday != previous?.birthday) require(Regex("[0-9]{4}[-/][0-9]{1,2}[-/][0-9]{1,2}|[0-9一二三四五六七八九〇零]{4}年[0-9一二三四五六七八九十]{1,3}月[0-9一二三四五六七八九十]{1,3}日").containsMatchIn(userText)) { "出生日期需要你明确提供，不能从年龄推算具体生日" }
-                Profile(meta, data.decimal("height")?.let { BigDecimal(it).movePointRight(1).intValueExact() } ?: previous?.heightMm, birthday)
-            }
+            "measurement" -> HealthToolInput.measurement(meta, old as? Measurement, data, userText, turn)
+            "profile" -> HealthToolInput.profile(meta, old as? Profile, data, userText, turn.localDate)
             "quota" -> { val previous = old as? Quota; Quota(meta, data.string("period") ?: previous?.period ?: "day", data.decimal("amount")?.let(Money::parse) ?: previous?.limitCents ?: error("限额尚未明确"), data["categories"]?.jsonArray?.toString() ?: previous?.categoriesJson ?: "[]", data["remind"]?.jsonPrimitive?.booleanOrNull ?: previous?.remind ?: false) }
             else -> error("未知模块")
         }
@@ -552,8 +618,14 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 } })
             }
             is Note -> { put("title", record.title); put("body", if (includeBody) record.body else record.body.take(160)); put("body_truncated", !includeBody && record.body.length > 160); put("title_auto", record.titleAuto) }
-            is Measurement -> { put("measured_at", record.measuredAt); put("weight", record.weightGrams?.let { JsonPrimitive(BigDecimal.valueOf(it, 3).toPlainString()) } ?: JsonNull); put("fat", record.fatBasisPoints?.let { JsonPrimitive(BigDecimal.valueOf(it.toLong(), 2).toPlainString()) } ?: JsonNull) }
-            is Profile -> { put("height", record.heightMm?.let { JsonPrimitive(BigDecimal.valueOf(it.toLong(), 1).toPlainString()) } ?: JsonNull); put("birthday", record.birthday?.let(::JsonPrimitive) ?: JsonNull) }
+            is Measurement -> { put("measured_at", if (record.timeKnown) record.measuredAt else record.measuredAt.take(10)); put("time_known", record.timeKnown); put("weight", record.weightGrams?.let { JsonPrimitive(BigDecimal.valueOf(it, 3).toPlainString()) } ?: JsonNull); put("fat", record.fatBasisPoints?.let { JsonPrimitive(BigDecimal.valueOf(it.toLong(), 2).toPlainString()) } ?: JsonNull) }
+            is Profile -> {
+                put("height", record.heightMm?.let { JsonPrimitive(BigDecimal.valueOf(it.toLong(), 1).toPlainString()) } ?: JsonNull); put("birthday", record.birthday?.let(::JsonPrimitive) ?: JsonNull)
+                put("birth_year", record.birthYear?.let(::JsonPrimitive) ?: JsonNull); put("birth_month", record.birthMonth?.let(::JsonPrimitive) ?: JsonNull); put("birth_day", record.birthDay?.let(::JsonPrimitive) ?: JsonNull)
+                put("age", record.birthday?.let { JsonPrimitive(age(LocalDate.parse(it), onDate)) } ?: record.reportedAge?.let(::JsonPrimitive) ?: JsonNull)
+                put("age_as_of", if (record.birthday != null) JsonPrimitive(onDate.toString()) else record.ageAsOf?.let(::JsonPrimitive) ?: JsonNull)
+                put("age_precision", if (record.birthday != null) "birthday_calculated" else if (record.reportedAge != null) "reported_on_date" else "unknown")
+            }
             is Quota -> { put("period", record.period); put("amount", Money.format(record.limitCents)); put("categories", json.parseToJsonElement(record.categoriesJson)); put("remind", record.remind) }
             is Memory -> { put("content", record.content); put("kind", record.kind.name.lowercase()); put("slot", record.slot?.let(::JsonPrimitive) ?: JsonNull); put("window_start", record.windowStart?.let(::JsonPrimitive) ?: JsonNull); put("window_end", record.windowEnd?.let(::JsonPrimitive) ?: JsonNull) }
             is Message -> { put("role", record.role); put("text", record.text) }

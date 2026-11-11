@@ -11,13 +11,22 @@ import androidx.sqlite.execSQL
         NoteDraft::class, Measurement::class, Quota::class, QuotaRevision::class, Profile::class,
         Memory::class, MemoryEvidence::class, MemoryExclusion::class, Message::class, ChatImage::class, AiTurn::class,
         ChangeBatch::class, ChangeEvent::class, ReminderTask::class, AppMeta::class, GuidanceSession::class, RecallDocument::class, RecallSearch::class, ConversationNote::class],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
     companion object {
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE measurements ADD COLUMN timeKnown INTEGER NOT NULL DEFAULT 1")
+                for (field in listOf("birthYear", "birthMonth", "birthDay", "reportedAge"))
+                    connection.execSQL("ALTER TABLE profile ADD COLUMN $field INTEGER DEFAULT NULL")
+                connection.execSQL("ALTER TABLE profile ADD COLUMN ageAsOf TEXT DEFAULT NULL")
+            }
+        }
+
         val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE app_meta ADD COLUMN contextBoundaryReason TEXT NOT NULL DEFAULT 'none'")

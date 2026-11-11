@@ -6,6 +6,38 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AppDao {
+    @Query("""SELECT CASE :grouping WHEN 'day' THEN occurredDate WHEN 'week' THEN date(occurredDate,'-' || ((CAST(strftime('%w',occurredDate) AS INTEGER)+6)%7) || ' days') WHEN 'month' THEN substr(occurredDate,1,7) WHEN 'category' THEN category ELSE 'total' END bucket,
+        SUM(CASE WHEN type='EXPENSE' THEN cents ELSE 0 END) expense,SUM(CASE WHEN type='INCOME' THEN cents ELSE 0 END) income,SUM(CASE WHEN type='REFUND' THEN cents ELSE 0 END) refunds,SUM(CASE WHEN type='TRANSFER' THEN cents ELSE 0 END) transfers,COUNT(*) count
+        FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until GROUP BY bucket ORDER BY bucket""")
+    suspend fun ledgerStatistics(from: String, until: String, grouping: String): List<LedgerBucket>
+    @Query("""SELECT CASE :grouping WHEN 'day' THEN substr(measuredAt,1,10) WHEN 'week' THEN date(substr(measuredAt,1,10),'-' || ((CAST(strftime('%w',substr(measuredAt,1,10)) AS INTEGER)+6)%7) || ' days') WHEN 'month' THEN substr(measuredAt,1,7) ELSE 'total' END bucket,COUNT(*) count,
+        SUM(CASE :metric WHEN 'weight' THEN weightGrams ELSE fatBasisPoints END) total,MIN(CASE :metric WHEN 'weight' THEN weightGrams ELSE fatBasisPoints END) minimum,MAX(CASE :metric WHEN 'weight' THEN weightGrams ELSE fatBasisPoints END) maximum
+        FROM measurements WHERE deletedAt IS NULL AND measuredAt BETWEEN :from AND :until AND ((:metric='weight' AND weightGrams IS NOT NULL) OR (:metric='fat' AND fatBasisPoints IS NOT NULL)) GROUP BY bucket ORDER BY bucket""")
+    suspend fun measurementStatistics(from: String, until: String, grouping: String, metric: String): List<MeasurementBucket>
+    @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until AND (:category='' OR category=:category) AND (:type='' OR type=:type) AND (note LIKE :text OR category LIKE :text) ORDER BY occurredDate DESC,createdAt DESC,id DESC LIMIT :limit OFFSET :offset")
+    suspend fun ledgerToolPage(from: String, until: String, category: String, type: String, text: String, limit: Int, offset: Int): List<LedgerEntry>
+    @Query("SELECT COUNT(*) FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until AND (:category='' OR category=:category) AND (:type='' OR type=:type) AND (note LIKE :text OR category LIKE :text)")
+    suspend fun ledgerToolCount(from: String, until: String, category: String, type: String, text: String): Long
+    @Query("SELECT * FROM notes WHERE deletedAt IS NULL AND updatedAt BETWEEN :from AND :until AND (title LIKE :text OR body LIKE :text) ORDER BY updatedAt DESC,id DESC LIMIT :limit OFFSET :offset")
+    suspend fun noteToolPage(from: Long, until: Long, text: String, limit: Int, offset: Int): List<Note>
+    @Query("SELECT COUNT(*) FROM notes WHERE deletedAt IS NULL AND updatedAt BETWEEN :from AND :until AND (title LIKE :text OR body LIKE :text)")
+    suspend fun noteToolCount(from: Long, until: Long, text: String): Long
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND measuredAt BETWEEN :from AND :until AND (:metric='' OR (:metric='weight' AND weightGrams IS NOT NULL) OR (:metric='fat' AND fatBasisPoints IS NOT NULL)) ORDER BY measuredAt DESC,id DESC LIMIT :limit OFFSET :offset")
+    suspend fun measurementToolPage(from: String, until: String, metric: String, limit: Int, offset: Int): List<Measurement>
+    @Query("SELECT COUNT(*) FROM measurements WHERE deletedAt IS NULL AND measuredAt BETWEEN :from AND :until AND (:metric='' OR (:metric='weight' AND weightGrams IS NOT NULL) OR (:metric='fat' AND fatBasisPoints IS NOT NULL))")
+    suspend fun measurementToolCount(from: String, until: String, metric: String): Long
+    @Query("SELECT * FROM memories WHERE valid=1 AND deletedAt IS NULL AND kind!='UNCONFIRMED' AND (windowEnd IS NULL OR windowEnd>=:day) AND content LIKE :text ORDER BY updatedAt DESC,id DESC LIMIT :limit OFFSET :offset")
+    suspend fun memoryToolPage(day: String, text: String, limit: Int, offset: Int): List<Memory>
+    @Query("SELECT COUNT(*) FROM memories WHERE valid=1 AND deletedAt IS NULL AND kind!='UNCONFIRMED' AND (windowEnd IS NULL OR windowEnd>=:day) AND content LIKE :text")
+    suspend fun memoryToolCount(day: String, text: String): Long
+    @Query("SELECT * FROM change_log WHERE targetType IN (:modules) AND (:target='' OR targetId=:target) AND (:batch='' OR batchId=:batch) AND (:event='' OR id=:event) AND (:actor='' OR actor=:actor) AND at BETWEEN :from AND :until ORDER BY at DESC,id DESC LIMIT :limit OFFSET :offset")
+    suspend fun changeToolPage(modules: List<String>, target: String, batch: String, event: String, actor: String, from: Long, until: Long, limit: Int, offset: Int): List<ChangeEvent>
+    @Query("SELECT COUNT(*) FROM change_log WHERE targetType IN (:modules) AND (:target='' OR targetId=:target) AND (:batch='' OR batchId=:batch) AND (:event='' OR id=:event) AND (:actor='' OR actor=:actor) AND at BETWEEN :from AND :until")
+    suspend fun changeToolCount(modules: List<String>, target: String, batch: String, event: String, actor: String, from: Long, until: Long): Long
+    @Query("SELECT * FROM reminder_outbox WHERE epoch=:epoch AND (:id='' OR objectId=:id) AND ((objectId='quota' AND :quotaAllowed) OR (objectId!='quota' AND :planAllowed AND EXISTS(SELECT 1 FROM plans p WHERE p.id=objectId AND p.deletedAt IS NULL))) AND day BETWEEN :from AND :until ORDER BY dueAt,id LIMIT :limit OFFSET :offset")
+    suspend fun reminderToolPage(epoch: String, id: String, from: String, until: String, limit: Int, offset: Int, planAllowed: Boolean = true, quotaAllowed: Boolean = true): List<ReminderTask>
+    @Query("SELECT COUNT(*) FROM reminder_outbox WHERE epoch=:epoch AND (:id='' OR objectId=:id) AND ((objectId='quota' AND :quotaAllowed) OR (objectId!='quota' AND :planAllowed AND EXISTS(SELECT 1 FROM plans p WHERE p.id=objectId AND p.deletedAt IS NULL))) AND day BETWEEN :from AND :until")
+    suspend fun reminderToolCount(epoch: String, id: String, from: String, until: String, planAllowed: Boolean = true, quotaAllowed: Boolean = true): Long
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun initialize(value: AppMeta): Long
     @Upsert suspend fun put(value: AppMeta)
     @Query("SELECT * FROM app_meta WHERE id=1") suspend fun state(): AppMeta
@@ -162,8 +194,8 @@ interface AppDao {
     suspend fun quotaSpent(start: String, end: String, allCategories: Boolean, categories: List<String>): Long
     @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until AND (:category='' OR category=:category) AND (note LIKE :text OR category LIKE :text) ORDER BY occurredDate DESC,createdAt DESC LIMIT :limit")
     suspend fun queryLedger(from: String, until: String, category: String, text: String, limit: Int): List<LedgerEntry>
-    @Query("SELECT COALESCE(SUM(CASE WHEN type='EXPENSE' THEN cents ELSE 0 END),0) expense, COALESCE(SUM(CASE WHEN type='INCOME' THEN cents ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN type='REFUND' THEN cents ELSE 0 END),0) refunds,COALESCE(SUM(CASE WHEN type='TRANSFER' THEN cents ELSE 0 END),0) transfers,COUNT(*) count FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until AND (:category='' OR category=:category) AND (note LIKE :text OR category LIKE :text)")
-    suspend fun queryTotals(from: String, until: String, category: String, text: String): LedgerTotals
+    @Query("SELECT COALESCE(SUM(CASE WHEN type='EXPENSE' THEN cents ELSE 0 END),0) expense, COALESCE(SUM(CASE WHEN type='INCOME' THEN cents ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN type='REFUND' THEN cents ELSE 0 END),0) refunds,COALESCE(SUM(CASE WHEN type='TRANSFER' THEN cents ELSE 0 END),0) transfers,COUNT(*) count FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until AND (:category='' OR category=:category) AND (:type='' OR type=:type) AND (note LIKE :text OR category LIKE :text)")
+    suspend fun queryTotals(from: String, until: String, category: String, text: String, type: String = ""): LedgerTotals
     @Query("SELECT * FROM plans WHERE deletedAt IS NULL AND title LIKE :query AND startDate<=:until AND (endDate IS NULL OR endDate>=:from OR adjustmentsJson<>'[]') ORDER BY createdAt DESC LIMIT :limit")
     suspend fun queryPlans(from: String, until: String, query: String, limit: Int): List<Plan>
     @Query("SELECT * FROM notes WHERE deletedAt IS NULL AND (title LIKE :query OR body LIKE :query) ORDER BY updatedAt DESC LIMIT :limit")
@@ -223,6 +255,10 @@ interface AppDao {
     fun trashPages(query: String): PagingSource<Int, TrashItem>
     @Query("SELECT * FROM (SELECT 'ledger' kind,id,note title,deletedAt,version,epoch FROM transactions WHERE deletedAt IS NOT NULL UNION ALL SELECT 'plan',id,title,deletedAt,version,epoch FROM plans WHERE deletedAt IS NOT NULL UNION ALL SELECT 'note',id,title,deletedAt,version,epoch FROM notes WHERE deletedAt IS NOT NULL UNION ALL SELECT 'measurement',id,measuredAt,deletedAt,version,epoch FROM measurements WHERE deletedAt IS NOT NULL UNION ALL SELECT 'profile',id,'健康资料',deletedAt,version,epoch FROM profile WHERE deletedAt IS NOT NULL UNION ALL SELECT 'quota',id,'支出配额',deletedAt,version,epoch FROM quota WHERE deletedAt IS NOT NULL) WHERE (:module='' OR kind=:module) AND title LIKE :text ORDER BY deletedAt DESC,id LIMIT :limit")
     suspend fun queryTrash(module: String, text: String, limit: Int): List<TrashItem>
+    @Query("SELECT * FROM (SELECT 'ledger' kind,id,note title,deletedAt,version,epoch FROM transactions WHERE deletedAt IS NOT NULL UNION ALL SELECT 'plan',id,title,deletedAt,version,epoch FROM plans WHERE deletedAt IS NOT NULL UNION ALL SELECT 'note',id,title,deletedAt,version,epoch FROM notes WHERE deletedAt IS NOT NULL UNION ALL SELECT 'measurement',id,measuredAt,deletedAt,version,epoch FROM measurements WHERE deletedAt IS NOT NULL UNION ALL SELECT 'profile',id,'健康资料',deletedAt,version,epoch FROM profile WHERE deletedAt IS NOT NULL UNION ALL SELECT 'quota',id,'支出配额',deletedAt,version,epoch FROM quota WHERE deletedAt IS NOT NULL) WHERE (:module='' OR kind=:module) AND title LIKE :text AND deletedAt BETWEEN :from AND :until ORDER BY deletedAt DESC,id LIMIT :limit OFFSET :offset")
+    suspend fun trashToolPage(module: String, text: String, limit: Int, offset: Int, from: Long = 0, until: Long = Long.MAX_VALUE): List<TrashItem>
+    @Query("SELECT COUNT(*) FROM (SELECT 'ledger' kind,id,note title,deletedAt,version,epoch FROM transactions WHERE deletedAt IS NOT NULL UNION ALL SELECT 'plan',id,title,deletedAt,version,epoch FROM plans WHERE deletedAt IS NOT NULL UNION ALL SELECT 'note',id,title,deletedAt,version,epoch FROM notes WHERE deletedAt IS NOT NULL UNION ALL SELECT 'measurement',id,measuredAt,deletedAt,version,epoch FROM measurements WHERE deletedAt IS NOT NULL UNION ALL SELECT 'profile',id,'健康资料',deletedAt,version,epoch FROM profile WHERE deletedAt IS NOT NULL UNION ALL SELECT 'quota',id,'支出配额',deletedAt,version,epoch FROM quota WHERE deletedAt IS NOT NULL) WHERE (:module='' OR kind=:module) AND title LIKE :text AND deletedAt BETWEEN :from AND :until")
+    suspend fun trashToolCount(module: String, text: String, from: Long = 0, until: Long = Long.MAX_VALUE): Long
 
     @Query("SELECT * FROM reminder_outbox WHERE pending=1") suspend fun pendingReminders(): List<ReminderTask>
     @Query("SELECT * FROM reminder_outbox WHERE delivered=0") suspend fun undeliveredReminders(): List<ReminderTask>

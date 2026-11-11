@@ -22,7 +22,7 @@ object TaskTools {
             "question":{"type":"string","maxLength":240,"description":"仅clarify时填写一个确实会改变结果、已有资料中无法确定的关键问题"},
             "goals":{"type":"array","maxItems":20,"description":"覆盖当前整句的全部目标，分别保留对应原话。批量范围用all_matching和text/group_id或明确target_ids；新建同类多项可分别列目标，或注明expected_count。","items":{"type":"object","properties":{
                 "id":{"type":"string"},"module":{"type":"string","enum":["ledger","plan","note","measurement","profile","quota","memory"]},"op":{"type":"string","enum":["add","update","delete","delete_all","restore","progress","step_progress","goal","schedule","undo","forget"]},
-                "source_quote":{"type":"string"},"expected_count":{"type":"integer","minimum":1,"maximum":1000},"target_ids":{"type":"array","items":{"type":"string"}},"text":{"type":"string","description":"本目标的记录关键词；只取消某套计划不能查询为空字符串后删除全库"},"group_id":{"type":["string","null"],"description":"已有计划填实际分组ID；新建同套计划的各个目标填相同的简短分组名，不同套分开。空值时各目标独立分组"},"all_matching":{"type":"boolean"},"exclude_ids":{"type":"array","items":{"type":"string"}},"expected":{"type":"object","description":"用户明确要求的字段值，如clock/start_date。计划调整/打卡/目标状态用on_date说明核对日期；clock/state/done按该日实际状态核对。未说明的值不编造"}
+                "source_quote":{"type":"string"},"expected_count":{"type":"integer","minimum":1,"maximum":1000},"target_ids":{"type":"array","items":{"type":"string"}},"text":{"type":"string","description":"本目标的记录关键词；只取消某套计划不能查询为空字符串后删除全库"},"group_id":{"type":["string","null"],"description":"已有计划填实际分组ID；新建同套计划的各个目标填相同的简短分组名，不同套分开。空值时各目标独立分组"},"all_matching":{"type":"boolean"},"exclude_ids":{"type":"array","items":{"type":"string"}},"filter":{"type":"object","description":"批量账目/测量/字条的日期、category/type/metric筛选，按真实字段填写；from/until为具体日期"},"expected":{"type":"object","description":"用户明确要求的字段值，如clock/start_date。计划调整/打卡/目标状态用on_date说明核对日期；clock/state/done按该日实际状态核对。未说明的值不编造"}
             },"required":["id","module","op","source_quote","expected_count","target_ids","text","all_matching","exclude_ids","expected"],"additionalProperties":false}}
         },"required":["mode","goal","source_quote","operations","allow_defaults","test_only","topic","use_draft","goals"],"additionalProperties":false}""").jsonObject)
 
@@ -54,8 +54,8 @@ object TaskTools {
         require((mode == "clarify") == (question != null) && (question?.length ?: 0) <= 240) { "确实缺少关键信息才提出一个具体问题，其他情况继续当前目标" }
         val goals = args["goals"]!!.jsonArray.map { element ->
             val item = element.jsonObject
-            val allowed = setOf("id", "module", "op", "source_quote", "expected_count", "target_ids", "text", "group_id", "all_matching", "exclude_ids", "expected")
-            require(item.keys.all { it in allowed } && item.keys.containsAll(allowed - "group_id")) { "请为各目标提供完整的对象范围" }
+            val allowed = setOf("id", "module", "op", "source_quote", "expected_count", "target_ids", "text", "group_id", "all_matching", "exclude_ids", "expected", "filter")
+            require(item.keys.all { it in allowed } && item.keys.containsAll(allowed - setOf("group_id", "filter"))) { "请为各目标提供完整的对象范围" }
             fun value(name: String) = item[name]!!.jsonPrimitive.content
             val id = value("id"); val module = value("module"); val op = value("op"); val source = value("source_quote")
             require(Regex("[A-Za-z0-9_-]{1,64}").matches(id) && source.isNotBlank() && user.text.contains(source))
@@ -66,7 +66,7 @@ object TaskTools {
             val group = item["group_id"]?.jsonPrimitive?.contentOrNull
             require(group == null || group.length in 1..200)
             TaskGoal(id, module, op, source, count, ids, value("text").also { require(it.length <= 200) },
-                group, item["all_matching"]!!.jsonPrimitive.boolean, exclude, item["expected"]!!.jsonObject)
+                group, item["all_matching"]!!.jsonPrimitive.boolean, exclude, item["expected"]!!.jsonObject, filter = item["filter"]?.jsonObject ?: JsonObject(emptyMap()))
         }
         require(goals.size <= 20 && goals.map { it.id }.distinct().size == goals.size)
         require(if (mode == "execute") goals.isNotEmpty() else mode == "clarify" || goals.isEmpty())

@@ -106,6 +106,7 @@ data class Measurement(
     val zoneId: String,
     val weightGrams: Long? = null,
     val fatBasisPoints: Int? = null,
+    @ColumnInfo(defaultValue = "1") val timeKnown: Boolean = true,
 ) : BusinessRecord
 
 @Serializable @SerialName("quota")
@@ -124,7 +125,13 @@ data class QuotaRevision(@PrimaryKey val id: String, val effectiveDate: String, 
 
 @Serializable @SerialName("profile")
 @Entity(tableName = "profile", primaryKeys = ["id"])
-data class Profile(@Embedded override val meta: RecordMeta, val heightMm: Int?, val birthday: String?) : BusinessRecord
+data class Profile(@Embedded override val meta: RecordMeta, val heightMm: Int?, val birthday: String?,
+    @ColumnInfo(defaultValue = "NULL") val birthYear: Int? = null,
+    @ColumnInfo(defaultValue = "NULL") val birthMonth: Int? = null,
+    @ColumnInfo(defaultValue = "NULL") val birthDay: Int? = null,
+    @ColumnInfo(defaultValue = "NULL") val reportedAge: Int? = null,
+    @ColumnInfo(defaultValue = "NULL") val ageAsOf: String? = null,
+) : BusinessRecord
 
 @Serializable @SerialName("memory")
 @Entity(tableName = "memories", primaryKeys = ["id"], indices = [Index("valid", "deletedAt"), Index("slot")])
@@ -210,6 +217,8 @@ data class AppMeta(@PrimaryKey val id: Int = 1, val epoch: String, val writeSeri
 data class LedgerTotals(val expense: Long, val income: Long, val refunds: Long, val transfers: Long, val count: Long)
 data class TrashItem(val kind: String, val id: String, val title: String, val deletedAt: Long, val version: Long, val epoch: String)
 data class SearchHit(val kind: String, val id: String, val title: String, val preview: String, val updatedAt: Long)
+data class LedgerBucket(val bucket: String, val expense: Long, val income: Long, val refunds: Long, val transfers: Long, val count: Long)
+data class MeasurementBucket(val bucket: String, val count: Long, val total: Long, val minimum: Long, val maximum: Long)
 
 fun BusinessRecord.withMeta(value: RecordMeta): BusinessRecord = when (this) {
     is LedgerEntry -> copy(meta = value)

@@ -17,6 +17,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
                 val rows = if (goal.targetIds.isNotEmpty()) goal.targetIds.map { dao.getRecord(goal.module, it) ?: error("目标记录未找到，请先核对真实对象") }
                 else if (goal.module == "plan" && (goal.allMatching || goal.groupId != null || goal.text.isNotBlank()))
                     dao.planTargets(if (goal.text.isBlank()) "%" else "%${goal.text}%", goal.groupId.orEmpty())
+                else if (goal.allMatching && goal.module in setOf("ledger", "measurement", "note")) tools.matchingTargets(goal)
                 else emptyList()
                 val selected = rows.filter { it.meta.id !in goal.excludeIds }
                 require(goal.targetIds.isNotEmpty() || goal.allMatching || goal.groupId != null || selected.size <= 1) { "这个范围匹配多项，请按完整用户要求声明all_matching或列明目标ID；不必让用户逐条批准" }
@@ -93,6 +94,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
             val latestEffects = effects.associateBy { it.id }
             val ids = if (goal.op == "add") effects.filter { it.op == "add" }.map { it.id }.distinct() else goal.targetIds
             val missing = mutableListOf<String>()
+            val mismatched = linkedSetOf<String>()
             if (!goal.resolved || goal.op == "add" && ids.size < goal.expectedCount) missing += "unresolved:${goal.id}"
             for (id in ids) {
                 val current = dao.getRecord(goal.module, id)
@@ -105,15 +107,20 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
                     satisfied = id !in pendingReminderIds
                 if (satisfied && current != null && goal.expected.isNotEmpty() && goal.op !in setOf("delete", "delete_all", "forget")) {
                     val actual = expectedDocument(current, goal)
-                    satisfied = goal.expected.all { (key, value) -> actual[key] == value }
+                    val fields = goal.expected.filter { (key, value) -> !ExpectedValues.matches(key, value, actual[key]) }.keys
+                    mismatched += fields
+                    satisfied = fields.isEmpty()
                 }
                 if (!satisfied) missing += id
             }
             GoalCheck(goal.id, missing.isEmpty(), missing, ids.size, when {
-                missing.isNotEmpty() -> "unfinished"
+                mismatched.isNotEmpty() -> "value_mismatch"
+                !goal.resolved -> "unresolved_scope"
+                missing.isNotEmpty() && effects.isNotEmpty() -> "state_changed"
+                missing.isNotEmpty() -> "not_completed"
                 effects.isEmpty() -> "already_satisfied"
                 else -> "verified"
-            })
+            }, mismatched.toList())
         }
         return task.copy(checks = checks, revision = task.revision + 1)
     }
@@ -150,6 +157,10 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
             if (count == 0) "核对过了，当前没有需要处理的匹配${noun}" else if (task.effects.none { e -> list.any { it.id == e.goalId } }) "核对过了，${count}项${noun}已经是要求的状态" else "已${action}${count}项${noun}"
         }
         val pending = goals.size - complete.size
+        val mismatches = task.checks.filter { !it.satisfied && it.status in setOf("value_mismatch", "state_changed") }
+        if (mismatches.isNotEmpty()) return parts.joinToString("；").let { if (it.isBlank()) "已有记录保存" else it } +
+            "；${mismatches.size}项目标的当前结果核对未通过，已保存内容保留。" +
+            if (mismatches.any { it.mismatchedFields.isNotEmpty() }) "需要核对的字段：${mismatches.flatMap { it.mismatchedFields }.distinct().joinToString("、")}。" else "请核对后来发生的修改。"
         return parts.joinToString("；").ifBlank { "本轮目标尚未全部完成" } + if (pending > 0) "；还有${pending}项目标未完成，已保存部分保留。" else "。实际结果见记录卡。"
     }
 }

@@ -890,13 +890,13 @@ class StewardEngineTest {
             records.execute(MutationBatch("edit-${record.kind}", epoch, edit, "AI"))
             val remove = tools.mutations(listOf(RawToolCall("delete", "submit_operations", """{"actions":[{"client_ref":"delete","source_quote":"删除","op":"delete","module":"${record.kind}","id":"${record.meta.id}","expected_version":2}]}""")), turn, "修改并删除记录，再恢复记录")
             records.execute(MutationBatch("delete-${record.kind}", epoch, remove, "AI", confirmationId = "confirmed-delete-${record.kind}"))
-            val trash = json.parseToJsonElement(tools.trash(buildJsonObject { put("module", record.kind) }, settings.read())).jsonArray.single().jsonObject
+            val trash = json.parseToJsonElement(tools.trash(buildJsonObject { put("module", record.kind) }, settings.read())).jsonObject["records"]!!.jsonArray.single().jsonObject
             assertEquals(record.meta.id, trash["id"]!!.jsonPrimitive.content); assertEquals(3L, trash["version"]!!.jsonPrimitive.long)
             val restore = tools.mutations(listOf(RawToolCall("restore", "submit_operations", """{"actions":[{"client_ref":"restore","source_quote":"恢复","op":"restore","module":"${record.kind}","id":"${record.meta.id}","expected_version":3}]}""")), turn, "修改并删除记录，再恢复记录")
             records.execute(MutationBatch("restore-${record.kind}", epoch, restore, "AI"))
             val current = db.dao().getRecord(record.kind, record.meta.id)!!
             assertEquals(4L, current.meta.version); assertNull(current.meta.deletedAt)
-            assertTrue(json.parseToJsonElement(tools.trash(buildJsonObject { put("module", record.kind) }, settings.read())).jsonArray.isEmpty())
+            assertTrue(json.parseToJsonElement(tools.trash(buildJsonObject { put("module", record.kind) }, settings.read())).jsonObject["records"]!!.jsonArray.isEmpty())
         }
         assertEquals(24, db.dao().allHistory().size)
     }

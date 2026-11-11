@@ -398,6 +398,17 @@ class RecordService @Inject constructor(
         val intent = StewardTask.intent(json, turn) ?: return
         val source = dao.message(turn.userMessageId)
         check(source?.let { it.role == "user" && !it.archived && it.meta.deletedAt == null && it.meta.version == intent.sourceVersion && it.text.contains(intent.quote) } == true) { "需求原话已变化，请重新核对" }
+        val floor = maxOf(dao.state().contextCutoffAt, dao.exclusions().maxOfOrNull { it.at } ?: 0)
+        val visited = mutableSetOf(turn.id)
+        var previousId = StewardTask.read(json, turn).continuedFrom
+        while (previousId != null) {
+            check(visited.add(previousId)) { "接续任务关联异常" }
+            val previous = dao.turn(previousId) ?: error("接续来源已不存在")
+            val previousTask = StewardTask.read(json, previous)
+            val previousSource = dao.message(previous.userMessageId)
+            check(previous.epoch == turn.epoch && previousSource?.let { it.role == "user" && !it.archived && it.meta.deletedAt == null && it.meta.createdAt > floor && it.meta.version == previousTask.intent?.sourceVersion } == true) { "接续来源已清空、遗忘或变化，请重新核对" }
+            previousId = previousTask.continuedFrom
+        }
     }
 
     private suspend fun checkLinkedConfirmation(turnId: String?, confirmationId: String?, mutations: List<Mutation>, state: AppMeta) {

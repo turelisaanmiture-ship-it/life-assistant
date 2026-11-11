@@ -18,6 +18,7 @@ import javax.inject.Singleton
 
 @Module @InstallIn(SingletonComponent::class)
 object AppModule {
+    @Provides fun reminderInspection(value: cn.afei.jiji.platform.AndroidReminderInspection): cn.afei.jiji.platform.ReminderInspection = value
     @Provides @Singleton fun research(http: OkHttpClient, clock: Clock): cn.afei.jiji.ai.ResearchGateway = cn.afei.jiji.ai.WebResearchClient(http, clock)
     @Provides fun apiKeys(store: cn.afei.jiji.platform.SecretStore): cn.afei.jiji.platform.ApiKeyStore = store
     @Provides fun apiSecrets(store: cn.afei.jiji.platform.SecretStore): cn.afei.jiji.platform.ApiSecretStore = store
@@ -30,7 +31,7 @@ object AppModule {
     }
     @Provides @Singleton fun database(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "afei-jiji.db")
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .setJournalMode(androidx.room.RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)

@@ -32,6 +32,7 @@ import androidx.paging.compose.itemKey
 import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.Measurement
 import cn.afei.jiji.domain.age
+import cn.afei.jiji.domain.HealthDetails
 import java.math.BigDecimal
 import java.time.*
 import kotlin.math.abs
@@ -73,7 +74,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
                 if (points.isEmpty()) EmptyState("还没有${if (metric == "weight") "体重" else "体脂"}测量点，记录后就能看到变化。")
                 else {
                     Text(selected!!.metricLabel(metric), fontSize = 26.sp, color = Forest, modifier = Modifier.padding(top = 12.dp))
-                    Text(selected.measuredAt.replace('T', ' '), color = Muted, fontSize = 12.sp)
+                    Text(measurementTime(selected), color = Muted, fontSize = 12.sp)
                     MeasurementChart(points, metric, index) { vm.select(it, metric) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { vm.select(index - 1, metric) }, enabled = index > 0) { SketchIcon("back", Modifier.size(16.dp)) }
@@ -89,7 +90,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
             item { SmallSection("基本资料", "修改资料", vm::configureProfile) }
             item { Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(17.dp)) {
                 Text(profile?.heightMm?.let { "身高 ${BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros()} cm" } ?: "身高未填写", fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Text(profile?.birthday?.let { "${age(LocalDate.parse(it), today)} 岁" } ?: "年龄未填写", fontSize = 16.sp)
+                Text(profile?.let { HealthDetails.ageLabel(it, today) } ?: "年龄未填写", fontSize = 16.sp)
             } }
             item { SmallSection("最近记录", "查看全部", { historyOpen = true }) }
             if (recent.isEmpty()) item { EmptyState("还没有测量记录。") }
@@ -111,7 +112,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
                 items(history.itemCount, key = history.itemKey { it.meta.id }) { i -> history[i]?.let { row ->
                     TextButton(onClick = { historyOpen = false; vm.edit(row) }, modifier = Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Text(listOfNotNull(if (row.weightGrams != null) "体重 ${row.metricLabel("weight")}" else null, if (row.fatBasisPoints != null) "体脂 ${row.metricLabel("fat")}" else null).joinToString(" · "), fontSize = 16.sp)
-                        Text(row.measuredAt.replace('T', ' '), color = Muted, fontSize = 12.sp)
+                        Text(measurementTime(row), color = Muted, fontSize = 12.sp)
                     } }
                 } }
             }
@@ -125,7 +126,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) { SketchIcon(if (metric == "weight") "weight" else "health", Modifier.size(15.dp)); Text(title, color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 7.dp)) }
             Text(latest?.metricLabel(metric) ?: if (metric == "weight") "— kg" else "— %", color = Forest, fontSize = 26.sp, modifier = Modifier.padding(top = 10.dp))
-            Text(latest?.measuredAt?.replace('T', ' ') ?: "还没有测量", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(latest?.let(::measurementTime) ?: "还没有测量", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             val change = if (latest == null || first == null) null else if (metric == "weight")
                 BigDecimal.valueOf(latest.weightGrams!! - first.weightGrams!!, 3) else BigDecimal.valueOf((latest.fatBasisPoints!! - first.fatBasisPoints!!).toLong(), 2)
             Text(change?.let { "较首次 ${if (it.signum() > 0) "+" else ""}${it.stripTrailingZeros().toPlainString()} ${if (metric == "weight") "kg" else "个百分点"}" } ?: "没测的可以留空", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))

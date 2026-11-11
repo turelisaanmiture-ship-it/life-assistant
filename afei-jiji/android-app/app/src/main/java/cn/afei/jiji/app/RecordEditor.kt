@@ -113,15 +113,15 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
 @Composable private fun MeasurementForm(record: Measurement, busy: Boolean, onSave: (BusinessRecord) -> Unit) {
     val initial = LocalDateTime.parse(record.measuredAt)
     var date by rememberSaveable(record.meta.id) { mutableStateOf(initial.toLocalDate().toString()) }
-    var time by rememberSaveable(record.meta.id) { mutableStateOf(initial.toLocalTime().toString().take(5)) }
+    var time by rememberSaveable(record.meta.id) { mutableStateOf(if (record.timeKnown) initial.toLocalTime().toString().take(5) else "") }
     var weight by rememberSaveable(record.meta.id) { mutableStateOf(record.weightGrams?.let { BigDecimal.valueOf(it, 3).stripTrailingZeros().toPlainString() }.orEmpty()) }
     var fat by rememberSaveable(record.meta.id) { mutableStateOf(record.fatBasisPoints?.let { BigDecimal.valueOf(it.toLong(), 2).stripTrailingZeros().toPlainString() }.orEmpty()) }
     Field("体重（kg，可留空）", weight, { weight = it }, modifier = Modifier.semantics { contentDescription = "测量体重" }, keyboardType = KeyboardType.Decimal)
     Field("体脂（%，可留空）", fat, { fat = it }, modifier = Modifier.semantics { contentDescription = "测量体脂" }, keyboardType = KeyboardType.Decimal)
     DateField("测量日期", date, { date = it })
     TimeField("测量时分", time, { time = it })
-    Text("体重和体脂可分别记录，未测量的项目保持空白。", color = Muted, fontSize = 12.sp)
-    Submit(busy, onSave) { record.copy(measuredAt = LocalDateTime.of(LocalDate.parse(date), LocalTime.parse(time)).toString(), weightGrams = weight.takeIf { it.isNotBlank() }?.let(Money::grams), fatBasisPoints = fat.takeIf { it.isNotBlank() }?.let(Money::fat)) }
+    Text("体重和体脂可分别记录；不知道时分可以留空，只保存测量日期。", color = Muted, fontSize = 12.sp)
+    Submit(busy, onSave) { record.copy(measuredAt = LocalDateTime.of(LocalDate.parse(date), if (time.isBlank()) LocalTime.MIDNIGHT else LocalTime.parse(time)).toString(), weightGrams = weight.takeIf { it.isNotBlank() }?.let(Money::grams), fatBasisPoints = fat.takeIf { it.isNotBlank() }?.let(Money::fat), timeKnown = time.isNotBlank()) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -147,8 +147,27 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
 @Composable private fun ProfileForm(record: Profile, busy: Boolean, onSave: (BusinessRecord) -> Unit) {
     var height by rememberSaveable(record.meta.id) { mutableStateOf(record.heightMm?.let { BigDecimal.valueOf(it.toLong(), 1).stripTrailingZeros().toPlainString() }.orEmpty()) }
     var birthday by rememberSaveable(record.meta.id) { mutableStateOf(record.birthday.orEmpty()) }
+    var birthYear by rememberSaveable(record.meta.id) { mutableStateOf(record.birthYear?.toString().orEmpty()) }
+    var birthMonth by rememberSaveable(record.meta.id) { mutableStateOf(record.birthMonth?.toString().orEmpty()) }
+    var birthDay by rememberSaveable(record.meta.id) { mutableStateOf(record.birthDay?.toString().orEmpty()) }
+    var reportedAge by rememberSaveable(record.meta.id) { mutableStateOf(record.reportedAge?.toString().orEmpty()) }
+    var ageAsOf by rememberSaveable(record.meta.id) { mutableStateOf(record.ageAsOf ?: LocalDate.now().toString()) }
     Field("身高（cm，可留空）", height, { height = it }, keyboardType = KeyboardType.Decimal)
-    DateField("出生日期", birthday, { birthday = it }, optional = true)
-    Text("年龄按出生日期自动计算。", color = Muted, fontSize = 12.sp)
-    Submit(busy, onSave) { record.copy(heightMm = height.takeIf { it.isNotBlank() }?.let { BigDecimal(it).movePointRight(1).intValueExact() }, birthday = birthday.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it).toString() }) }
+    DateField("完整出生日期（可留空）", birthday, { birthday = it; if (it.isBlank()) { birthYear = ""; birthMonth = ""; birthDay = "" } }, optional = true)
+    if (birthday.isBlank()) {
+        Field("出生年份（可留空）", birthYear, { birthYear = it }, keyboardType = KeyboardType.Number)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Field("月份（可留空）", birthMonth, { birthMonth = it }, Modifier.weight(1f), keyboardType = KeyboardType.Number)
+            Field("日期（可留空）", birthDay, { birthDay = it }, Modifier.weight(1f), keyboardType = KeyboardType.Number)
+        }
+        Field("已知年龄（可留空）", reportedAge, { reportedAge = it }, keyboardType = KeyboardType.Number)
+        if (reportedAge.isNotBlank()) DateField("年龄提供日期", ageAsOf, { ageAsOf = it })
+    }
+    Text("知道多少就记多少。完整生日用于计算年龄；自述年龄保留提供日期。", color = Muted, fontSize = 12.sp)
+    Submit(busy, onSave) {
+        val full = birthday.takeIf { it.isNotBlank() }?.let(LocalDate::parse)
+        record.copy(heightMm = height.takeIf { it.isNotBlank() }?.let { BigDecimal(it).movePointRight(1).intValueExact() }, birthday = full?.toString(),
+            birthYear = full?.year ?: birthYear.takeIf { it.isNotBlank() }?.toInt(), birthMonth = full?.monthValue ?: birthMonth.takeIf { it.isNotBlank() }?.toInt(), birthDay = full?.dayOfMonth ?: birthDay.takeIf { it.isNotBlank() }?.toInt(),
+            reportedAge = if (full != null) null else reportedAge.takeIf { it.isNotBlank() }?.toInt(), ageAsOf = if (full != null || reportedAge.isBlank()) null else LocalDate.parse(ageAsOf).toString())
+    }
 }
