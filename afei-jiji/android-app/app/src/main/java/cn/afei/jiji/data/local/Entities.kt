@@ -128,7 +128,7 @@ data class QuotaRevision(@PrimaryKey val id: String, val effectiveDate: String, 
 data class Profile(@Embedded override val meta: RecordMeta, val heightMm: Int?, val birthday: String?,
     @ColumnInfo(defaultValue = "NULL") val birthYear: Int? = null,
     @ColumnInfo(defaultValue = "NULL") val birthMonth: Int? = null,
-    @ColumnInfo(defaultValue = "NULL") val birthDay: Int? = null,
+    @ColumnInfo(name = "birthDayOfMonth", defaultValue = "NULL") val birthDay: Int? = null,
     @ColumnInfo(defaultValue = "NULL") val reportedAge: Int? = null,
     @ColumnInfo(defaultValue = "NULL") val ageAsOf: String? = null,
 ) : BusinessRecord

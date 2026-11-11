@@ -16,7 +16,7 @@ class TaskPlanner(private val records: RecordService, private val tools: AiTools
                 require(!goal.allMatching || goal.module != "plan" || goal.op == "delete_all" || goal.groupId != null || goal.text.isNotBlank() || goal.targetIds.isNotEmpty()) { "仅取消某套计划时，需要实际分组、关键词或目标ID，不能使用全库空范围" }
                 val rows = if (goal.targetIds.isNotEmpty()) goal.targetIds.map { dao.getRecord(goal.module, it) ?: error("目标记录未找到，请先核对真实对象") }
                 else if (goal.module == "plan" && (goal.allMatching || goal.groupId != null || goal.text.isNotBlank()))
-                    dao.planTargets(if (goal.text.isBlank()) "%" else "%${goal.text}%", goal.groupId.orEmpty())
+                    dao.planTargets(literalLike(goal.text), goal.groupId.orEmpty())
                 else if (goal.allMatching && goal.module in setOf("ledger", "measurement", "note")) tools.matchingTargets(goal)
                 else emptyList()
                 val selected = rows.filter { it.meta.id !in goal.excludeIds }

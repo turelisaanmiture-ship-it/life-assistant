@@ -86,14 +86,17 @@ class AiTools @Inject constructor(private val records: RecordService, private va
             val actions = properties["actions"]!!.jsonObject.let { if (settings.fullAccess) JsonObject(it - "maxItems") else it }; val items = actions["items"]!!.jsonObject
             JsonObject(properties + ("actions" to JsonObject(actions + ("items" to JsonObject(items + ("properties" to withModules(items["properties"]!!.jsonObject, business)))))))
         }
-        JsonObject(root + ("function" to JsonObject(function + ("parameters" to JsonObject(parameters + ("properties" to if (name in setOf("query_records", "query_trash")) JsonObject(narrowed + mapOf(
-            "offset" to buildJsonObject { put("type", "integer"); put("minimum", 0) },
-            "read_serial" to buildJsonObject { put("type", "integer") },
-            "type" to buildJsonObject { put("type", "string"); put("enum", JsonArray(listOf("income", "expense", "refund", "transfer").map(::JsonPrimitive))) },
-            "from" to buildJsonObject { put("type", "string") },
-            "until" to buildJsonObject { put("type", "string") },
-            "metric" to buildJsonObject { put("type", "string"); put("enum", JsonArray(listOf("weight", "fat").map(::JsonPrimitive))) },
-            "group_id" to buildJsonObject { put("type", "string") })) else narrowed))))))
+        val extra = if (name in setOf("query_records", "query_trash")) buildJsonObject {
+            put("offset", buildJsonObject { put("type", "integer"); put("minimum", 0) })
+            put("read_serial", buildJsonObject { put("type", "integer") })
+            put("from", buildJsonObject { put("type", "string") }); put("until", buildJsonObject { put("type", "string") })
+            if (name == "query_records") {
+                put("type", buildJsonObject { put("type", "string"); put("enum", JsonArray(listOf("income", "expense", "refund", "transfer").map(::JsonPrimitive))) })
+                put("metric", buildJsonObject { put("type", "string"); put("enum", JsonArray(listOf("weight", "fat").map(::JsonPrimitive))) })
+                put("group_id", buildJsonObject { put("type", "string") })
+            }
+        } else JsonObject(emptyMap())
+        JsonObject(root + ("function" to JsonObject(function + ("parameters" to JsonObject(parameters + ("properties" to JsonObject(narrowed + extra))))))))
     })
 
     fun currentTime(): JsonObject = DateFacts.snapshot(clock)
@@ -109,7 +112,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                     put("stored_plan_count", dao.storedPlanCount()); put("selection", args)
                     val offset = (args.number("offset") ?: 0).coerceAtLeast(0)
                     val matched = if (args.string("id") != null) if (data.jsonObject["status"]?.jsonPrimitive?.contentOrNull == "not_found") 0L else 1L
-                        else dao.countQueryPlans(args.string("from") ?: "0001-01-01", args.string("until") ?: "9999-12-31", "%${args.string("text").orEmpty().take(200)}%", args.string("group_id").orEmpty())
+                        else dao.countQueryPlans(args.string("from") ?: "0001-01-01", args.string("until") ?: "9999-12-31", literalLike(args.string("text").orEmpty().take(200)), args.string("group_id").orEmpty())
                     put("matched_count", matched); put("offset", offset)
                     val shown = if (data is JsonArray) data.size else if (matched > 0) 1 else 0
                     put("may_have_more", matched > offset + shown); put("has_more", matched > offset + shown)
@@ -142,13 +145,13 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         val result = when (kind) {
             "ledger" -> {
                 val aggregateOnly = args["aggregate"]?.jsonPrimitive?.booleanOrNull == true
-                val rows = if (aggregateOnly) emptyList() else dao.ledgerToolPage(from.toString(), until.toString(), category, type, "%$text%", limit, offset)
-                val totals = dao.queryTotals(from.toString(), until.toString(), category, "%$text%", type)
+                val rows = if (aggregateOnly) emptyList() else dao.ledgerToolPage(from.toString(), until.toString(), category, type, literalLike(text), limit, offset)
+                val totals = dao.queryTotals(from.toString(), until.toString(), category, literalLike(text), type)
                 buildJsonObject { put("cutoff", until.toString()); put("from", from.toString()); put("count", totals.count)
                     put("expense", Money.format(totals.expense)); put("income", Money.format(totals.income)); put("refunds", Money.format(totals.refunds)); put("transfers", Money.format(totals.transfers))
                     put("records", JsonArray(rows.map { document(it) })); put("aggregate_only", aggregateOnly); put("limited", !aggregateOnly && totals.count > rows.size) }
             }
-            "plan" -> JsonArray(dao.queryPlanPage(from.toString(), until.toString(), "%$text%", limit, (args.number("offset") ?: 0).coerceAtLeast(0).toInt(), args.string("group_id").orEmpty()).map { plan -> buildJsonObject {
+            "plan" -> JsonArray(dao.queryPlanPage(from.toString(), until.toString(), literalLike(text), limit, (args.number("offset") ?: 0).coerceAtLeast(0).toInt(), args.string("group_id").orEmpty()).map { plan -> buildJsonObject {
                 val until = args.string("until")?.let(LocalDate::parse) ?: day
                 val from = args.string("from")?.let(LocalDate::parse) ?: until
                 val progress = dao.queryProgress(plan.meta.id, from.toString(), until.toString(), 32)
@@ -175,14 +178,14 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 })
                 put("occurrences_from", first.toString()); put("occurrences_limited", first > from)
             } })
-            "note" -> JsonArray(dao.noteToolPage(noteBounds(args).first, noteBounds(args).second, "%$text%", limit, offset).map { document(it, includeBody = false) })
+            "note" -> JsonArray(dao.noteToolPage(noteBounds(args).first, noteBounds(args).second, literalLike(text), limit, offset).map { document(it, includeBody = false) })
             "measurement" -> JsonArray(dao.measurementToolPage(from.toString(), until.toString() + "T23:59:59.999999999", metric, limit, offset).map { document(it) })
             "profile" -> dao.profile()?.let { document(it) } ?: JsonNull
             "quota" -> {
                 if (until > day) buildJsonObject { put("status", "尚未开始") }
                 else records.quotaStatus(until).let { status -> buildJsonObject { put("cutoff", until.toString()); put("used", Money.format(status.used)); put("over", Money.format(status.over)); put("remaining", Money.format(status.remaining)); put("rule", status.quota?.let { document(it) } ?: JsonNull) } }
             }
-            "memory" -> JsonArray(relevantMemories(settings, day, text, candidatesOverride = dao.memoryToolPage(day.toString(), "%$text%", limit, offset)).map { document(it) })
+            "memory" -> JsonArray(relevantMemories(settings, day, text, candidatesOverride = dao.memoryToolPage(day.toString(), literalLike(text), limit, offset)).map { document(it) })
             else -> error("不支持这个查询模块")
         }
         return result.toString().also { require(it.length <= 32_000) { "结果较多，请缩小查询范围" } }
@@ -247,7 +250,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         val kind = args.string("module")!!
         val offset = (args.number("offset") ?: 0).coerceAtLeast(0)
         val limit = (args.number("limit") ?: 5).coerceIn(1, 20)
-        val text = "%${args.string("text").orEmpty().take(200)}%"
+        val text = literalLike(args.string("text").orEmpty().take(200))
         val count = if (args.string("id") != null) if ((data as? JsonObject)?.get("status")?.jsonPrimitive?.contentOrNull == "not_found") 0L else 1L
             else when (kind) {
                 "ledger" -> data.jsonObject["count"]!!.jsonPrimitive.long
@@ -306,7 +309,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         val limit = (args.number("limit") ?: 5).coerceIn(1, 20).toInt()
         val serial = dao.state().writeSerial
         require(args.number("read_serial") == null || args.number("read_serial") == serial) { "回收站已变化，请重新查询第一页" }
-        val text = "%${args.string("text").orEmpty().take(200)}%"
+        val text = literalLike(args.string("text").orEmpty().take(200))
         val bounds = noteBounds(args)
         val count = dao.trashToolCount(module, text, bounds.first, bounds.second)
         val items = buildJsonArray {

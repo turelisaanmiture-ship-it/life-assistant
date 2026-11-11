@@ -752,6 +752,16 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
                 manifest()
             }
         }
+        val sections = StewardManual.selected(dao.message(turn.userMessageId)?.text.orEmpty(), settings.read(), StewardTask.read(json, dao.turn(turn.id) ?: turn).intent)
+        updateTask(turn) { task ->
+            val u = task.usage
+            task.copy(usage = u.copy(responses = u.responses + 1, estimatedInputTokens = u.estimatedInputTokens + ContextBudget.estimate(sending, schemas),
+                estimatedGuideTokens = u.estimatedGuideTokens + ContextBudget.estimate(sending.filter { ChatInput.text(it).startsWith(StewardManual.PREFIX) }, null) + ContextBudget.estimate(StewardManual.general),
+                providerInputTokens = if (response.inputTokens == null && u.providerInputTokens == null) null else (u.providerInputTokens ?: 0) + (response.inputTokens ?: 0),
+                providerOutputTokens = if (response.outputTokens == null && u.providerOutputTokens == null) null else (u.providerOutputTokens ?: 0) + (response.outputTokens ?: 0),
+                providerUsageResponses = u.providerUsageResponses + if (response.inputTokens != null) 1 else 0,
+                guideChapters = (u.guideChapters + sections).distinct()))
+        }
         if (schemas == null) _live.value = _live.value?.copy(text = AssistantText.visible(response.text))
         return response
     }

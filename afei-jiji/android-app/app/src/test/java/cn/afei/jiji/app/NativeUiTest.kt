@@ -900,5 +900,18 @@ class NativeUiTest {
         assertFalse(account.apiSetup.value.message.orEmpty().contains("bad-key"))
         capture("12-api-failed", dialog = true)
     }
+    @Test fun reportedAgeAndUnknownMeasurementTimeAreVisibleInHealth() {
+        runBlocking {
+            records.execute(MutationBatch("rc17-health", "ui-test", listOf(
+                Mutation.Put(Profile(newMeta("ui-test", id = "profile", now = 1), 1700, null, reportedAge = 42, ageAsOf = "2026-11-01"), 0),
+                Mutation.Put(Measurement(newMeta("ui-test", id = "date-only", now = 1), "2026-10-31T00:00", "Asia/Shanghai", 80000, timeKnown = false), 0))))
+        }
+        launch(); compose.onNodeWithContentDescription("打开健康").performClick()
+        awaitUi { compose.onAllNodesWithText("42 岁（2026-11-01 提供）").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("42 岁（2026-11-01 提供）").assertIsDisplayed()
+        compose.onAllNodesWithText("2026-10-31（时分未提供）", substring = true).onFirst().assertIsDisplayed()
+        capture("57-health-age-and-date-only")
+    }
+
 }
 

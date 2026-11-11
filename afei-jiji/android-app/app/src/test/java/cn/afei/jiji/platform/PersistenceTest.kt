@@ -50,6 +50,29 @@ class PersistenceTest {
         val record = LedgerEntry(newMeta("disk-epoch", id = id, now = clock.millis()), LedgerType.EXPENSE, 30, "伙食", id, "2026-11-01", zoneId = clock.zone.id)
         records.execute(MutationBatch("add-$id", "disk-epoch", listOf(Mutation.Put(record, 0))))
     }
+    @Test fun upgradingRc16PreservesOldPrecisionAndPersistsNewPartialHealthInformation() = runBlocking {
+        db.close(); context.deleteDatabase(name)
+        val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/10.json").readText()).jsonObject["database"]!!.jsonObject
+        BundledSQLiteDriver().open(context.getDatabasePath(name).absolutePath).use { connection ->
+            for (entry in schema["entities"]!!.jsonArray) {
+                val table = entry.jsonObject; val tableName = table["tableName"]!!.jsonPrimitive.content
+                connection.execSQL(table["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                table["indices"]?.jsonArray?.forEach { connection.execSQL(it.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)) }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+            connection.execSQL("INSERT INTO app_meta (id,epoch,writeSerial,generation,contextCutoffAt,contextBoundaryReason) VALUES (1,'disk-epoch',3,0,0,'none')")
+            connection.execSQL("INSERT INTO profile (id,epoch,version,createdAt,updatedAt,source,createdZone,updatedZone,heightMm,birthday) VALUES ('profile','disk-epoch',1,1,1,'用户','Asia/Shanghai','Asia/Shanghai',1700,'1984-07-08')")
+            connection.execSQL("INSERT INTO measurements (id,epoch,version,createdAt,updatedAt,source,createdZone,updatedZone,measuredAt,zoneId,weightGrams) VALUES ('old','disk-epoch',1,1,1,'用户','Asia/Shanghai','Asia/Shanghai','2026-10-31T23:37','Asia/Shanghai',85000)")
+            connection.execSQL("PRAGMA user_version=10")
+        }
+        db = open(); bind()
+        assertEquals("1984-07-08", db.dao().profile()!!.birthday); assertNull(db.dao().profile()!!.reportedAge)
+        assertTrue(db.dao().measurement("old")!!.timeKnown)
+        val profile = db.dao().profile()!!.copy(birthday = null, reportedAge = 42, ageAsOf = "2026-11-01")
+        records.execute(MutationBatch("partial-health", "disk-epoch", listOf(Mutation.Put(profile, 1), Mutation.Put(Measurement(newMeta("disk-epoch", id = "date-only", now = clock.millis()), "2026-10-31T00:00", clock.zone.id, 80000, timeKnown = false), 0))))
+        db.close(); db = open(); bind()
+        assertEquals(42, db.dao().profile()!!.reportedAge); assertNull(db.dao().profile()!!.birthday); assertFalse(db.dao().measurement("date-only")!!.timeKnown)
+    }
     @Test fun upgradingRc15RemovesAccidentalCutoffsButKeepsExplicitForgetAndArchivedChat() = runBlocking {
         for (forgetAt in listOf(0L, 500L)) {
             db.close(); context.deleteDatabase(name)

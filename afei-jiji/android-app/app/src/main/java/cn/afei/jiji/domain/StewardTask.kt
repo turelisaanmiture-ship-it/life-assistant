@@ -44,6 +44,7 @@ data class StewardTask(
     val checks: List<GoalCheck> = emptyList(),
     val coverageReviewed: Boolean = false,
     val continuedFrom: String? = null,
+    val usage: TaskUsage = TaskUsage(),
 ) {
     val pending: List<TaskPermission> get() {
         if (intent?.goals?.isNotEmpty() == true) return intent.goals.flatMap { goal ->
@@ -82,6 +83,11 @@ fun Mutation.taskPermission(): TaskPermission = when (this) {
 
 @Serializable
 data class TaskFailure(val code: String, val stage: String, val tool: String? = null, val argumentChars: Int? = null, val offset: Int? = null)
+
+@Serializable
+data class TaskUsage(val responses: Int = 0, val estimatedInputTokens: Long = 0, val estimatedGuideTokens: Long = 0,
+    val providerInputTokens: Long? = null, val providerOutputTokens: Long? = null, val providerUsageResponses: Int = 0,
+    val guideChapters: List<String> = emptyList())
 
 @Serializable
 data class ContextManifest(val includedMessageIds: List<String> = emptyList(), val availableMessages: Long = 0,

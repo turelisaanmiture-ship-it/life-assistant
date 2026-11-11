@@ -21,9 +21,31 @@ class FieldPatch(private val data: JsonObject, nullable: Set<String>) {
 }
 
 object HealthToolInput {
+    private fun chineseNumber(text: String): Int? {
+        text.toIntOrNull()?.let { return it }
+        val digits = "零一二三四五六七八九"
+        if (text.all { it == '〇' || it in digits }) return text.map { if (it == '〇') '0' else ('0'.code + digits.indexOf(it)).toChar() }.joinToString("").toIntOrNull()
+        val parts = text.split('十')
+        if (parts.size == 2) return (if (parts[0].isBlank()) 1 else chineseNumber(parts[0]) ?: return null) * 10 + (if (parts[1].isBlank()) 0 else chineseNumber(parts[1]) ?: return null)
+        return null
+    }
+    private fun explicitDates(text: String): List<LocalDate> {
+        val numeric = Regex("([0-9]{4})[-/]([0-9]{1,2})[-/]([0-9]{1,2})")
+        val chinese = Regex("([0-9一二三四五六七八九〇零]{4})年([0-9一二三四五六七八九十]{1,3})月([0-9一二三四五六七八九十]{1,3})[日号]")
+        return (numeric.findAll(text) + chinese.findAll(text)).mapNotNull { match -> runCatching {
+            LocalDate.of(chineseNumber(match.groupValues[1])!!, chineseNumber(match.groupValues[2])!!, chineseNumber(match.groupValues[3])!!)
+        }.getOrNull() }.toList()
+    }
     fun profile(meta: RecordMeta, previous: Profile?, data: JsonObject, userText: String, day: String): Profile {
         val patch = FieldPatch(data, setOf("height", "birthday", "birth_year", "birth_month", "birth_day", "age", "age_as_of"))
         val oldBirthday = previous?.birthday?.let(LocalDate::parse)
+        for ((key, suffix) in listOf("birth_year" to "年", "birth_month" to "月", "birth_day" to "[日号]")) {
+            if (!patch.has(key) || patch.integer(key) == null) continue
+            val value = patch.integer(key)
+            val grounded = Regex("([0-9一二三四五六七八九十〇零]+)$suffix").findAll(userText).any { chineseNumber(it.groupValues[1]) == value } ||
+                explicitDates(userText).any { when (key) { "birth_year" -> it.year; "birth_month" -> it.monthValue; else -> it.dayOfMonth } == value }
+            require(grounded) { "出生信息需要用户明确提供；只有年龄时保存age，不推算生日" }
+        }
         var year = patch.integer("birth_year", previous?.birthYear ?: oldBirthday?.year)
         var month = patch.integer("birth_month", previous?.birthMonth ?: oldBirthday?.monthValue)
         var date = patch.integer("birth_day", previous?.birthDay ?: oldBirthday?.dayOfMonth)
@@ -32,7 +54,7 @@ object HealthToolInput {
             if (birthday == null) { year = null; month = null; date = null }
             else {
                 val value = LocalDate.parse(birthday)
-                val fullDate = Regex("[0-9]{4}[-/][0-9]{1,2}[-/][0-9]{1,2}|[0-9一二三四五六七八九〇零]{4}年[0-9一二三四五六七八九十]{1,3}月[0-9一二三四五六七八九十]{1,3}日").containsMatchIn(userText)
+                val fullDate = value in explicitDates(userText)
                 val knownParts = (year == value.year && month == value.monthValue && date == value.dayOfMonth)
                 require(fullDate || knownParts && listOf("birth_year", "birth_month", "birth_day").any(patch::has)) { "生日需要明确的年月日；只有年龄请保存age，不推算生日" }
                 year = value.year; month = value.monthValue; date = value.dayOfMonth
@@ -41,6 +63,7 @@ object HealthToolInput {
             birthday = if (year != null && month != null && date != null) LocalDate.of(year, month, date).toString() else null
         }
         val reportedAge = patch.integer("age", previous?.reportedAge)
+        if (patch.has("age") && reportedAge != null) require(Regex("([0-9一二三四五六七八九十〇零]+)岁").findAll(userText).any { chineseNumber(it.groupValues[1]) == reportedAge } || userText.trim().trimEnd('。', '！', '!').toIntOrNull() == reportedAge) { "年龄需要本人明确提供，不能从其他数字猜测" }
         val ageOn = if (reportedAge == null) null else if (patch.has("age")) patch.text("age_as_of") ?: day else patch.text("age_as_of", previous?.ageAsOf)
         if (patch.has("age") && reportedAge != null && birthday != null) require(age(LocalDate.parse(birthday), LocalDate.parse(ageOn!!)) == reportedAge) {
             "这次年龄与已有生日不一致，请先核对哪一项需要纠正，不覆盖生日" }

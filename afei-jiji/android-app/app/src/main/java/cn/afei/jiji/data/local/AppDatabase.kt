@@ -21,7 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_10_11 = object : Migration(10, 11) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE measurements ADD COLUMN timeKnown INTEGER NOT NULL DEFAULT 1")
-                for (field in listOf("birthYear", "birthMonth", "birthDay", "reportedAge"))
+                for (field in listOf("birthYear", "birthMonth", "birthDayOfMonth", "reportedAge"))
                     connection.execSQL("ALTER TABLE profile ADD COLUMN $field INTEGER DEFAULT NULL")
                 connection.execSQL("ALTER TABLE profile ADD COLUMN ageAsOf TEXT DEFAULT NULL")
             }

@@ -26,6 +26,7 @@ class TaskRecovery(private val records: RecordService, private val tools: AiTool
         val old = source(args, current, settings)
         val serial = dao.state().writeSerial
         val verified = planner.verify(old)
+        val oldIntent = requireNotNull(verified.intent)
         val complete = verified.checks.isNotEmpty() && verified.checks.all { it.satisfied }
         val recheck = args["recheck"]?.jsonPrimitive?.booleanOrNull == true
         if (recheck) gate.mutex.withLock {
@@ -40,9 +41,10 @@ class TaskRecovery(private val records: RecordService, private val tools: AiTool
         val offset = args["offset"]?.jsonPrimitive?.intOrNull ?: 0; val limit = (args["limit"]?.jsonPrimitive?.intOrNull ?: 5).coerceIn(1, 20)
         val targetOffset = args["target_offset"]?.jsonPrimitive?.intOrNull ?: 0; val targetLimit = (args["target_limit"]?.jsonPrimitive?.intOrNull ?: 10).coerceIn(1, 20)
         require(offset >= 0 && targetOffset >= 0)
-        val goals = verified.intent!!.goals.filter { args["goal_id"]?.jsonPrimitive?.content?.let { id -> it.id == id } != false }
+        val goals = oldIntent.goals.filter { args["goal_id"]?.jsonPrimitive?.content?.let { id -> it.id == id } != false }
         return buildJsonObject {
-            put("task_id", old.id); put("source_message_id", old.userMessageId); put("goal", verified.intent.goal)
+            put("task_id", old.id); put("source_message_id", old.userMessageId); put("goal", oldIntent.goal)
+            put("usage", json.encodeToJsonElement(verified.usage)); put("usage_note", "estimated为本地估算；provider为服务商返回，若providerUsageResponses少于responses则仅覆盖部分响应，不是完整计费。")
             put("read_serial", serial); put("program_verified_complete", complete); put("state_rechecked", recheck); put("business_records_changed", false)
             put("matched_count", goals.size); put("offset", offset); put("has_more", goals.size > offset + limit); put("next_offset", if (goals.size > offset + limit) JsonPrimitive(offset + limit) else JsonNull)
             put("goals", buildJsonArray { goals.drop(offset).take(limit).forEach { goal ->
@@ -72,11 +74,12 @@ class TaskRecovery(private val records: RecordService, private val tools: AiTool
         require(StewardTask.read(json, current).effects.isEmpty()) { "本轮已经保存了操作，请在当前目标内继续，不切换旧任务" }
         val old = source(args, current, settings)
         val verified = planner.verify(old)
-        val pending = verified.intent!!.goals.filter { goal -> verified.checks.none { it.goalId == goal.id && it.satisfied } }
+        val oldIntent = requireNotNull(verified.intent)
+        val pending = oldIntent.goals.filter { goal -> verified.checks.none { it.goalId == goal.id && it.satisfied } }
         require(pending.all { declared.permits(it.module, it.op) }) { "当前声明范围没有覆盖旧任务剩余工作，请先补全当前意图" }
         val goalIds = pending.map { it.id }.toSet()
-        val task = verified.copy(intent = verified.intent.copy(sourceMessageId = user.meta.id, sourceVersion = user.meta.version,
-            generation = current.generation, quote = user.text, goals = if (pending.isEmpty()) verified.intent.goals else pending,
+        val task = verified.copy(intent = oldIntent.copy(sourceMessageId = user.meta.id, sourceVersion = user.meta.version,
+            generation = current.generation, quote = user.text, goals = if (pending.isEmpty()) oldIntent.goals else pending,
             operations = if (pending.isEmpty()) emptyList() else pending.map { TaskPermission(it.module, it.op) }.distinct()),
             effects = if (pending.isEmpty()) verified.effects else verified.effects.filter { it.goalId in goalIds },
             checks = if (pending.isEmpty()) verified.checks else verified.checks.filter { it.goalId in goalIds },

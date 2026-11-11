@@ -16,7 +16,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Serializable data class RawToolCall(val id: String, val name: String, val arguments: String)
-data class ChatResponse(val text: String, val tools: List<RawToolCall>, val reasoning: String? = null)
+data class ChatResponse(val text: String, val tools: List<RawToolCall>, val reasoning: String? = null,
+    val inputTokens: Long? = null, val outputTokens: Long? = null)
 data class ApiConfig(val base: String, val model: String, val key: String, val deepSeek: Boolean, val thinking: Boolean = false)
 class ProviderContextException : IOException("这次内容超过模型上下文容量，请缩小查询范围后继续；已有记录会保留")
 class ProviderImageException(large: Boolean = false) : IOException(if (large) "图片请求较大，请裁剪或减少图片后重试；原图片仍保留" else "服务拒绝了图片请求，请检查所选模型是否支持识图，或更换支持图片的模型；原图片仍保留")
@@ -40,12 +41,18 @@ class StreamAssembler(private val json: Json) {
     private val calls = sortedMapOf<Int, Parts>()
     private var finished = false
     private var finishReason: String? = null
+    private var inputTokens: Long? = null
+    private var outputTokens: Long? = null
     var ended: Boolean = false
         private set
     val text: String get() = content.toString()
     fun accept(data: String) {
         if (data == "[DONE]") { finished = true; ended = true; return }
         val root = try { json.parseToJsonElement(data).jsonObject } catch (_: Exception) { error("服务返回的流式分片格式无效，未执行新操作") }
+        root["usage"]?.takeUnless { it is JsonNull }?.jsonObject?.let { usage ->
+            inputTokens = (usage["prompt_tokens"] ?: usage["input_tokens"])?.jsonPrimitive?.longOrNull?.takeIf { it >= 0 } ?: inputTokens
+            outputTokens = (usage["completion_tokens"] ?: usage["output_tokens"])?.jsonPrimitive?.longOrNull?.takeIf { it >= 0 } ?: outputTokens
+        }
         val choice = root["choices"]?.jsonArray?.firstOrNull()?.jsonObject ?: return
         choice["finish_reason"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content?.let { finishReason = it; finished = true }
         val delta = choice["delta"]?.jsonObject ?: return
@@ -83,7 +90,7 @@ class StreamAssembler(private val json: Json) {
             RawToolCall(part.id, part.name.toString(), part.arguments.toString())
         }
         require(tools.map { it.id }.distinct().size == tools.size) { "工具调用身份重复" }
-        return ChatResponse(text, tools, if (reasoningSeen) reasoning.toString() else null)
+        return ChatResponse(text, tools, if (reasoningSeen) reasoning.toString() else null, inputTokens, outputTokens)
     }
 }
 
