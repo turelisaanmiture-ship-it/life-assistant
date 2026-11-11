@@ -1,0 +1,16 @@
+[
+  {
+    "id": 13847735054,
+    "name": "afei-jiji-verification-fa46764689ef816d50d7673ebd2a7859dcc3358c",
+    "sizeInBytes": 7761803,
+    "sha256": "9577d7c16625ec48720ee2b318205a4f96be96b00601cdb9341690fe75539f77",
+    "sourceCommit": "fa46764689ef816d50d7673ebd2a7859dcc3358c"
+  },
+  {
+    "id": 13847296579,
+    "name": "afei-jiji-unsigned-release-fa46764689ef816d50d7673ebd2a7859dcc3358c",
+    "sizeInBytes": 172916047,
+    "sha256": "650a61db2f86c7c0b980496534d08f0e59855fea8e2bcc4fdb680beb4af2612d",
+    "sourceCommit": "fa46764689ef816d50d7673ebd2a7859dcc3358c"
+  }
+]

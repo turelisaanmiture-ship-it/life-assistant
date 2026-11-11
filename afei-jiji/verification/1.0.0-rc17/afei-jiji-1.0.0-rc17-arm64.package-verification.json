@@ -1,0 +1,115 @@
+{
+  "applicationId": "cn.afei.jiji",
+  "versionCode": 17,
+  "versionName": "1.0.0-rc17",
+  "minSdk": 26,
+  "targetSdk": 36,
+  "compileSdk": 37,
+  "debuggable": false,
+  "bytes": 275746645,
+  "sha256": "35d518d1cb70eb1d5cb482e769476b2b1b00cee66b19bb36568d1e9290b9715e",
+  "certificateSha256": "79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d",
+  "signatureSchemes": [
+    2,
+    3
+  ],
+  "zipCrcValid": true,
+  "alignmentBytes": 16384,
+  "abi": "arm64-v8a",
+  "exactCiPayloadMembers": 132,
+  "nativeLibraries": [
+    {
+      "file": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "zipDataOffset": 2637824,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6"
+    },
+    {
+      "file": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "zipDataOffset": 2654208,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "11bd2537cc881528f7a249a74e42b87ff779ef99617b7cb93146ae9c1866a2d6"
+    },
+    {
+      "file": "lib/arm64-v8a/libonnxruntime.so",
+      "zipDataOffset": 2670592,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "33847ad43bffe204699fd4a27f7f3603452a8cdaf2f9a44983a0bc31ffcf2da1"
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-c-api.so",
+      "zipDataOffset": 24936448,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "0eadae93c4d595a26584d7eebde7b397b9a36d01eee3ebc7262e0d34df2fce10"
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-cxx-api.so",
+      "zipDataOffset": 29245440,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "de94e0952a124eb22e86d754e11aa0489a065affc837911a8ed5e7fd843baad6"
+    },
+    {
+      "file": "lib/arm64-v8a/libsherpa-onnx-jni.so",
+      "zipDataOffset": 29523968,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "5db8f89f12b2c900a98c9e01e00c475c59db35e9437a62e36e27839ec48b5575"
+    },
+    {
+      "file": "lib/arm64-v8a/libsqliteJni.so",
+      "zipDataOffset": 34144256,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "sha256": "9d3ad85cca0b7b02e0fe31beec3f17c86cccdebf62e1d1c47ac46743f4967a99"
+    }
+  ],
+  "pinnedModels": [
+    {
+      "file": "tokens.txt",
+      "bytes": 315894,
+      "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+    },
+    {
+      "file": "model.int8.onnx",
+      "bytes": 239233841,
+      "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+    },
+    {
+      "file": "silero_vad.onnx",
+      "bytes": 643854,
+      "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+    }
+  ],
+  "licenseComponents": 118,
+  "sourceCommit": "fa46764689ef816d50d7673ebd2a7859dcc3358c",
+  "ciRun": "43000759822"
+}
