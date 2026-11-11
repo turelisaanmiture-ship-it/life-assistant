@@ -1,0 +1,139 @@
+{
+  "baselineCount": 319,
+  "currentCount": 344,
+  "added": 25,
+  "renamed": [
+    {
+      "class": "cn.afei.jiji.ai.StewardEngineTest",
+      "before": "normalConversationUsesThePersonaAndABoundedContextWithoutBackgroundModelCalls",
+      "after": "longConversationUsesPersonaAndOneForegroundSourceBoundSummary"
+    }
+  ],
+  "cases": [
+    {
+      "class": "cn.afei.jiji.ai.ContextContinuityTest",
+      "name": "aStaleNetworkSnapshotCannotOverwriteNewTaskReceiptsOrContextMetadata",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.ContextContinuityTest",
+      "name": "editedOrArchivedSourceInvalidatesDerivedContextWithoutDeletingRawData",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.ContextContinuityTest",
+      "name": "explicitPrivacyBoundaryBlocksOlderRawChatAndDerivedNotes",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.ContextContinuityTest",
+      "name": "futurePlanPagingReportsActualTotalAndStableGroup",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.ContextContinuityTest",
+      "name": "memoryOffStillSearchesOldRawTextAndReadsEveryPageAndNeighbors",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.ContextContinuityTest",
+      "name": "moduleAndMemorySwitchesKeepUserChatButHideRestrictedAssistantEvidence",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.ContextContinuityTest",
+      "name": "ordinaryDeleteAndUndoPreserveRawChatNotesAndUnrelatedGuidance",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.KnowledgeSourcesTest",
+      "name": "rotatingDetailedSourcesNeverErasesAnEarlierRestrictedModule",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "aSingleReceiptDoesNotCompleteTheOtherThreeFutureObjects",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "ambiguousTextCannotSilentlySelectTheFirstMatchingPlan",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "frozenGroupCannotExpandToUnrelatedOrNewlyAddedObjects",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "multiGoalWritesRequireInternalScopeReviewAndNeverAUserConfirmation",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "plansCreatedInOneMessageKeepSeparateGoalGroupsAndSharedFitnessComponents",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "postconditionReReadDetectsAnUndoAfterAReceipt",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "retryIdentityIgnoresAnInventedNewClientReferenceButKeepsDifferentGoals",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "reviewMustUseTheWholeUtteranceAndTheRealObjectCount",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "schedulingPostconditionsCheckEffectiveTimeInsteadOfTheOldBaseClock",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.TaskScopeTest",
+      "name": "scopedUndoResolvesReceiptObjectsAndCannotUndoOtherTargetsInTheSameBatch",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.UnifiedStewardTest",
+      "name": "malformedToolArgumentsAreRepairedBeforeOneRealWriteWithoutExposingRawPayload",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.UnifiedStewardTest",
+      "name": "partialCancellationCannotBecomeAllDoneAndTheRemainingFuturePlansAreActuallyRemoved",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.ai.UnifiedStewardTest",
+      "name": "repeatedMalformedToolsStopAfterTwoRepairsAndExecuteNoneOfTheMixedResponse",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.app.NativeUiTest",
+      "name": "aZeroCommitFailureShowsOneErrorAndRetryInsteadOfContinueRemainingSteps",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.app.NativeUiTest",
+      "name": "planCalendarRemainsBelowTabsAfterScrollingAndCountsExplainTodayVersusAll",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.domain.BackupFormatTest",
+      "name": "sourceBoundConversationNotesRoundTripAndInvalidSourcesAreDroppedOnRestore",
+      "status": "passed"
+    },
+    {
+      "class": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "upgradingRc15RemovesAccidentalCutoffsButKeepsExplicitForgetAndArchivedChat",
+      "status": "passed"
+    }
+  ]
+}

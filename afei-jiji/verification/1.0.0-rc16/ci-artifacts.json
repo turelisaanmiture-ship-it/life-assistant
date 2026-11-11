@@ -1,0 +1,14 @@
+[
+  {
+    "id": 13818616506,
+    "name": "afei-jiji-verification-f6d64e5fc3b3204b906aaff8f86a417abb78db6a",
+    "bytes": 7562617,
+    "digest": "sha256:7f94f4aee7db9d089753b68fa63cc06afab63ea70227bc6268a07cc68dbe5cc7"
+  },
+  {
+    "id": 13817919534,
+    "name": "afei-jiji-unsigned-release-f6d64e5fc3b3204b906aaff8f86a417abb78db6a",
+    "bytes": 172881021,
+    "digest": "sha256:34cacecdf861668be9fe40ee66448b9cd2824d6cb1ba3f5be0dc0521d0a39ddb"
+  }
+]

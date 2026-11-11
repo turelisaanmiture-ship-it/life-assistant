@@ -1,0 +1,393 @@
+{
+  "baselineCommit": "4c3e709ce4f389971ec1cc7958d7cbb91b0c5380",
+  "sourceCommit": "f6d64e5fc3b3204b906aaff8f86a417abb78db6a",
+  "runtimeFileChanges": 34,
+  "note": "Includes documentation and rc15 evidence added after the rc15 build source; runtime changes are counted separately.",
+  "files": [
+    {
+      "path": "afei-jiji/android-app/app/build.gradle.kts",
+      "status": "modified",
+      "before": "be94034fd3bcaaf23c5841e79e240a72774e9804",
+      "after": "c0b2bc87e653167884e2d83f3a0a3c38c0d38917",
+      "size": 7101
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/AiTools.kt",
+      "status": "modified",
+      "before": "a0dd9b7cf3a37b9c90d4e06f0b4a49a0b4a42da3",
+      "after": "10b237d526820b2a9b75e08060d2440a45028cf0",
+      "size": 62524
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ChatClient.kt",
+      "status": "modified",
+      "before": "bd60c924db5e9fe58931990f0512a73ad975df89",
+      "after": "28b824aab604e45a3acc308175b5ee0c7bd3cc06",
+      "size": 12789
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ContextBudget.kt",
+      "status": "modified",
+      "before": "3f570196d28f941ad3d298c24d585ef3e6948d96",
+      "after": "e9db7d9384e809d806f67ada9f568bf7cb79660a",
+      "size": 3836
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ConversationStore.kt",
+      "status": "modified",
+      "before": "b035f6506d8baa1a7268e49ac17b4f187351a310",
+      "after": "e5d11bdc170d78c265501cb5c0e7a227a6bc00df",
+      "size": 10723
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/KnowledgeSources.kt",
+      "status": "modified",
+      "before": "bd8a102cf796bf0415a0b78bc2b563cb1d73a8f7",
+      "after": "ea8b5acd07aade645b9f4fc09e281aa132a75ded",
+      "size": 2617
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/StewardEngine.kt",
+      "status": "modified",
+      "before": "b016b1472002139127f3f1ed56cf39f8512870e7",
+      "after": "8e5d2df7a98c58e20460271c115589754a04e185",
+      "size": 82677
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/TaskTools.kt",
+      "status": "modified",
+      "before": "8f354ed85fe48db7d5d9286c2f0ab3bdf1bb692e",
+      "after": "70535ce01ce31e0243addaa0ffa9a0aabf315fad",
+      "size": 12833
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/AppModule.kt",
+      "status": "modified",
+      "before": "05f05e9830148a96506cbd1e3a6264a9aa5fa188",
+      "after": "e33db89496b906be0eede22f88e95878ab1a4eed",
+      "size": 2417
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/AppDao.kt",
+      "status": "modified",
+      "before": "a93877f35736edba09f19f9401fcad22f4768b64",
+      "after": "124a99c4be5b3d7c424d3db7ba0dd3022d6155aa",
+      "size": 32731
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/AppDatabase.kt",
+      "status": "modified",
+      "before": "eecdcac1384c667ccda596a5b2b6ce4ea55b1cef",
+      "after": "63d086bceef9ed3cf82c0a1944944b00677b3cda",
+      "size": 7609
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/Entities.kt",
+      "status": "modified",
+      "before": "b7c37751523d16af0ade308020d35b1fe5a886db",
+      "after": "bba8ac9d1ec6ee8d2d2f09944cd822c648aa8974",
+      "size": 10235
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/settings/SettingsStore.kt",
+      "status": "modified",
+      "before": "6b491879978366c4ada671ea919fa1cb25900952",
+      "after": "e2178f59485fe581e90ae86bd960c76eb2a8f1f4",
+      "size": 6467
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/BackupFormat.kt",
+      "status": "modified",
+      "before": "f7037e3031caf11af3a3b88fb07f44b31c6aa8c5",
+      "after": "2a84470388b1b17df3bce8965113e25aef5df345",
+      "size": 11698
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/RecordService.kt",
+      "status": "modified",
+      "before": "dc87842b0db103a202ff5b5c92a545f00aac4499",
+      "after": "bd2d7cb7232c219cfdf80ee22d45968898efd3be",
+      "size": 41696
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/Rules.kt",
+      "status": "modified",
+      "before": "06e3a2f301bf6545dce24c5f255736763fec325e",
+      "after": "b26a70d2c89a76023bec10232a22ff7eb41f21e0",
+      "size": 10262
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/StewardTask.kt",
+      "status": "modified",
+      "before": "6daf059f430eb2750b93732addaa8eacf98e5563",
+      "after": "89f44282c108948031ec2e6187dffdd879f15d1d",
+      "size": 5306
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/account/MemorySheet.kt",
+      "status": "modified",
+      "before": "fc0eab61dfb7e5543c7ecaaefac7680a9a1ce377",
+      "after": "ce7e7c998f42bf0665c83b9af85f26295264dd54",
+      "size": 11672
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/ChatScreen.kt",
+      "status": "modified",
+      "before": "1210c7cf03af44c1edf99c413ef278dc0cae4457",
+      "after": "79f07bd3b822acbd8dc645e6d2135b014fe81753",
+      "size": 23810
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/plans/PlansScreen.kt",
+      "status": "modified",
+      "before": "7ee40703a4dc062375dcf2646fa34d557974f88c",
+      "after": "68e727b3c4d7b838a4e621c656be4e106f1e0903",
+      "size": 11382
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/BackupService.kt",
+      "status": "modified",
+      "before": "368d89d394301969da1c97ff2a3eaa89db40d07b",
+      "after": "bc716254f79392f8a0df131c47d891f28ba752b2",
+      "size": 18332
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/KnowledgeSourcesTest.kt",
+      "status": "modified",
+      "before": "7717a8b2b47f0db1f5434ea37a2cc0ed25b9e09c",
+      "after": "946469812d126c067d99fabb0d1c60c06fa184f1",
+      "size": 1868
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/StewardEngineTest.kt",
+      "status": "modified",
+      "before": "2d6abc9113c76cd3efb3b5d06ddd7fc82a8e6f94",
+      "after": "dd342026ee280b7bdcdf1e512d2f30300eb415c8",
+      "size": 72488
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/TaskIntentTest.kt",
+      "status": "modified",
+      "before": "8ff4884c7f5b1a25e5c425591a2951257ab044ad",
+      "after": "ae63fe285cd0f1f12168f855152b87ed5b61cc8c",
+      "size": 5039
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/UnifiedStewardTest.kt",
+      "status": "modified",
+      "before": "04b95076866432434466040f51d08eff3b26541c",
+      "after": "ae367ca9f8748689fdc0f00cf47486c152fb08ab",
+      "size": 27033
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/app/NativeUiTest.kt",
+      "status": "modified",
+      "before": "33f64194090b7ef94b7bb24d6d773b1ee43963ee",
+      "after": "5f1d8ca7cdb2fe54fd521eb820db4be49ee58d68",
+      "size": 70004
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/BackupFormatTest.kt",
+      "status": "modified",
+      "before": "9670bd9165a44d07fb6dc1b52af48a4bf39d4726",
+      "after": "77aa91e0155f3675b260d333e3129b426b3f65e1",
+      "size": 7067
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/PersistenceTest.kt",
+      "status": "modified",
+      "before": "debc37423e16dd7836fac9ad9a2a376666d71e9d",
+      "after": "868522e7a02e612bceebbdf31c1bd6efc8297fea",
+      "size": 27037
+    },
+    {
+      "path": "afei-jiji/docs/05-开发进度与验证.md",
+      "status": "modified",
+      "before": "378845dad0bb4c74b8488b94f7fc98618216e154",
+      "after": "65126885c3cc24f2ca03d93d9d2d80ca1852711b",
+      "size": 38442
+    },
+    {
+      "path": "afei-jiji/docs/21-统一管家协作与rc15设计.md",
+      "status": "modified",
+      "before": "8a447544f583775b7e3e4a04534f3d6312de0395",
+      "after": "41274677eecc98bd91bf50505822be9dfeb02a45",
+      "size": 6040
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/10.json",
+      "status": "added",
+      "before": null,
+      "after": "fec4f74d2fcd64a70fc6d45b8cf713582742056d",
+      "size": 67220
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ConversationContext.kt",
+      "status": "added",
+      "before": null,
+      "after": "867716802420a88b9863054772e0b6ea1bb2843a",
+      "size": 9104
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ConversationTools.kt",
+      "status": "added",
+      "before": null,
+      "after": "2dec8d437185f09a1d4482c0fa598aec944d97e2",
+      "size": 2805
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/TaskPlanner.kt",
+      "status": "added",
+      "before": null,
+      "after": "4df9f46cc68cc5b55acf6fb80b64801bef340c69",
+      "size": 11504
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/ContextContinuityTest.kt",
+      "status": "added",
+      "before": null,
+      "after": "6adc64d4b6d01b85735e69d268615cd3d26e93a7",
+      "size": 10962
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/TaskScopeTest.kt",
+      "status": "added",
+      "before": null,
+      "after": "c91b59c476a2a67235cd0aed10d04d8216cea3d2",
+      "size": 15137
+    },
+    {
+      "path": "afei-jiji/docs/22-任务执行与上下文隔离修复方案.md",
+      "status": "added",
+      "before": null,
+      "after": "af2f29babfe937fa191235736aeba2968decd83c",
+      "size": 42879
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/README.md",
+      "status": "added",
+      "before": null,
+      "after": "be85150ec9ee87bba532e27eeec1296b6827c643",
+      "size": 1478
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/afei-jiji-1.0.0-rc15-arm64.package-verification.json",
+      "status": "added",
+      "before": null,
+      "after": "fe4d353472ecf9136a2c45ed89b79199dde79f70",
+      "size": 1198
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/afei-jiji-1.0.0-rc15-arm64.verification.json",
+      "status": "added",
+      "before": null,
+      "after": "e6a586c48332d6f3e0ce956f2ab601a6639bcde0",
+      "size": 1245
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/build-inputs.json",
+      "status": "added",
+      "before": null,
+      "after": "bcecaa990391a8677cc9878c979a1a537e06f018",
+      "size": 42264
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/checks-summary.json",
+      "status": "added",
+      "before": null,
+      "after": "9ee022515250200d0eec306993c531c09fadc4e7",
+      "size": 702
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/ci-artifacts.json",
+      "status": "added",
+      "before": null,
+      "after": "0539ccd514e3e413fa86a98a2712a13ea22e2a6b",
+      "size": 929
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/ci-run.json",
+      "status": "added",
+      "before": null,
+      "after": "5c8efa514f00d0ad75a9f670113241cc1a185124",
+      "size": 399
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/lint-summary.json",
+      "status": "added",
+      "before": null,
+      "after": "fe94a40d5a5144989a3bcba0bead5fc3e1894b19",
+      "size": 8005
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/long-term-stress.json",
+      "status": "added",
+      "before": null,
+      "after": "e151de9d005d569eec630c786b19384e6d514a41",
+      "size": 411
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/native-ui-images.json",
+      "status": "added",
+      "before": null,
+      "after": "33d580919a0156bb47f37e47a3dfe1d48c47814e",
+      "size": 8095
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/new-regression-tests.json",
+      "status": "added",
+      "before": null,
+      "after": "8da77268f840db91216ab33670aad0977b925f1d",
+      "size": 2813
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/release-runtime.tsv",
+      "status": "added",
+      "before": null,
+      "after": "f200c2897b25fa2850c04593b57c0fa1b4eabd59",
+      "size": 15977
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/screenshots/53-smart-model-selection.png",
+      "status": "added",
+      "before": null,
+      "after": "69dc7a5c52ed997cbcd890cd1294ddc13348d21a",
+      "size": 193445
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/screenshots/54-task-step-receipts.png",
+      "status": "added",
+      "before": null,
+      "after": "02c2f584c72898f8325fa9ec569bad0cb6fe4530",
+      "size": 125732
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/source-changes.json",
+      "status": "added",
+      "before": null,
+      "after": "054e12642e1d4fd878ab5432587f5f978bf4b968",
+      "size": 8199
+    },
+    {
+      "path": "afei-jiji/verification/1.0.0-rc15/test-cases.json",
+      "status": "added",
+      "before": null,
+      "after": "1e12a510fe7d1fe39eaf0c4bdeea93eadeb4a9ca",
+      "size": 58383
+    },
+    {
+      "path": "afei-jiji/verification/rc16-design/logical-probes.json",
+      "status": "added",
+      "before": null,
+      "after": "1ee12487a6109427b2026b2c63cf1d8763bef43a",
+      "size": 879
+    },
+    {
+      "path": "afei-jiji/verification/rc16-design/logical-probes.py",
+      "status": "added",
+      "before": null,
+      "after": "111c60adc295e6c5315f6305a11572ea1c98fe08",
+      "size": 3728
+    }
+  ]
+}
