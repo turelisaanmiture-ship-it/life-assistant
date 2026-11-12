@@ -51,8 +51,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     val motion = rememberMotionEnabled()
     var dimensions by remember { mutableStateOf(IntSize(1, 1)) }
     var touch by remember { mutableStateOf<Offset?>(null) }
-    val targetX = touch?.let { -(it.y / dimensions.height.coerceAtLeast(1) - .5f) * 7f } ?: 0f
-    val targetY = touch?.let { (it.x / dimensions.width.coerceAtLeast(1) - .5f) * 9f } ?: 0f
+    val targetX = touch?.let { -((it.y / dimensions.height.coerceAtLeast(1)).coerceIn(0f, 1f) - .5f) * 7f } ?: 0f
+    val targetY = touch?.let { ((it.x / dimensions.width.coerceAtLeast(1)).coerceIn(0f, 1f) - .5f) * 9f } ?: 0f
     val x by animateFloatAsState(if (motion) targetX else 0f, spring(dampingRatio = .85f, stiffness = 500f), label = "card-tilt-x")
     val y by animateFloatAsState(if (motion) targetY else 0f, spring(dampingRatio = .85f, stiffness = 500f), label = "card-tilt-y")
     val shape = RoundedCornerShape(22.dp)

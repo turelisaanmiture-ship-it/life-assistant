@@ -367,6 +367,11 @@ class NativeUiTest {
     @Test fun imageDraftCanBeQueuedWithoutTextAndTheVoiceAndPhotoEntrypointsAreVisible() {
         launch(); compose.runOnIdle { chat.draftImages.value = listOf(testChatImage()) }
         awaitUi { compose.onAllNodesWithContentDescription("聊天图片1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("聊天图片1").performClick()
+        compose.onNodeWithText("图片预览").assertIsDisplayed()
+        compose.onNodeWithText("关闭").performClick()
+        awaitUi { compose.onAllNodesWithText("图片预览").fetchSemanticsNodes().isEmpty() }
+        assertEquals(1, chat.draftImages.value.size)
         compose.onNodeWithContentDescription("更多输入方式").assertIsDisplayed()
         compose.onNodeWithContentDescription("语音转文字").assertIsDisplayed()
         compose.onNodeWithContentDescription("发送消息").assertIsEnabled().performClick()

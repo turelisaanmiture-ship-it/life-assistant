@@ -60,9 +60,9 @@ fun ChatImageStrip(images: List<ChatImage>, remove: ((String) -> Unit)? = null, 
     var selected by remember { mutableStateOf<ChatImage?>(null) }
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         images.forEachIndexed { index, image ->
-            Box {
+            Row(verticalAlignment = Alignment.Top) {
                 ImagePreview(image, Modifier.size(if (compact) 56.dp else 90.dp).clip(RoundedCornerShape(10.dp)).clickable { selected = image }, "聊天图片${index + 1}")
-                if (remove != null) IconButton(onClick = { remove(image.id) }, modifier = Modifier.align(Alignment.TopEnd).size(48.dp).semantics { contentDescription = "移除图片${index + 1}" }) {
+                if (remove != null) IconButton(onClick = { remove(image.id) }, modifier = Modifier.size(48.dp).semantics { contentDescription = "移除图片${index + 1}" }) {
                     Box(Modifier.size(24.dp).background(Paper, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { ReiconIcon("close", Modifier.size(16.dp)) }
                 }
             }
