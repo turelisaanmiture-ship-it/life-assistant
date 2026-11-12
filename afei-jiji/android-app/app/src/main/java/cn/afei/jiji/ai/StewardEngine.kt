@@ -141,13 +141,18 @@ class StewardEngine @Inject constructor(private val conversations: ConversationS
         config()
         _live.value = LiveReply(turn.id, turn.assistantMessageId, turn.epoch, turn.generation, phase = "正在保存")
         running = scope.launch {
+            var executionStarted = false
             try {
                 val mutations = json.decodeFromString<List<Mutation>>(turn.frozenActions)
                 val receipt = records.execute(MutationBatch("confirm:$id", turn.epoch, mutations, "AI", id, id, turn.generation))
-                execute(dao.turn(id) ?: turn, receipt)
+                val current = dao.turn(id) ?: turn
+                executionStarted = true
+                execute(current, receipt)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { fail(turn, e) }
-            finally { _live.value = null }
+            // execute releases its own live state. Clearing it twice can erase a retry
+            // of this same turn started immediately after the first release.
+            finally { if (!executionStarted && _live.value?.turnId == turn.id && _live.value?.phase != "正在停止") _live.value = null }
         }
     }
 
