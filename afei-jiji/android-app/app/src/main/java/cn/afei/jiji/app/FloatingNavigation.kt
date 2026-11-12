@@ -155,7 +155,7 @@ private class NavigationSurface(private val pits: List<NavigationPit>) : Shape {
                     Box(Modifier.weight(1f).fillMaxHeight().testTag("nav-${tab.name.lowercase()}").semantics { contentDescription = "打开${tab.label}"; this.selected = selected }
                         .clickable(enabled = enabled, role = Role.Tab, interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(tab) }) {
                         val name = when (tab) { MainTab.LEDGER -> "ledger"; MainTab.PLAN -> "plan"; MainTab.AI -> "ai"; MainTab.HEALTH -> "health"; MainTab.ME -> "me" }
-                        ReiconIcon(name, Modifier.testTag("nav-icon-${tab.name.lowercase()}").align(Alignment.TopCenter).offset { IntOffset(0, iconTop.roundToPx()) }.size(iconSize).graphicsLayer { alpha = if (selected) .35f + .65f * lift else 1f }, if (selected) Forest else Muted)
+                        ReiconIcon(name, Modifier.align(Alignment.TopCenter).offset { IntOffset(0, iconTop.roundToPx()) }.size(iconSize).testTag("nav-icon-${tab.name.lowercase()}").graphicsLayer { alpha = if (selected) .35f + .65f * lift else 1f }, if (selected) Forest else Muted)
                         Text(tab.label, Modifier.align(Alignment.TopCenter).offset(y = normalTop + iconSize + gap).fillMaxWidth().height(labelHeight).padding(horizontal = 1.dp),
                             style = labelStyle, textAlign = TextAlign.Center, maxLines = if (twoLines) 2 else 1, color = if (selected) Forest else Muted)
                     }
