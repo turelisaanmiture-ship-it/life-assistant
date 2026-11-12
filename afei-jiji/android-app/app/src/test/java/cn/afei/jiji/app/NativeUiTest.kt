@@ -658,6 +658,12 @@ class NativeUiTest {
             // Scaffold and NavDisplay subcompose during Android layout, outside the test clock.
             compose.waitForIdle()
         } }
+        fun pixels(): Triple<Int, Int, IntArray> {
+            val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+            val values = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(values, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            return Triple(bitmap.width, bitmap.height, values)
+        }
         try {
             compose.onNodeWithContentDescription("打开健康").performClick()
             advanceFrames(4)
@@ -671,7 +677,16 @@ class NativeUiTest {
             compose.onNodeWithTag("nav-health").assertIsSelected()
             val destination = compose.onNodeWithTag("nav-icon-health", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             assertEquals("Icon rise outlasted the page transition", initialIcon.top, destination.top, 1f)
-            compose.onNodeWithText("今天想记点什么？").assertDoesNotExist()
+            val completed = pixels()
+            advanceFrames(20)
+            capture("rc20-navigation-settled-608ms", settle = false)
+            val settled = pixels()
+            assertEquals(completed.first, settled.first); assertEquals(completed.second, settled.second)
+            val channels = intArrayOf(0, 8, 16, 24)
+            val changed = completed.third.indices.count { index -> channels.any { shift ->
+                kotlin.math.abs(((completed.third[index] ushr shift) and 255) - ((settled.third[index] ushr shift) and 255)) > 2
+            } }
+            assertEquals("Page or navigation still visibly moving after 288 ms", 0, changed)
         } finally { compose.mainClock.autoAdvance = true }
     }
 

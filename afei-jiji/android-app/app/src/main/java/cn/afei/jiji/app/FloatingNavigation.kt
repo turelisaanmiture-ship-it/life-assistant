@@ -87,32 +87,44 @@ private class NavigationSurface(private val pits: List<NavigationPit>) : Shape {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable fun FloatingNavigation(selectedTab: MainTab, enabled: Boolean = true, onSelect: (MainTab) -> Unit) {
-    if (WindowInsets.isImeVisible) return
+@Stable internal class NavigationMotion(initialIndex: Int) {
+    var pits by mutableStateOf(listOf(restingNavigationPit(initialIndex)))
+    var target by mutableIntStateOf(initialIndex)
+    var lifts by mutableStateOf(List(MainTab.entries.size) { if (it == initialIndex) 1f else 0f })
+    val transfer = Animatable(1f)
+}
+
+/** The app hosts this before Scaffold, so animation startup does not wait for bar layout. */
+@Composable internal fun rememberNavigationMotion(selectedTab: MainTab, motion: Boolean): NavigationMotion {
     val selectedIndex = MainTab.entries.indexOf(selectedTab)
-    val motion = rememberMotionEnabled()
-    var pits by remember { mutableStateOf(listOf(restingNavigationPit(selectedIndex))) }
-    var target by remember { mutableIntStateOf(selectedIndex) }
-    var lifts by remember { mutableStateOf(List(MainTab.entries.size) { if (it == selectedIndex) 1f else 0f }) }
-    val transfer = remember { Animatable(1f) }
+    val state = remember { NavigationMotion(selectedIndex) }
     LaunchedEffect(selectedIndex, motion) {
-        if (!motion) { target = selectedIndex; pits = listOf(restingNavigationPit(target)); lifts = List(MainTab.entries.size) { if (it == selectedIndex) 1f else 0f }; return@LaunchedEffect }
-        if (target == selectedIndex) return@LaunchedEffect
-        val snapshot = pits
-        val initialLifts = lifts
-        val direction = if (selectedIndex > target) 1 else -1
-        target = selectedIndex
-        transfer.snapTo(0f)
-        transfer.animateTo(1f, tween(MainTabTransitionMillis, easing = LinearEasing)) {
-            pits = transferNavigationPits(snapshot, selectedIndex, direction, FastOutSlowInEasing.transform((value / .67f).coerceIn(0f, 1f)))
+        if (!motion) { state.target = selectedIndex; state.pits = listOf(restingNavigationPit(selectedIndex)); state.lifts = List(MainTab.entries.size) { if (it == selectedIndex) 1f else 0f }; return@LaunchedEffect }
+        if (state.target == selectedIndex) return@LaunchedEffect
+        val snapshot = state.pits
+        val initialLifts = state.lifts
+        val direction = if (selectedIndex > state.target) 1 else -1
+        state.target = selectedIndex
+        state.transfer.snapTo(0f)
+        state.transfer.animateTo(1f, tween(MainTabTransitionMillis, easing = LinearEasing)) {
+            state.pits = transferNavigationPits(snapshot, selectedIndex, direction, FastOutSlowInEasing.transform((value / .67f).coerceIn(0f, 1f)))
             val lower = FastOutSlowInEasing.transform((value / .33f).coerceIn(0f, 1f))
             val rise = LinearOutSlowInEasing.transform(((value - .67f) / .33f).coerceIn(0f, 1f))
-            lifts = initialLifts.mapIndexed { index, start -> if (index == selectedIndex) start + (1 - start) * rise else start * (1 - lower) }
+            state.lifts = initialLifts.mapIndexed { index, start -> if (index == selectedIndex) start + (1 - start) * rise else start * (1 - lower) }
         }
-        pits = listOf(restingNavigationPit(selectedIndex))
-        lifts = List(MainTab.entries.size) { if (it == selectedIndex) 1f else 0f }
+        state.pits = listOf(restingNavigationPit(selectedIndex))
+        state.lifts = List(MainTab.entries.size) { if (it == selectedIndex) 1f else 0f }
     }
+    return state
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable internal fun FloatingNavigation(selectedTab: MainTab, enabled: Boolean = true, motionState: NavigationMotion? = null, onSelect: (MainTab) -> Unit) {
+    if (WindowInsets.isImeVisible) return
+    val selectedIndex = MainTab.entries.indexOf(selectedTab)
+    val state = motionState ?: rememberNavigationMotion(selectedTab, rememberMotionEnabled())
+    val pits = state.pits
+    val lifts = state.lifts
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val labelStyle = TextStyle(fontSize = 10.2.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium)

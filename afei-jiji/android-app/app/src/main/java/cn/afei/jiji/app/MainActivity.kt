@@ -98,7 +98,10 @@ val Soft = Color(0xFFEAF0E3)
     health: HealthViewModel = hiltViewModel(), chat: ChatViewModel = hiltViewModel(), account: AccountViewModel = hiltViewModel(),
     voiceControllerFactory: VoiceControllerFactory = DefaultVoiceControllerFactory) {
     val backStack = rememberNavBackStack(MainTab.AI)
-    val tabMotionMillis = if (rememberMotionEnabled()) MainTabTransitionMillis else 0
+    val selectedTab = backStack.last() as MainTab
+    val motionEnabled = rememberMotionEnabled()
+    val navigationMotion = rememberNavigationMotion(selectedTab, motionEnabled)
+    val tabMotionMillis = if (motionEnabled) MainTabTransitionMillis else 0
     var accountPage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var searchOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var voiceOverlay by remember { mutableStateOf<VoiceOverlayState?>(null) }
@@ -134,7 +137,7 @@ val Soft = Color(0xFFEAF0E3)
     } }
     Box(Modifier.fillMaxSize()) {
     Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
-        FloatingNavigation(selectedTab = backStack.last() as MainTab, enabled = voiceOverlay == null) { tab ->
+        FloatingNavigation(selectedTab = selectedTab, enabled = voiceOverlay == null, motionState = navigationMotion) { tab ->
             if (backStack.last() != tab) { backStack.clear(); backStack.add(tab) }
         }
     }) { padding ->
