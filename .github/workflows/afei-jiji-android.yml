@@ -41,6 +41,12 @@ jobs:
       - name: Prepare pinned Android tools
         id: tools
         run: python3 tools/bootstrap_android.py
+      - name: Check ledger layout and navigation timing
+        run: >-
+          bash tools/gradle.sh :app:testDebugUnitTest
+          --tests 'cn.afei.jiji.app.NativeUiTest.nativePageAndNavigationStartTogetherAndFinishWithinTheSameShortTransition'
+          --tests 'cn.afei.jiji.app.UiRedesignTest.summaryCardKeepsTheDividerAtTwoThirdsAndOnlyShowsTheQuotaOverview'
+          --console=plain --stacktrace
       - name: Compile and run automatic checks
         # Room debug/release exporters share the committed schema directory. Complete one variant
         # before starting the other so a new schema cannot be read while it is being written.
