@@ -1,0 +1,52 @@
+{
+  "sourceCommit": "eec931d744e214e7162cda2bf46311eda7d16eb8",
+  "review": "Native Robolectric screenshots inspected for readable dates, equal selections, fixed footer, navigation labels, short chat and main page layout. Not a physical-device acceptance.",
+  "comparedToReviewedRun": 43205857401,
+  "images": [
+    {
+      "file": "rc19-date-432-font2.png",
+      "identical": true
+    },
+    {
+      "file": "rc19-choice-432-font2.png",
+      "identical": true
+    },
+    {
+      "file": "rc19-editor-short-font1_5.png",
+      "identical": true
+    },
+    {
+      "file": "rc19-navigation-393.png",
+      "identical": true
+    },
+    {
+      "file": "rc19-navigation-432-font2.png",
+      "identical": true
+    },
+    {
+      "file": "rc19-long-content-320-font2.png",
+      "identical": false
+    },
+    {
+      "file": "rc19-chat-short-320-font2.png",
+      "identical": true
+    },
+    {
+      "file": "06-ledger-saved.png",
+      "identical": true
+    },
+    {
+      "file": "08-note-grid.png",
+      "identical": false
+    },
+    {
+      "file": "09-health-weight-only.png",
+      "identical": true
+    }
+  ],
+  "finalRunImagesInspected": [
+    "rc19-long-content-320-font2.png",
+    "08-note-grid.png",
+    "rc19-navigation-432-font2.png"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "synthetic": true,
+  "ledger_rows": 100000,
+  "memory_rows": 20001,
+  "user_messages": 100001,
+  "initial_history_rows": 100000,
+  "history_from": "2021-11-02",
+  "history_until": "2026-11-01",
+  "seed_ms": 6503,
+  "index_backfill_ms": 14692,
+  "ten_queries_ms": 540,
+  "backup_export_ms": 9678,
+  "backup_restore_ms": 28404,
+  "backup_bytes": 6714204,
+  "exact_ledger_totals": true,
+  "duplicate_submission_saved_once": true,
+  "stale_index_removed_after_restore": true
+}

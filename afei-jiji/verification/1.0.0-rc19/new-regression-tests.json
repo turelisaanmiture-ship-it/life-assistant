@@ -1,0 +1,68 @@
+{
+  "added": [
+    {
+      "className": "cn.afei.jiji.app.NativeUiTest",
+      "name": "shortChatWithLargeFontsAndAnAttachmentKeepsConversationAndSendAvailable",
+      "seconds": 0.315,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.NavigationMorphTest",
+      "name": "everySlotHasTheSameRoundedRecessDepthIncludingTheEnds",
+      "seconds": 0.008,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.NavigationMorphTest",
+      "name": "rightwardTransferFillsTrailingEdgeAndOpensLeftEdgeBeforeLifting",
+      "seconds": 0.002,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.NavigationMorphTest",
+      "name": "reverseAndRapidRetargetStartFromTheCurrentContour",
+      "seconds": 0.002,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.UiRedesignTest",
+      "name": "dateAndRangeNeverOverlapAcrossWidthsAndFontScales",
+      "seconds": 8.073,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.UiRedesignTest",
+      "name": "navigationRespondsToRapidRetargetingAndKeepsAllLabelsAndTouchAreas",
+      "seconds": 3.062,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.UiRedesignTest",
+      "name": "largeAmountsAndLongModelNamesRetainSeparateReadableSpace",
+      "seconds": 0.269,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.UiRedesignTest",
+      "name": "sharedChoicesKeepEqualColumnsWithoutRoundingWraps",
+      "seconds": 0.76,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.UiRedesignTest",
+      "name": "editorFrameAndSaveStayStableWhenPlanFieldsChangeOnAShortScreen",
+      "seconds": 1.241,
+      "status": "passed",
+      "messages": []
+    }
+  ],
+  "removed": []
+}

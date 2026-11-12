@@ -1,0 +1,8 @@
+{
+  "applicationId": "cn.afei.jiji",
+  "file": "afei-jiji-1.0.0-rc19-arm64.apk",
+  "bytes": 275813693,
+  "sha256": "8e7a586d7365b53d5c2372d81e53c474d5c70d85d371bf0146f45f7c2bc7fb19",
+  "certificateSha256": "79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d",
+  "verification": "Verifies\nVerified using v1 scheme (JAR signing): false\nVerified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): true\nVerified using v3.1 scheme (APK Signature Scheme v3.1): false\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1\nSigner #1 certificate DN: CN=afei-jiji\nSigner #1 certificate SHA-256 digest: 79699828ea4e7d1fb943a0bcc4dec827bce8c2c78114b1f919494320db01721d\nSigner #1 certificate SHA-1 digest: af86ac403609ae925ff622248c1a4873dbc1f6fa\nSigner #1 certificate MD5 digest: 78fff4f7e088b915705afd176e45bd4c\nSigner #1 key algorithm: RSA\nSigner #1 key size (bits): 3072\nSigner #1 public key SHA-256 digest: 35829b56eb3d6885c17b4f7e21c4cc8b7c8c87fd3f92e4aaf73df1a833e450ad\nSigner #1 public key SHA-1 digest: 0a618c4c7a216be04ee1516a404faeaed292905d\nSigner #1 public key MD5 digest: 2d4bb9692b8ab3dfba6d9cd643952716"
+}

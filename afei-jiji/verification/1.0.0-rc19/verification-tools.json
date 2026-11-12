@@ -1,0 +1,18 @@
+{
+  "package": "build-tools;36.0.0",
+  "signingToolMatchesCi": true,
+  "tools": [
+    {
+      "file": "lib/apksigner.jar",
+      "sha256": "3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec"
+    },
+    {
+      "file": "aapt2",
+      "sha256": "1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7"
+    },
+    {
+      "file": "zipalign",
+      "sha256": "c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a"
+    }
+  ]
+}

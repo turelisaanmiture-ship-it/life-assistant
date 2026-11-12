@@ -1,0 +1,797 @@
+[
+  {
+    "file": "META-INF/com/android/build/gradle/app-metadata.properties",
+    "bytes": 56,
+    "sha256": "ed14943ee07928d60f8c05bfd712665ebd1c0794bfdb351a492949e8444f2083"
+  },
+  {
+    "file": "META-INF/version-control-info.textproto",
+    "bytes": 46,
+    "sha256": "38d377afa76b6364e5bf551cf4ffec1a881a46102a0047f523fbf148e0df6928"
+  },
+  {
+    "file": "assets/dexopt/baseline.prof",
+    "bytes": 10289,
+    "sha256": "293b679b17b867e6230c77a4381201f5d14e042cb45ce1177f8c999426ce301d"
+  },
+  {
+    "file": "assets/dexopt/baseline.profm",
+    "bytes": 1236,
+    "sha256": "03fd89b91f25e7788ad6a4772fe92cd27fd735d9dbfa75f0a3d1ee2936855209"
+  },
+  {
+    "file": "classes.dex",
+    "bytes": 5415292,
+    "sha256": "79e2cd665ec43d3382395d9a777ef2f52a098e3a3d7b343d9f293bea5e48d89a"
+  },
+  {
+    "file": "lib/arm64-v8a/libandroidx.graphics.path.so",
+    "bytes": 10096,
+    "sha256": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6"
+  },
+  {
+    "file": "lib/arm64-v8a/libdatastore_shared_counter.so",
+    "bytes": 10376,
+    "sha256": "11bd2537cc881528f7a249a74e42b87ff779ef99617b7cb93146ae9c1866a2d6"
+  },
+  {
+    "file": "lib/arm64-v8a/libonnxruntime.so",
+    "bytes": 22249560,
+    "sha256": "33847ad43bffe204699fd4a27f7f3603452a8cdaf2f9a44983a0bc31ffcf2da1"
+  },
+  {
+    "file": "lib/arm64-v8a/libsherpa-onnx-c-api.so",
+    "bytes": 4303136,
+    "sha256": "0eadae93c4d595a26584d7eebde7b397b9a36d01eee3ebc7262e0d34df2fce10"
+  },
+  {
+    "file": "lib/arm64-v8a/libsherpa-onnx-cxx-api.so",
+    "bytes": 272848,
+    "sha256": "de94e0952a124eb22e86d754e11aa0489a065affc837911a8ed5e7fd843baad6"
+  },
+  {
+    "file": "lib/arm64-v8a/libsherpa-onnx-jni.so",
+    "bytes": 4609320,
+    "sha256": "5db8f89f12b2c900a98c9e01e00c475c59db35e9437a62e36e27839ec48b5575"
+  },
+  {
+    "file": "lib/arm64-v8a/libsqliteJni.so",
+    "bytes": 1281456,
+    "sha256": "9d3ad85cca0b7b02e0fe31beec3f17c86cccdebf62e1d1c47ac46743f4967a99"
+  },
+  {
+    "file": "assets/asr-zh/model.int8.onnx",
+    "bytes": 239233841,
+    "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+  },
+  {
+    "file": "assets/asr-zh/silero_vad.onnx",
+    "bytes": 643854,
+    "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+  },
+  {
+    "file": "assets/asr-zh/tokens.txt",
+    "bytes": 315894,
+    "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+  },
+  {
+    "file": "assets/open-source-notices.txt",
+    "bytes": 436854,
+    "sha256": "881aa878c6575bb2e48c1e536aebe801299e33787d265b12570052b8bd4fc2ef"
+  },
+  {
+    "file": "DebugProbesKt.bin",
+    "bytes": 1728,
+    "sha256": "065bd792b8527764f33147188302af5bf9e2a8da40fde0830dc111ad26dae40e"
+  },
+  {
+    "file": "META-INF/NOTICE.md",
+    "bytes": 1074,
+    "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540"
+  },
+  {
+    "file": "META-INF/androidx.activity_activity-compose.version",
+    "bytes": 7,
+    "sha256": "b4a9545a385e9701482be56a0efee678d467d9c586ec476f2c5986cfaa24e96c"
+  },
+  {
+    "file": "META-INF/androidx.activity_activity-ktx.version",
+    "bytes": 7,
+    "sha256": "b4a9545a385e9701482be56a0efee678d467d9c586ec476f2c5986cfaa24e96c"
+  },
+  {
+    "file": "META-INF/androidx.activity_activity.version",
+    "bytes": 7,
+    "sha256": "b4a9545a385e9701482be56a0efee678d467d9c586ec476f2c5986cfaa24e96c"
+  },
+  {
+    "file": "META-INF/androidx.annotation_annotation-experimental.version",
+    "bytes": 6,
+    "sha256": "acb57a7135b2d7d6e665f67f056e21353023b93835f54def1ae523bf76f1bfb3"
+  },
+  {
+    "file": "META-INF/androidx.arch.core_core-runtime.version",
+    "bytes": 67,
+    "sha256": "1b7c606370188534dac5561fba2b2988093829697fce9e6e8832e9291d24ed00"
+  },
+  {
+    "file": "META-INF/androidx.autofill_autofill.version",
+    "bytes": 6,
+    "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03"
+  },
+  {
+    "file": "META-INF/androidx.compose.animation_animation-core.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.animation_animation.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.foundation_foundation-layout.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.foundation_foundation.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.material3_material3.version",
+    "bytes": 6,
+    "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7"
+  },
+  {
+    "file": "META-INF/androidx.compose.material_material-ripple.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.runtime_runtime-annotation.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.runtime_runtime-retain.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.runtime_runtime-saveable.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.runtime_runtime.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.ui_ui-geometry.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.ui_ui-graphics.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.ui_ui-text.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.ui_ui-tooling-preview.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.ui_ui-unit.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.ui_ui-util.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.compose.ui_ui.version",
+    "bytes": 7,
+    "sha256": "d723798f2436b46872ee9a012632d6f5602ab9297be05780a79ba29733f8a532"
+  },
+  {
+    "file": "META-INF/androidx.core_core-ktx.version",
+    "bytes": 7,
+    "sha256": "61761c18e51e373107b2a243e5a1ca4e67ced75590639c8dedcb10995339e7b8"
+  },
+  {
+    "file": "META-INF/androidx.core_core-viewtree.version",
+    "bytes": 6,
+    "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03"
+  },
+  {
+    "file": "META-INF/androidx.core_core.version",
+    "bytes": 7,
+    "sha256": "61761c18e51e373107b2a243e5a1ca4e67ced75590639c8dedcb10995339e7b8"
+  },
+  {
+    "file": "META-INF/androidx.customview_customview-poolingcontainer.version",
+    "bytes": 6,
+    "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03"
+  },
+  {
+    "file": "META-INF/androidx.customview_customview.version",
+    "bytes": 6,
+    "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03"
+  },
+  {
+    "file": "META-INF/androidx.datastore_datastore-core.version",
+    "bytes": 6,
+    "sha256": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663"
+  },
+  {
+    "file": "META-INF/androidx.datastore_datastore-preferences-core.version",
+    "bytes": 6,
+    "sha256": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663"
+  },
+  {
+    "file": "META-INF/androidx.datastore_datastore-preferences.version",
+    "bytes": 6,
+    "sha256": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663"
+  },
+  {
+    "file": "META-INF/androidx.datastore_datastore.version",
+    "bytes": 6,
+    "sha256": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663"
+  },
+  {
+    "file": "META-INF/androidx.emoji2_emoji2.version",
+    "bytes": 6,
+    "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7"
+  },
+  {
+    "file": "META-INF/androidx.fragment_fragment.version",
+    "bytes": 6,
+    "sha256": "dfe7d71b3f428eb73ed853f8fded65e2986896e21d69f45ebf06bb623b450e14"
+  },
+  {
+    "file": "META-INF/androidx.graphics_graphics-path.version",
+    "bytes": 6,
+    "sha256": "44e161e4495cac2cf7858043e9e6418e9579f0ddcfae826f9a372622968ce066"
+  },
+  {
+    "file": "META-INF/androidx.hilt_hilt-lifecycle-viewmodel-compose.version",
+    "bytes": 6,
+    "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7"
+  },
+  {
+    "file": "META-INF/androidx.hilt_hilt-lifecycle-viewmodel.version",
+    "bytes": 6,
+    "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7"
+  },
+  {
+    "file": "META-INF/androidx.interpolator_interpolator.version",
+    "bytes": 6,
+    "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-livedata-core-ktx.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-livedata-core.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-livedata-ktx.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-livedata.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-process.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-runtime-compose.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-runtime-ktx.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-runtime.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-service.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-viewmodel-compose.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-viewmodel-ktx.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-viewmodel-navigation3.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-viewmodel-savedstate.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.lifecycle_lifecycle-viewmodel.version",
+    "bytes": 7,
+    "sha256": "f526f5e7f214e4916c51e16a61fb1be5d530d67e44c65d86db25b8416463b10c"
+  },
+  {
+    "file": "META-INF/androidx.loader_loader.version",
+    "bytes": 6,
+    "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03"
+  },
+  {
+    "file": "META-INF/androidx.navigation3_navigation3-runtime.version",
+    "bytes": 6,
+    "sha256": "1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d"
+  },
+  {
+    "file": "META-INF/androidx.navigation3_navigation3-ui.version",
+    "bytes": 6,
+    "sha256": "1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d"
+  },
+  {
+    "file": "META-INF/androidx.navigationevent_navigationevent-compose.version",
+    "bytes": 6,
+    "sha256": "cc52f678848b814373757b460383bf61960e4943c203735adde0a350b3e50989"
+  },
+  {
+    "file": "META-INF/androidx.navigationevent_navigationevent.version",
+    "bytes": 6,
+    "sha256": "cc52f678848b814373757b460383bf61960e4943c203735adde0a350b3e50989"
+  },
+  {
+    "file": "META-INF/androidx.paging_paging-common.version",
+    "bytes": 6,
+    "sha256": "50060b8e79abd0beaf59e6309e519a73cba73a94b97defd0f8b68e1c8f6447b2"
+  },
+  {
+    "file": "META-INF/androidx.paging_paging-compose.version",
+    "bytes": 6,
+    "sha256": "50060b8e79abd0beaf59e6309e519a73cba73a94b97defd0f8b68e1c8f6447b2"
+  },
+  {
+    "file": "META-INF/androidx.paging_paging-runtime.version",
+    "bytes": 6,
+    "sha256": "50060b8e79abd0beaf59e6309e519a73cba73a94b97defd0f8b68e1c8f6447b2"
+  },
+  {
+    "file": "META-INF/androidx.profileinstaller_profileinstaller.version",
+    "bytes": 6,
+    "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7"
+  },
+  {
+    "file": "META-INF/androidx.recyclerview_recyclerview.version",
+    "bytes": 6,
+    "sha256": "6cf4e084b47f33c9b02ef79279d157833868f8f70514169a768be353ee328fea"
+  },
+  {
+    "file": "META-INF/androidx.room_room-ktx.version",
+    "bytes": 6,
+    "sha256": "df1848d4e64f7bf7bd7152564493394949f7115de17ff677725d3eac8e2329b5"
+  },
+  {
+    "file": "META-INF/androidx.room_room-paging.version",
+    "bytes": 6,
+    "sha256": "df1848d4e64f7bf7bd7152564493394949f7115de17ff677725d3eac8e2329b5"
+  },
+  {
+    "file": "META-INF/androidx.room_room-runtime.version",
+    "bytes": 6,
+    "sha256": "df1848d4e64f7bf7bd7152564493394949f7115de17ff677725d3eac8e2329b5"
+  },
+  {
+    "file": "META-INF/androidx.savedstate_savedstate-compose.version",
+    "bytes": 6,
+    "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7"
+  },
+  {
+    "file": "META-INF/androidx.savedstate_savedstate-ktx.version",
+    "bytes": 6,
+    "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7"
+  },
+  {
+    "file": "META-INF/androidx.savedstate_savedstate.version",
+    "bytes": 6,
+    "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7"
+  },
+  {
+    "file": "META-INF/androidx.sqlite_sqlite-bundled.version",
+    "bytes": 6,
+    "sha256": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae"
+  },
+  {
+    "file": "META-INF/androidx.sqlite_sqlite-framework.version",
+    "bytes": 6,
+    "sha256": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae"
+  },
+  {
+    "file": "META-INF/androidx.sqlite_sqlite.version",
+    "bytes": 6,
+    "sha256": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae"
+  },
+  {
+    "file": "META-INF/androidx.startup_startup-runtime.version",
+    "bytes": 6,
+    "sha256": "cc52f678848b814373757b460383bf61960e4943c203735adde0a350b3e50989"
+  },
+  {
+    "file": "META-INF/androidx.tracing_tracing-ktx.version",
+    "bytes": 6,
+    "sha256": "fe840f52fb5578d3f77eb497115eb02c6036601c3a53e60df7995c7276baa77a"
+  },
+  {
+    "file": "META-INF/androidx.tracing_tracing.version",
+    "bytes": 6,
+    "sha256": "fe840f52fb5578d3f77eb497115eb02c6036601c3a53e60df7995c7276baa77a"
+  },
+  {
+    "file": "META-INF/androidx.versionedparcelable_versionedparcelable.version",
+    "bytes": 6,
+    "sha256": "cc52f678848b814373757b460383bf61960e4943c203735adde0a350b3e50989"
+  },
+  {
+    "file": "META-INF/androidx.viewpager_viewpager.version",
+    "bytes": 6,
+    "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03"
+  },
+  {
+    "file": "META-INF/androidx.window_window-core.version",
+    "bytes": 6,
+    "sha256": "acb57a7135b2d7d6e665f67f056e21353023b93835f54def1ae523bf76f1bfb3"
+  },
+  {
+    "file": "META-INF/androidx.window_window.version",
+    "bytes": 6,
+    "sha256": "acb57a7135b2d7d6e665f67f056e21353023b93835f54def1ae523bf76f1bfb3"
+  },
+  {
+    "file": "META-INF/androidx.work_work-runtime-ktx.version",
+    "bytes": 7,
+    "sha256": "140288f526a0978bcba7f2f8d2c2585faf05ce088087b54c161050d6366eab4b"
+  },
+  {
+    "file": "META-INF/androidx.work_work-runtime.version",
+    "bytes": 7,
+    "sha256": "140288f526a0978bcba7f2f8d2c2585faf05ce088087b54c161050d6366eab4b"
+  },
+  {
+    "file": "META-INF/androidx/annotation/annotation/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+  },
+  {
+    "file": "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+  },
+  {
+    "file": "META-INF/androidx/collection/collection/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+  },
+  {
+    "file": "META-INF/androidx/datastore/datastore-core-okio/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+  },
+  {
+    "file": "META-INF/androidx/datastore/datastore-preferences-external-protobuf/LICENSE.txt",
+    "bytes": 1434,
+    "sha256": "a01b712fbb30f80b86851468b6fa58e80eab68f69f325e88bbc7ddf47cf1b063"
+  },
+  {
+    "file": "META-INF/androidx/datastore/datastore-preferences-proto/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+  },
+  {
+    "file": "META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+  },
+  {
+    "file": "META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+  },
+  {
+    "file": "META-INF/androidx/paging/paging-common-ktx/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+  },
+  {
+    "file": "META-INF/androidx/room/room-common/LICENSE.txt",
+    "bytes": 10175,
+    "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+  },
+  {
+    "file": "META-INF/com.google.dagger_dagger-lint-aar.version",
+    "bytes": 7,
+    "sha256": "cbb012ee2bae98ef03b0227701a0a914d565872a7fa6404a174d1ccd0c54d4bb"
+  },
+  {
+    "file": "META-INF/com.google.dagger_dagger.version",
+    "bytes": 7,
+    "sha256": "cbb012ee2bae98ef03b0227701a0a914d565872a7fa6404a174d1ccd0c54d4bb"
+  },
+  {
+    "file": "META-INF/com.google.dagger_hilt-android.version",
+    "bytes": 7,
+    "sha256": "cbb012ee2bae98ef03b0227701a0a914d565872a7fa6404a174d1ccd0c54d4bb"
+  },
+  {
+    "file": "META-INF/com.google.dagger_hilt-core.version",
+    "bytes": 7,
+    "sha256": "cbb012ee2bae98ef03b0227701a0a914d565872a7fa6404a174d1ccd0c54d4bb"
+  },
+  {
+    "file": "META-INF/kotlinx_coroutines_android.version",
+    "bytes": 6,
+    "sha256": "f1deeb62e209be1a1fa35478861037ecdc5d1ad1d6f8fd692680f7f5cb1a4991"
+  },
+  {
+    "file": "META-INF/kotlinx_coroutines_core.version",
+    "bytes": 6,
+    "sha256": "f1deeb62e209be1a1fa35478861037ecdc5d1ad1d6f8fd692680f7f5cb1a4991"
+  },
+  {
+    "file": "META-INF/services/ja",
+    "bytes": 3,
+    "sha256": "1d57f2d17cb74b39bd0c4cbd696b72cc2d4c97f8d8b5c6da51e99bde35b417e2"
+  },
+  {
+    "file": "META-INF/services/la0",
+    "bytes": 3,
+    "sha256": "0145a1462882122728f68016c0da28bdca741bfbe4199e8623e3173ad464bf43"
+  },
+  {
+    "file": "kotlin/annotation/annotation.kotlin_builtins",
+    "bytes": 1022,
+    "sha256": "ae9ec2e633ab0777b8ec1e7c15218382ceac8c5ead2cdedde7cc9ea31457ce85"
+  },
+  {
+    "file": "kotlin/collections/collections.kotlin_builtins",
+    "bytes": 8625,
+    "sha256": "ce49200a7ebbdc82ec217d2f717e90ce752534e02ec8b737518a744850bc8e3e"
+  },
+  {
+    "file": "kotlin/concurrent/atomics/atomics.kotlin_builtins",
+    "bytes": 2882,
+    "sha256": "dd63195c7714bd3755d938dce9600132ff508a2838674fdf19108275c8dc9077"
+  },
+  {
+    "file": "kotlin/coroutines/coroutines.kotlin_builtins",
+    "bytes": 139,
+    "sha256": "f947b45a78233ddbe229290e0c240c946910649cf6ce1c5fd003f834f6f90369"
+  },
+  {
+    "file": "kotlin/internal/internal.kotlin_builtins",
+    "bytes": 596,
+    "sha256": "6e29094940ebfc967e34d9ccf24521a52ffef3c4b6b47566b19960a04131557e"
+  },
+  {
+    "file": "kotlin/kotlin.kotlin_builtins",
+    "bytes": 31531,
+    "sha256": "17334d3c1ce735f76e8202cafbbf9bdd020726954f04e8729f1a57146ce06503"
+  },
+  {
+    "file": "kotlin/ranges/ranges.kotlin_builtins",
+    "bytes": 4353,
+    "sha256": "629c166aa811101d3954f76c58b7ce3648647a1b3529d2351a799fcb43347a34"
+  },
+  {
+    "file": "kotlin/reflect/reflect.kotlin_builtins",
+    "bytes": 4859,
+    "sha256": "eeb5c2f4756a5d80414002948483b375378cb0bd5c2fc54a1d1d2e2ad3c038f6"
+  },
+  {
+    "file": "okhttp3/internal/publicsuffix/NOTICE",
+    "bytes": 218,
+    "sha256": "8a9c58fbded5ea3474315e4a9824ca8b1486098a1a03e897e0b19419d5e1876a"
+  },
+  {
+    "file": "okhttp3/internal/publicsuffix/publicsuffixes.gz",
+    "bytes": 41394,
+    "sha256": "9af43e9995ec749e7a30eec4e5a87770d7e2027847084a07cca82060eff0c791"
+  },
+  {
+    "file": "AndroidManifest.xml",
+    "bytes": 10808,
+    "sha256": "4744984947ac48269ed69a5d97103698fc632f56b319c9ec8f1c205bf582f52c"
+  },
+  {
+    "file": "res/-u.xml",
+    "bytes": 3112,
+    "sha256": "912b25b3d9bf54f4391aa9609dbbcb27b8ebed23d0524c910b4f5e0e909590a5"
+  },
+  {
+    "file": "res/1f.xml",
+    "bytes": 3212,
+    "sha256": "f3694286ff67a833439af00ca9ee0a4e8578eab367870eef37f8ac0740bcfd64"
+  },
+  {
+    "file": "res/1s.xml",
+    "bytes": 3384,
+    "sha256": "81f93c54afa8cc3b9e82c406ecf884de5d84fcdbb283efa32ddf362b3f758b6b"
+  },
+  {
+    "file": "res/29.xml",
+    "bytes": 1396,
+    "sha256": "e1ef221796a0f40ec1780cc61bc853e50be78e753498e197d9f3a393e94e084b"
+  },
+  {
+    "file": "res/3X.xml",
+    "bytes": 5500,
+    "sha256": "ab6bfabac6fb31d61a951f98e4dc548d71dfddf66fc23793e764fd044f8f3f94"
+  },
+  {
+    "file": "res/44.xml",
+    "bytes": 760,
+    "sha256": "65d5b5d4049bfc397acee7ea9e53e52e0f4efb6cb712650bed8816b9800bb1d1"
+  },
+  {
+    "file": "res/4j.xml",
+    "bytes": 1256,
+    "sha256": "88fa22fe1c02c874598d44aec4d9d31005a660529e45cac257d7a52b9558b5d4"
+  },
+  {
+    "file": "res/8C.xml",
+    "bytes": 3068,
+    "sha256": "5954d29a2616a1cd282883ab295051ad0374d1b932e858db42405fd5751f7671"
+  },
+  {
+    "file": "res/B8.xml",
+    "bytes": 7244,
+    "sha256": "fc0099a9cd9cf39fbf26161d6ba6d563e13d086e9077207aad94ec41adbd5107"
+  },
+  {
+    "file": "res/C4.xml",
+    "bytes": 1168,
+    "sha256": "86305e79640f0da0348e40542b736995ceab34bda76f02fcd29d12f6806c263b"
+  },
+  {
+    "file": "res/DL.xml",
+    "bytes": 404,
+    "sha256": "767bbbd781965883ea1653d90db1122e9e7399d332d71712a23994187c55fe4a"
+  },
+  {
+    "file": "res/Fh.xml",
+    "bytes": 3972,
+    "sha256": "7d1b0ddd7cf6b65de23b63af432d1c7f359f834c1ae2441a4b6146ac69ea4b74"
+  },
+  {
+    "file": "res/GT.xml",
+    "bytes": 1004,
+    "sha256": "95fc62ad570612cafd35750551422e8d8a057ad3aa2b63198be9c253848819ca"
+  },
+  {
+    "file": "res/H2.xml",
+    "bytes": 760,
+    "sha256": "7d38da712856e690052524af047eb8db603653e7307560ce9d37e78e434fc919"
+  },
+  {
+    "file": "res/Il.xml",
+    "bytes": 972,
+    "sha256": "71d42978ede6e8535437f34b652edabbfcae68989454fbfb3b6c7b8ccdf38bc2"
+  },
+  {
+    "file": "res/M3.xml",
+    "bytes": 2468,
+    "sha256": "7fde7f48fb42f7fd98ff70c5d92a192b04e024af9690db8dc3fc3ee4ee00b127"
+  },
+  {
+    "file": "res/PK.xml",
+    "bytes": 3604,
+    "sha256": "3e57a4d8a49d16a90fca2e563eb2ffb0208f01176709be2918499598a3706a2b"
+  },
+  {
+    "file": "res/Qq.xml",
+    "bytes": 632,
+    "sha256": "2d4ebe2b1bd60d7c5a79d188f9e2e163bc3d5480cdb9d8cd4bf7677c7c7e8f0b"
+  },
+  {
+    "file": "res/Rj.xml",
+    "bytes": 4476,
+    "sha256": "46f5fa96b6c1a7ff280d7a4b51d631baa05ad3b1fbc10350f744f81ad1d15f48"
+  },
+  {
+    "file": "res/W-.xml",
+    "bytes": 1124,
+    "sha256": "5b934f15e64571b695b2e8b9880548afea612f614e6f089837a630ca54f5f55e"
+  },
+  {
+    "file": "res/Y2.xml",
+    "bytes": 1464,
+    "sha256": "a7bbe11031885fbd5a1b61d83963aeb49d024db260a7f8fc5c002fa4fcb186da"
+  },
+  {
+    "file": "res/YK.xml",
+    "bytes": 1764,
+    "sha256": "1d82635ad33509bd2743cbe5fe08fff15d46ff447ebab4a22b71536c49faae38"
+  },
+  {
+    "file": "res/a6.xml",
+    "bytes": 1608,
+    "sha256": "c43cf28337a6bd2ce7135cf94f305fffaea0030c608135ec7c796fc3cdfc59c9"
+  },
+  {
+    "file": "res/db.xml",
+    "bytes": 760,
+    "sha256": "4c5232f892c751474e5e3d22d3dab8e8e9f49546d189df8a713b244ebf3e3a31"
+  },
+  {
+    "file": "res/f5.xml",
+    "bytes": 3920,
+    "sha256": "8674ee1970307aacc64b019777bf2939abb7269b1a1a790786332d34d27176ad"
+  },
+  {
+    "file": "res/fR.xml",
+    "bytes": 2956,
+    "sha256": "6871b8df43cf0dd2bc3926345cbcd1bad01f3d372369f42aa3f1ee5db2b30c12"
+  },
+  {
+    "file": "res/il.xml",
+    "bytes": 4144,
+    "sha256": "66e226fdc81bf89711b1605ab3485652e0e8951e109bbb4ea996fdc6233403cf"
+  },
+  {
+    "file": "res/lF.xml",
+    "bytes": 3168,
+    "sha256": "ee9a1eee910a6d5f378243ae536faa1d04c195e7f544f8985e487c1de8106909"
+  },
+  {
+    "file": "res/mV.xml",
+    "bytes": 2048,
+    "sha256": "8c3a3eda3c2e5171f4653736e9093d25adfea905c5c61c1317e5018d083a2d69"
+  },
+  {
+    "file": "res/qG.xml",
+    "bytes": 940,
+    "sha256": "c6798db40cff5cb9d83967866fead9a862b47d598df5f34a6bde80f6c99e87a8"
+  },
+  {
+    "file": "res/yp.xml",
+    "bytes": 884,
+    "sha256": "e19f4912d5d0c57988926ea4aa2a665febb6266a87da485de4ae34aa4c82833d"
+  },
+  {
+    "file": "resources.arsc",
+    "bytes": 146048,
+    "sha256": "96eff0307b0275ecf3ab06065dace4d39517f80f0014e4d6fc3c08af05567ee4"
+  }
+]
