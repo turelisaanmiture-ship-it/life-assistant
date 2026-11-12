@@ -1,0 +1,1100 @@
+{
+  "sourceCommit": "ceaac911561d87696053332c0694e8170c5a9bcc",
+  "sourceTree": "e5b9273e76e2f133b9092977324639112cd4adf7",
+  "ciRun": 43058077956,
+  "files": [
+    {
+      "path": ".github/workflows/afei-jiji-android.yml",
+      "sha": "bac1a3c95af3b91d9301e06a2282006e76ab66d4",
+      "bytes": 4094,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/THIRD_PARTY_NOTICES.md",
+      "sha": "0d91dcdfdf62d9132236f10f2319184957bb535c",
+      "bytes": 1557,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/build.gradle.kts",
+      "sha": "4fa121baa64e7a568701bbf442ef9b12c12f8737",
+      "bytes": 7101,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/proguard-rules.pro",
+      "sha": "4398890c92d65034bbe3287d1adb0e683e528a29",
+      "bytes": 228,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/1.json",
+      "sha": "c185477b2d155a3e07a795d14bcb1d1712d40a1f",
+      "bytes": 50650,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/10.json",
+      "sha": "fec4f74d2fcd64a70fc6d45b8cf713582742056d",
+      "bytes": 67220,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/11.json",
+      "sha": "6b46748e909ec792995fd7b0fe544d64abbc1a1a",
+      "bytes": 68496,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/12.json",
+      "sha": "9865723b14ef844e244c57a7d3acb9d24b826c25",
+      "bytes": 68761,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/2.json",
+      "sha": "c7aae98b6fbe2b68e93735e462efe7aef33a6bfc",
+      "bytes": 51078,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/3.json",
+      "sha": "5a3fec4ee61e01d7c30df1c68d05ddc41e2d3bbf",
+      "bytes": 51244,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/4.json",
+      "sha": "fa9e292f1583e637d0e3cc1c773be9b2649096d2",
+      "bytes": 51898,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/5.json",
+      "sha": "54672b09868f698fbee91f7573417e6a23e8c212",
+      "bytes": 56296,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/6.json",
+      "sha": "7cb3f353d9cd0c5f57dbc8c4a0b070504eb6cdf1",
+      "bytes": 56534,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/7.json",
+      "sha": "2a0799f12aa18e3800feabe5b278aa128479ccb2",
+      "bytes": 60815,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/8.json",
+      "sha": "dfc7f67137450e1ac5d344c902b5233d6fbfdb18",
+      "bytes": 64020,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/9.json",
+      "sha": "283800576d1401c8f514aba87e60d65425a79da9",
+      "bytes": 64249,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/AndroidManifest.xml",
+      "sha": "ccfb8d9a45cff4eab567c2f8ab6478d5dab9b1ac",
+      "bytes": 1958,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/assets/open-source-notices.txt",
+      "sha": "72618de589dbc92e8cfd4efaa9e1029441379c5c",
+      "bytes": 435434,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/AiTools.kt",
+      "sha": "96c34177e56ca69e3161a2534102ac181d75f990",
+      "bytes": 70262,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/AssistantMarkdown.kt",
+      "sha": "a341c80f0c7665150a5a8909088cd98c848281cc",
+      "bytes": 1922,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/AssistantText.kt",
+      "sha": "98361572f68a2fc9b593c99fde138f7951d8cdaf",
+      "bytes": 5156,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/BusinessReadTools.kt",
+      "sha": "4d9bb49f8c9705c49dac5996e84886ff32b982a8",
+      "bytes": 7858,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/BusinessStatistics.kt",
+      "sha": "22e40ba9dcd1faa95271c01d38d4d2df815a000d",
+      "bytes": 8841,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/BusinessTools.kt",
+      "sha": "8eb23b5fd75a9465b853c9becfadc21cd9d3d629",
+      "bytes": 5708,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ChatClient.kt",
+      "sha": "c43d499e0d53a1745c74c50c1e90cef5a97f1bcb",
+      "bytes": 13342,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ChatInput.kt",
+      "sha": "8abf45da826edaa9bef81c5fe2f128efc334613a",
+      "bytes": 2165,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ContextBudget.kt",
+      "sha": "e9db7d9384e809d806f67ada9f568bf7cb79660a",
+      "bytes": 3836,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ConversationContext.kt",
+      "sha": "867716802420a88b9863054772e0b6ea1bb2843a",
+      "bytes": 9104,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ConversationStore.kt",
+      "sha": "e5d11bdc170d78c265501cb5c0e7a227a6bc00df",
+      "bytes": 10723,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ConversationTools.kt",
+      "sha": "2dec8d437185f09a1d4482c0fa598aec944d97e2",
+      "bytes": 2805,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/DateFacts.kt",
+      "sha": "e9689e4f7c9271fcdd644d97948af9012ad99f4e",
+      "bytes": 2096,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ExpectedValues.kt",
+      "sha": "1007477b93265c10ab55b19aa7c7bde494b3d120",
+      "bytes": 2085,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/GuidanceBrief.kt",
+      "sha": "4b6dcd77faf8e5bb7a35c3eea49ecf244424b8e3",
+      "bytes": 2051,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/GuidanceService.kt",
+      "sha": "ba44573d501aceff5121a8451f28b1ca7bc7db4a",
+      "bytes": 33827,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/GuidanceTools.kt",
+      "sha": "431abb5f7c4855b85f8af20f9ce02f836cb1a544",
+      "bytes": 7747,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/HealthToolInput.kt",
+      "sha": "b82545f4148749fa0a3264b342e041ad0ca85ae2",
+      "bytes": 8014,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/KnowledgeSources.kt",
+      "sha": "ea8b5acd07aade645b9f4fc09e281aa132a75ded",
+      "bytes": 2617,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/MemoryRecall.kt",
+      "sha": "dbdc8d36ac6f9bd2bc0d4ef391800b6add09ba7c",
+      "bytes": 1485,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/PersonaContext.kt",
+      "sha": "35c022b3102f47eb72c13631cd308c1773e4ebdc",
+      "bytes": 2029,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/PlanConversationIntent.kt",
+      "sha": "a62344b57ce97e839c86befae8e40308d1d4879e",
+      "bytes": 2930,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/QuotaInput.kt",
+      "sha": "b2741c65bfb893a2cb81d542891049b8eb8f4d14",
+      "bytes": 3691,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/RecordFocus.kt",
+      "sha": "161c9fd43f934e06cac91456c5713249fdffa106",
+      "bytes": 2058,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/StewardEngine.kt",
+      "sha": "5cdcbd9357ba033a177c929498634b5d96cfeeef",
+      "bytes": 89603,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/StewardManual.kt",
+      "sha": "e7159b161ce997248a2101e317c258fbae8c7fee",
+      "bytes": 7620,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/TaskPlanner.kt",
+      "sha": "aba6dc733ae1eed6e250cdc5543e18d17cd52fd0",
+      "bytes": 14635,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/TaskRecovery.kt",
+      "sha": "96571c9c2f803e35f471d01ea4b20d491431d56e",
+      "bytes": 10543,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/TaskTools.kt",
+      "sha": "52492ae2e2e6751fceef574fb972d87914e3112d",
+      "bytes": 13347,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ToolLoopProgress.kt",
+      "sha": "0cf54585c2eca6147d52f02f0402745375b43f04",
+      "bytes": 2032,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ToolSearch.kt",
+      "sha": "b27fb9724f12ff76c940cd7f7468ebdabdf9ccb3",
+      "bytes": 216,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/WebResearch.kt",
+      "sha": "57f6f4017837bfd6a7bf5eb7988498a740977267",
+      "bytes": 14785,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/AccountModels.kt",
+      "sha": "0203f122b2fb1ff7263289a1f91cc60e32324729",
+      "bytes": 15691,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/AfeiApplication.kt",
+      "sha": "5d21cbc8d6476306efdb0211382b851235193db6",
+      "bytes": 1751,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/AppModule.kt",
+      "sha": "a79d63e83abf3e6f4ed9440df3a7d91a458f8463",
+      "bytes": 2618,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/ChatModels.kt",
+      "sha": "d23bced013154795ee9ef20e3955bb7941306c3c",
+      "bytes": 15543,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/Components.kt",
+      "sha": "cd66fdcd92cca28f9bb2a4d962c0baa95c4d94c0",
+      "bytes": 8437,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/DateHeader.kt",
+      "sha": "b007f21616ab17bd078e94f9aa4e85f10ffe917d",
+      "bytes": 2450,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/FeatureModels.kt",
+      "sha": "81743220b4ed0158d73f4e486b299e8972c18563",
+      "bytes": 22464,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/MainActivity.kt",
+      "sha": "935d4d30e1a278ec73a4e94b266d00af240b5fef",
+      "bytes": 11013,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/RecordEditor.kt",
+      "sha": "502146fcfa5611bac120fadada735219c70ec57a",
+      "bytes": 16982,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/RecordText.kt",
+      "sha": "6d994ff3e99a8efa1cdda0a30080ab0198064290",
+      "bytes": 4161,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/AppDao.kt",
+      "sha": "703423b2fe420fd699da141cd879b9d53f45fde3",
+      "bytes": 41208,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/AppDatabase.kt",
+      "sha": "77f965c88171e43d4ba7c52bee49e34420e48f72",
+      "bytes": 8426,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/ChatImage.kt",
+      "sha": "c93ad58f080fb9b58b1e185ab1be8e7889be8147",
+      "bytes": 1392,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/Entities.kt",
+      "sha": "ecc79950247772314d3cc55aec8a3d90d4fd6847",
+      "bytes": 11005,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/GuidanceSession.kt",
+      "sha": "54f89e3415b08cfe0986c13d365538a65771b89f",
+      "bytes": 924,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/RecallIndex.kt",
+      "sha": "23e4ef7acb5708990779f841235d4e44ce3d50c0",
+      "bytes": 2737,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/Transactions.kt",
+      "sha": "b8baeda70caf8b521ba86a2e30fae32add447573",
+      "bytes": 368,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/settings/ConversationTone.kt",
+      "sha": "f1a0a70aa7772db64830288a4b088d19910f4d4a",
+      "bytes": 575,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/settings/SettingsStore.kt",
+      "sha": "e2178f59485fe581e90ae86bd960c76eb2a8f1f4",
+      "bytes": 6467,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/settings/StewardPersona.kt",
+      "sha": "9d4fb4f0fd4ec5821bcb5b5e52ce0ebfba9ac43c",
+      "bytes": 1397,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/BackupFormat.kt",
+      "sha": "2a84470388b1b17df3bce8965113e25aef5df345",
+      "bytes": 11698,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/Commands.kt",
+      "sha": "23dd928d7552b5168899afe3bbd308c7b35311c2",
+      "bytes": 3528,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/HealthDetails.kt",
+      "sha": "5a0b52df58fa9257979528b33b60d535dcf894b5",
+      "bytes": 2126,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/MemoryPrivacy.kt",
+      "sha": "bbc000458d6ed857a8dba1517b00993e59bf63d0",
+      "bytes": 412,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/MemoryService.kt",
+      "sha": "9eea245f036691a1577b1029f838de814b97ebd9",
+      "bytes": 4896,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/MemorySlot.kt",
+      "sha": "c9d6f6fbedd1158775f8faad220394c200160b97",
+      "bytes": 289,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/PlanContent.kt",
+      "sha": "4d31a078140718373a005749eefcc84c4079215e",
+      "bytes": 1975,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/PlanSchedule.kt",
+      "sha": "9f4760c3a4a4b1896af90cb3894cec98fbc9d8b8",
+      "bytes": 7492,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/QuotaRules.kt",
+      "sha": "187852b852dcee563f20e46b7ec3b8e4803ed170",
+      "bytes": 3171,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/RecordService.kt",
+      "sha": "bdbc63730dc3fa6b948ade5798f33f2a8196785e",
+      "bytes": 44646,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/ReminderRules.kt",
+      "sha": "96f37eb47c8d32eeee642ddbe9c3abe2e4944217",
+      "bytes": 356,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/Rules.kt",
+      "sha": "62da2ef5de2b791b6e3fc19d5f8958cfd0f952ca",
+      "bytes": 10268,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/StewardTask.kt",
+      "sha": "e2d16857469e65e9d71338a23aa9473af508829b",
+      "bytes": 5984,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/WriteGate.kt",
+      "sha": "82b87d8b15d129f16a0c027ba286f1e3f62094b9",
+      "bytes": 912,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/account/AccountScreen.kt",
+      "sha": "36878ce0c44165b26f5dc6cb1ba1446faf3f40f5",
+      "bytes": 13196,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/account/ApiSheet.kt",
+      "sha": "a8b91928ae5851c595f017c06b34be6d1f50d7eb",
+      "bytes": 9788,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/account/HistorySheet.kt",
+      "sha": "d8586f67a585f6ec2d5f3791ae841fb797d6a85c",
+      "bytes": 7531,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/account/MemorySheet.kt",
+      "sha": "ce7e7c998f42bf0665c83b9af85f26295264dd54",
+      "bytes": 11672,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/account/PersonaSheet.kt",
+      "sha": "a7e75ec6a3c8a9897ae8df7e82bcede85b82e413",
+      "bytes": 3406,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/ChatAttachments.kt",
+      "sha": "378ef59dcf7d7c6e27c54124394e7c16f77d6078",
+      "bytes": 5229,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/ChatScreen.kt",
+      "sha": "179c33020c820016deef9fd385d78e544529dd48",
+      "bytes": 24522,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/GuidanceReportSheet.kt",
+      "sha": "42d5642380ea69038f912ac2ad0a9b2d680f7e7d",
+      "bytes": 3960,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/PendingSheet.kt",
+      "sha": "78f33d210b5d750ebeb74965646d6546d2a50dd6",
+      "bytes": 2983,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/QuotaReceiptCard.kt",
+      "sha": "fc95f089bd0936015c2c4913fa8f6bb34a5d4941",
+      "bytes": 3994,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/SourceSheets.kt",
+      "sha": "220ef551892cfeee67e4426e0eba7c44f71e896b",
+      "bytes": 2435,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/VoiceComposer.kt",
+      "sha": "c03392c49858221a25e1af7342c8b908fdb932ad",
+      "bytes": 14975,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/VoiceRecordingOverlay.kt",
+      "sha": "c92ceca1ef32acc6ab3c565e4b83c4a7743c64ec",
+      "bytes": 5780,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/health/HealthScreen.kt",
+      "sha": "a3c982a95673a57c841787e5aaad1f958fa18d45",
+      "bytes": 12763,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/ledger/LedgerFilters.kt",
+      "sha": "568994a2b0dfb2ee0fe0e4a9dbaad9710b69c714",
+      "bytes": 2080,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/ledger/LedgerPeriod.kt",
+      "sha": "e87a5af9ce2ee15abeb27a83cf90b42153d6419b",
+      "bytes": 2257,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/ledger/LedgerScreen.kt",
+      "sha": "f0ff68e4b86454375a3182b9e0c1f06f12ff45a1",
+      "bytes": 10468,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/ledger/QuotaMeter.kt",
+      "sha": "9e42997b63ae70e7ef0d32306cd1ae4c1c1bfd74",
+      "bytes": 4133,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/notes/NotesScreen.kt",
+      "sha": "7c3d1de1ebd9b5fced424c2ce1608e8c064064c9",
+      "bytes": 11906,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/plans/PlanActionsSheet.kt",
+      "sha": "0a624175de1ced258a193bbec59b1579579e6ab7",
+      "bytes": 3698,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/plans/PlanChecklist.kt",
+      "sha": "f52c523ee09e83c2d905f06d300839a589a1650a",
+      "bytes": 2675,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/plans/PlansScreen.kt",
+      "sha": "68e727b3c4d7b838a4e621c656be4e106f1e0903",
+      "bytes": 11382,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/search/SearchSheet.kt",
+      "sha": "58db3064e44b9d958a840a7a7bf0905867514c76",
+      "bytes": 2949,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/BackupService.kt",
+      "sha": "bc716254f79392f8a0df131c47d891f28ba752b2",
+      "bytes": 18332,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ChatMedia.kt",
+      "sha": "10c5d7fb5e89f6b9105be9065b519438f232c2fe",
+      "bytes": 3580,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/OfflineSpeech.kt",
+      "sha": "4bc62b432264be1ee3c446c8fff09891436bad56",
+      "bytes": 13114,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/Receivers.kt",
+      "sha": "922deba622707db016d1e437cbdddf033c5a4415",
+      "bytes": 1461,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+      "sha": "dc08ab841008b1bb2a40ef9171d8dde010933da6",
+      "bytes": 8801,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderInspection.kt",
+      "sha": "7fac9ed41bacca00b1bab07d1c6992fc1d7c3028",
+      "bytes": 1284,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/SecretStore.kt",
+      "sha": "82321cca3e5a2cb38950dc5bb322fb509b9cff92",
+      "bytes": 3829,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/res/drawable/ic_app.xml",
+      "sha": "ca032248bcadfd134753487c0832dc4cdc72b8d4",
+      "bytes": 488,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/res/values/styles.xml",
+      "sha": "aa79a0f6534e2d97bd79e00def4523bd9af27bc3",
+      "bytes": 424,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/res/xml/backup_rules.xml",
+      "sha": "d7f9d974170b5034c808c315d4c2052e2192b24c",
+      "bytes": 201,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/res/xml/chat_file_paths.xml",
+      "sha": "b2f1697a29d48d8e36bfcff959f3b99289571569",
+      "bytes": 173,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/main/res/xml/data_extraction_rules.xml",
+      "sha": "22b91ffcaa7bc201c77a76aaf4528fd479b92398",
+      "bytes": 502,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/AssistantTextTest.kt",
+      "sha": "84ae38216019eaef7b8058e04e777df1e87f10b0",
+      "bytes": 4955,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/BusinessCapabilitiesTest.kt",
+      "sha": "f12c161439befb7d741308db5c27ad3007f13736",
+      "bytes": 20971,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/ChatMediaFlowTest.kt",
+      "sha": "7d213b5e13d8b7d37fbeffe85b0b7767e1c3c809",
+      "bytes": 9495,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/ChatProtocolTest.kt",
+      "sha": "021869a1acfc92002392c4fce4283778a881b3a9",
+      "bytes": 10724,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/ContextBudgetTest.kt",
+      "sha": "a7867193f7276bf3e9936e0c8dda7feea1955844",
+      "bytes": 2586,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/ContextContinuityTest.kt",
+      "sha": "6adc64d4b6d01b85735e69d268615cd3d26e93a7",
+      "bytes": 10962,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/ConversationFlowTest.kt",
+      "sha": "abced56dbdc64ea174fd2bcfd4dcb53bcbb35fe8",
+      "bytes": 6172,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/DateFactsTest.kt",
+      "sha": "ff3169051b46d8a2979ba76066c02dd60580619c",
+      "bytes": 2583,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/ExecutionReliabilityTest.kt",
+      "sha": "a257eca8f758be0911721e635696084f70857361",
+      "bytes": 11735,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/GuidanceEngineTest.kt",
+      "sha": "c70a474c49dc51e160358c256e08c3fb63f1c190",
+      "bytes": 13756,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/GuidanceServiceTest.kt",
+      "sha": "f01431b0bb1288acb712577c25ab654f0f3e820d",
+      "bytes": 13223,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/KnowledgeSourcesTest.kt",
+      "sha": "946469812d126c067d99fabb0d1c60c06fa184f1",
+      "bytes": 1868,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/LongTermRecallTest.kt",
+      "sha": "036f495b3eaa3d8f70dca71676fe2a2f3c59c20c",
+      "bytes": 8142,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/MemoryRecallTest.kt",
+      "sha": "95f1d566f116f45f1abf319cfd827eb06df902b4",
+      "bytes": 2836,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/StewardEngineTest.kt",
+      "sha": "f5a6cadc09b461e4e98cc5d2658b88fcaf38b593",
+      "bytes": 72536,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/TaskIntentTest.kt",
+      "sha": "ae63fe285cd0f1f12168f855152b87ed5b61cc8c",
+      "bytes": 5039,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/TaskScopeTest.kt",
+      "sha": "c91b59c476a2a67235cd0aed10d04d8216cea3d2",
+      "bytes": 15137,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/UnifiedStewardTest.kt",
+      "sha": "56fdeff6bc9fd2988ad245c7b51325fde1cdbb04",
+      "bytes": 36803,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/WebEvidenceTest.kt",
+      "sha": "d76343f688793610c9c9faf2c64709fbca445f79",
+      "bytes": 6829,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/app/ApiSetupTest.kt",
+      "sha": "60a9b8d96c55bb58b9ff3bb50324762bb403650e",
+      "bytes": 12850,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/app/NativeUiTest.kt",
+      "sha": "6613d7b19e0b4cc6c49663c6e93b5085e874659b",
+      "bytes": 75820,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/BackupFormatTest.kt",
+      "sha": "77aa91e0155f3675b260d333e3129b426b3f65e1",
+      "bytes": 7067,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/HealthDetailsTest.kt",
+      "sha": "d5725924dbe89b170598a81001d5a99d499b0c73",
+      "bytes": 4863,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/PlanChecklistTest.kt",
+      "sha": "77c9f12ce47987b4edcf9a8d4849ab37f153f68d",
+      "bytes": 7733,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/PlanScheduleTest.kt",
+      "sha": "c8ae47d0252d872c103d43c479308b3a71c11e6d",
+      "bytes": 4605,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/QuotaPersistenceTest.kt",
+      "sha": "c64449f9f52d6c67da8000ca99cc9aa2602f8009",
+      "bytes": 4789,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/QuotaRulesTest.kt",
+      "sha": "c25c7702e7c2ff1b09a1a0c478af99e9443aa704",
+      "bytes": 4072,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/RecordServiceTest.kt",
+      "sha": "af17199c8e73fc191409c41a89ebea6a3439fdb7",
+      "bytes": 26393,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/RulesTest.kt",
+      "sha": "f02bc0272ba8d7b943c53422dfc46adf1b7fe50c",
+      "bytes": 3087,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/feature/ledger/LedgerPeriodTest.kt",
+      "sha": "8be3825c62939459223b044e4a2ba8cb7eb53407",
+      "bytes": 2128,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/feature/ledger/LedgerSelectionTest.kt",
+      "sha": "0b53b4bce09835ad2aacba165f31f8b38d86182a",
+      "bytes": 6079,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/BackupServiceTest.kt",
+      "sha": "b64d06c3ea477a6708c9eca2ebd4c82cbd74172c",
+      "bytes": 7514,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/ChatMediaTest.kt",
+      "sha": "123ac5d7a2c04729cc82961029724d807d5d44bc",
+      "bytes": 4288,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/LongTermStressTest.kt",
+      "sha": "b36ca4c2c551ae6e9698e45b2d7d9f79c8f9cb76",
+      "bytes": 8046,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/OfflineSpeechNativeTest.kt",
+      "sha": "f4cd22ffc9387f5310bdce0aca5f497e6437dd58",
+      "bytes": 3228,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/PersistenceTest.kt",
+      "sha": "56a914d91d7096f4b4459566e351189836179f9f",
+      "bytes": 32434,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/ReminderCoordinatorTest.kt",
+      "sha": "d94ca9b741805880f5ac3f2ece284dc0d1aae1c1",
+      "bytes": 5365,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/SpeechPcmTest.kt",
+      "sha": "52603c320cfc60c0f9938049bea0a75c70621163",
+      "bytes": 1216,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/VoiceInputControllerTest.kt",
+      "sha": "17b44db8d1e1236c14b61fbf4a6db54073c950e1",
+      "bytes": 9933,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/resources/speech/core-food-0.wav.b64",
+      "sha": "77b3021220208f76685e5eac2f7238e0c4f481b1",
+      "bytes": 148420,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/resources/speech/core-food-1.wav.b64",
+      "sha": "2c9dc5f30001614b8d570df914f27aefb8af55dc",
+      "bytes": 155682,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/resources/speech/core-food-2.wav.b64",
+      "sha": "137a89694990a61f3e0db32681437b49c4ec0d1b",
+      "bytes": 160870,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/app/src/test/resources/speech/manifest.json",
+      "sha": "e1bc072827b61701f9f9f2651b387a28ea787dd8",
+      "bytes": 836,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/build.gradle.kts",
+      "sha": "00a8f37717de7adcb501cd581081e838c246fbfd",
+      "bytes": 266,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/gradle.properties",
+      "sha": "da7ae1588d468eedd87cf64e5c08e0dfb071587c",
+      "bytes": 208,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/gradle/libs.versions.toml",
+      "sha": "889abb214c5d2ed85f815fa109be6df6feee6ba1",
+      "bytes": 4913,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/licenses/SenseVoice-MODEL-LICENSE.txt",
+      "sha": "d5cc52aad23a88da10b8cffbd9b56d43ac7398fa",
+      "bytes": 5306,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/licenses/Silero-VAD-MIT.txt",
+      "sha": "328177a77dac50924fbb478c53fbf066fa12a320",
+      "bytes": 1076,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/licenses/architecture-templates-APACHE-2.0.txt",
+      "sha": "6b0b1270ff0ca8f03867efcd09ba6ddb6392b1e1",
+      "bytes": 11359,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/licenses/datastore-protobuf-BSD-3-Clause.txt",
+      "sha": "372122bb7e2e466a5d0c996c436a607096373740",
+      "bytes": 1434,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/licenses/release-runtime.tsv",
+      "sha": "f200c2897b25fa2850c04593b57c0fa1b4eabd59",
+      "bytes": 15977,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/licenses/runtime-dependencies.json",
+      "sha": "69e77528fe1aae838b2a3905de193d219198e296",
+      "bytes": 72938,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/licenses/sherpa-onnx-APACHE-2.0.txt",
+      "sha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "bytes": 11358,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/licenses/speech-notices.txt",
+      "sha": "9dbf36f783556cc2bb748920e977a5618ede2535",
+      "bytes": 388023,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/settings.gradle.kts",
+      "sha": "b6a9459fd525d4a0c8ba93c76b2267819f8df558",
+      "bytes": 1469,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/android-app/signing-certificate.pem",
+      "sha": "77f09f2bc896a1f537650cbcbe5058a5d2008ff9",
+      "bytes": 1379,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/tools/assess_speech.py",
+      "sha": "a5e91f433dcbe555bcbb8c1c232992a51975df89",
+      "bytes": 8852,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/tools/bootstrap_android.py",
+      "sha": "28b4fb1947348d6692e652284a61d89fc6f3e0d4",
+      "bytes": 6946,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/tools/bootstrap_speech.py",
+      "sha": "9f0901635e3df60ee358c986e4df7b8d307757af",
+      "bytes": 3704,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/tools/build_notices.py",
+      "sha": "0a908bc873d6e9bb3dcf1b0d841f7a9e18a8b8e8",
+      "bytes": 4823,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/tools/gradle.sh",
+      "sha": "f5e5435c22a63bb7fd5abd0b69fcf1aaf7ea8698",
+      "bytes": 1011,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/tools/maven_proxy.py",
+      "sha": "86b464abf167882f2f7a9ff9045e3a0f73a4fff5",
+      "bytes": 2850,
+      "matchesLocal": true
+    },
+    {
+      "path": "afei-jiji/tools/sign_release.py",
+      "sha": "63e089c6d8c040b51c75a522f18ca2daac7605f0",
+      "bytes": 4588,
+      "matchesLocal": true
+    }
+  ],
+  "matchedFiles": 182
+}

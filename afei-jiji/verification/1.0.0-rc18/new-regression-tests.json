@@ -1,0 +1,138 @@
+{
+  "added": [
+    {
+      "className": "cn.afei.jiji.ai.UnifiedStewardTest",
+      "name": "anIncompleteTwentyYuanWriteIsRejectedBeforeSavingAndACompleteCorrectionSavesExactlyOnce",
+      "seconds": 10.247,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.ai.UnifiedStewardTest",
+      "name": "anAlreadyMatchingQuotaIsVerifiedWithoutChangingItsVersionOrCreatingAChangeEvent",
+      "seconds": 0.313,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.ai.UnifiedStewardTest",
+      "name": "theReportedFoodTwentyWaterFiveQuotaSavesOnceAndFinishesWithoutResearchOrAnotherModelCall",
+      "seconds": 0.26,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.ai.UnifiedStewardTest",
+      "name": "retryingAnOldConflictingQuotaReportsTheActualDifferenceWithoutOverwritingTheSavedValue",
+      "seconds": 0.331,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.ai.UnifiedStewardTest",
+      "name": "twoCompetingQuotaGoalsAreRejectedBeforeAnyWriteAndCanBeReplacedByOneCompleteGoal",
+      "seconds": 0.313,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.ai.UnifiedStewardTest",
+      "name": "supplementingACompletedQuotaReplyKeepsItsHistoricalCompletionAfterALaterManualEdit",
+      "seconds": 0.25,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.NativeUiTest",
+      "name": "quotaReceiptsCollapseIntoOneStableResultAndHistoryKeepsTheRealEarlierValues",
+      "seconds": 0.756,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.NativeUiTest",
+      "name": "splitQuotaShowsCategoryOverspendingAndBothLimitsRemainEditable",
+      "seconds": 0.572,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaPersistenceTest",
+      "name": "legacyAndCanonicalCategoryNamesCountOnceAndRespectTheActualQuotaDay",
+      "seconds": 4.411,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaPersistenceTest",
+      "name": "aScopeWithOnlyOldAliasesWorksWithoutChangingTheHistoricalLedgerOrInventingSplits",
+      "seconds": 0.072,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaPersistenceTest",
+      "name": "aCategoryCanExceedItsLimitBeforeTheTotalAndStillRegistersAnAccurateReminder",
+      "seconds": 0.06,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaPersistenceTest",
+      "name": "quotaBackupPayloadsKeepSplitsAndOldPayloadsDefaultToNoSplit",
+      "seconds": 0.054,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaRulesTest",
+      "name": "malformedButParseableOperationsStayAvailableForTheNormalParameterRepair",
+      "seconds": 0.082,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaRulesTest",
+      "name": "aTotalAndTwoCategoryLimitsAreOneCompleteQuotaAndCanBeCalculatedWithoutRounding",
+      "seconds": 0.024,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaRulesTest",
+      "name": "changingOnlyAClientReferenceCannotEvadeTheRepeatedCallGuard",
+      "seconds": 0.009,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaRulesTest",
+      "name": "omittedCategoryLimitsKeepThePreviousSplitAndExplicitClearingRemovesOnlyTheSplit",
+      "seconds": 0.003,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaRulesTest",
+      "name": "conflictingAliasesFractionalCentsAndLimitsOutsideTheScopeAreRejected",
+      "seconds": 0.003,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.domain.QuotaRulesTest",
+      "name": "categoryOrderAliasesAndNumericSpellingsDoNotProduceFalseMismatches",
+      "seconds": 0.003,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.platform.PersistenceTest",
+      "name": "upgradingRc17KeepsTheOriginalQuotaAndHistoryAndPersistsNewCategoryLimits",
+      "seconds": 0.13,
+      "status": "passed",
+      "messages": []
+    }
+  ],
+  "removed": []
+}

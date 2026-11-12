@@ -1,0 +1,23 @@
+[
+  {
+    "id": 13873048466,
+    "name": "afei-jiji-verification-ceaac911561d87696053332c0694e8170c5a9bcc",
+    "bytes": 8159258,
+    "digest": "sha256:624521d862bdbd5c4a6d9e8ae57c10766d8c4836734700bbf5fe3e3b5400b009",
+    "headSha": "ceaac911561d87696053332c0694e8170c5a9bcc"
+  },
+  {
+    "id": 13872904025,
+    "name": "afei-jiji-unsigned-release-ceaac911561d87696053332c0694e8170c5a9bcc",
+    "bytes": 172932490,
+    "digest": "sha256:ca588ad3272f88a0ac38767fb69a9b83a2846adca23275fb409b293609e13156",
+    "headSha": "ceaac911561d87696053332c0694e8170c5a9bcc"
+  },
+  {
+    "id": 13872189787,
+    "name": "afei-jiji-internal-apk-ceaac911561d87696053332c0694e8170c5a9bcc",
+    "bytes": 186182425,
+    "digest": "sha256:5e0a640bd3daddd289e0f9cfe282384a86058ab2acc4b892f1d4cb2a1f0b0ba6",
+    "headSha": "ceaac911561d87696053332c0694e8170c5a9bcc"
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "package": "build-tools;36.0.0",
+  "vendor": "Google",
+  "url": "https://dl.google.com/android/repository/build-tools_r36_linux.zip",
+  "checksumAlgorithm": "sha1",
+  "checksum": "b0b6376977657e8ad9b969bacf4093601da2c6fb"
+}

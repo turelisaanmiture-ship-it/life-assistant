@@ -1,0 +1,233 @@
+[
+  {
+    "path": "afei-jiji/android-app/app/build.gradle.kts",
+    "change": "modified",
+    "previousSha": "3e2e5f2cfab8e22a8dc53f1a73e2e47f968cbac3",
+    "sha": "4fa121baa64e7a568701bbf442ef9b12c12f8737",
+    "bytes": 7101
+  },
+  {
+    "path": "afei-jiji/android-app/app/schemas/cn.afei.jiji.data.local.AppDatabase/12.json",
+    "change": "added",
+    "previousSha": null,
+    "sha": "9865723b14ef844e244c57a7d3acb9d24b826c25",
+    "bytes": 68761
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/AiTools.kt",
+    "change": "modified",
+    "previousSha": "39ca110d83f4424d0aacb2d81a2976b303266ab9",
+    "sha": "96c34177e56ca69e3161a2534102ac181d75f990",
+    "bytes": 70262
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ExpectedValues.kt",
+    "change": "modified",
+    "previousSha": "a7015543dd94be2d65be99e5dd0d079a0a730a6d",
+    "sha": "1007477b93265c10ab55b19aa7c7bde494b3d120",
+    "bytes": 2085
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/GuidanceService.kt",
+    "change": "modified",
+    "previousSha": "bf6ae33e483d5bd8ba6c4601f9efe8f84228e72a",
+    "sha": "ba44573d501aceff5121a8451f28b1ca7bc7db4a",
+    "bytes": 33827
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/QuotaInput.kt",
+    "change": "added",
+    "previousSha": null,
+    "sha": "b2741c65bfb893a2cb81d542891049b8eb8f4d14",
+    "bytes": 3691
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/StewardEngine.kt",
+    "change": "modified",
+    "previousSha": "f9bd43872c2574135d7307d5cea1990f39511ba6",
+    "sha": "5cdcbd9357ba033a177c929498634b5d96cfeeef",
+    "bytes": 89603
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/StewardManual.kt",
+    "change": "modified",
+    "previousSha": "0367359581b39ef017fa2fcddef33b01b0e8d75d",
+    "sha": "e7159b161ce997248a2101e317c258fbae8c7fee",
+    "bytes": 7620
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/TaskPlanner.kt",
+    "change": "modified",
+    "previousSha": "22d1700ea1d4c06c0aa61cee8ea804292009856b",
+    "sha": "aba6dc733ae1eed6e250cdc5543e18d17cd52fd0",
+    "bytes": 14635
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/TaskRecovery.kt",
+    "change": "modified",
+    "previousSha": "09e4644ec89aa0a5f78355438d7bcdebe2d6ea57",
+    "sha": "96571c9c2f803e35f471d01ea4b20d491431d56e",
+    "bytes": 10543
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/TaskTools.kt",
+    "change": "modified",
+    "previousSha": "bb0352d5895f32eb0d0accef56a60d07e742050b",
+    "sha": "52492ae2e2e6751fceef574fb972d87914e3112d",
+    "bytes": 13347
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/ai/ToolLoopProgress.kt",
+    "change": "modified",
+    "previousSha": "45165fd28b9a0fc06d849fad394491ca5b735f90",
+    "sha": "0cf54585c2eca6147d52f02f0402745375b43f04",
+    "bytes": 2032
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/AppModule.kt",
+    "change": "modified",
+    "previousSha": "8b1b7905a3704296f67971f572729d2c951eacf7",
+    "sha": "a79d63e83abf3e6f4ed9440df3a7d91a458f8463",
+    "bytes": 2618
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/RecordEditor.kt",
+    "change": "modified",
+    "previousSha": "faf3e3528ce7589998f6d35480303cc95af4130e",
+    "sha": "502146fcfa5611bac120fadada735219c70ec57a",
+    "bytes": 16982
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/app/RecordText.kt",
+    "change": "modified",
+    "previousSha": "1bd19a852992e0213239d37df66b725cd3b9ffaa",
+    "sha": "6d994ff3e99a8efa1cdda0a30080ab0198064290",
+    "bytes": 4161
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/AppDatabase.kt",
+    "change": "modified",
+    "previousSha": "3a9c48fad961d6bb453788777b3c6fb747b4ca5f",
+    "sha": "77f965c88171e43d4ba7c52bee49e34420e48f72",
+    "bytes": 8426
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/data/local/Entities.kt",
+    "change": "modified",
+    "previousSha": "c8a59fec5d8a798c25940bfbeb9acce75130b205",
+    "sha": "ecc79950247772314d3cc55aec8a3d90d4fd6847",
+    "bytes": 11005
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/QuotaRules.kt",
+    "change": "added",
+    "previousSha": null,
+    "sha": "187852b852dcee563f20e46b7ec3b8e4803ed170",
+    "bytes": 3171
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/RecordService.kt",
+    "change": "modified",
+    "previousSha": "9953aa25be1d0992293682a16277f74002dbec2f",
+    "sha": "bdbc63730dc3fa6b948ade5798f33f2a8196785e",
+    "bytes": 44646
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/Rules.kt",
+    "change": "modified",
+    "previousSha": "14e7a4cf426b3bd065c8411d5f7fee1c91365240",
+    "sha": "62da2ef5de2b791b6e3fc19d5f8958cfd0f952ca",
+    "bytes": 10268
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/domain/StewardTask.kt",
+    "change": "modified",
+    "previousSha": "f67648aa23e7db71c9421bd47e49170a76fc750f",
+    "sha": "e2d16857469e65e9d71338a23aa9473af508829b",
+    "bytes": 5984
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/ChatScreen.kt",
+    "change": "modified",
+    "previousSha": "79f07bd3b822acbd8dc645e6d2135b014fe81753",
+    "sha": "179c33020c820016deef9fd385d78e544529dd48",
+    "bytes": 24522
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/chat/QuotaReceiptCard.kt",
+    "change": "added",
+    "previousSha": null,
+    "sha": "fc95f089bd0936015c2c4913fa8f6bb34a5d4941",
+    "bytes": 3994
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/ledger/LedgerScreen.kt",
+    "change": "modified",
+    "previousSha": "f2141031d57a867b875596b88326ec42f3a60f36",
+    "sha": "f0ff68e4b86454375a3182b9e0c1f06f12ff45a1",
+    "bytes": 10468
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/feature/ledger/QuotaMeter.kt",
+    "change": "modified",
+    "previousSha": "759769306ea67ee699df42209c09efca155a8a79",
+    "sha": "9e42997b63ae70e7ef0d32306cd1ae4c1c1bfd74",
+    "bytes": 4133
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/main/java/cn/afei/jiji/platform/ReminderCoordinator.kt",
+    "change": "modified",
+    "previousSha": "7cb73ece05fad0bf38eec1799d1f54855f29f237",
+    "sha": "dc08ab841008b1bb2a40ef9171d8dde010933da6",
+    "bytes": 8801
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/ai/UnifiedStewardTest.kt",
+    "change": "modified",
+    "previousSha": "e636006c2b745b2bbce0025852aa02b29274007a",
+    "sha": "56fdeff6bc9fd2988ad245c7b51325fde1cdbb04",
+    "bytes": 36803
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/app/NativeUiTest.kt",
+    "change": "modified",
+    "previousSha": "39f2e61afa96b94822a7ebefc67b59f2ba3349fb",
+    "sha": "6613d7b19e0b4cc6c49663c6e93b5085e874659b",
+    "bytes": 75820
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/QuotaPersistenceTest.kt",
+    "change": "added",
+    "previousSha": null,
+    "sha": "c64449f9f52d6c67da8000ca99cc9aa2602f8009",
+    "bytes": 4789
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/domain/QuotaRulesTest.kt",
+    "change": "added",
+    "previousSha": null,
+    "sha": "c25c7702e7c2ff1b09a1a0c478af99e9443aa704",
+    "bytes": 4072
+  },
+  {
+    "path": "afei-jiji/android-app/app/src/test/java/cn/afei/jiji/platform/PersistenceTest.kt",
+    "change": "modified",
+    "previousSha": "84db54eb68e050af281365fbca473a06fbcdc1d8",
+    "sha": "56a914d91d7096f4b4459566e351189836179f9f",
+    "bytes": 32434
+  },
+  {
+    "path": "afei-jiji/docs/05-开发进度与验证.md",
+    "change": "modified",
+    "previousSha": "6cb61100a84d80233efc8df46e9e5eb91c512415",
+    "sha": "785485a92ddcb22135078d1a73efe18e1ce2081b",
+    "bytes": 43234
+  },
+  {
+    "path": "afei-jiji/docs/24-rc18配额执行修复.md",
+    "change": "added",
+    "previousSha": null,
+    "sha": "42934e84478e636a1ac008c5b2eb3c1b932d2f5d",
+    "bytes": 2873
+  }
+]
