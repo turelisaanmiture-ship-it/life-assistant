@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
@@ -40,12 +40,13 @@ data class PageAction(val label: String, val icon: String, val onClick: () -> Un
     }
 }
 
-@Composable fun PageHeader(title: String, subtitle: String, action: (() -> Unit)? = null, icon: String = "plus", onSearch: (() -> Unit)? = null, actions: List<PageAction> = emptyList()) {
-    val compact = LocalConfiguration.current.screenHeightDp < 600 || LocalDensity.current.fontScale >= 1.5f
+@Composable fun PageHeader(title: String, subtitle: String, action: (() -> Unit)? = null, icon: String = "plus", onSearch: (() -> Unit)? = null, actions: List<PageAction> = emptyList(), compactMode: Boolean = false) {
+    val density = LocalDensity.current
+    val compact = compactMode || with(density) { LocalWindowInfo.current.containerSize.height.toDp() } < 600.dp || density.fontScale >= 1.5f
     Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            if (!compact) Text(subtitle, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(title, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+            if (!compact) Text(subtitle, color = Muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp))
         }
         if (onSearch != null) IconButton(onClick = onSearch, modifier = Modifier.semantics { contentDescription = "全局搜索" }) { ReiconIcon("search") }
         if (actions.isNotEmpty()) PageActionsMenu(title, actions)

@@ -57,6 +57,12 @@ import cn.afei.jiji.domain.MemorySlot
                 Text("这次主动说明会作为新依据，不会改动原始账目、字条或聊天。", fontSize = 12.sp, color = Muted)
             }
         } else {
+            val visible = memories.filter { m ->
+                val active = m.valid && (m.windowEnd == null || m.windowEnd >= today.toString())
+                when (filter) { "个人资料" -> active && m.kind == MemoryKind.FACT && m.slot != null; "重要事情与偏好" -> active && m.kind == MemoryKind.FACT && m.slot == null; "行为观察" -> active && m.kind == MemoryKind.OBSERVATION; "待确认" -> active && m.kind == MemoryKind.UNCONFIRMED; "已失效" -> !active; else -> true }
+            }.sortedByDescending { it.meta.updatedAt }
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 25.dp)) {
+            item {
             Column(Modifier.fillMaxWidth().background(Soft, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(38.dp).background(Color.White, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { ReiconIcon("ai") }
@@ -77,11 +83,7 @@ import cn.afei.jiji.domain.MemorySlot
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("全部", "个人资料", "重要事情与偏好", "行为观察", "待确认", "已失效").forEach { label -> FilterChip(selected = filter == label, onClick = { filter = label }, label = { Text(label, fontSize = 12.sp) }) }
             }
-            val visible = memories.filter { m ->
-                val active = m.valid && (m.windowEnd == null || m.windowEnd >= today.toString())
-                when (filter) { "个人资料" -> active && m.kind == MemoryKind.FACT && m.slot != null; "重要事情与偏好" -> active && m.kind == MemoryKind.FACT && m.slot == null; "行为观察" -> active && m.kind == MemoryKind.OBSERVATION; "待确认" -> active && m.kind == MemoryKind.UNCONFIRMED; "已失效" -> !active; else -> true }
-            }.sortedByDescending { it.meta.updatedAt }
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 25.dp)) {
+            }
                 if (visible.isEmpty()) item {
                     Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         ReiconIcon("note", Modifier.size(32.dp), Muted)

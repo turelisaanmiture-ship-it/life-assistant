@@ -109,7 +109,7 @@ private class NavigationSurface(private val pits: List<NavigationPit>) : Shape {
         projectionIndex = selectedIndex
         raised = true
     }
-    val halo by animateFloatAsState(if (raised) 1f else 0f, tween(if (raised) 180 else 80), label = "navigation-projection")
+    val halo by animateFloatAsState(if (raised) 1f else 0f, if (motion) tween(if (raised) 180 else 80) else snap(), label = "navigation-projection")
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val labelStyle = TextStyle(fontSize = 10.2.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium)
@@ -117,10 +117,12 @@ private class NavigationSurface(private val pits: List<NavigationPit>) : Shape {
         .then(if (!enabled) Modifier.clearAndSetSemantics { } else Modifier).navigationBarsPadding().padding(top = 4.dp, bottom = 10.dp), contentAlignment = Alignment.Center) {
         val inset = minOf(28.dp, ((maxWidth - 240.dp) / 2).coerceAtLeast(8.dp))
         val width = maxWidth - inset * 2
-        val twoLines = remember(width, density.fontScale, density.density) {
-            measurer.measure(AnnotatedString(MainTab.AI.label), labelStyle).size.width > with(density) { (width / 5 - 4.dp).roundToPx() }
+        val labelWidth = with(density) { (width / 5 - 2.dp).roundToPx() }
+        val twoLines = MainTab.entries.any { measurer.measure(AnnotatedString(it.label), labelStyle).size.width > labelWidth }
+        val textHeight = MainTab.entries.maxOf {
+            measurer.measure(AnnotatedString(it.label), labelStyle, constraints = Constraints(maxWidth = labelWidth), maxLines = if (twoLines) 2 else 1).size.height
         }
-        val labelHeight = with(density) { 14.sp.toDp() } * if (twoLines) 2 else 1
+        val labelHeight = with(density) { textHeight.toDp() } + 1.dp
         val iconSize = 20.4.dp
         val gap = 3.4.dp
         val bodyHeight = maxOf(56.dp, iconSize + gap + labelHeight + 16.dp)
@@ -143,7 +145,7 @@ private class NavigationSurface(private val pits: List<NavigationPit>) : Shape {
             Row(Modifier.fillMaxSize()) {
                 MainTab.entries.forEachIndexed { index, tab ->
                     val selected = selectedIndex == index
-                    val iconTop by animateDpAsState(if (selected && raised) top - iconSize / 2 else normalTop, tween(180, easing = LinearOutSlowInEasing), label = "navigation-icon-$index")
+                    val iconTop by animateDpAsState(if (selected && raised) top - iconSize / 2 else normalTop, if (motion) tween(180, easing = LinearOutSlowInEasing) else snap(), label = "navigation-icon-$index")
                     Box(Modifier.weight(1f).fillMaxHeight().testTag("nav-${tab.name.lowercase()}").semantics { contentDescription = "打开${tab.label}"; this.selected = selected }
                         .clickable(enabled = enabled, role = Role.Tab, interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(tab) }) {
                         val name = when (tab) { MainTab.LEDGER -> "ledger"; MainTab.PLAN -> "plan"; MainTab.AI -> "ai"; MainTab.HEALTH -> "health"; MainTab.ME -> "me" }

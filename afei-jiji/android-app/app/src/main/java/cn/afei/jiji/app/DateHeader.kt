@@ -25,24 +25,27 @@ import androidx.compose.ui.unit.sp
             Box(Modifier.testTag("date-range")) { if (currentContent != null) currentContent() else current?.let { Text(it, color = Forest, fontSize = 12.sp) } }
         }.single().measure(Constraints(maxWidth = available))
         val date = subcompose("date") {
-            Text(title, Modifier.testTag("date-title"), textAlign = TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        }.single().measure(Constraints(maxWidth = available))
+            Text(title, Modifier.testTag("date-title"), textAlign = TextAlign.Center, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+        }.single().measure(Constraints(maxWidth = width))
         val left = subcompose("previous") { IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = previous }) { ReiconIcon("back", Modifier.size(18.dp)) } }.single().measure(Constraints.fixed(button, button))
         val right = subcompose("next") { IconButton(onClick = forward, modifier = Modifier.size(48.dp).semantics { contentDescription = next }) { ReiconIcon("next", Modifier.size(18.dp)) } }.single().measure(Constraints.fixed(button, button))
-        val together = range.width == 0 || date.width + range.width + gap <= available
-        val rowHeight = maxOf(button, date.height, if (together) range.height else 0)
-        val height = rowHeight + if (together) 0 else range.height + 4.dp.roundToPx()
+        val dateNeedsFullRow = date.width > available
+        val together = range.width == 0 || date.width + 2 * (range.width + gap) <= available
+        val rowHeight = if (dateNeedsFullRow) date.height else maxOf(button, date.height, if (together) range.height else 0)
+        val controlsHeight = maxOf(button, range.height)
+        val height = rowHeight + when { dateNeedsFullRow -> controlsHeight + gap; together -> 0; else -> range.height + gap }
         layout(width, height) {
-            left.placeRelative(0, (rowHeight - left.height) / 2)
-            right.placeRelative(width - button, (rowHeight - right.height) / 2)
-            if (together) {
-                val combined = date.width + if (range.width > 0) range.width + gap else 0
-                val x = (width - combined) / 2
-                date.placeRelative(x, (rowHeight - date.height) / 2)
-                range.placeRelative(x + date.width + gap, (rowHeight - range.height) / 2)
+            if (dateNeedsFullRow) {
+                date.placeRelative((width - date.width) / 2, 0)
+                left.placeRelative(0, rowHeight + gap + (controlsHeight - button) / 2)
+                right.placeRelative(width - button, rowHeight + gap + (controlsHeight - button) / 2)
+                range.placeRelative((width - range.width) / 2, rowHeight + gap + (controlsHeight - range.height) / 2)
             } else {
+                left.placeRelative(0, (rowHeight - left.height) / 2)
+                right.placeRelative(width - button, (rowHeight - right.height) / 2)
                 date.placeRelative((width - date.width) / 2, (rowHeight - date.height) / 2)
-                range.placeRelative((width - button - range.width).coerceAtLeast(0), rowHeight + 4.dp.roundToPx())
+                if (together) range.placeRelative((width + date.width) / 2 + gap, (rowHeight - range.height) / 2)
+                else range.placeRelative((width - button - range.width).coerceAtLeast(0), rowHeight + gap)
             }
         }
     }

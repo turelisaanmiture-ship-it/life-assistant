@@ -47,7 +47,7 @@ import cn.afei.jiji.platform.*
 typealias VoiceControllerFactory = (Context, (String, Boolean) -> Unit) -> VoiceInputController
 val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result -> VoiceInputController({ OfflineSpeech(context) }, { MicrophoneCapture(context) }, result) }
 
-@Composable fun VoiceComposer(vm: ChatViewModel, enabled: Boolean, image: () -> Unit, expanded: Boolean = false,
+@Composable fun VoiceComposer(vm: ChatViewModel, enabled: Boolean, image: () -> Unit, expanded: Boolean = false, compact: Boolean = false,
     onOverlay: (VoiceOverlayState?) -> Unit = {}, beforeVoice: () -> Unit = {},
     controllerFactory: VoiceControllerFactory = DefaultVoiceControllerFactory, trailing: @Composable RowScope.() -> Unit) {
     val context = LocalContext.current
@@ -117,15 +117,15 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
         TextButton(onClick = { if (state.error.orEmpty().contains("权限")) permissionDenied = true else controller.retry() }) { Text(if (state.error.orEmpty().contains("权限")) "去授权" else "重试") }
     }
     // Keep this node and its layout alive during capture so the original pointer retains ownership.
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).graphicsLayer { alpha = if (capturing) 0f else 1f }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 8.dp).graphicsLayer { alpha = if (capturing) 0f else 1f }
         .then(if (capturing) Modifier.clearAndSetSemantics { } else Modifier)
         .background(Color.White, RoundedCornerShape(24.dp)).padding(4.dp)) {
         if (voiceMode && draft.isNotBlank()) Text("已有文字：$draft", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (voiceMode) {
             VoiceHoldButton(state, enabled, { target = vm.voiceTarget(); cancel = false; drag = Offset.Zero; if (target == null) { vm.mediaNotice("数据正在准备，请稍后再试"); false } else controller.start() }, release, { cancel = it }, Modifier.fillMaxWidth().padding(8.dp), dragged = { drag = it })
         } else {
-            TextField(draft, vm::changeDraft, Modifier.fillMaxWidth().focusRequester(textFocus).heightIn(min = 56.dp, max = 140.dp), enabled = "chat-clear" !in busy,
-                placeholder = { Text("说点什么…", fontSize = 15.sp) }, maxLines = 5,
+            TextField(draft, vm::changeDraft, Modifier.fillMaxWidth().focusRequester(textFocus).heightIn(min = 56.dp, max = if (compact) 88.dp else 140.dp), enabled = "chat-clear" !in busy,
+                placeholder = { Text("说点什么…", fontSize = 15.sp) }, maxLines = if (compact) 2 else 5,
                 colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -189,4 +189,3 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
         Text(when (state.phase) { VoicePhase.PREPARING, VoicePhase.IDLE -> "正在准备语音…"; VoicePhase.STARTING -> "正在打开麦克风…"; VoicePhase.RECORDING -> "松手发送，上滑取消"; VoicePhase.FINISHING -> "正在转写…"; VoicePhase.CANCELLING -> "正在结束…"; VoicePhase.ERROR -> "点上方重试"; else -> "按住说话" }, fontSize = 16.sp, color = Forest, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
-

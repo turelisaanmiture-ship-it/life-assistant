@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import java.io.File
 
 import androidx.compose.foundation.*
@@ -120,11 +121,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
         }
     }
     androidx.activity.compose.BackHandler(imageMenu) { imageMenu = false }
-    Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().imePadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+    val compact = maxHeight < 500.dp || LocalDensity.current.fontScale >= 1.5f
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).then(if (voiceOverlay != null) Modifier.clearAndSetSemantics { } else Modifier), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(35.dp).background(Soft, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { ReiconIcon("ai", Modifier.size(22.dp)) }
-            Column(Modifier.weight(1f).padding(start = 10.dp)) { PageHeader("AI 管家", "懂你一点，再懂你一点", onSearch = onSearch) }
+            if (!compact) Box(Modifier.size(35.dp).background(Soft, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { ReiconIcon("ai", Modifier.size(22.dp)) }
+            Column(Modifier.weight(1f).padding(start = if (compact) 0.dp else 10.dp)) { PageHeader("AI 管家", "懂你一点，再懂你一点", onSearch = onSearch, compactMode = compact) }
             Box {
                 IconButton(onClick = { moreOpen = true }, modifier = Modifier.semantics { contentDescription = "管家更多选项" }) { ReiconIcon("more") }
                 DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }, containerColor = Color.White, shape = RoundedCornerShape(18.dp), tonalElevation = 0.dp) {
@@ -227,21 +229,27 @@ import kotlinx.coroutines.flow.distinctUntilChanged
         }
         if (draftImages.isNotEmpty()) {
             Column(Modifier.graphicsLayer { alpha = if (voiceOverlay == null) 1f else 0f }.then(if (voiceOverlay != null) Modifier.clearAndSetSemantics { } else Modifier)) {
-            ChatImageStrip(draftImages, vm::removeImage)
-            Text("图片需要所选 AI 模型支持识图", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(horizontal = 20.dp))
+            ChatImageStrip(draftImages, vm::removeImage, compact = compact)
+            Text(if (compact) "图片需支持识图的模型" else "图片需要所选 AI 模型支持识图", fontSize = 12.sp, lineHeight = 16.sp, color = Muted, modifier = Modifier.padding(horizontal = 20.dp))
             }
         }
-        VoiceComposer(vm, enabled = inputActive && live == null && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy,
+        VoiceComposer(vm, enabled = inputActive && live == null && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy, compact = compact,
             image = { keyboard?.hide(); imageMenu = !imageMenu }, expanded = imageMenu,
             beforeVoice = { imageMenu = false }, onOverlay = { voiceOverlay = it; onVoiceOverlay?.invoke(it) }, controllerFactory = voiceControllerFactory) {
             IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || ((draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy), modifier = Modifier.size(48.dp).semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {
                 if (live != null) Text("停止", fontSize = 14.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { ReiconIcon("send", Modifier.size(19.dp), Color.White) }
             }
         }
-        if (imageMenu) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (imageMenu && compact) Box(Modifier.fillMaxWidth().wrapContentSize(Alignment.BottomEnd)) {
+            DropdownMenu(expanded = true, onDismissRequest = { imageMenu = false }, containerColor = Color.White, shape = RoundedCornerShape(18.dp)) {
+                DropdownMenuItem(text = { Text("拍照") }, leadingIcon = { ReiconIcon("camera") }, onClick = ::takePhoto)
+                DropdownMenuItem(text = { Text("相册") }, leadingIcon = { ReiconIcon("image") }, onClick = ::chooseImage)
+            }
+        }
+        if (imageMenu && !compact) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(Triple("拍照", "camera", ::takePhoto), Triple("相册", "image", ::chooseImage)).forEach { (label, icon, action) ->
-                Column(Modifier.weight(1f).heightIn(min = 88.dp).background(Soft, RoundedCornerShape(18.dp)).clickable(onClick = action).padding(18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) { ReiconIcon(icon, Modifier.size(26.dp)); Text(label, fontSize = 15.sp, color = Forest) }
+                Row(Modifier.weight(1f).heightIn(min = if (compact) 48.dp else 72.dp).background(Soft, RoundedCornerShape(18.dp)).clickable(onClick = action).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) { ReiconIcon(icon, Modifier.size(22.dp)); Text(label, fontSize = 14.sp, color = Forest) }
             }
         }
     }
@@ -266,4 +274,3 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     deleting?.let { message -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text("删除这条聊天？") }, text = { Text("原来的业务记录保留。聊天可以从回收站恢复。") },
         confirmButton = { TextButton(onClick = { vm.deleteMessage(message); deleting = null }) { Text("移到回收站") } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消") } }) }
 }
-

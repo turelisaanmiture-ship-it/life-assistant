@@ -59,7 +59,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     Column(modifier.fillMaxWidth().onSizeChanged { dimensions = it }.graphicsLayer {
         rotationX = x; rotationY = y; cameraDistance = 18 * density; this.shape = shape; clip = true
     }.background(Forest, shape).pointerInput(motion) {
-        if (motion) awaitEachGesture {
+        if (motion) try { awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             touch = down.position
             do {
@@ -69,7 +69,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
                 touch = change.position
             } while (true)
             touch = null
-        }
+        } } finally { touch = null }
     }.drawWithContent {
         drawContent()
         if (motion) touch?.let { drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = .12f), Color.Transparent), center = it, radius = size.maxDimension * .8f)) }

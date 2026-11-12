@@ -53,7 +53,7 @@ import java.time.format.DateTimeFormatter
             item {
                 DateHeader(period.title, null, period.unit.previous, period.unit.next, { vm.shiftPeriod(-1) }, { vm.shiftPeriod(1) }, currentContent = {
                     Box {
-                        TextButton(onClick = { periodMenu = true }, modifier = Modifier.semantics { contentDescription = "选择日期范围" }) { Text("${period.unit.label}⌄", fontSize = 12.sp) }
+                        TextButton(onClick = { periodMenu = true }, modifier = Modifier.semantics { contentDescription = "选择日期范围" }) { Text(period.expenseLabel(today).removeSuffix("支出"), fontSize = 12.sp); Spacer(Modifier.width(3.dp)); ReiconIcon("down", Modifier.size(12.dp)) }
                         DropdownMenu(expanded = periodMenu, onDismissRequest = { periodMenu = false }, containerColor = Color.White, shape = RoundedCornerShape(16.dp)) {
                             LedgerUnit.entries.forEach { unit -> DropdownMenuItem(text = { Text(unit.label, color = if (unit == period.unit) Forest else Ink) }, onClick = { vm.choosePeriod(unit); periodMenu = false }) }
                         }
@@ -63,18 +63,18 @@ import java.time.format.DateTimeFormatter
             item {
                 TiltPanel(Modifier.padding(horizontal = 3.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(period.expenseLabel(today), color = Color.White.copy(alpha = .78f), fontSize = 12.sp, modifier = Modifier.padding(end = 10.dp))
-                        Text(totals?.let { "¥ ${Money.format(it.expense)}" } ?: "—", Modifier.weight(1f), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                        Text(period.expenseLabel(today), color = Color.White.copy(alpha = .78f), fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(end = 10.dp))
+                        Text(totals?.let { "¥ ${Money.format(it.expense)}" } ?: "—", Modifier.weight(1f), color = Color.White, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Text(totals?.let { "收入：¥${Money.format(it.income)}" } ?: "正在读取…", color = Color.White.copy(alpha = .82f), fontSize = 14.sp)
+                    Text(totals?.let { "收入：¥${Money.format(it.income)}" } ?: "正在读取…", color = Color.White.copy(alpha = .82f), fontSize = 14.sp, lineHeight = 20.sp)
                     if (totals != null && (totals.refunds > 0 || totals.transfers > 0)) Text("退款 ¥${Money.format(totals.refunds)} · 转账 ¥${Money.format(totals.transfers)} · 单独列示", color = Color.White.copy(alpha = .72f), fontSize = 11.sp)
                     if (filter != LedgerFilter()) Text("汇总与下方筛选结果一致", color = Color.White.copy(alpha = .7f), fontSize = 11.sp)
                     HorizontalDivider(Modifier.padding(vertical = 6.dp), thickness = .5.dp, color = Color.White.copy(alpha = .18f))
                     val q = quota
-                    Text(q?.quota?.let { when (it.period) { "day" -> "每日配额"; "week" -> "每周配额"; else -> "每月配额" } } ?: "消费配额", color = Color.White, fontSize = 13.sp)
-                    if (q?.quota == null) Text(if (q == null) "尚未开始" else "未设置", color = Color.White.copy(alpha = .74f), fontSize = 12.sp)
+                    Text(q?.quota?.let { (when (it.period) { "day" -> "每日配额"; "week" -> "每周配额"; else -> "每月配额" }) + " ¥${Money.format(it.limitCents)}" } ?: "消费配额", color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
+                    if (q?.quota == null) Text(if (q == null) "尚未开始" else "未设置", color = Color.White.copy(alpha = .74f), fontSize = 12.sp, lineHeight = 18.sp)
                     else QuotaMeter(q)
-                    quotaDate?.let { Text(if (quota?.quota?.period == "day") "每日配额只统计 $it 当天" else "配额截至 $it · 按原配额周期计算", color = Color.White.copy(alpha = .62f), fontSize = 10.sp) }
+                    quotaDate?.let { Text(if (quota?.quota?.period == "day") "每日配额只统计 $it 当天" else "配额截至 $it · 按原配额周期计算", color = Color.White.copy(alpha = .62f), fontSize = 10.sp, lineHeight = 14.sp) }
                 }
             }
             item { Row(verticalAlignment = Alignment.CenterVertically) {

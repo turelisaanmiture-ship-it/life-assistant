@@ -344,6 +344,26 @@ class NativeUiTest {
         assertEquals(1500L, runBlocking { db.dao().ledger("kept")!!.cents })
         capture("33-cleared-chat")
     }
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun shortChatWithLargeFontsAndAnAttachmentKeepsConversationAndSendAvailable() {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                AfeiTheme { Box(Modifier.fillMaxWidth().height(420.dp)) { cn.afei.jiji.feature.chat.ChatScreen(chat, {}, {}) } }
+            }
+        }
+        compose.runOnIdle { chat.draftImages.value = listOf(testChatImage()); chat.changeDraft("这是保留在输入框中的多行内容\n第二行继续说明\n第三行依然可以编辑") }
+        awaitUi { compose.onAllNodesWithContentDescription("聊天图片1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("发送消息").assertIsDisplayed().assertIsEnabled()
+        val before = compose.onNodeWithContentDescription("聊天记录").fetchSemanticsNode().boundsInRoot
+        assertTrue("Conversation needs visible reading space", before.height >= 128f)
+        capture("rc19-chat-short-320-font2")
+        compose.onNodeWithContentDescription("更多输入方式").performClick()
+        compose.onNodeWithText("拍照").assertIsDisplayed(); compose.onNodeWithText("相册").assertIsDisplayed()
+        assertEquals(before.height, compose.onNodeWithContentDescription("聊天记录").fetchSemanticsNode().boundsInRoot.height, 1f)
+        assertTrue(runBlocking { db.dao().allLedger().isEmpty() })
+    }
+
     @Test fun imageDraftCanBeQueuedWithoutTextAndTheVoiceAndPhotoEntrypointsAreVisible() {
         launch(); compose.runOnIdle { chat.draftImages.value = listOf(testChatImage()) }
         awaitUi { compose.onAllNodesWithContentDescription("聊天图片1").fetchSemanticsNodes().isNotEmpty() }
@@ -972,4 +992,3 @@ class NativeUiTest {
         capture("61-quota-historical-values", dialog = true)
     }
 }
-

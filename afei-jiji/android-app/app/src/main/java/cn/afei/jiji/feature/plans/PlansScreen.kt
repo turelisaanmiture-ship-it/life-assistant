@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,7 +43,7 @@ import java.time.LocalDate
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var allOpen by rememberSaveable { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf<PlanDay?>(null) }
-    val compact = LocalConfiguration.current.screenHeightDp / LocalDensity.current.fontScale < 480
+    val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp().value / fontScale < 480 }
     val weekScroll = rememberScrollState()
     val density = LocalDensity.current
     LaunchedEffect(week.selected, compact) {

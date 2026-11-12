@@ -56,7 +56,7 @@ class UiRedesignTest {
             val host = bounds("date-host")
             assertFalse("Date/range overlap at $w dp, font $s", date.overlaps(range))
             assertContained(host, date); assertContained(host, range)
-            assertTextFits("2026年11月12日")
+            assertTextFits("2026年11月12日", "$w dp / font $s")
             compose.onNodeWithContentDescription("上一天").assertIsDisplayed()
             compose.onNodeWithContentDescription("下一天").assertIsDisplayed()
         }
@@ -85,7 +85,7 @@ class UiRedesignTest {
             assertEquals(cells[0].width, cells[1].width, 1f)
             assertEquals(cells[0].height, cells[1].height, 1f)
             assertTrue(cells[2].top >= cells[0].bottom)
-            choices.forEach(::assertTextFits)
+            choices.forEach { assertTextFits(it) }
         }
         compose.onNodeWithText("月计划").performClick()
         compose.onNodeWithText("月计划").assertIsSelected()
@@ -142,7 +142,7 @@ class UiRedesignTest {
                 val cell = node.fetchSemanticsNode().boundsInRoot
                 assertContained(surface, cell)
                 assertTrue("Touch target under 48 dp", cell.width >= 144f - 1 && cell.height >= 144f - 1)
-                assertTextFits(tab.label)
+                assertTextFits(tab.label, "$w dp / font $s")
             }
         }
         capture("rc19-navigation-432-font2")
@@ -169,11 +169,12 @@ class UiRedesignTest {
     private fun assertContained(outer: Rect, inner: Rect) {
         assertTrue("$inner exceeds $outer", inner.left >= outer.left - 1 && inner.right <= outer.right + 1 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1)
     }
-    private fun assertTextFits(text: String) {
+    private fun assertTextFits(text: String, context: String = "") {
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertTrue("No text layout for $text", layouts.isNotEmpty())
-        assertFalse("Clipped text: $text", layouts.any { it.hasVisualOverflow })
+        if (layouts.any { it.hasVisualOverflow }) capture("rc19-overflow-" + text.replace(Regex("[^a-zA-Z0-9]"), "_") + "-" + context.replace(Regex("[^a-zA-Z0-9]"), "_"))
+        assertFalse("Clipped text: $text at $context: ${layouts.map { "size=${it.size}, width=${it.didOverflowWidth}, height=${it.didOverflowHeight}, lines=${it.lineCount}" }}", layouts.any { it.hasVisualOverflow })
     }
     private fun capture(name: String, dialog: Boolean = false) {
         compose.mainClock.advanceTimeBy(600); compose.waitForIdle()
