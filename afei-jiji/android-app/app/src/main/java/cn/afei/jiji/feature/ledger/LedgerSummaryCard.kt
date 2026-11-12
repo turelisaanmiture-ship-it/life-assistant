@@ -31,15 +31,15 @@ import kotlin.math.ceil
                         Text("支出", Modifier.testTag("ledger-expense-label").padding(end = 10.dp), color = Color.White.copy(alpha = .78f), fontSize = 12.sp, lineHeight = 18.sp)
                         Text(totals?.let { "¥ ${Money.format(it.expense)}" } ?: "—", Modifier.weight(1f).testTag("ledger-expense"), color = Color.White, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Text(totals?.let { "收入：¥${Money.format(it.income)}" } ?: "正在读取…", Modifier.testTag("ledger-income"), color = Color.White.copy(alpha = .82f), fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(totals?.let { "收入：¥${Money.format(it.income)}" } ?: "正在读取…", Modifier.fillMaxWidth().testTag("ledger-income"), color = Color.White.copy(alpha = .82f), fontSize = 14.sp, lineHeight = 20.sp)
                     if (totals != null && (totals.refunds > 0 || totals.transfers > 0)) Text("退款 ¥${Money.format(totals.refunds)} · 转账 ¥${Money.format(totals.transfers)} · 单独列示", color = Color.White.copy(alpha = .72f), fontSize = 11.sp)
                     if (filtered) Text("汇总与下方筛选结果一致", color = Color.White.copy(alpha = .7f), fontSize = 11.sp)
                 }
             }.single().measure(Constraints(maxWidth = width))
             val bottom = subcompose("quota") {
                 Column(Modifier.testTag("ledger-quota-summary"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(quota?.quota?.let { (when (it.period) { "day" -> "每日配额"; "week" -> "每周配额"; else -> "每月配额" }) + " ¥${Money.format(it.limitCents)}" } ?: "消费配额", color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
-                    if (quota?.quota == null) Text(if (quota == null) "尚未开始" else "未设置", color = Color.White.copy(alpha = .74f), fontSize = 12.sp, lineHeight = 18.sp)
+                    Text(quota?.quota?.let { (when (it.period) { "day" -> "每日配额"; "week" -> "每周配额"; else -> "每月配额" }) + " ¥${Money.format(it.limitCents)}" } ?: "消费配额", Modifier.fillMaxWidth(), color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
+                    if (quota?.quota == null) Text(if (quota == null) "尚未开始" else "未设置", Modifier.fillMaxWidth(), color = Color.White.copy(alpha = .74f), fontSize = 12.sp, lineHeight = 18.sp)
                     else QuotaMeter(quota, compact = true)
                 }
             }.single().measure(Constraints(maxWidth = width))

@@ -457,9 +457,12 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("下个月").performClick()
         awaitUi { ledger.month.value == YearMonth.of(2026, 12) }
         compose.onNodeWithText("本月").assertDoesNotExist()
-        val heading = compose.onNodeWithText("2026年12月").fetchSemanticsNode().boundsInRoot.center.x
+        val date = compose.onNodeWithText("2026年12月").fetchSemanticsNode().boundsInRoot
+        val range = compose.onNodeWithTag("date-range").fetchSemanticsNode().boundsInRoot
+        val heading = (date.left + range.right) / 2
         val center = compose.onRoot().fetchSemanticsNode().boundsInRoot.center.x
         assertEquals(center, heading, .5f)
+        assertEquals(date.center.y, range.center.y, 1f)
         capture("28-ledger-other-month")
     }
     @Test fun theSelectedDateAndTheRealTodayHaveIndependentMarkers() {
@@ -648,19 +651,19 @@ class NativeUiTest {
     @Test fun nativePageAndNavigationStartTogetherAndFinishWithinTheSameShortTransition() {
         launch()
         compose.onNodeWithText("今天想记点什么？").assertIsDisplayed()
-        val initialIcon = compose.onNodeWithTag("nav-icon-ai").fetchSemanticsNode().boundsInRoot
+        val initialIcon = compose.onNodeWithTag("nav-icon-ai", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         compose.mainClock.autoAdvance = false
         try {
             compose.onNodeWithContentDescription("打开健康").performClick()
             compose.mainClock.advanceTimeBy(64)
             compose.onNodeWithText("留意变化，也照顾好自己").assertIsDisplayed()
-            assertTrue("Navigation waited for the page to finish", compose.onNodeWithTag("nav-icon-ai").fetchSemanticsNode().boundsInRoot.top > initialIcon.top + .5f)
+            assertTrue("Navigation waited for the page to finish", compose.onNodeWithTag("nav-icon-ai", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top > initialIcon.top + .5f)
             capture("rc20-navigation-start-64ms", settle = false)
             compose.mainClock.advanceTimeBy(64)
             capture("rc20-navigation-transfer-128ms", settle = false)
             compose.mainClock.advanceTimeBy(160)
             compose.onNodeWithTag("nav-health").assertIsSelected()
-            val destination = compose.onNodeWithTag("nav-icon-health").fetchSemanticsNode().boundsInRoot
+            val destination = compose.onNodeWithTag("nav-icon-health", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             assertEquals("Icon rise outlasted the page transition", initialIcon.top, destination.top, 1f)
             compose.onNodeWithText("今天想记点什么？").assertDoesNotExist()
             capture("rc20-navigation-complete-288ms", settle = false)
