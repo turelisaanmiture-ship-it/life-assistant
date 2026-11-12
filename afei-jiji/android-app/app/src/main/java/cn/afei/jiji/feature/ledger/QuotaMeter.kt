@@ -21,7 +21,7 @@ import cn.afei.jiji.domain.QuotaStatus
 import cn.afei.jiji.domain.QuotaRules
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun QuotaMeter(value: QuotaStatus) {
+@Composable fun QuotaMeter(value: QuotaStatus, compact: Boolean = false) {
     val limit = value.quota?.limitCents ?: return
     val fraction = (value.used.toDouble() / limit.coerceAtLeast(1)).toFloat()
     val over = value.over > 0
@@ -32,25 +32,27 @@ import cn.afei.jiji.domain.QuotaRules
     Column(Modifier.fillMaxWidth().padding(top = 3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("已花 ¥${Money.format(value.used)}", Modifier.weight(1f), color = Color.White, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-            Text(state, color = accent, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.background(accent.copy(alpha = .13f), RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
+            Text(state, color = accent, fontSize = 12.sp, lineHeight = 16.sp, modifier = if (compact) Modifier else Modifier.background(accent.copy(alpha = .13f), RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
         }
-        Box(Modifier.padding(top = 8.dp, bottom = 7.dp).fillMaxWidth().height(3.dp)
+        Box(Modifier.padding(top = if (compact) 6.dp else 8.dp, bottom = if (compact) 0.dp else 7.dp).fillMaxWidth().height(3.dp)
             .background(Color.White.copy(alpha = .13f), RoundedCornerShape(5.dp)).semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
                 stateDescription = "$state，已使用$percent"
             }) {
             if (progress > 0f) Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(accent, RoundedCornerShape(5.dp)))
         }
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(if (over) "超出 ¥${Money.format(value.over)}" else "还可花 ¥${Money.format(value.remaining)}", color = accent, fontSize = 12.sp, lineHeight = 16.sp)
-            Text("已使用 $percent", color = accent, fontSize = 12.sp, lineHeight = 16.sp)
-        }
-        Text("统计范围：${QuotaRules.scope(value.quota!!)}", color = Color.White.copy(alpha = .78f), fontSize = 10.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 4.dp))
-        value.categories.forEach { category ->
-            HorizontalDivider(Modifier.padding(vertical = 5.dp), color = Color.White.copy(alpha = .15f))
-            Text("${category.category}：已花 ¥${Money.format(category.used)} / 限额 ¥${Money.format(category.limitCents)}", color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
-            Text(if (category.over > 0) "超出 ¥${Money.format(category.over)}" else "还可花 ¥${Money.format(category.remaining)}",
-                color = if (category.over > 0) Color(0xFFFFC7BA) else Color.White.copy(alpha = .78f), fontSize = 12.sp, lineHeight = 16.sp)
+        if (!compact) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(if (over) "超出 ¥${Money.format(value.over)}" else "还可花 ¥${Money.format(value.remaining)}", color = accent, fontSize = 12.sp, lineHeight = 16.sp)
+                Text("已使用 $percent", color = accent, fontSize = 12.sp, lineHeight = 16.sp)
+            }
+            Text("统计范围：${QuotaRules.scope(value.quota!!)}", color = Color.White.copy(alpha = .78f), fontSize = 10.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 4.dp))
+            value.categories.forEach { category ->
+                HorizontalDivider(Modifier.padding(vertical = 5.dp), color = Color.White.copy(alpha = .15f))
+                Text("${category.category}：已花 ¥${Money.format(category.used)} / 限额 ¥${Money.format(category.limitCents)}", color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(if (category.over > 0) "超出 ¥${Money.format(category.over)}" else "还可花 ¥${Money.format(category.remaining)}",
+                    color = if (category.over > 0) Color(0xFFFFC7BA) else Color.White.copy(alpha = .78f), fontSize = 12.sp, lineHeight = 16.sp)
+            }
         }
     }
 }

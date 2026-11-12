@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.*
 import kotlin.math.*
 
 internal data class NavigationPit(val slot: Int, val left: Float, val right: Float, val depth: Float)
+internal const val MainTabTransitionMillis = 240
 private const val PitHalf = 39.1f
 private const val PitDepth = 22.1f
 internal fun restingNavigationPit(slot: Int) = NavigationPit(slot, 50f + slot * 100 - PitHalf, 50f + slot * 100 + PitHalf, PitDepth)
@@ -93,23 +94,25 @@ private class NavigationSurface(private val pits: List<NavigationPit>) : Shape {
     val motion = rememberMotionEnabled()
     var pits by remember { mutableStateOf(listOf(restingNavigationPit(selectedIndex))) }
     var target by remember { mutableIntStateOf(selectedIndex) }
-    var projectionIndex by remember { mutableIntStateOf(selectedIndex) }
-    var raised by remember { mutableStateOf(true) }
+    var lifts by remember { mutableStateOf(List(MainTab.entries.size) { if (it == selectedIndex) 1f else 0f }) }
     val transfer = remember { Animatable(1f) }
     LaunchedEffect(selectedIndex, motion) {
-        if (!motion) { target = selectedIndex; pits = listOf(restingNavigationPit(target)); projectionIndex = target; raised = true; return@LaunchedEffect }
+        if (!motion) { target = selectedIndex; pits = listOf(restingNavigationPit(target)); lifts = List(MainTab.entries.size) { if (it == selectedIndex) 1f else 0f }; return@LaunchedEffect }
         if (target == selectedIndex) return@LaunchedEffect
         val snapshot = pits
+        val initialLifts = lifts
         val direction = if (selectedIndex > target) 1 else -1
         target = selectedIndex
-        raised = false
         transfer.snapTo(0f)
-        transfer.animateTo(1f, tween(300, easing = FastOutSlowInEasing)) { pits = transferNavigationPits(snapshot, selectedIndex, direction, value) }
+        transfer.animateTo(1f, tween(MainTabTransitionMillis, easing = LinearEasing)) {
+            pits = transferNavigationPits(snapshot, selectedIndex, direction, FastOutSlowInEasing.transform((value / .67f).coerceIn(0f, 1f)))
+            val lower = FastOutSlowInEasing.transform((value / .33f).coerceIn(0f, 1f))
+            val rise = LinearOutSlowInEasing.transform(((value - .67f) / .33f).coerceIn(0f, 1f))
+            lifts = initialLifts.mapIndexed { index, start -> if (index == selectedIndex) start + (1 - start) * rise else start * (1 - lower) }
+        }
         pits = listOf(restingNavigationPit(selectedIndex))
-        projectionIndex = selectedIndex
-        raised = true
+        lifts = List(MainTab.entries.size) { if (it == selectedIndex) 1f else 0f }
     }
-    val halo by animateFloatAsState(if (raised) 1f else 0f, if (motion) tween(if (raised) 180 else 80) else snap(), label = "navigation-projection")
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val labelStyle = TextStyle(fontSize = 10.2.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium)
@@ -133,23 +136,26 @@ private class NavigationSurface(private val pits: List<NavigationPit>) : Shape {
         Box(Modifier.width(width).height(totalHeight).testTag("floating-navigation")) {
             Box(Modifier.matchParentSize().graphicsLayer { this.shape = shape; shadowElevation = 6.dp.toPx(); ambientShadowColor = Forest.copy(alpha = .13f); spotShadowColor = Forest.copy(alpha = .13f) }.background(Color.White, shape))
             Canvas(Modifier.matchParentSize()) {
-                if (halo <= .001f) return@Canvas
-                val x = size.width * (projectionIndex + .5f) / 5
-                val y = top.toPx()
-                val half = min(size.width / 5 * .27f, 17.dp.toPx())
-                val cone = Path().apply { moveTo(x - half, y + 5.dp.toPx()); lineTo(x + half, y + 5.dp.toPx()); lineTo(x + 2.dp.toPx(), y + PitDepth.dp.toPx()); lineTo(x - 2.dp.toPx(), y + PitDepth.dp.toPx()); close() }
-                drawPath(cone, Brush.verticalGradient(listOf(Color(0xFFB7F0E0).copy(alpha = .04f * halo), Forest.copy(alpha = .1f * halo)), y, y + PitDepth.dp.toPx()))
-                drawCircle(Brush.radialGradient(listOf(Forest.copy(alpha = .06f * halo), Color.Transparent), Offset(x, y), 17.dp.toPx()), 17.dp.toPx(), Offset(x, y))
-                drawOval(Forest.copy(alpha = .13f * halo), Offset(x - half, y + 12.dp.toPx()), Size(half * 2, 5.dp.toPx()), style = Stroke(.6.dp.toPx()))
+                lifts.forEachIndexed { index, halo ->
+                    if (halo <= .001f) return@forEachIndexed
+                    val x = size.width * (index + .5f) / 5
+                    val y = top.toPx()
+                    val half = min(size.width / 5 * .27f, 17.dp.toPx())
+                    val cone = Path().apply { moveTo(x - half, y + 5.dp.toPx()); lineTo(x + half, y + 5.dp.toPx()); lineTo(x + 2.dp.toPx(), y + PitDepth.dp.toPx()); lineTo(x - 2.dp.toPx(), y + PitDepth.dp.toPx()); close() }
+                    drawPath(cone, Brush.verticalGradient(listOf(Color(0xFFB7F0E0).copy(alpha = .04f * halo), Forest.copy(alpha = .1f * halo)), y, y + PitDepth.dp.toPx()))
+                    drawCircle(Brush.radialGradient(listOf(Forest.copy(alpha = .06f * halo), Color.Transparent), Offset(x, y), 17.dp.toPx()), 17.dp.toPx(), Offset(x, y))
+                    drawOval(Forest.copy(alpha = .13f * halo), Offset(x - half, y + 12.dp.toPx()), Size(half * 2, 5.dp.toPx()), style = Stroke(.6.dp.toPx()))
+                }
             }
             Row(Modifier.fillMaxSize()) {
                 MainTab.entries.forEachIndexed { index, tab ->
                     val selected = selectedIndex == index
-                    val iconTop by animateDpAsState(if (selected && raised) top - iconSize / 2 else normalTop, if (motion) tween(180, easing = LinearOutSlowInEasing) else snap(), label = "navigation-icon-$index")
+                    val lift = lifts[index]
+                    val iconTop = normalTop + (top - iconSize / 2 - normalTop) * lift
                     Box(Modifier.weight(1f).fillMaxHeight().testTag("nav-${tab.name.lowercase()}").semantics { contentDescription = "打开${tab.label}"; this.selected = selected }
                         .clickable(enabled = enabled, role = Role.Tab, interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(tab) }) {
                         val name = when (tab) { MainTab.LEDGER -> "ledger"; MainTab.PLAN -> "plan"; MainTab.AI -> "ai"; MainTab.HEALTH -> "health"; MainTab.ME -> "me" }
-                        ReiconIcon(name, Modifier.align(Alignment.TopCenter).offset(y = iconTop).size(iconSize).graphicsLayer { alpha = if (selected && !raised) .35f else 1f }, if (selected) Forest else Muted)
+                        ReiconIcon(name, Modifier.testTag("nav-icon-${tab.name.lowercase()}").align(Alignment.TopCenter).offset { IntOffset(0, iconTop.roundToPx()) }.size(iconSize).graphicsLayer { alpha = if (selected) .35f + .65f * lift else 1f }, if (selected) Forest else Muted)
                         Text(tab.label, Modifier.align(Alignment.TopCenter).offset(y = normalTop + iconSize + gap).fillMaxWidth().height(labelHeight).padding(horizontal = 1.dp),
                             style = labelStyle, textAlign = TextAlign.Center, maxLines = if (twoLines) 2 else 1, color = if (selected) Forest else Muted)
                     }

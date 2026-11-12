@@ -16,9 +16,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.feature.account.SettingRow
 import cn.afei.jiji.feature.ledger.LedgerRow
+import cn.afei.jiji.feature.ledger.LedgerSummaryCard
+import cn.afei.jiji.domain.QuotaStatus
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import java.io.File
+import java.time.LocalDate
 import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
@@ -44,7 +48,7 @@ class UiRedesignTest {
             CompositionLocalProvider(LocalDensity provides Density(3f, scale.value)) {
                 AfeiTheme { Box(Modifier.width(width.value.dp).testTag("date-host").padding(horizontal = 20.dp)) {
                     DateHeader("2026年11月12日", null, "上一天", "下一天", {}, {}) {
-                        TextButton(onClick = {}, modifier = Modifier.testTag("range-button")) { Text("今日") }
+                        TextButton(onClick = {}, modifier = Modifier.testTag("range-button")) { Text("今日", fontSize = 12.sp); Spacer(Modifier.width(3.dp)); ReiconIcon("down", Modifier.size(12.dp)) }
                     }
                 } }
             }
@@ -55,12 +59,43 @@ class UiRedesignTest {
             val range = bounds("date-range")
             val host = bounds("date-host")
             assertFalse("Date/range overlap at $w dp, font $s", date.overlaps(range))
+            assertEquals("Range left the date row at $w dp, font $s", date.center.y, range.center.y, 1f)
+            assertEquals("Date and range group is off center", host.center.x, (date.left + range.right) / 2, 1f)
             assertContained(host, date); assertContained(host, range)
             assertTextFits("2026年11月12日", "$w dp / font $s")
             compose.onNodeWithContentDescription("上一天").assertIsDisplayed()
             compose.onNodeWithContentDescription("下一天").assertIsDisplayed()
         }
         capture("rc19-date-432-font2")
+        compose.runOnIdle { width.value = 393; scale.value = 1f }
+        capture("rc20-date-inline-393")
+    }
+
+    @Test fun summaryCardKeepsTheDividerAtTwoThirdsAndOnlyShowsTheQuotaOverview() {
+        val width = mutableStateOf(393)
+        val scale = mutableStateOf(1f)
+        val configured = mutableStateOf(false)
+        val status = QuotaStatus(Quota(newMeta("ui-test", id = "summary-quota"), "day", 2500, "[]", false), null, LocalDate.of(2026, 11, 13), 1400)
+        compose.setContent { CompositionLocalProvider(LocalDensity provides Density(3f, scale.value)) {
+            AfeiTheme { Box(Modifier.width(width.value.dp).padding(20.dp)) {
+                LedgerSummaryCard(LedgerTotals(12345, 6789, 0, 0, 2), if (configured.value) status else null)
+            } }
+        } }
+        for (w in listOf(320, 393, 432)) for (s in listOf(1f, 1.3f, 1.5f, 2f)) for (hasQuota in listOf(false, true)) {
+            compose.runOnIdle { width.value = w; scale.value = s; configured.value = hasQuota }
+            val card = bounds("ledger-summary")
+            val divider = bounds("ledger-summary-divider")
+            assertEquals("Divider ratio at $w dp, font $s", card.top + card.height * 2 / 3, divider.top, 1f)
+            assertContained(card, bounds("ledger-expense")); assertContained(card, bounds("ledger-income")); assertContained(card, bounds("ledger-quota-summary"))
+            compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出")
+            assertTextFits("¥ 123.45"); assertTextFits("收入：¥67.89")
+            compose.onNodeWithText("配额截至", substring = true).assertDoesNotExist()
+            compose.onNodeWithText("统计范围：", substring = true).assertDoesNotExist()
+        }
+        compose.runOnIdle { width.value = 393; scale.value = 1f }
+        capture("rc20-summary-with-quota-393")
+        compose.runOnIdle { configured.value = false }
+        capture("rc20-summary-empty-393")
     }
 
     @Test fun sharedChoicesKeepEqualColumnsWithoutRoundingWraps() {

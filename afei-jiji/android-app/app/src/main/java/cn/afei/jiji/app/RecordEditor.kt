@@ -1,6 +1,8 @@
 package cn.afei.jiji.app
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -14,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.domain.*
+import cn.afei.jiji.feature.ledger.QuotaMeter
 import kotlinx.serialization.json.Json
 import java.math.BigDecimal
 import java.time.*
@@ -25,7 +28,7 @@ fun LedgerType.chinese(): String = when (this) { LedgerType.EXPENSE -> "支出";
 fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; PlanKind.DAILY -> "每日计划"; PlanKind.WEEK -> "周计划"; PlanKind.MONTH -> "月计划" }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun RecordEditor(value: BusinessRecord?, busy: Set<String>, onSave: (BusinessRecord) -> Unit, onDelete: (BusinessRecord) -> Unit, onDismiss: () -> Unit) {
+@Composable fun RecordEditor(value: BusinessRecord?, busy: Set<String>, onSave: (BusinessRecord) -> Unit, onDelete: (BusinessRecord) -> Unit, onDismiss: () -> Unit, quotaStatus: QuotaStatus? = null) {
     if (value == null) return
     var confirmDelete by remember(value.meta.id) { mutableStateOf(false) }
     var error by remember(value.meta.id) { mutableStateOf<String?>(null) }
@@ -44,7 +47,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
                 is LedgerEntry -> LedgerForm(value, saving, onSave)
                 is Plan -> PlanForm(value, saving, onSave)
                 is Measurement -> MeasurementForm(value, saving, onSave)
-                is Quota -> QuotaForm(value, saving, onSave)
+                is Quota -> QuotaForm(value, saving, onSave, quotaStatus)
                 is Profile -> ProfileForm(value, saving, onSave)
                 else -> Unit
             }
@@ -134,7 +137,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun QuotaForm(record: Quota, busy: Boolean, onSave: (BusinessRecord) -> Unit) {
+@Composable private fun QuotaForm(record: Quota, busy: Boolean, onSave: (BusinessRecord) -> Unit, status: QuotaStatus?) {
     var period by rememberSaveable(record.meta.id) { mutableStateOf(record.period) }
     var amount by rememberSaveable(record.meta.id) { mutableStateOf(Money.format(record.limitCents)) }
     var chosen by remember { mutableStateOf(QuotaRules.categories(record).toSet()) }
@@ -159,6 +162,10 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     Text("总额和各分类限额分别生效；分项留空时只按总额限制。", color = Muted, fontSize = 12.sp)
     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("启用提醒", fontSize = 16.sp); Text("关闭后仍计算已花、剩余和超额", color = Muted, fontSize = 12.sp) }; Switch(remind, { remind = it }) }
     Text("修改从今天生效，历史查看保留当时规则；当前周期已有的匹配支出会计入。", color = Muted, fontSize = 12.sp)
+    status?.takeIf { it.quota?.meta?.id == record.meta.id }?.let {
+        SmallSection("当前使用情况")
+        Column(Modifier.fillMaxWidth().background(Forest, RoundedCornerShape(14.dp)).padding(14.dp)) { QuotaMeter(it) }
+    }
     Submit(busy, onSave) { record.copy(period = period, limitCents = Money.parse(amount), categoriesJson = Json.encodeToString(chosen.sorted()), remind = remind,
         categoryLimitsJson = Json.encodeToString(limitFields.filterValues { it.isNotBlank() }.mapValues { Money.parse(it.value) })) }
 }

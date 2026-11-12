@@ -5,6 +5,10 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -94,6 +98,7 @@ val Soft = Color(0xFFEAF0E3)
     health: HealthViewModel = hiltViewModel(), chat: ChatViewModel = hiltViewModel(), account: AccountViewModel = hiltViewModel(),
     voiceControllerFactory: VoiceControllerFactory = DefaultVoiceControllerFactory) {
     val backStack = rememberNavBackStack(MainTab.AI)
+    val tabMotionMillis = if (rememberMotionEnabled()) MainTabTransitionMillis else 0
     var accountPage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var searchOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var voiceOverlay by remember { mutableStateOf<VoiceOverlayState?>(null) }
@@ -134,6 +139,8 @@ val Soft = Color(0xFFEAF0E3)
         }
     }) { padding ->
         NavDisplay(backStack = backStack, modifier = Modifier.padding(padding), onBack = { if (backStack.last() != MainTab.AI) { backStack.clear(); backStack.add(MainTab.AI) } },
+            transitionSpec = { fadeIn(tween(tabMotionMillis)) togetherWith fadeOut(tween(tabMotionMillis)) },
+            popTransitionSpec = { fadeIn(tween(tabMotionMillis)) togetherWith fadeOut(tween(tabMotionMillis)) },
             entryProvider = { key -> NavEntry(key) { holder.SaveableStateProvider((key as MainTab).name) { when (key) {
                 MainTab.LEDGER -> LedgerScreen(ledger, { searchOpen = true })
                 MainTab.PLAN -> PlansScreen(plans, notes, { searchOpen = true })

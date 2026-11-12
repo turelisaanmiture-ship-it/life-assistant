@@ -18,43 +18,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
 
-/** Measures the date and range together before deciding whether a second row is needed. */
+/** Keeps the date and its range control together between the two navigation buttons. */
 @Composable fun DateHeader(title: String, current: String?, previous: String, next: String, back: () -> Unit, forward: () -> Unit, currentContent: (@Composable () -> Unit)? = null) {
     val measurer = rememberTextMeasurer()
-    val dateStyle = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
     SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
         val width = constraints.maxWidth
         val button = 48.dp.roundToPx()
-        val gap = 8.dp.roundToPx()
+        val gap = 6.dp.roundToPx()
         val available = (width - button * 2).coerceAtLeast(0)
         val range = subcompose("range") {
             Box(Modifier.testTag("date-range")) { if (currentContent != null) currentContent() else current?.let { Text(it, color = Forest, fontSize = 12.sp) } }
         }.single().measure(Constraints(maxWidth = available))
-        val intrinsicWidth = measurer.measure(AnnotatedString(title), dateStyle, softWrap = false).multiParagraph.maxIntrinsicWidth
-        val dateWidth = (ceil(intrinsicWidth).toInt() + 1.dp.roundToPx()).coerceAtMost(width)
+        val spacing = if (range.width > 0) gap else 0
+        val dateAvailable = (available - range.width - spacing).coerceAtLeast(1)
+        fun style(size: Int) = TextStyle(fontSize = size.sp, lineHeight = (size + 6).sp, fontWeight = FontWeight.SemiBold)
+        fun textWidth(size: Int) = ceil(measurer.measure(AnnotatedString(title), style(size), softWrap = false).multiParagraph.maxIntrinsicWidth).toInt() + 1.dp.roundToPx()
+        val fontSize = (18 downTo 14).firstOrNull { textWidth(it) <= dateAvailable } ?: 14
+        val dateWidth = textWidth(fontSize).coerceAtMost(dateAvailable)
         val date = subcompose("date") {
-            Text(title, Modifier.testTag("date-title"), style = dateStyle, textAlign = TextAlign.Center)
+            Text(title, Modifier.testTag("date-title"), style = style(fontSize), textAlign = TextAlign.Center)
         }.single().measure(Constraints.fixedWidth(dateWidth))
         val left = subcompose("previous") { IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = previous }) { ReiconIcon("back", Modifier.size(18.dp)) } }.single().measure(Constraints.fixed(button, button))
         val right = subcompose("next") { IconButton(onClick = forward, modifier = Modifier.size(48.dp).semantics { contentDescription = next }) { ReiconIcon("next", Modifier.size(18.dp)) } }.single().measure(Constraints.fixed(button, button))
-        val dateNeedsFullRow = date.width > available
-        val together = range.width == 0 || date.width + 2 * (range.width + gap) <= available
-        val rowHeight = if (dateNeedsFullRow) date.height else maxOf(button, date.height, if (together) range.height else 0)
-        val controlsHeight = maxOf(button, range.height)
-        val height = rowHeight + when { dateNeedsFullRow -> controlsHeight + gap; together -> 0; else -> range.height + gap }
+        val height = maxOf(button, date.height, range.height)
+        val start = button + (available - date.width - spacing - range.width) / 2
         layout(width, height) {
-            if (dateNeedsFullRow) {
-                date.placeRelative((width - date.width) / 2, 0)
-                left.placeRelative(0, rowHeight + gap + (controlsHeight - button) / 2)
-                right.placeRelative(width - button, rowHeight + gap + (controlsHeight - button) / 2)
-                range.placeRelative((width - range.width) / 2, rowHeight + gap + (controlsHeight - range.height) / 2)
-            } else {
-                left.placeRelative(0, (rowHeight - left.height) / 2)
-                right.placeRelative(width - button, (rowHeight - right.height) / 2)
-                date.placeRelative((width - date.width) / 2, (rowHeight - date.height) / 2)
-                if (together) range.placeRelative((width + date.width) / 2 + gap, (rowHeight - range.height) / 2)
-                else range.placeRelative((width - button - range.width).coerceAtLeast(0), rowHeight + gap)
-            }
+            left.placeRelative(0, (height - button) / 2)
+            right.placeRelative(width - button, (height - button) / 2)
+            date.placeRelative(start, (height - date.height) / 2)
+            range.placeRelative(start + date.width + spacing, (height - range.height) / 2)
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -112,13 +113,13 @@ class NativeUiTest {
         val values = listOf("2026-10-31" to 1000L, "2026-11-01" to 2000L, "2026-11-15" to 3000L, "2026-12-31" to 4000L, "2027-01-01" to 5000L)
         records.execute(MutationBatch("period-fixture", "ui-test", values.mapIndexed { i, pair -> Mutation.Put(LedgerEntry(newMeta("ui-test", id = "period-$i"), LedgerType.EXPENSE, pair.second, "伙食", "日期$i", pair.first, zoneId = "Asia/Shanghai"), 0) }))
         launch(); compose.onNodeWithContentDescription("打开记账").performClick()
-        awaitUi { ledger.summary.value.totals?.expense == 5000L }; compose.onNodeWithText("本月支出").assertIsDisplayed()
+        awaitUi { ledger.summary.value.totals?.expense == 5000L }; compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出"); compose.onNodeWithTag("ledger-expense").assertTextEquals("¥ 50.00")
         compose.onNodeWithContentDescription("选择日期范围").performClick(); compose.onNodeWithText("今日").performClick()
-        awaitUi { ledger.summary.value.totals?.expense == 2000L }; compose.onNodeWithText("今日支出").assertIsDisplayed(); compose.onNodeWithText("日期2").assertDoesNotExist()
+        awaitUi { ledger.summary.value.totals?.expense == 2000L }; compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出"); compose.onNodeWithTag("ledger-expense").assertTextEquals("¥ 20.00"); compose.onNodeWithText("日期2").assertDoesNotExist()
         capture("35-ledger-daily")
-        compose.onNodeWithContentDescription("上一天").performClick(); awaitUi { ledger.summary.value.totals?.expense == 1000L }; compose.onNodeWithText("当日支出").assertIsDisplayed()
+        compose.onNodeWithContentDescription("上一天").performClick(); awaitUi { ledger.summary.value.totals?.expense == 1000L }; compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出"); compose.onNodeWithTag("ledger-expense").assertTextEquals("¥ 10.00")
         compose.onNodeWithContentDescription("选择日期范围").performClick(); compose.onNodeWithText("本年").performClick()
-        awaitUi { ledger.summary.value.totals?.expense == 10000L }; compose.onNodeWithText("本年支出").assertIsDisplayed(); capture("36-ledger-yearly")
+        awaitUi { ledger.summary.value.totals?.expense == 10000L }; compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出"); compose.onNodeWithTag("ledger-expense").assertTextEquals("¥ 100.00"); capture("36-ledger-yearly")
         compose.onNodeWithContentDescription("下一年").performClick(); awaitUi { ledger.summary.value.totals?.expense == 5000L }
         compose.onNodeWithContentDescription("选择日期范围").performClick(); compose.onNodeWithText("本月").performClick()
         awaitUi { ledger.summary.value.totals?.expense == 5000L && ledger.month.value == YearMonth.of(2026, 11) }
@@ -441,10 +442,12 @@ class NativeUiTest {
                 Mutation.Put(LedgerEntry(newMeta("ui-test", id = "water-over-quota"), LedgerType.EXPENSE, 3000, "饮品", "买水", "2026-11-01", zoneId = "Asia/Shanghai"), 0))))
         }
         launch(); compose.onNodeWithContentDescription("打开记账").performClick()
-        awaitUi { compose.onAllNodesWithText("超出 ¥5.00").fetchSemanticsNodes().isNotEmpty() }
+        awaitUi { compose.onAllNodesWithText("已超额").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("已超额").assertIsDisplayed()
-        compose.onNodeWithText("已使用 120%").assertIsDisplayed()
-        val tops = listOf("全部", "支出", "收入", "退款", "转账", "其他").map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
+        compose.onNodeWithText("已花 ¥30.00").assertIsDisplayed()
+        compose.onNodeWithText("每日配额 ¥25.00").assertIsDisplayed()
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "已超额，已使用120%")).assertIsDisplayed()
+        val tops = listOf("全部", "支出", "收入", "退款", "转账", "其他").map { compose.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().boundsInRoot.top }
         assertTrue("All six filters must share one row", tops.max() - tops.min() < .5f)
         capture("27-ledger-filters-and-over-quota")
         compose.onNodeWithText("其他").performClick()
@@ -573,8 +576,8 @@ class NativeUiTest {
     private fun awaitUi(timeout: Long = 10_000, condition: () -> Boolean) {
         compose.waitUntil(timeout) { shadowOf(Looper.getMainLooper()).idle(); condition() }
     }
-    private fun capture(name: String, dialog: Boolean = false) {
-        compose.mainClock.advanceTimeBy(500)
+    private fun capture(name: String, dialog: Boolean = false, settle: Boolean = true) {
+        if (settle) compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
         val directory = File(System.getProperty("afei.ui.captureDirectory")); directory.mkdirs()
         File(directory, "$name.png").outputStream().use { (if (dialog) compose.onNode(isDialog()) else compose.onRoot()).captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
@@ -642,12 +645,34 @@ class NativeUiTest {
         capture("18-steward-profile-memory", dialog = true)
     }
 
+    @Test fun nativePageAndNavigationStartTogetherAndFinishWithinTheSameShortTransition() {
+        launch()
+        compose.onNodeWithText("今天想记点什么？").assertIsDisplayed()
+        val initialIcon = compose.onNodeWithTag("nav-icon-ai").fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithContentDescription("打开健康").performClick()
+            compose.mainClock.advanceTimeBy(64)
+            compose.onNodeWithText("留意变化，也照顾好自己").assertIsDisplayed()
+            assertTrue("Navigation waited for the page to finish", compose.onNodeWithTag("nav-icon-ai").fetchSemanticsNode().boundsInRoot.top > initialIcon.top + .5f)
+            capture("rc20-navigation-start-64ms", settle = false)
+            compose.mainClock.advanceTimeBy(64)
+            capture("rc20-navigation-transfer-128ms", settle = false)
+            compose.mainClock.advanceTimeBy(160)
+            compose.onNodeWithTag("nav-health").assertIsSelected()
+            val destination = compose.onNodeWithTag("nav-icon-health").fetchSemanticsNode().boundsInRoot
+            assertEquals("Icon rise outlasted the page transition", initialIcon.top, destination.top, 1f)
+            compose.onNodeWithText("今天想记点什么？").assertDoesNotExist()
+            capture("rc20-navigation-complete-288ms", settle = false)
+        } finally { compose.mainClock.autoAdvance = true }
+    }
+
     @Test fun fiveNativeTabsOpenWithAnEmptyFirstInstall() {
         launch()
         compose.onNodeWithText("今天想记点什么？").assertIsDisplayed()
         capture("01-ai-empty")
         compose.onNodeWithContentDescription("打开记账").performClick()
-        compose.onNodeWithText("本月支出").assertIsDisplayed()
+        compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出")
         capture("02-ledger-empty")
         compose.onNodeWithContentDescription("打开计划").performClick()
         compose.onNodeWithText("过往计划").assertIsDisplayed()
@@ -953,11 +978,13 @@ class NativeUiTest {
         launch(); compose.onNodeWithContentDescription("打开记账").performClick()
         awaitUi { compose.onAllNodesWithText("分类超额").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("分类超额").assertIsDisplayed()
-        compose.onNodeWithText("伙食：已花 ¥23.00 / 限额 ¥20.00").assertIsDisplayed()
-        compose.onNodeWithText("饮水：已花 ¥1.00 / 限额 ¥5.00").assertIsDisplayed()
-        compose.onNodeWithText("每日配额只统计 2026-11-01 当天").assertIsDisplayed()
-        capture("59-quota-category-limits")
+        compose.onNodeWithText("已花 ¥24.00").assertIsDisplayed()
+        compose.onNodeWithText("每日配额只统计", substring = true).assertDoesNotExist()
+        capture("rc20-ledger-quota-compact")
         compose.onNodeWithContentDescription("记账更多选项").performClick(); compose.onNodeWithText("配额").performClick()
+        compose.onNodeWithText("伙食：已花 ¥23.00 / 限额 ¥20.00").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("饮水：已花 ¥1.00 / 限额 ¥5.00").performScrollTo().assertIsDisplayed()
+        capture("59-quota-category-limits", dialog = true)
         compose.onNodeWithText("总限额（元）").performScrollTo().performTextReplacement("27")
         compose.onNodeWithText("伙食限额（元，可留空）").performScrollTo().performTextReplacement("24")
         compose.onNodeWithText("保存").performClick()
