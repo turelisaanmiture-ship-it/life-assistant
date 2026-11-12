@@ -9,13 +9,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
 
 /** Measures the date and range together before deciding whether a second row is needed. */
 @Composable fun DateHeader(title: String, current: String?, previous: String, next: String, back: () -> Unit, forward: () -> Unit, currentContent: (@Composable () -> Unit)? = null) {
+    val measurer = rememberTextMeasurer()
+    val dateStyle = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
     SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
         val width = constraints.maxWidth
         val button = 48.dp.roundToPx()
@@ -24,9 +30,11 @@ import androidx.compose.ui.unit.sp
         val range = subcompose("range") {
             Box(Modifier.testTag("date-range")) { if (currentContent != null) currentContent() else current?.let { Text(it, color = Forest, fontSize = 12.sp) } }
         }.single().measure(Constraints(maxWidth = available))
+        val intrinsicWidth = measurer.measure(AnnotatedString(title), dateStyle, softWrap = false).multiParagraph.maxIntrinsicWidth
+        val dateWidth = (ceil(intrinsicWidth).toInt() + 1.dp.roundToPx()).coerceAtMost(width)
         val date = subcompose("date") {
-            Text(title, Modifier.testTag("date-title"), textAlign = TextAlign.Center, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
-        }.single().measure(Constraints(maxWidth = width))
+            Text(title, Modifier.testTag("date-title"), style = dateStyle, textAlign = TextAlign.Center)
+        }.single().measure(Constraints.fixedWidth(dateWidth))
         val left = subcompose("previous") { IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = previous }) { ReiconIcon("back", Modifier.size(18.dp)) } }.single().measure(Constraints.fixed(button, button))
         val right = subcompose("next") { IconButton(onClick = forward, modifier = Modifier.size(48.dp).semantics { contentDescription = next }) { ReiconIcon("next", Modifier.size(18.dp)) } }.single().measure(Constraints.fixed(button, button))
         val dateNeedsFullRow = date.width > available

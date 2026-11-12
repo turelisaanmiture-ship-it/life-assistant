@@ -42,7 +42,7 @@ class UiRedesignTest {
         val scale = mutableStateOf(1f)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(3f, scale.value)) {
-                AfeiTheme { Box(Modifier.width(width.value.dp).testTag("date-host")) {
+                AfeiTheme { Box(Modifier.width(width.value.dp).testTag("date-host").padding(horizontal = 20.dp)) {
                     DateHeader("2026年11月12日", null, "上一天", "下一天", {}, {}) {
                         TextButton(onClick = {}, modifier = Modifier.testTag("range-button")) { Text("今日") }
                     }
@@ -174,7 +174,7 @@ class UiRedesignTest {
         compose.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertTrue("No text layout for $text", layouts.isNotEmpty())
         if (layouts.any { it.hasVisualOverflow }) capture("rc19-overflow-" + text.replace(Regex("[^a-zA-Z0-9]"), "_") + "-" + context.replace(Regex("[^a-zA-Z0-9]"), "_"))
-        assertFalse("Clipped text: $text at $context: ${layouts.map { "size=${it.size}, width=${it.didOverflowWidth}, height=${it.didOverflowHeight}, lines=${it.lineCount}" }}", layouts.any { it.hasVisualOverflow })
+        assertFalse("Clipped text: $text at $context: ${layouts.map { "size=${it.size}, width=${it.didOverflowWidth}, height=${it.didOverflowHeight}, lines=${it.lineCount}, paragraph=${it.multiParagraph.width}, intrinsic=${it.multiParagraph.maxIntrinsicWidth}" }}", layouts.any { it.hasVisualOverflow })
     }
     private fun capture(name: String, dialog: Boolean = false) {
         compose.mainClock.advanceTimeBy(600); compose.waitForIdle()
