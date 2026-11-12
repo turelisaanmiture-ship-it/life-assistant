@@ -2,6 +2,10 @@ package cn.afei.jiji.feature.plans
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,7 +31,7 @@ import cn.afei.jiji.domain.*
 import cn.afei.jiji.feature.notes.NotesGrid
 import java.time.LocalDate
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable fun PlansScreen(vm: PlansViewModel, notes: NotesViewModel, onSearch: (() -> Unit)? = null) {
     val week by vm.week.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
@@ -39,22 +43,33 @@ import java.time.LocalDate
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var allOpen by rememberSaveable { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf<PlanDay?>(null) }
+    val compact = LocalConfiguration.current.screenHeightDp / LocalDensity.current.fontScale < 480
+    val weekScroll = rememberScrollState()
+    val density = LocalDensity.current
+    LaunchedEffect(week.selected, compact) {
+        if (compact) week.selected?.let { weekScroll.scrollTo(with(density) { (72.dp * java.time.temporal.ChronoUnit.DAYS.between(week.monday, it).toInt().coerceIn(0, 6)).roundToPx() }) }
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        PageHeader(if (notesMode) "小字条" else "计划", "一件一件来，慢慢也会完成", { if (notesMode) notes.open(null) else vm.newPlan() }, onSearch = onSearch)
+        PageHeader(if (notesMode) "小字条" else "计划", "一件一件来，慢慢也会完成", onSearch = onSearch, actions = listOf(
+            PageAction("添加计划", "plan", vm::newPlan), PageAction("添加小字条", "note", { notes.open(null) }),
+            PageAction("全部计划", "plan", { allOpen = true }), PageAction("过往计划", "backup", { historyOpen = true })))
         ChoiceRow(listOf(false to "计划", true to "小字条"), notesMode) { vm.notesMode.value = it }
         if (notesMode) NotesGrid(notes)
         else Column(Modifier.weight(1f)) {
             run {
                 val heading = week.selected ?: week.monday.plusDays(3)
-                DateHeader("${heading.year}年${heading.monthValue}月", if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
+                DateHeader(if (compact) "%04d-%02d".format(heading.year, heading.monthValue) else "${heading.year}年${heading.monthValue}月", if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(if (compact) Modifier.fillMaxWidth().horizontalScroll(weekScroll) else Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 (0..6).forEach { offset ->
                     val day = week.monday.plusDays(offset.toLong())
                     val selected = week.selected == day
-                    Column(Modifier.weight(1f).heightIn(min = 55.dp).background(if (selected) Forest else Color.Transparent, RoundedCornerShape(13.dp)).semantics { this.selected = selected; contentDescription = "$day" + if (day == today) "，今天" else "" }.clickable { vm.select(day) }.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column((if (compact) Modifier.width(72.dp) else Modifier.weight(1f)).heightIn(min = 52.dp).background(if (selected) Forest else Color.Transparent, RoundedCornerShape(13.dp)).semantics { this.selected = selected; contentDescription = "$day" + if (day == today) "，今天" else "" }.clickable { vm.select(day) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (compact) Text("${"一二三四五六日"[offset]} ${day.dayOfMonth}", fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, color = if (selected) Color.White else Ink)
+                        else {
                         Text("一二三四五六日"[offset].toString(), fontSize = 12.sp, color = if (selected) Color.White else Muted)
                         Text(day.dayOfMonth.toString(), fontSize = 18.sp, color = if (selected) Color.White else Ink, modifier = Modifier.padding(top = 4.dp))
+                        }
                         Spacer(Modifier.height(4.dp))
                         Box(Modifier.size(5.dp).background(if (day != today) Color.Transparent else if (selected) Color.White else Forest, CircleShape))
                     }
@@ -73,7 +88,7 @@ import java.time.LocalDate
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(plan.title, fontSize = 16.sp, color = if (row.done) Muted else Ink, textDecoration = if (row.done) TextDecoration.LineThrough else null,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = PlanContent.steps(plan, row.progress).isEmpty() && plan.meta.id !in busy && !row.ended && row.scheduleState == null) { vm.complete(row) }.padding(vertical = 13.dp))
-                        IconButton(onClick = { adjusting = row }, modifier = Modifier.semantics { contentDescription = "调整计划${plan.title}" }) { SketchIcon("more", Modifier.size(18.dp)) }
+                        IconButton(onClick = { adjusting = row }, modifier = Modifier.semantics { contentDescription = "调整计划${plan.title}" }) { ReiconIcon("more", Modifier.size(18.dp)) }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(if (PlanContent.weekdays(plan).isNotEmpty()) "每周安排" else plan.kind.chinese(), fontSize = 12.sp, color = Forest, modifier = Modifier.background(Soft, RoundedCornerShape(5.dp)).padding(5.dp))
@@ -87,15 +102,13 @@ import java.time.LocalDate
                 }
                 Spacer(Modifier.height(9.dp))
             }
-            item { SoftButton("添加计划", onClick = vm::newPlan) }
             }
         }
     }
     RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)
-    if (allOpen) ModalBottomSheet(onDismissRequest = { allOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            Text("全部计划", style = MaterialTheme.typography.titleLarge)
-            LazyColumn(contentPadding = PaddingValues(vertical = 16.dp)) {
+    if (allOpen) SheetFrame("全部计划", { allOpen = false }) {
+        Column(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 16.dp)) {
                 if (allPlans.isEmpty()) item { EmptyState("还没有保存的计划。") }
                 items(allPlans, key = { it.meta.id }) { plan ->
                     val next = PlanSchedule(plan).nextDay(today)
@@ -103,7 +116,7 @@ import java.time.LocalDate
                         Text(plan.title, fontSize = 16.sp)
                         Text(PlanContent.scheduleText(plan).ifBlank { "${plan.startDate} — ${plan.endDate.orEmpty()}" }, color = Muted, fontSize = 12.sp)
                         Text(next?.let { "日程中的下次安排：${cn.afei.jiji.ai.DateFacts.label(it)}" } ?: "目前没有后续日程", color = Forest, fontSize = 12.sp)
-                        Row { TextButton(onClick = { allOpen = false; vm.edit(plan) }) { Text("查看计划") }
+                        FlowRow { TextButton(onClick = { allOpen = false; vm.edit(plan) }) { Text("查看计划") }
                             if (next != null) TextButton(onClick = { allOpen = false; vm.select(next) }) { Text("查看安排日期") }
                         }
                     }
@@ -116,17 +129,16 @@ import java.time.LocalDate
     if (historyOpen) {
     val history by vm.past.collectAsStateWithLifecycle()
     val historyQuery by vm.pastQuery.collectAsStateWithLifecycle()
-    ModalBottomSheet(onDismissRequest = { historyOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            Text("过往计划", style = MaterialTheme.typography.titleLarge)
+    SheetFrame("过往计划", { historyOpen = false }) {
+        Column(Modifier.fillMaxSize()) {
             Field("查找标题或日期", historyQuery, { vm.pastQuery.value = it })
-            LazyColumn(contentPadding = PaddingValues(vertical = 16.dp)) {
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 16.dp)) {
                 if (history.isEmpty()) item { EmptyState("没有找到过往计划。") }
                 items(history, key = { it.first.meta.id }) { (plan, state) ->
                     Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(14.dp)) {
                         Row { Text(plan.title, modifier = Modifier.weight(1f), fontSize = 16.sp); Text(state, color = Muted, fontSize = 12.sp) }
                         Text("${plan.kind.chinese()} · ${plan.startDate} — ${plan.endDate.orEmpty()}", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                        Row {
+                        FlowRow {
                             TextButton(onClick = { historyOpen = false; vm.edit(plan) }) { Text(if (state == "待处理") "修改／改期" else "查看记录", fontSize = 12.sp) }
                             if (state == "已达成" || state == "已结束") TextButton(onClick = { vm.goal(plan, "active") }) { Text("撤回状态", fontSize = 12.sp) }
                             if (state == "待处理") TextButton(onClick = { vm.goal(plan, "ended") }) { Text("结束计划", fontSize = 12.sp) }

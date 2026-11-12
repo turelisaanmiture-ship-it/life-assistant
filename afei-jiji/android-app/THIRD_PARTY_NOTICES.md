@@ -15,3 +15,8 @@
 `tools/build_notices.py`根据实际解析清单读取Google Maven或Maven Central发布的POM；Apache-2.0全文及DataStore内嵌Protocol Buffers制品中原样提取的BSD-3-Clause全文随包保存。SQLite原生引擎为公共领域，AndroidX驱动按其Apache-2.0许可。
 
 打包后的许可内容位于 `app/src/main/assets/open-source-notices.txt`，可从“我的”底部“版本 · 开源许可”查看。Release构建校验实际运行依赖和许可清单一致，改变依赖后应重新生成清单，不能沿用旧版本声明。
+
+
+## Reicon Outline icons
+
+The interface uses canonical Reicon Outline geometry exported as Android vector drawables. Source: https://github.com/dqev/reicon. The subset and pinned dataset blob are recorded in `licenses/reicon-icons.tsv`; license and upstream credits are in `licenses/reicon-MIT.txt` and the in-app notices.

@@ -3,6 +3,7 @@ package cn.afei.jiji.feature.notes
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,6 +27,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
@@ -42,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.Note
+import kotlinx.coroutines.delay
 
 @Composable fun NotesGrid(vm: NotesViewModel) {
     val rows = vm.notes.collectAsLazyPagingItems()
@@ -49,23 +53,32 @@ import cn.afei.jiji.data.local.Note
     val editor by vm.editing.collectAsStateWithLifecycle()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var frozen by remember { mutableStateOf<List<Note>>(emptyList()) }
-    val positions = remember { mutableMapOf<String, Rect>() }
+    val positions = remember { mutableMapOf<String, LayoutCoordinates>() }
+    val entered = remember { mutableSetOf<String>() }
+    val motion = rememberMotionEnabled()
+    val fontScale = LocalDensity.current.fontScale
     val loaded = rows.itemSnapshotList.items
     LaunchedEffect(loaded, editor != null) { if (editor == null) frozen = loaded }
-    Column {
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = { searchOpen = !searchOpen }) { Text("查找", fontSize = 12.sp) } }
         if (searchOpen) Field("查找标题或内容", query, { vm.query.value = it })
-        LazyVerticalGrid(columns = GridCells.Fixed(2), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-            if (frozen.isEmpty()) item(span = { GridItemSpan(2) }) { EmptyState(if (query.isBlank()) "想到什么，写张小字条吧。" else "没有找到相关字条。") }
+        LazyVerticalGrid(columns = GridCells.Adaptive(160.dp * fontScale), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (frozen.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { EmptyState(if (query.isBlank()) "想到什么，写张小字条吧。" else "没有找到相关字条。") }
             itemsIndexed(frozen, key = { _, note -> note.meta.id }) { index, note ->
                 if (editor == null && index >= frozen.size - 6 && index < rows.itemCount) rows[index]
-                DisposableEffect(note.meta.id) { onDispose { vm.sourceBounds(note.meta.id, 0f, 0f, 0f, 0f) } }
-                Column(Modifier.fillMaxWidth().heightIn(min = 140.dp).onGloballyPositioned {
-                    val rect = it.boundsInWindow(); positions[note.meta.id] = rect
+                val appear = remember(note.meta.id) { Animatable(if (!motion || note.meta.id in entered) 1f else 0f) }
+                LaunchedEffect(note.meta.id, motion) {
+                    if (entered.add(note.meta.id) && motion) { delay(minOf(index, 5) * 40L); appear.animateTo(1f, spring(dampingRatio = .85f, stiffness = 500f)) }
+                    else appear.snapTo(1f)
+                    positions[note.meta.id]?.takeIf { it.isAttached }?.boundsInWindow()?.let { vm.sourceBounds(note.meta.id, it.left, it.top, it.width, it.height) }
+                }
+                DisposableEffect(note.meta.id) { onDispose { positions.remove(note.meta.id); vm.sourceBounds(note.meta.id, 0f, 0f, 0f, 0f) } }
+                Column(Modifier.fillMaxWidth().heightIn(min = 140.dp).graphicsLayer { alpha = appear.value.coerceIn(0f, 1f); translationY = (1f - appear.value) * 16.dp.toPx() }.onGloballyPositioned {
+                    val rect = it.boundsInWindow(); positions[note.meta.id] = it
                     vm.sourceBounds(note.meta.id, rect.left, rect.top, rect.width, rect.height)
                 }
                     .background(Color(note.color), RoundedCornerShape(15.dp)).clickable {
-                        val r = positions[note.meta.id] ?: Rect.Zero
+                        val r = positions[note.meta.id]?.takeIf { it.isAttached }?.boundsInWindow() ?: Rect.Zero
                         vm.open(note, r.left, r.top, r.width, r.height)
                     }.padding(14.dp)) {
                     Text(note.title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -73,7 +86,6 @@ import cn.afei.jiji.data.local.Note
                     Text(java.time.Instant.ofEpochMilli(note.meta.updatedAt).atZone(java.time.ZoneId.of(note.meta.updatedZone)).toLocalDate().toString(), color = Muted, fontSize = 12.sp)
                 }
             }
-            item(span = { GridItemSpan(2) }) { SoftButton("写张小字条", onClick = { vm.open(null) }) }
         }
     }
 }
@@ -124,9 +136,9 @@ import cn.afei.jiji.data.local.Note
             }, color = Color(f.draft.color), shape = RoundedCornerShape((15f * (1f - p)).dp)) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 20.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { close() }, enabled = !saving, modifier = Modifier.semantics { contentDescription = "收起字条" }) { SketchIcon("back", Modifier.size(20.dp)) }
+                        IconButton(onClick = { close() }, enabled = !saving, modifier = Modifier.semantics { contentDescription = "收起字条" }) { ReiconIcon("back", Modifier.size(20.dp)) }
                         Text("收起时保存", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Box { IconButton(onClick = { menu = true }, enabled = !saving) { SketchIcon("more") }
+                        Box { IconButton(onClick = { menu = true }, enabled = !saving) { ReiconIcon("more") }
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem(text = { Text(if (f.initial == null) "放弃这张" else "删除字条") }, onClick = { menu = false; confirmDelete = true })
                                 if (f.initial != null) DropdownMenuItem(text = { Text("放弃本次编辑") }, onClick = { menu = false; confirmDiscard = true })
@@ -138,8 +150,11 @@ import cn.afei.jiji.data.local.Note
                         Text("原字条已变化，输入仍保留。可查看当前版本，或另存新字条。", color = Forest, fontSize = 14.sp)
                         Row { TextButton(onClick = vm::showCurrent) { Text("查看新版", fontSize = 12.sp) }; TextButton(onClick = { vm.close(saveAsNew = true) }) { Text("另存新字条", fontSize = 12.sp) } }
                     }
-                    BasicTextField(f.draft.title, { vm.update(title = it) }, Modifier.fillMaxWidth().semantics { contentDescription = "字条标题" }.padding(vertical = 15.dp), textStyle = TextStyle(color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold), singleLine = false, cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.title.isEmpty()) Text("标题（可留空）", color = Muted, fontSize = 20.sp); inner() })
+                    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) { val titleLimit = (maxHeight * .28f).coerceIn(48.dp, 96.dp)
+                    Column(Modifier.fillMaxSize()) {
+                    BasicTextField(f.draft.title, { vm.update(title = it) }, Modifier.fillMaxWidth().heightIn(max = titleLimit).semantics { contentDescription = "字条标题" }.padding(vertical = 12.dp), textStyle = TextStyle(color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold), singleLine = false, maxLines = 2, cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.title.isEmpty()) Text("标题（可留空）", color = Muted, fontSize = 20.sp); inner() })
                     BasicTextField(f.draft.body, { vm.update(body = it) }, Modifier.fillMaxWidth().weight(1f).semantics { contentDescription = "字条正文" }.focusRequester(bodyFocus).verticalScroll(rememberScrollState()).padding(bottom = 20.dp), textStyle = TextStyle(color = Ink, fontSize = 18.sp, lineHeight = 24.sp), cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.body.isEmpty()) Text("写点什么…", color = Muted, fontSize = 18.sp); inner() })
+                    } }
                     Text(if (saving) "正在保存…" else "${f.draft.body.length} / 2000", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
                 }
             }

@@ -2,6 +2,8 @@ package cn.afei.jiji.feature.ledger
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -13,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,7 +48,7 @@ import java.time.format.DateTimeFormatter
     var from by rememberSaveable { mutableStateOf("") }
     var until by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        PageHeader("记账", "把每一笔记清楚", vm::newEntry, onSearch = onSearch)
+        PageHeader("记账", "把每一笔记清楚", onSearch = onSearch, actions = listOf(PageAction("记一笔", "plus", vm::newEntry), PageAction("配额", "ledger", vm::configureQuota)))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 DateHeader(period.title, null, period.unit.previous, period.unit.next, { vm.shiftPeriod(-1) }, { vm.shiftPeriod(1) }, currentContent = {
@@ -58,27 +61,24 @@ import java.time.format.DateTimeFormatter
                 })
             }
             item {
-                Column(Modifier.fillMaxWidth().background(Forest, RoundedCornerShape(20.dp)).padding(20.dp)) {
-                    Text(period.expenseLabel(today), color = Color(0xFFD8E5C8), fontSize = 12.sp)
-                    Text(totals?.let { "¥ ${Money.format(it.expense)}" } ?: "—", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
-                    Row { Text(totals?.let { "收入 ¥${Money.format(it.income)}" } ?: "正在读取…", color = Color(0xFFD8E5C8), fontSize = 12.sp, modifier = Modifier.weight(1f)); Text(totals?.let { "${it.count} 笔记录" }.orEmpty(), color = Color(0xFFD8E5C8), fontSize = 12.sp) }
-                    if (totals != null && (totals.refunds > 0 || totals.transfers > 0)) Text("退款 ¥${Money.format(totals.refunds)} · 转账 ¥${Money.format(totals.transfers)} · 单独列示", color = Color(0xFFD8E5C8), fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
-                    if (filter != LedgerFilter()) Text("汇总与下方筛选结果一致", color = Color(0xFFD8E5C8), fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
-                    HorizontalDivider(Modifier.padding(vertical = 13.dp), color = Color.White.copy(alpha = .16f))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            val q = quota
-                            Text(q?.quota?.let { when (it.period) { "day" -> "每日配额"; "week" -> "每周配额"; else -> "每月配额" } } ?: "消费配额", color = Color.White, fontSize = 16.sp)
-                            if (q?.quota == null) Text(if (q == null) "尚未开始" else "未设置", color = Color(0xFFE6EDC7), fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp))
-                        }
-                        TextButton(onClick = vm::configureQuota) { Text("配额", color = Color.White, fontSize = 14.sp) }
+                TiltPanel(Modifier.padding(horizontal = 3.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(period.expenseLabel(today), color = Color.White.copy(alpha = .78f), fontSize = 12.sp, modifier = Modifier.padding(end = 10.dp))
+                        Text(totals?.let { "¥ ${Money.format(it.expense)}" } ?: "—", Modifier.weight(1f), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    quotaDate?.let { Text(if (quota?.quota?.period == "day") "每日配额只统计 $it 当天" else "配额截至 $it · 按原配额周期计算", color = Color(0xFFD8E5C8), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)) }
-                    quota?.takeIf { it.quota != null }?.let { QuotaMeter(it) }
+                    Text(totals?.let { "收入：¥${Money.format(it.income)}" } ?: "正在读取…", color = Color.White.copy(alpha = .82f), fontSize = 14.sp)
+                    if (totals != null && (totals.refunds > 0 || totals.transfers > 0)) Text("退款 ¥${Money.format(totals.refunds)} · 转账 ¥${Money.format(totals.transfers)} · 单独列示", color = Color.White.copy(alpha = .72f), fontSize = 11.sp)
+                    if (filter != LedgerFilter()) Text("汇总与下方筛选结果一致", color = Color.White.copy(alpha = .7f), fontSize = 11.sp)
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp), thickness = .5.dp, color = Color.White.copy(alpha = .18f))
+                    val q = quota
+                    Text(q?.quota?.let { when (it.period) { "day" -> "每日配额"; "week" -> "每周配额"; else -> "每月配额" } } ?: "消费配额", color = Color.White, fontSize = 13.sp)
+                    if (q?.quota == null) Text(if (q == null) "尚未开始" else "未设置", color = Color.White.copy(alpha = .74f), fontSize = 12.sp)
+                    else QuotaMeter(q)
+                    quotaDate?.let { Text(if (quota?.quota?.period == "day") "每日配额只统计 $it 当天" else "配额截至 $it · 按原配额周期计算", color = Color.White.copy(alpha = .62f), fontSize = 10.sp) }
                 }
             }
             item { Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("流水", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text("流水", fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text(totals?.let { " · ${it.count} 笔" }.orEmpty(), Modifier.weight(1f), color = Muted, fontSize = 12.sp)
                 TextButton(onClick = { searchOpen = !searchOpen; filterError = null; query = filter.query; from = filter.from; until = filter.until }) { Text("查找", fontSize = 12.sp) }
             } }
             item { LedgerFilters(filter.type, filter.query.isNotBlank() || filter.from.isNotBlank() || filter.until.isNotBlank(), { vm.search(filter.copy(type = it)) }, { query = filter.query; from = filter.from; until = filter.until; searchOpen = true; filterError = null }) }
@@ -91,33 +91,44 @@ import java.time.format.DateTimeFormatter
                     LedgerRow(row) { vm.edit(row) }
                 }
             }
-            item { SoftButton("记一笔", onClick = vm::newEntry) }
         }
     }
     RecordEditor(editor, busy, vm::save, vm::delete, vm::closeEditor)
-    if (searchOpen) AppSheet("其他筛选", { searchOpen = false }) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (searchOpen) AppSheet("其他筛选", { searchOpen = false }, footer = {
+        filterError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+        Button(onClick = { filterError = runCatching { period.validateRange(from, until) }.exceptionOrNull()?.message; if (filterError == null) vm.search(filter.copy(query = query, from = from, until = until)) { searchOpen = false } }, enabled = "filter" !in busy, modifier = Modifier.fillMaxWidth()) { Text("应用筛选") }
+        TextButton(onClick = { vm.search(LedgerFilter()) { searchOpen = false } }, modifier = Modifier.fillMaxWidth()) { Text("清除筛选") }
+    }) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("当前范围：${period.start} 至 ${period.end}", fontSize = 12.sp, color = Muted)
             Field("分类、备注或金额", query, { query = it.take(200); filterError = null })
             DateField("开始日期", from, { from = it; filterError = null }, optional = true)
             DateField("截至日期", until, { until = it; filterError = null }, optional = true)
-            filterError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
-            Button(onClick = { filterError = runCatching { period.validateRange(from, until) }.exceptionOrNull()?.message; if (filterError == null) vm.search(filter.copy(query = query, from = from, until = until)) { searchOpen = false } }, enabled = "filter" !in busy, modifier = Modifier.fillMaxWidth()) { Text("应用筛选") }
-            TextButton(onClick = { vm.search(LedgerFilter()) { searchOpen = false } }, modifier = Modifier.fillMaxWidth()) { Text("清除筛选") }
         }
     }
+
 }
 
 @Composable fun LedgerRow(row: LedgerEntry, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(36.dp).background(Soft, CircleShape), contentAlignment = Alignment.Center) { SketchIcon(when (row.category) { "伙食" -> "food"; "饮水" -> "water"; "交通" -> "transport"; "购物" -> "shopping"; else -> "ledger" }, Modifier.size(19.dp)) }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(row.note.ifBlank { row.category }, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-            Text(row.category + " · " + row.type.chinese() + if (row.occurredTime != null) " · ${row.occurredTime}" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
-            val at = remember(row.meta.createdAt) { Instant.ofEpochMilli(row.meta.createdAt).atZone(ZoneId.of(row.meta.createdZone)).format(DateTimeFormatter.ofPattern("MM-dd HH:mm")) }
-            Text("添加于 $at" + if (row.meta.version > 1) " · 已更新" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+    val amount = (when (row.type) { LedgerType.EXPENSE -> "−"; LedgerType.TRANSFER -> ""; else -> "+" }) + Money.format(row.cents)
+    val scale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(14.dp)) {
+        val stacked = maxWidth.value / scale < 300 || amount.length > 11
+        Row(verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(36.dp).background(Soft, CircleShape), contentAlignment = Alignment.Center) { ReiconIcon(when (row.category) { "伙食" -> "food"; "饮水" -> "water"; "交通" -> "transport"; "购物" -> "shopping"; else -> "ledger" }, Modifier.size(19.dp)) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                if (stacked) {
+                    Text(row.note.ifBlank { row.category }, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text(amount, color = if (row.type == LedgerType.INCOME) Forest else Ink, fontSize = 18.sp, modifier = Modifier.padding(top = 5.dp))
+                } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(row.note.ifBlank { row.category }, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    Text(amount, color = if (row.type == LedgerType.INCOME) Forest else Ink, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
+                }
+                Text(row.category + " · " + row.type.chinese() + if (row.occurredTime != null) " · ${row.occurredTime}" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+                val at = remember(row.meta.createdAt) { Instant.ofEpochMilli(row.meta.createdAt).atZone(ZoneId.of(row.meta.createdZone)).format(DateTimeFormatter.ofPattern("MM-dd HH:mm")) }
+                Text("添加于 $at" + if (row.meta.version > 1) " · 已更新" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+            }
         }
-        Text((when (row.type) { LedgerType.EXPENSE -> "−"; LedgerType.TRANSFER -> ""; else -> "+" }) + Money.format(row.cents), color = if (row.type == LedgerType.INCOME) Forest else Ink, fontSize = 18.sp)
     }
 }

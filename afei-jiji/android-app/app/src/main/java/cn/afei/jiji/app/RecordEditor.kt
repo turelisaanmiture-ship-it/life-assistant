@@ -19,6 +19,8 @@ import java.math.BigDecimal
 import java.time.*
 
 private val categories = LedgerCategories.defaults
+private class EditorSubmission { var build: (() -> BusinessRecord)? = null }
+private val LocalEditorSubmission = staticCompositionLocalOf<EditorSubmission> { error("Editor form has no submission host") }
 fun LedgerType.chinese(): String = when (this) { LedgerType.EXPENSE -> "支出"; LedgerType.INCOME -> "收入"; LedgerType.REFUND -> "退款"; LedgerType.TRANSFER -> "转账" }
 fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; PlanKind.DAILY -> "每日计划"; PlanKind.WEEK -> "周计划"; PlanKind.MONTH -> "月计划" }
 
@@ -26,10 +28,18 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
 @Composable fun RecordEditor(value: BusinessRecord?, busy: Set<String>, onSave: (BusinessRecord) -> Unit, onDelete: (BusinessRecord) -> Unit, onDismiss: () -> Unit) {
     if (value == null) return
     var confirmDelete by remember(value.meta.id) { mutableStateOf(false) }
+    var error by remember(value.meta.id) { mutableStateOf<String?>(null) }
+    val submission = remember(value.meta.id) { EditorSubmission() }
     val saving = value.meta.id in busy
-    ModalBottomSheet(onDismissRequest = { if (!saving) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) {
-        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(when (value) { is LedgerEntry -> "记一笔"; is Plan -> if (value.meta.version == 0L) "添加计划" else "修改计划"; is Measurement -> "测量记录"; is Quota -> "配额"; is Profile -> "健康资料"; else -> "编辑记录" }, style = MaterialTheme.typography.titleLarge)
+    val title = when (value) { is LedgerEntry -> "记一笔"; is Plan -> if (value.meta.version == 0L) "添加计划" else "修改计划"; is Measurement -> "测量记录"; is Quota -> "配额"; is Profile -> "健康资料"; else -> "编辑记录" }
+    SheetFrame(title, onDismiss, busy = saving, footer = {
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+        Button(onClick = save@{
+            val build = submission.build ?: return@save
+            runCatching { build().also { validateRecord(it, LocalDate.now()) } }.onSuccess { error = null; onSave(it) }.onFailure { error = it.message ?: "请检查填写内容" }
+        }, enabled = !saving, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (saving) "正在保存…" else "保存") }
+    }) { key(value.meta.id) { CompositionLocalProvider(LocalEditorSubmission provides submission) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (value) {
                 is LedgerEntry -> LedgerForm(value, saving, onSave)
                 is Plan -> PlanForm(value, saving, onSave)
@@ -40,16 +50,15 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
             }
             if (value.meta.version > 0 && value !is Profile && value !is Quota) TextButton(onClick = { confirmDelete = true }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("移到回收站", color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
         }
-    }
+    } } }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("确认删除这条记录？") }, text = {
         Text(value.label + if (value is Plan && value.kind != PlanKind.DAY) "\n将移除整条计划在全部日期的显示，恢复时保留逐日进度。" else "\n删除后可在回收站恢复。")
     }, confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete(value) }) { Text("确认删除") } }, dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("取消") } })
 }
 
 @Composable private fun Submit(busy: Boolean, onSave: (BusinessRecord) -> Unit, build: () -> BusinessRecord) {
-    var error by remember { mutableStateOf<String?>(null) }
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
-    Button(onClick = { runCatching { build().also { validateRecord(it, LocalDate.now()) } }.onSuccess { error = null; onSave(it) }.onFailure { error = it.message ?: "请检查填写内容" } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "正在保存…" else "保存") }
+    val submission = LocalEditorSubmission.current
+    SideEffect { submission.build = build }
 }
 
 @Composable private fun LedgerForm(record: LedgerEntry, busy: Boolean, onSave: (BusinessRecord) -> Unit) {
@@ -166,10 +175,8 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     DateField("完整出生日期（可留空）", birthday, { birthday = it; if (it.isBlank()) { birthYear = ""; birthMonth = ""; birthDay = "" } }, optional = true)
     if (birthday.isBlank()) {
         Field("出生年份（可留空）", birthYear, { birthYear = it }, keyboardType = KeyboardType.Number)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Field("月份（可留空）", birthMonth, { birthMonth = it }, Modifier.weight(1f), keyboardType = KeyboardType.Number)
-            Field("日期（可留空）", birthDay, { birthDay = it }, Modifier.weight(1f), keyboardType = KeyboardType.Number)
-        }
+        ResponsivePair(first = { Field("月份（可留空）", birthMonth, { birthMonth = it }, it, keyboardType = KeyboardType.Number) },
+            second = { Field("日期（可留空）", birthDay, { birthDay = it }, it, keyboardType = KeyboardType.Number) })
         Field("已知年龄（可留空）", reportedAge, { reportedAge = it }, keyboardType = KeyboardType.Number)
         if (reportedAge.isNotBlank()) DateField("年龄提供日期", ageAsOf, { ageAsOf = it })
     }

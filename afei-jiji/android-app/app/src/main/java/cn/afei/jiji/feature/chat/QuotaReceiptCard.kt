@@ -20,6 +20,7 @@ import kotlinx.serialization.json.Json
 
 private fun snapshot(json: Json, raw: String?): Quota? = raw?.let { runCatching { json.decodeFromString<RecordSnapshot>(it).record as? Quota }.getOrNull() }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun QuotaReceiptCard(events: List<ChangeEvent>, current: Quota?, json: Json, busy: Boolean,
     history: () -> Unit, edit: () -> Unit, undo: (ChangeEvent) -> Unit) {
     val last = events.maxBy { it.afterVersion }
@@ -29,7 +30,7 @@ private fun snapshot(json: Json, raw: String?): Quota? = raw?.let { runCatching 
         Text(recorded?.let(::recordText) ?: last.summary, fontSize = 14.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 8.dp))
         if (current != null && current.meta.version != last.afterVersion && !last.undone)
             Text("配额后来有更新，这里保留本次设置结果。", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 5.dp))
-        Row(Modifier.fillMaxWidth()) {
+        FlowRow(Modifier.fillMaxWidth()) {
             TextButton(onClick = history) { Text("查看修改经过", fontSize = 12.sp) }
             if (current != null && current.meta.deletedAt == null) TextButton(onClick = edit, enabled = !busy) { Text("修改当前配额", fontSize = 12.sp) }
         }
@@ -41,9 +42,8 @@ private fun snapshot(json: Json, raw: String?): Quota? = raw?.let { runCatching 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun QuotaHistorySheet(events: List<ChangeEvent>, json: Json, close: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) {
-        Text("配额修改经过", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
-        LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    SheetFrame("配额修改经过", close) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             items(events.sortedBy { it.afterVersion }, key = { it.id }) { event ->
                 Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(14.dp)) {
                     Text("${event.action} · ${timeText(event.at, event.zoneId)}${if (event.undone) " · 已撤销" else ""}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)

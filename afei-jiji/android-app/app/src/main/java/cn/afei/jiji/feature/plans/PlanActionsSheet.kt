@@ -23,7 +23,10 @@ import java.time.LocalDate
     var clock by remember { mutableStateOf(row.displayClock.orEmpty()) }
     val change = Mutation.Schedule(row.plan.meta.id, op, if (op in setOf("pause", "resume", "future_time")) from else source,
         until.takeIf { op == "pause" && it.isNotBlank() }, target.takeIf { op == "move" }, clock.takeIf { op in setOf("time", "future_time", "move") && it.isNotBlank() }, expectedVersion = row.plan.meta.version)
-    AppSheet("调整计划", close) {
+    AppSheet("调整计划", close, footer = {
+        Button(onClick = { save(change) }, enabled = row.plan.meta.id !in busy, modifier = Modifier.fillMaxWidth()) { Text("确认调整") }
+        TextButton(onClick = edit, enabled = row.plan.meta.id !in busy, modifier = Modifier.fillMaxWidth()) { Text("编辑基本信息／取消整个计划") }
+    }) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(row.plan.title, style = MaterialTheme.typography.titleMedium)
             Text("原安排 ${row.sourceDay} · 当前显示 ${row.day}", color = Muted)
@@ -38,8 +41,6 @@ import java.time.LocalDate
             if (op in setOf("time", "future_time", "move")) TimeField(if (op == "move") "这次提醒时间（留空沿用）" else "新提醒时间（留空不提醒）", clock, { clock = it })
             Text(change.description(), color = Forest)
             Text("跳过和暂停会停止相应提醒。仅一次的调整保留其他日期；修改后续时间保留过去安排。推迟到同一天的多次安排各自保留完成状态。", color = Muted)
-            Button(onClick = { save(change) }, enabled = row.plan.meta.id !in busy, modifier = Modifier.fillMaxWidth()) { Text("确认调整") }
-            TextButton(onClick = edit, enabled = row.plan.meta.id !in busy) { Text("编辑基本信息／取消整个计划") }
             Spacer(Modifier.height(24.dp))
         }
     }

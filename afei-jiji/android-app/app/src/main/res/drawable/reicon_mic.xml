@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reicon Outline: video/microphone. Credits: licenses/reicon-MIT.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:pathData="M11.9999,2.3333 H11.9999 A4.3333,4.3333 0 0 1 16.3332,6.666600000000001 V10.666599999999999 A4.3333,4.3333 0 0 1 11.9999,14.9999 H11.9999 A4.3333,4.3333 0 0 1 7.6666,10.666599999999999 V6.666600000000001 A4.3333,4.3333 0 0 1 11.9999,2.3333 Z" android:fillColor="#00000000" android:strokeColor="#FF000000" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+  <path android:pathData="M 20.3333 10.6666 c 0 4.6027 -3.7307 8.3333 -8.3333 8.3333 h 0 c -4.6027 0 -8.3333 -3.7307 -8.3333 -8.3333" android:fillColor="#00000000" android:strokeColor="#FF000000" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+  <path android:pathData="M12,19 L12,21.6666" android:fillColor="#00000000" android:strokeColor="#FF000000" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

@@ -62,14 +62,17 @@ fun ChatImageStrip(images: List<ChatImage>, remove: ((String) -> Unit)? = null) 
         images.forEachIndexed { index, image ->
             Box {
                 ImagePreview(image, Modifier.size(90.dp).clip(RoundedCornerShape(10.dp)).clickable { selected = image }, "聊天图片${index + 1}")
-                if (remove != null) IconButton(onClick = { remove(image.id) }, modifier = Modifier.align(Alignment.TopEnd).size(28.dp).background(Paper, RoundedCornerShape(14.dp)).semantics { contentDescription = "移除图片${index + 1}" }) { SketchIcon("close", Modifier.size(16.dp)) }
+                if (remove != null) IconButton(onClick = { remove(image.id) }, modifier = Modifier.align(Alignment.TopEnd).size(28.dp).background(Paper, RoundedCornerShape(14.dp)).semantics { contentDescription = "移除图片${index + 1}" }) { ReiconIcon("close", Modifier.size(16.dp)) }
             }
         }
     }
     selected?.let { image -> Dialog(onDismissRequest = { selected = null }) {
-        Surface(shape = RoundedCornerShape(16.dp), color = Paper) { Column(Modifier.padding(12.dp)) {
-            ImagePreview(image, Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 540.dp), "图片预览", maxDimension = 2048)
-            TextButton(onClick = { selected = null }, modifier = Modifier.align(Alignment.End)) { Text("关闭") }
+        Surface(Modifier.fillMaxWidth().fillMaxHeight(.85f), shape = RoundedCornerShape(20.dp), color = Paper) { Column(Modifier.fillMaxSize().padding(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("图片预览", Modifier.weight(1f))
+                TextButton(onClick = { selected = null }) { Text("关闭") }
+            }
+            ImagePreview(image, Modifier.fillMaxWidth().weight(1f), "图片预览", maxDimension = 2048)
         } }
     } }
 }

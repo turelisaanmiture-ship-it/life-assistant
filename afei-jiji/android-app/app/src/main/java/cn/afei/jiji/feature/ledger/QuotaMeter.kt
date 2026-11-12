@@ -20,6 +20,7 @@ import cn.afei.jiji.domain.Money
 import cn.afei.jiji.domain.QuotaStatus
 import cn.afei.jiji.domain.QuotaRules
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun QuotaMeter(value: QuotaStatus) {
     val limit = value.quota?.limitCents ?: return
     val fraction = (value.used.toDouble() / limit.coerceAtLeast(1)).toFloat()
@@ -28,29 +29,29 @@ import cn.afei.jiji.domain.QuotaRules
     val accent = when { value.excessSignal > 0 -> Color(0xFFFF928A); fraction >= .8f -> Color(0xFFFFD28E); else -> Color(0xFFD5E7B4) }
     val progress by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "quota-spending")
     val percent = if (fraction >= 10f) "999%+" else "${if (value.used < limit) minOf(99, (fraction * 100).toInt()) else (fraction * 100).toInt()}%"
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(Color.White.copy(alpha = .07f), RoundedCornerShape(13.dp)).padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("已花 ¥${Money.format(value.used)}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text("已花 ¥${Money.format(value.used)}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Text("配额 ¥${Money.format(limit)}", color = Color.White.copy(alpha = .78f), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
             }
             Text(state, color = accent, fontSize = 12.sp, modifier = Modifier.background(accent.copy(alpha = .13f), RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
         }
-        Box(Modifier.padding(top = 12.dp, bottom = 9.dp).fillMaxWidth().height(10.dp)
+        Box(Modifier.padding(top = 8.dp, bottom = 7.dp).fillMaxWidth().height(3.dp)
             .background(Color.White.copy(alpha = .13f), RoundedCornerShape(5.dp)).semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
                 stateDescription = "$state，已使用$percent"
             }) {
             if (progress > 0f) Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(accent, RoundedCornerShape(5.dp)))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(if (over) "超出 ¥${Money.format(value.over)}" else "还可花 ¥${Money.format(value.remaining)}", color = accent, fontSize = 12.sp)
             Text("已使用 $percent", color = accent, fontSize = 12.sp)
         }
-        Text("统计至 ${value.cutoff}", color = Color.White.copy(alpha = .65f), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-        Text("统计范围：${QuotaRules.scope(value.quota!!)}", color = Color.White.copy(alpha = .78f), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Text("统计至 ${value.cutoff}", color = Color.White.copy(alpha = .65f), fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+        Text("统计范围：${QuotaRules.scope(value.quota!!)}", color = Color.White.copy(alpha = .78f), fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
         value.categories.forEach { category ->
-            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Color.White.copy(alpha = .15f))
+            HorizontalDivider(Modifier.padding(vertical = 5.dp), color = Color.White.copy(alpha = .15f))
             Text("${category.category}：已花 ¥${Money.format(category.used)} / 限额 ¥${Money.format(category.limitCents)}", color = Color.White, fontSize = 13.sp)
             Text(if (category.over > 0) "超出 ¥${Money.format(category.over)}" else "还可花 ¥${Money.format(category.remaining)}",
                 color = if (category.over > 0) Color(0xFFFFC7BA) else Color.White.copy(alpha = .78f), fontSize = 12.sp)

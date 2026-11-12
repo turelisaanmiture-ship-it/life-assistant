@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.afei.jiji.app.*
 import cn.afei.jiji.data.settings.AppSettings
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun ApiSheet(vm: AccountViewModel, settings: AppSettings, close: () -> Unit) {
     var provider by rememberSaveable { mutableStateOf(settings.provider) }
     var base by rememberSaveable { mutableStateOf(settings.apiBase) }
@@ -43,7 +44,11 @@ import cn.afei.jiji.data.settings.AppSettings
     fun draft() = ApiDraft(provider, base, model, key, modules, smartModel)
     fun finishInput() { focus.clearFocus(); keyboard?.hide() }
     DisposableEffect(vm) { vm.resetApiSetup(); onDispose { vm.resetApiSetup() } }
-    AppSheet("AI 服务接入", close) { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    AppSheet("AI 服务接入", close, footer = {
+        Button(onClick = { finishInput(); vm.saveApi(draft()) { key = ""; close() } }, enabled = state.connected && !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
+            Text(if (saving) "正在保存…" else "保存配置")
+        }
+    }) { Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ChoiceRow(listOf("deepseek" to "DeepSeek", "custom" to "自定义兼容接口"), provider) {
             if (!saving) { provider = it; if (it == "deepseek") base = "https://api.deepseek.com"; vm.resetApiSetup() }
         }
@@ -66,7 +71,7 @@ import cn.afei.jiji.data.settings.AppSettings
         Text("日常模型", fontSize = 14.sp, color = Muted)
         Box {
             OutlinedButton(onClick = { finishInput(); modelsOpen = true }, enabled = state.models.isNotEmpty() && !saving, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "选择模型" }) {
-                Text(model.ifBlank { "获取列表后选择模型" }, fontSize = 16.sp, modifier = Modifier.weight(1f)); Text("▾")
+                Text(model.ifBlank { "获取列表后选择模型" }, fontSize = 16.sp, modifier = Modifier.weight(1f)); ReiconIcon("down", Modifier.size(16.dp))
             }
             DropdownMenu(modelsOpen, { modelsOpen = false }) { state.models.forEach { name ->
                 DropdownMenuItem(text = { Text(name, fontSize = 16.sp) }, modifier = Modifier.semantics { contentDescription = "选择模型 $name" }, onClick = {
@@ -78,7 +83,7 @@ import cn.afei.jiji.data.settings.AppSettings
         Text("智能模型", fontSize = 14.sp, color = Muted)
         Box {
             OutlinedButton(onClick = { finishInput(); smartModelsOpen = true }, enabled = state.models.isNotEmpty() && !saving, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "选择智能模型" }) {
-                Text(smartModel.ifBlank { "沿用日常模型" }, fontSize = 16.sp, modifier = Modifier.weight(1f)); Text("▾")
+                Text(smartModel.ifBlank { "沿用日常模型" }, fontSize = 16.sp, modifier = Modifier.weight(1f)); ReiconIcon("down", Modifier.size(16.dp))
             }
             DropdownMenu(smartModelsOpen, { smartModelsOpen = false }) {
                 DropdownMenuItem(text = { Text("沿用日常模型", fontSize = 16.sp) }, onClick = {
@@ -102,15 +107,12 @@ import cn.afei.jiji.data.settings.AppSettings
             moduleLabels.forEach { (code, label) -> Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !saving) { modules = if (code in modules) modules - code else modules + code }, verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(code in modules, { modules = if (it) modules + code else modules - code }, enabled = !saving); Text(label, fontSize = 16.sp)
             } }
-            if (hasKey) Row {
+            if (hasKey) FlowRow {
                 TextButton(onClick = { key = ""; vm.clearKey() }, enabled = !saving && "api-clear" !in busy) { Text("移除本机密钥", fontSize = 12.sp) }
                 if (settings.externalAiAcknowledged) TextButton(onClick = { vm.resetApiSetup(); vm.updateSettings { it.copy(externalAiAcknowledged = false) }; key = ""; close() }, enabled = !saving) { Text("停用 AI 接入", fontSize = 12.sp) }
             }
         }
         Text("输入栏可切换完整权限：开启后，明确的修改和回收直接执行，支持恢复或撤销；记忆仍由记忆开关控制。在此更改单独模块授权并保存，会关闭完整权限并采用你的选择。保存即确认：聊天及获准的必要记录会发送至上述服务商，可能计费；密钥仅在本机加密保存。", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
-        Button(onClick = { finishInput(); vm.saveApi(draft()) { key = ""; close() } }, enabled = state.connected && !state.running && !saving, modifier = Modifier.fillMaxWidth()) {
-            Text(if (saving) "正在保存…" else "保存配置")
-        }
         Spacer(Modifier.height(14.dp))
     } }
 }

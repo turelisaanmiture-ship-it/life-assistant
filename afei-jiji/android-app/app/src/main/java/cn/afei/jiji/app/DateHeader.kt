@@ -3,33 +3,47 @@ package cn.afei.jiji.app
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** Measures the date and range together before deciding whether a second row is needed. */
 @Composable fun DateHeader(title: String, current: String?, previous: String, next: String, back: () -> Unit, forward: () -> Unit, currentContent: (@Composable () -> Unit)? = null) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact = maxWidth.value / LocalDensity.current.fontScale < 320f
-        val titleWidth = maxWidth - 184.dp
-        val label: @Composable () -> Unit = { if (currentContent != null) currentContent() else current?.let { Text(it, color = Forest, fontSize = 12.sp) } }
-        if (compact) Column {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = back, modifier = Modifier.semantics { contentDescription = previous }) { SketchIcon("back", Modifier.size(17.dp)) }
-                Text(title, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                IconButton(onClick = forward, modifier = Modifier.semantics { contentDescription = next }) { SketchIcon("next", Modifier.size(17.dp)) }
+    SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
+        val width = constraints.maxWidth
+        val button = 48.dp.roundToPx()
+        val gap = 8.dp.roundToPx()
+        val available = (width - button * 2).coerceAtLeast(0)
+        val range = subcompose("range") {
+            Box(Modifier.testTag("date-range")) { if (currentContent != null) currentContent() else current?.let { Text(it, color = Forest, fontSize = 12.sp) } }
+        }.single().measure(Constraints(maxWidth = available))
+        val date = subcompose("date") {
+            Text(title, Modifier.testTag("date-title"), textAlign = TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        }.single().measure(Constraints(maxWidth = available))
+        val left = subcompose("previous") { IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = previous }) { ReiconIcon("back", Modifier.size(18.dp)) } }.single().measure(Constraints.fixed(button, button))
+        val right = subcompose("next") { IconButton(onClick = forward, modifier = Modifier.size(48.dp).semantics { contentDescription = next }) { ReiconIcon("next", Modifier.size(18.dp)) } }.single().measure(Constraints.fixed(button, button))
+        val together = range.width == 0 || date.width + range.width + gap <= available
+        val rowHeight = maxOf(button, date.height, if (together) range.height else 0)
+        val height = rowHeight + if (together) 0 else range.height + 4.dp.roundToPx()
+        layout(width, height) {
+            left.placeRelative(0, (rowHeight - left.height) / 2)
+            right.placeRelative(width - button, (rowHeight - right.height) / 2)
+            if (together) {
+                val combined = date.width + if (range.width > 0) range.width + gap else 0
+                val x = (width - combined) / 2
+                date.placeRelative(x, (rowHeight - date.height) / 2)
+                range.placeRelative(x + date.width + gap, (rowHeight - range.height) / 2)
+            } else {
+                date.placeRelative((width - date.width) / 2, (rowHeight - date.height) / 2)
+                range.placeRelative((width - button - range.width).coerceAtLeast(0), rowHeight + 4.dp.roundToPx())
             }
-            Box(Modifier.fillMaxWidth().heightIn(min = 24.dp).padding(end = 52.dp), contentAlignment = Alignment.CenterEnd) { label() }
-        } else Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            IconButton(onClick = back, modifier = Modifier.align(Alignment.CenterStart).semantics { contentDescription = previous }) { SketchIcon("back", Modifier.size(17.dp)) }
-            Text(title, Modifier.align(Alignment.Center).widthIn(max = titleWidth), textAlign = TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Box(Modifier.align(Alignment.CenterEnd).padding(end = 52.dp)) { label() }
-            IconButton(onClick = forward, modifier = Modifier.align(Alignment.CenterEnd).semantics { contentDescription = next }) { SketchIcon("next", Modifier.size(17.dp)) }
         }
     }
 }

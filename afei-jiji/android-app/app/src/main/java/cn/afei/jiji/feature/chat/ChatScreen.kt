@@ -123,15 +123,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).then(if (voiceOverlay != null) Modifier.clearAndSetSemantics { } else Modifier), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(35.dp).background(Soft, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { SketchIcon("ai", Modifier.size(22.dp)) }
+            Box(Modifier.size(35.dp).background(Soft, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { ReiconIcon("ai", Modifier.size(22.dp)) }
             Column(Modifier.weight(1f).padding(start = 10.dp)) { PageHeader("AI 管家", "懂你一点，再懂你一点", onSearch = onSearch) }
             Box {
-                IconButton(onClick = { moreOpen = true }, modifier = Modifier.semantics { contentDescription = "管家更多选项" }) { SketchIcon("more") }
+                IconButton(onClick = { moreOpen = true }, modifier = Modifier.semantics { contentDescription = "管家更多选项" }) { ReiconIcon("more") }
                 DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }, containerColor = Color.White, shape = RoundedCornerShape(18.dp), tonalElevation = 0.dp) {
-                    DropdownMenuItem(leadingIcon = { SketchIcon("ai", Modifier.size(20.dp)) }, text = { Column { Text("记忆", fontSize = 16.sp); Text("偏好、习惯与重要事情", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; onMemory() })
-                    DropdownMenuItem(leadingIcon = { SketchIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("待处理${if (pendingCount > 0) " · $pendingCount" else ""}", fontSize = 16.sp); Text("查看尚未完成的原话与操作", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; pendingOpen = true })
-                    DropdownMenuItem(leadingIcon = { SketchIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("存为待处理", fontSize = 16.sp); Text("先保留当前输入，稍后处理", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; keyboard?.hide(); vm.queueDraft() }, enabled = live == null && (draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy)
-                    DropdownMenuItem(leadingIcon = { SketchIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("清理对话", fontSize = 16.sp); Text("保留记忆和已有记录", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; clearOpen = true }, enabled = "chat-clear" !in busy)
+                    DropdownMenuItem(leadingIcon = { ReiconIcon("ai", Modifier.size(20.dp)) }, text = { Column { Text("记忆", fontSize = 16.sp); Text("偏好、习惯与重要事情", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; onMemory() })
+                    DropdownMenuItem(leadingIcon = { ReiconIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("待处理${if (pendingCount > 0) " · $pendingCount" else ""}", fontSize = 16.sp); Text("查看尚未完成的原话与操作", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; pendingOpen = true })
+                    DropdownMenuItem(leadingIcon = { ReiconIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("存为待处理", fontSize = 16.sp); Text("先保留当前输入，稍后处理", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; keyboard?.hide(); vm.queueDraft() }, enabled = live == null && (draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy)
+                    DropdownMenuItem(leadingIcon = { ReiconIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("清理对话", fontSize = 16.sp); Text("保留记忆和已有记录", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; clearOpen = true }, enabled = "chat-clear" !in busy)
                 }
             }
         }
@@ -235,13 +235,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
             image = { keyboard?.hide(); imageMenu = !imageMenu }, expanded = imageMenu,
             beforeVoice = { imageMenu = false }, onOverlay = { voiceOverlay = it; onVoiceOverlay?.invoke(it) }, controllerFactory = voiceControllerFactory) {
             IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || ((draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy), modifier = Modifier.size(48.dp).semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {
-                if (live != null) Text("停止", fontSize = 14.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { SketchIcon("send", Modifier.size(19.dp), Color.White) }
+                if (live != null) Text("停止", fontSize = 14.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { ReiconIcon("send", Modifier.size(19.dp), Color.White) }
             }
         }
         if (imageMenu) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(Triple("拍照", "camera", ::takePhoto), Triple("相册", "image", ::chooseImage)).forEach { (label, icon, action) ->
                 Column(Modifier.weight(1f).heightIn(min = 88.dp).background(Soft, RoundedCornerShape(18.dp)).clickable(onClick = action).padding(18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) { SketchIcon(icon, Modifier.size(26.dp)); Text(label, fontSize = 15.sp, color = Forest) }
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) { ReiconIcon(icon, Modifier.size(26.dp)); Text(label, fontSize = 15.sp, color = Forest) }
             }
         }
     }

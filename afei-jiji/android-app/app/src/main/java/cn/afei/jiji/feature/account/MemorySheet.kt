@@ -20,6 +20,7 @@ import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.domain.MemorySlot
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun MemorySheet(vm: AccountViewModel, close: () -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     var filter by remember { mutableStateOf("全部") }
@@ -29,13 +30,17 @@ import cn.afei.jiji.domain.MemorySlot
     val busy by vm.busy.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<Memory?>(null) }; var editing by remember { mutableStateOf(false) }
     var forget by remember { mutableStateOf<Memory?>(null) }
-    AppSheet(if (editing) if (edit == null) "亲自补充记忆" else "按你的说明纠正" else "记忆", { if (editing) editing = false else close() }) {
+    var text by remember(edit?.meta?.id, editing) { mutableStateOf(edit?.content.orEmpty()) }
+    var kind by remember(edit?.meta?.id, editing) { mutableStateOf(if (edit?.kind == MemoryKind.UNCONFIRMED) MemoryKind.UNCONFIRMED else MemoryKind.FACT) }
+    var slot by remember(edit?.meta?.id, editing) { mutableStateOf(edit?.slot) }
+    var validUntil by remember(edit?.meta?.id, editing) { mutableStateOf(edit?.windowEnd.orEmpty()) }
+    var slotMenu by remember(edit?.meta?.id, editing) { mutableStateOf(false) }
+    val footer: (@Composable ColumnScope.() -> Unit)? = if (editing) { {
+        Button(onClick = { vm.correctMemory(edit, text, kind, slot, validUntil.takeIf { it.isNotBlank() }) { editing = false } }, enabled = text.isNotBlank() && "memory-edit" !in busy, modifier = Modifier.fillMaxWidth()) { Text("保存") }
+        TextButton(onClick = { editing = false }, enabled = "memory-edit" !in busy, modifier = Modifier.fillMaxWidth()) { Text("取消") }
+    } } else null
+    AppSheet(if (editing) if (edit == null) "亲自补充记忆" else "按你的说明纠正" else "记忆", { if (editing) editing = false else close() }, footer = footer) {
         if (editing) {
-            var text by remember(edit?.meta?.id) { mutableStateOf(edit?.content.orEmpty()) }
-            var kind by remember(edit?.meta?.id) { mutableStateOf(if (edit?.kind == MemoryKind.UNCONFIRMED) MemoryKind.UNCONFIRMED else MemoryKind.FACT) }
-            var slot by remember(edit?.meta?.id) { mutableStateOf(edit?.slot) }
-            var validUntil by remember(edit?.meta?.id) { mutableStateOf(edit?.windowEnd.orEmpty()) }
-            var slotMenu by remember { mutableStateOf(false) }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field("你的说明", text, { text = it.take(1000) }, singleLine = false)
                 DateField("有效期至（留空为长期）", validUntil, { validUntil = it }, optional = true)
@@ -50,15 +55,11 @@ import cn.afei.jiji.domain.MemorySlot
                 }
                 if (kind == MemoryKind.FACT && slot != null) Text("同一项个人资料会更新旧值；多个兴趣、忌口或目标请分开保存为其他记忆。", fontSize = 12.sp, color = Muted)
                 Text("这次主动说明会作为新依据，不会改动原始账目、字条或聊天。", fontSize = 12.sp, color = Muted)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { vm.correctMemory(edit, text, kind, slot, validUntil.takeIf { it.isNotBlank() }) { editing = false } }, enabled = text.isNotBlank() && "memory-edit" !in busy) { Text("保存") }
-                    TextButton(onClick = { editing = false }, enabled = "memory-edit" !in busy) { Text("取消") }
-                }
             }
         } else {
             Column(Modifier.fillMaxWidth().background(Soft, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(38.dp).background(Color.White, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { SketchIcon("ai") }
+                    Box(Modifier.size(38.dp).background(Color.White, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { ReiconIcon("ai") }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text("让管家慢慢了解你", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Text(if (settings.memoryActive) "记忆已开启" else "记忆已关闭", fontSize = 12.sp, color = Muted)
@@ -83,7 +84,7 @@ import cn.afei.jiji.domain.MemorySlot
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 25.dp)) {
                 if (visible.isEmpty()) item {
                     Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        SketchIcon("note", Modifier.size(32.dp), Muted)
+                        ReiconIcon("note", Modifier.size(32.dp), Muted)
                         Text(if (memories.isEmpty()) "重要的事，慢慢记" else "这里暂时没有记忆", fontSize = 17.sp, modifier = Modifier.padding(top = 12.dp))
                         Text(if (memories.isEmpty()) "开启后，管家会在聊天中记下你明确说过的长期偏好、重要事情和回复习惯。你也可以亲自补充。" else "换个分类看看，或补充一件你希望管家记住的事。", fontSize = 13.sp, color = Muted, lineHeight = 22.sp, modifier = Modifier.padding(top = 8.dp))
                     }
@@ -97,7 +98,7 @@ import cn.afei.jiji.domain.MemorySlot
                     Text("更新于 ${timeText(memory.meta.updatedAt, memory.meta.updatedZone)}", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
                     if (memory.kind == MemoryKind.OBSERVATION) memory.windowStart?.let { Text("观察窗口 $it — ${memory.windowEnd}", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp)) }
                     else Text(memory.windowEnd?.let { if (it < today.toString()) "已到期：$it" else "有效至 $it" } ?: "长期有效", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
-                    Row { TextButton(onClick = { vm.showEvidence(memory) }) { Text("查看依据", fontSize = 12.sp) }; TextButton(onClick = { edit = memory; editing = true }) { Text("纠正", fontSize = 12.sp) }; TextButton(onClick = { forget = memory }) { Text("忘记", fontSize = 12.sp) } }
+                    FlowRow { TextButton(onClick = { vm.showEvidence(memory) }) { Text("查看依据", fontSize = 12.sp) }; TextButton(onClick = { edit = memory; editing = true }) { Text("纠正", fontSize = 12.sp) }; TextButton(onClick = { forget = memory }) { Text("忘记", fontSize = 12.sp) } }
                 } }
             }
         }

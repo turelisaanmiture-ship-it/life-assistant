@@ -477,8 +477,9 @@ class NativeUiTest {
     @Test fun flingingThePersonaFormAtTheBottomSettlesWithoutMovingTheSheetAgain() {
         launch(); compose.onNodeWithContentDescription("打开我的").performClick()
         compose.onNodeWithText("管家的性格").performClick()
-        compose.onNodeWithText("保存性格").performScrollTo()
-        val scroll = hasScrollAction() and hasAnyDescendant(hasText("保存性格"))
+        compose.onNodeWithText("保存性格")
+        compose.onNodeWithText("示例二 · 希望它回应").performScrollTo()
+        val scroll = hasScrollAction() and hasAnyDescendant(hasText("管家的名字")) and hasAnyDescendant(hasText("示例二 · 希望它回应"))
         repeat(3) { compose.onNode(scroll).performTouchInput { swipeUp() } }
         compose.mainClock.advanceTimeBy(2000); compose.waitForIdle()
         val title = hasText("管家的性格") and hasAnyAncestor(isDialog())
@@ -495,7 +496,7 @@ class NativeUiTest {
         }
         compose.onNodeWithContentDescription("打开我的").performClick()
         compose.onNodeWithText("管家的性格").performScrollTo().performClick()
-        compose.onNodeWithText("保存性格").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("保存性格").assertIsDisplayed()
         capture("25-narrow-screen-large-font", dialog = true)
     }
     @Test fun skippingOnePlanOccurrenceKeepsTheNextDaysArrangement() {
@@ -503,7 +504,7 @@ class NativeUiTest {
         launch(); compose.onNodeWithContentDescription("打开计划").performClick()
         awaitUi { compose.onAllNodesWithContentDescription("调整计划喝水").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("调整计划喝水").performClick()
-        compose.onNodeWithText("确认调整").performScrollTo().performClick()
+        compose.onNodeWithText("确认调整").performClick()
         awaitUi { compose.onAllNodesWithText("这次已跳过").fetchSemanticsNodes().isNotEmpty() }
         assertNull(runBlocking { PlanSchedule(db.dao().plan("skip-water")!!).timing(LocalDate.parse("2026-11-02")).state })
         capture("26-plan-skip-once")
@@ -598,7 +599,7 @@ class NativeUiTest {
         compose.onNodeWithText("管家模式").assertDoesNotExist()
         compose.onNodeWithText("节省（默认）").assertDoesNotExist()
         capture("17-steward-context-budget", dialog = true)
-        compose.onNodeWithText("保存性格").performScrollTo().performClick()
+        compose.onNodeWithText("保存性格").performClick()
         awaitUi { runBlocking { shell.settingsStore.read().persona.name == "阿飞" } }
         compose.onNodeWithContentDescription("打开AI 管家").performClick()
         compose.onNodeWithContentDescription("智能").performClick()
@@ -638,10 +639,10 @@ class NativeUiTest {
     @Test fun nativeLedgerFormSavesExactCentsAndKeepsUnknownOccurrenceTimeEmpty() {
         launch()
         compose.onNodeWithContentDescription("打开记账").performClick()
-        compose.onNodeWithContentDescription("添加记账").performClick()
+        compose.onNodeWithContentDescription("记账更多选项").performClick(); compose.onNodeWithText("记一笔").performClick()
         compose.onNodeWithText("金额（元）").performTextInput("0.10")
         compose.onNodeWithText("备注").performTextInput("自动检查的记录")
-        compose.onNodeWithText("保存").performScrollTo().performClick()
+        compose.onNodeWithText("保存").performClick()
         compose.waitUntil(timeoutMillis = 10_000) { runBlocking { db.dao().allLedger().size == 1 } }
         val record = runBlocking { db.dao().allLedger().single() }
         assertEquals(10L, record.cents); assertNull(record.occurredTime)
@@ -664,7 +665,7 @@ class NativeUiTest {
     @Test fun aNativeNoteSavesWhenCollapsedAndUnchangedReopenAddsNoHistory() {
         launch(); compose.onNodeWithContentDescription("打开计划").performClick()
         compose.onNodeWithText("小字条").performClick()
-        compose.onNodeWithContentDescription("添加小字条").performClick()
+        compose.onNodeWithContentDescription("小字条更多选项").performClick(); compose.onNodeWithText("添加小字条").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("字条正文").fetchSemanticsNodes().size == 1 }
         compose.onNodeWithContentDescription("字条正文").performTextInput("第一行\n第二行")
         compose.runOnIdle { assertEquals("第一行\n第二行", notes.editing.value!!.draft.body) }
@@ -694,10 +695,10 @@ class NativeUiTest {
 
     @Test fun weightOnlyEntryDoesNotCreateAFakeBodyFatPoint() {
         launch(); compose.onNodeWithContentDescription("打开健康").performClick()
-        compose.onNodeWithContentDescription("添加健康").performClick()
+        compose.onNodeWithContentDescription("健康更多选项").performClick(); compose.onNodeWithText("记录测量").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("测量体重").fetchSemanticsNodes().size == 1 }
         compose.onNodeWithContentDescription("测量体重").performScrollTo().performTextInput("71.2")
-        compose.onNodeWithText("保存").performScrollTo().performClick()
+        compose.onNodeWithText("保存").performClick()
         compose.waitUntil(10_000) { runBlocking { db.dao().allMeasurements().size == 1 } }
         val measurement = runBlocking { db.dao().allMeasurements().single() }
         assertEquals(71_200L, measurement.weightGrams); assertNull(measurement.fatBasisPoints)
@@ -740,7 +741,7 @@ class NativeUiTest {
         awaitUi(15_000) { account.apiSetup.value.connected && account.apiSetup.value.message.orEmpty().contains("智能模型 reasoning-model") }
         compose.onNodeWithContentDescription("选择智能模型").performScrollTo()
         capture("53-smart-model-selection", dialog = true)
-        compose.onNodeWithText("保存配置").performScrollTo().performClick()
+        compose.onNodeWithText("保存配置").performClick()
         awaitUi { runBlocking { shell.settingsStore.read().smartModel == "reasoning-model" } }
         awaitUi { compose.onAllNodesWithContentDescription("服务地址 URL").fetchSemanticsNodes().isEmpty() }
         assertEquals("test-model", runBlocking { shell.settingsStore.read().model })
@@ -779,7 +780,7 @@ class NativeUiTest {
         val before = compose.onNodeWithText("2026年11月").fetchSemanticsNode().boundsInRoot
         val tabs = compose.onNodeWithText("小字条").fetchSemanticsNode().boundsInRoot
         assertTrue(before.top >= tabs.bottom)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("添加计划"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("当天任务8"))
         compose.onNodeWithText("2026年11月").assertIsDisplayed()
         assertEquals(before.top, compose.onNodeWithText("2026年11月").fetchSemanticsNode().boundsInRoot.top, 1f)
         capture("56-fixed-calendar-large-font")
@@ -810,12 +811,12 @@ class NativeUiTest {
         compose.onNodeWithText("AI 服务接入").performClick()
         compose.onNodeWithContentDescription("服务地址 URL").performTextReplacement("https://provider.example/v1")
         compose.onNodeWithContentDescription("API 密钥 Key").performTextInput("test-only-key")
-        compose.onNodeWithText("保存配置").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("保存配置").assertIsNotEnabled()
         compose.onNodeWithText("获取模型列表并测试连接").performScrollTo().performClick()
         awaitUi(15_000) { compose.onAllNodesWithText("连接成功", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("测试连接与工具").assertDoesNotExist()
         capture("11-api-connected", dialog = true)
-        compose.onNodeWithText("保存配置").performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithText("保存配置").assertIsEnabled().performClick()
         awaitUi { compose.onAllNodesWithContentDescription("服务地址 URL").fetchSemanticsNodes().isEmpty() }
         assertEquals("test-only-key", apiKeys.values["https://provider.example/v1"])
         compose.onNodeWithContentDescription("打开AI 管家").performClick()
@@ -896,7 +897,7 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("API 密钥 Key").performTextInput("bad-key")
         compose.onNodeWithText("获取模型列表并测试连接").performScrollTo().performClick()
         awaitUi(15_000) { compose.onAllNodesWithText("401", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("保存配置").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("保存配置").assertIsNotEnabled()
         assertFalse(account.apiSetup.value.message.orEmpty().contains("bad-key"))
         capture("12-api-failed", dialog = true)
     }
@@ -931,10 +932,10 @@ class NativeUiTest {
         compose.onNodeWithText("饮水：已花 ¥1.00 / 限额 ¥5.00").assertIsDisplayed()
         compose.onNodeWithText("每日配额只统计 2026-11-01 当天").assertIsDisplayed()
         capture("59-quota-category-limits")
-        compose.onNodeWithText("配额").performClick()
+        compose.onNodeWithContentDescription("记账更多选项").performClick(); compose.onNodeWithText("配额").performClick()
         compose.onNodeWithText("总限额（元）").performScrollTo().performTextReplacement("27")
         compose.onNodeWithText("伙食限额（元，可留空）").performScrollTo().performTextReplacement("24")
-        compose.onNodeWithText("保存").performScrollTo().performClick()
+        compose.onNodeWithText("保存").performClick()
         awaitUi { runBlocking { db.dao().quota()?.limitCents == 2700L && QuotaRules.limits(db.dao().quota()!!)["伙食"] == 2400L } && ledger.editor.value == null }
         assertEquals(500L, runBlocking { QuotaRules.limits(db.dao().quota()!!)["饮水"] })
     }

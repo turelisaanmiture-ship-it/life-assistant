@@ -134,9 +134,9 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
                 ComposerMode("智能", controls?.contextMode == "balanced", controls != null && "chat-smart" !in busy && !capturing && "chat-clear" !in busy, vm::toggleSmart)
             }
             IconButton(onClick = image, enabled = enabled && !capturing, modifier = Modifier.size(48.dp).semantics { contentDescription = if (expanded) "收起更多输入方式" else "更多输入方式" }) {
-                Box(Modifier.size(24.dp).border(1.5.dp, Forest, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { SketchIcon(if (expanded) "close" else "plus", Modifier.size(18.dp)) }
+                Box(Modifier.size(24.dp).border(1.5.dp, Forest, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { ReiconIcon(if (expanded) "close" else "plus", Modifier.size(18.dp)) }
             }
-            IconButton(onClick = ::toggle, enabled = !capturing && (voiceMode || enabled), modifier = Modifier.size(48.dp).semantics { contentDescription = if (voiceMode) "切换键盘输入" else "语音转文字" }) { SketchIcon(if (voiceMode) "keyboard" else "voice") }
+            IconButton(onClick = ::toggle, enabled = !capturing && (voiceMode || enabled), modifier = Modifier.size(48.dp).semantics { contentDescription = if (voiceMode) "切换键盘输入" else "语音转文字" }) { ReiconIcon(if (voiceMode) "keyboard" else "voice") }
             trailing()
         }
     }

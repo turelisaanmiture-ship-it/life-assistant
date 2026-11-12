@@ -129,20 +129,8 @@ val Soft = Color(0xFFEAF0E3)
     } }
     Box(Modifier.fillMaxSize()) {
     Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
-        Row(Modifier.fillMaxWidth().graphicsLayer { alpha = if (voiceOverlay == null) 1f else 0f }
-            .then(if (voiceOverlay != null) Modifier.clearAndSetSemantics { } else Modifier).background(Color.White).navigationBarsPadding()) {
-            MainTab.entries.forEach { tab ->
-                val selected = backStack.last() == tab
-                Column(Modifier.weight(1f).heightIn(min = 72.dp).semantics { contentDescription = "打开${tab.label}" }.clickable(enabled = voiceOverlay == null, role = androidx.compose.ui.semantics.Role.Tab) { backStack.clear(); backStack.add(tab) }.padding(top = 7.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                    val icon = when (tab) { MainTab.LEDGER -> "ledger"; MainTab.PLAN -> "plan"; MainTab.AI -> "ai"; MainTab.HEALTH -> "health"; MainTab.ME -> "me" }
-                    if (tab == MainTab.AI) Box(Modifier.size(34.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
-                        Box(Modifier.requiredSize(49.dp).offset(y = (-7).dp).background(if (selected) Forest else Soft, shape).border(4.dp, Paper, shape), contentAlignment = androidx.compose.ui.Alignment.Center) { SketchIcon(icon, Modifier.size(25.dp), if (selected) Color.White else Forest) }
-                    }
-                    else Box(Modifier.height(34.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { SketchIcon(icon, Modifier.size(21.dp), if (selected) Forest else Muted) }
-                    Text(tab.label, color = if (selected) Forest else Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
+        FloatingNavigation(selectedTab = backStack.last() as MainTab, enabled = voiceOverlay == null) { tab ->
+            if (backStack.last() != tab) { backStack.clear(); backStack.add(tab) }
         }
     }) { padding ->
         NavDisplay(backStack = backStack, modifier = Modifier.padding(padding), onBack = { if (backStack.last() != MainTab.AI) { backStack.clear(); backStack.add(MainTab.AI) } },
