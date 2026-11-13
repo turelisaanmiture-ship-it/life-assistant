@@ -8,12 +8,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.afei.jiji.domain.Money
@@ -32,9 +35,11 @@ import java.math.RoundingMode
     val progress by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "quota-spending")
     val percent = BigDecimal.valueOf(value.used).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(limit.coerceAtLeast(1)), 0, RoundingMode.DOWN).toPlainString() + "%"
     Column(Modifier.fillMaxWidth().padding(top = 3.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (compact) CompactQuotaReadout("已花 ¥${Money.format(value.used)}",
+            (if (over) "超额 ¥${Money.format(value.over)} · " else if (value.categories.any { it.over > 0 }) "分类超额 · " else "") + percent, accent)
+        else Row(verticalAlignment = Alignment.CenterVertically) {
             Text("已花 ¥${Money.format(value.used)}", Modifier.weight(1f), color = Color.White, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-            Text(if (compact) (if (over) "超额 ¥${Money.format(value.over)} · " else if (value.categories.any { it.over > 0 }) "分类超额 · " else "") + percent else state, color = accent, fontSize = 12.sp, lineHeight = 16.sp, modifier = if (compact) Modifier else Modifier.background(accent.copy(alpha = .13f), RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
+            Text(state, color = accent, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.background(accent.copy(alpha = .13f), RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
         }
         Box(Modifier.padding(top = if (compact) 6.dp else 8.dp, bottom = if (compact) 0.dp else 7.dp).fillMaxWidth().height(3.dp)
             .background(Color.White.copy(alpha = .13f), RoundedCornerShape(5.dp)).semantics {
@@ -55,6 +60,26 @@ import java.math.RoundingMode
                 Text(if (category.over > 0) "超出 ¥${Money.format(category.over)}" else "还可花 ¥${Money.format(category.remaining)}",
                     color = if (category.over > 0) Color(0xFFFFC7BA) else Color.White.copy(alpha = .78f), fontSize = 12.sp, lineHeight = 16.sp)
             }
+        }
+    }
+}
+
+@Composable private fun CompactQuotaReadout(spent: String, status: String, accent: Color) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val spentStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+    val statusStyle = LocalTextStyle.current.copy(color = accent, fontSize = 12.sp, lineHeight = 16.sp)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val spentWidth = kotlin.math.ceil(measurer.measure(AnnotatedString(spent), spentStyle, softWrap = false).multiParagraph.maxIntrinsicWidth).toInt()
+        val statusWidth = kotlin.math.ceil(measurer.measure(AnnotatedString(status), statusStyle, softWrap = false).multiParagraph.maxIntrinsicWidth).toInt() + with(density) { 1.dp.roundToPx() }
+        if (spentWidth + statusWidth + with(density) { 8.dp.roundToPx() } > constraints.maxWidth) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(spent, Modifier.fillMaxWidth(), style = spentStyle)
+                Text(status, Modifier.fillMaxWidth(), style = statusStyle)
+            }
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(spent, Modifier.weight(1f), style = spentStyle)
+            Text(status, Modifier.width(with(density) { statusWidth.toDp() }), style = statusStyle)
         }
     }
 }
