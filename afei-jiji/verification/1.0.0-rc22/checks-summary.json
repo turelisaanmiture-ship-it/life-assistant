@@ -1,0 +1,36 @@
+{
+  "tests": 422,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "classes": 44,
+  "addedVsRc21": 4,
+  "removedVsRc21": 0,
+  "focusedSheetCases": [
+    "shortFormAtItsBottomDoesNotMoveTheSheetOrFooterDuringDrag",
+    "actualLedgerEditorKeepsInputAndSaveWorkingAfterBoundaryDrags",
+    "longPlanWithRealDoubleFontScrollsItsStepsWithoutMovingSave",
+    "scrollableListAtEitherEdgeKeepsTheSheetAndFooterFixed"
+  ],
+  "boundaryFlingFramesPerEdge": 30,
+  "positionTolerancePixels": 1,
+  "realSystemFontScale": 2.0,
+  "lint": [
+    {
+      "variant": "debug",
+      "errors": 0,
+      "warnings": 20
+    },
+    {
+      "variant": "release",
+      "errors": 0,
+      "warnings": 19
+    }
+  ],
+  "releaseBuild": true,
+  "debugBuild": true,
+  "verificationOrigin": "local pinned Gradle toolchain",
+  "releaseSourceCommit": "1f68c347290f0333e0becbedfc5ff49a066234eb",
+  "verificationTestSha256": "ce1ab50386724a1c330bb73a7058ec6b9fcd6090f3f867dd3f6beb475f75b77e",
+  "testAndLintLogSha256": "461c8d1fa8bdb37e2e77a042ead5c4851f96c62fc9b8bb976b965797503ff12e"
+}

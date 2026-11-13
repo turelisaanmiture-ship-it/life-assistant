@@ -58,6 +58,20 @@ class SheetScrollTest {
         compose.waitForIdle()
     }
     private fun release() { compose.onNodeWithTag("sheet-frame").performTouchInput { up() }; settle() }
+    private fun assertBoundaryFlingStationary(frame: Rect, footer: Rect, upward: Boolean) {
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithTag("sheet-test-content").performTouchInput {
+                if (upward) swipeUp(durationMillis = 100) else swipeDown(durationMillis = 100)
+            }
+            repeat(30) {
+                compose.mainClock.advanceTimeByFrame(); compose.waitForIdle()
+                assertStationary(frame, bounds("sheet-frame"), "Sheet during boundary fling frame $it")
+                assertStationary(footer, bounds("sheet-footer"), "Footer during boundary fling frame $it")
+            }
+        } finally { compose.mainClock.autoAdvance = true }
+        settle()
+    }
 
     @Test fun shortFormAtItsBottomDoesNotMoveTheSheetOrFooterDuringDrag() {
         var dismissed = false
@@ -99,6 +113,7 @@ class SheetScrollTest {
         val frame = bounds("sheet-frame"); val footer = bounds("sheet-footer")
         compose.onNodeWithTag("sheet-test-content").performScrollToIndex(59); settle()
         assertTrue(listState.firstVisibleItemIndex > 0)
+        assertBoundaryFlingStationary(frame, footer, upward = true)
         holdBoundaryDrag(downward = false)
         val bottomFrame = bounds("sheet-frame"); val bottomFooter = bounds("sheet-footer")
         release()
@@ -107,6 +122,7 @@ class SheetScrollTest {
         compose.onNodeWithTag("sheet-test-content").performTouchInput { swipeDown(durationMillis = 180) }; settle()
         assertTrue("Content must still scroll back", listState.firstVisibleItemIndex < 59)
         compose.onNodeWithTag("sheet-test-content").performScrollToIndex(0); settle()
+        assertBoundaryFlingStationary(frame, footer, upward = false)
         holdBoundaryDrag(downward = true)
         val topFrame = bounds("sheet-frame"); val topFooter = bounds("sheet-footer")
         capture("rc22-list-top-during-drag")
