@@ -59,7 +59,7 @@ class BackupServiceTest {
         assertEquals(8000L, db.dao().currentBalance()!!.cents)
         val uri = Uri.fromFile(file("balance.zip")); backup().export(uri)
         add("not-in-backup", 1000)
-        val service = backup(); val preview = service.preview(uri); service.restore(preview.id)
+        val service = backup(); val preview = service.preview(uri); service.restore(preview.id, includeMemories = true)
         assertEquals(8000L, db.dao().currentBalance()!!.cents)
         assertEquals(db.dao().state().epoch, db.dao().balanceAccount()!!.meta.epoch)
         assertEquals(2, db.dao().allLedger().size)

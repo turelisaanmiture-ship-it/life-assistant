@@ -46,6 +46,11 @@ jobs:
           bash tools/gradle.sh :app:testDebugUnitTest
           --tests 'cn.afei.jiji.app.NativeUiTest.nativePageAndNavigationStartTogetherAndFinishWithinTheSameShortTransition'
           --tests 'cn.afei.jiji.app.UiRedesignTest.summaryCardKeepsTheDividerAtTwoThirdsAndOnlyShowsTheQuotaOverview'
+          --tests 'cn.afei.jiji.domain.BalanceServiceTest'
+          --tests 'cn.afei.jiji.feature.ledger.BalanceMotionTest'
+          --tests 'cn.afei.jiji.app.NativeUiTest.nativeBalanceSettingAndLedgerWritesUpdateTheExactReadout'
+          --tests 'cn.afei.jiji.platform.PersistenceTest.upgradingRc20KeepsItsLedgerAndPersistsTheNewBalanceAfterReopen'
+          --tests 'cn.afei.jiji.platform.BackupServiceTest.balanceCalibrationAndLedgerRestoreTogetherWithoutReplayingFeedback'
           --console=plain --stacktrace
       - name: Compile and run automatic checks
         # Room debug/release exporters share the committed schema directory. Complete one variant
@@ -55,8 +60,12 @@ jobs:
           bash tools/gradle.sh :app:lintRelease --console=plain --stacktrace
       - name: Assemble release after checks pass
         run: bash tools/gradle.sh :app:assembleRelease :app:assembleDebug --console=plain --stacktrace
+      - name: Keep bounded verification evidence in the build log
+        if: always()
+        run: python3 tools/verification_capsule.py
       - name: Save verification evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: afei-jiji-verification-${{ github.sha }}
@@ -68,6 +77,7 @@ jobs:
           retention-days: 14
       - name: Keep unsigned release build for local signing
         if: success()
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: afei-jiji-unsigned-release-${{ github.sha }}
@@ -89,6 +99,7 @@ jobs:
           key: afei-native-${{ runner.os }}-gradle96-sdk37-${{ hashFiles('afei-jiji/android-app/gradle/libs.versions.toml', 'afei-jiji/android-app/app/build.gradle.kts', 'afei-jiji/tools/bootstrap_android.py', 'afei-jiji/tools/bootstrap_speech.py') }}
       - name: Keep internal APK after automatic checks pass
         if: success()
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: afei-jiji-internal-apk-${{ github.sha }}

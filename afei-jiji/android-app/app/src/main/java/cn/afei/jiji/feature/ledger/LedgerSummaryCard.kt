@@ -6,6 +6,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +29,8 @@ import kotlin.math.ceil
 
 @Composable fun LedgerSummaryCard(totals: LedgerTotals?, quota: QuotaStatus?, filtered: Boolean = false, modifier: Modifier = Modifier,
     balance: BalanceReadout? = null, moneyEvent: LedgerMoneyEvent? = null, onMoneyFinished: () -> Unit = {}) {
+    val clearFeedback by rememberUpdatedState(onMoneyFinished)
+    DisposableEffect(Unit) { onDispose { clearFeedback() } }
     TiltPanel(modifier.testTag("ledger-summary"), decorated = true, tiltMultiplier = 2f) {
         SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
             val width = constraints.maxWidth

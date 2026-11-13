@@ -264,7 +264,7 @@ class RecordService @Inject constructor(
                     val record = changed.withMeta(newMeta)
                     dao.putRecord(record)
                     dao.invalidateEvidence(record.kind, record.meta.id)
-                    dao.invalidateObservations(record.kind)
+                    dao.invalidateObservations(if (record is BalanceAccount) "ledger" else record.kind)
                     if (record is Quota) dao.put(QuotaRevision(UUID.randomUUID().toString(), today().toString(), sequence, json.encodeToString<BusinessRecord>(record), timestamp))
                     if (record is Plan) enqueuePlan(record)
                     val after = snapshot(record, progressDay, goalChanged)
@@ -381,7 +381,7 @@ class RecordService @Inject constructor(
                     }
                     if (restored is Quota) dao.put(QuotaRevision(UUID.randomUUID().toString(), today().toString(), sequence, json.encodeToString<BusinessRecord>(restored), now()))
                     dao.invalidateEvidence(restored.kind, restored.meta.id)
-                    dao.invalidateObservations(restored.kind)
+                    dao.invalidateObservations(if (restored is BalanceAccount) "ledger" else restored.kind)
                     val undoEvent = ChangeEvent(UUID.randomUUID().toString(), commandId, actor, restored.kind, restored.kind, restored.meta.id, "撤销" + event.action, event.summary,
                         json.encodeToString(currentSnapshot.redacted()), json.encodeToString(snapshot(restored, beforeSnapshot?.progressDay, beforeSnapshot?.goalChanged == true).redacted()), current.meta.version, restored.meta.version, now(), zoneId = clock.zone.id, relatedEventId = event.id)
                     dao.put(undoEvent)

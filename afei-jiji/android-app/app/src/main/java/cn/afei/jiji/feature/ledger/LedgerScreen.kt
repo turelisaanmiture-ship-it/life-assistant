@@ -32,6 +32,8 @@ import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.domain.Money
 import cn.afei.jiji.domain.LedgerMoneyEvent
+import cn.afei.jiji.domain.BalanceRules
+import kotlinx.coroutines.delay
 import cn.afei.jiji.feature.account.AppSheet
 import java.time.*
 import java.time.format.DateTimeFormatter
@@ -42,13 +44,17 @@ import java.time.format.DateTimeFormatter
     var moneyEvent by remember { mutableStateOf<LedgerMoneyEvent?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(vm, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.moneyEvents.collect { moneyEvent = it } } }
+    LaunchedEffect(moneyEvent?.id) {
+        val current = moneyEvent ?: return@LaunchedEffect
+        delay((300 + (BalanceRules.flyingNotes(current.cents) - 1) * 200 + 1400 + 180).toLong())
+        if (moneyEvent?.id == current.id) moneyEvent = null
+    }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) moneyEvent = null }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
     val period by vm.period.collectAsStateWithLifecycle()
-    val today by vm.today.collectAsStateWithLifecycle()
     val summary by vm.summary.collectAsStateWithLifecycle()
     var periodMenu by remember { mutableStateOf(false) }
     val quota by vm.quota.collectAsStateWithLifecycle()

@@ -78,7 +78,8 @@ class UiRedesignTest {
         val status = QuotaStatus(Quota(newMeta("ui-test", id = "summary-quota"), "day", 2500, "[]", false), null, LocalDate.of(2026, 11, 13), 1400)
         compose.setContent { CompositionLocalProvider(LocalDensity provides Density(3f, scale.value)) {
             AfeiTheme { Box(Modifier.width(width.value.dp).padding(20.dp)) {
-                LedgerSummaryCard(LedgerTotals(12345, 6789, 0, 0, 2), if (configured.value) status else null)
+                LedgerSummaryCard(LedgerTotals(12345, 6789, 0, 0, 2), if (configured.value) status else null,
+                    balance = BalanceReadout("ui-test", if (configured.value) 8425000L else -999999999999L, 1))
             } }
         } }
         for (w in listOf(320, 393, 432)) for (s in listOf(1f, 1.3f, 1.5f, 2f)) for (hasQuota in listOf(false, true)) {
@@ -87,6 +88,7 @@ class UiRedesignTest {
             val divider = bounds("ledger-summary-divider")
             assertEquals("Divider ratio at $w dp, font $s", card.top + card.height * 2 / 3, divider.top, 1f)
             assertContained(card, bounds("ledger-expense")); assertContained(card, bounds("ledger-income")); assertContained(card, bounds("ledger-quota-summary"))
+            assertContained(card, bounds("ledger-balance"))
             compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出")
             assertTextFits("¥ 123.45", "$w dp / font $s / quota $hasQuota"); assertTextFits("¥ 67.89", "$w dp / font $s / quota $hasQuota")
             compose.onNodeWithText("配额截至", substring = true).assertDoesNotExist()

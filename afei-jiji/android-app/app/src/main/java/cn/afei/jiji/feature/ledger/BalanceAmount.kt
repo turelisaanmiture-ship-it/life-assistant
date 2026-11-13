@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -73,11 +75,11 @@ internal fun groupedBalance(cents: Long): String {
             if (value == null) Text(if (balance == null) "—" else "未设置", Modifier.testTag("ledger-balance"), style = style(28))
             else if (!fits) Text("¥ $value", Modifier.testTag("ledger-balance").clearAndSetSemantics { text = AnnotatedString("当前余额 ¥${Money.format(cents!!)}") }, style = style(size))
             else Row(Modifier.testTag("ledger-balance").onSizeChanged { numberSize = it }.clearAndSetSemantics {
-                text = AnnotatedString("当前余额 ¥${Money.format(cents!!)}")
+                text = AnnotatedString("当前余额 ¥${Money.format(cents!!)}"); liveRegion = LiveRegionMode.Polite
             }, verticalAlignment = Alignment.Bottom) {
                 Text("¥", Modifier.padding(end = 5.dp, bottom = 2.dp), style = style(size).copy(fontSize = (size * .65f).sp))
                 value.forEachIndexed { index, character ->
-                    val decimal = index > value.lastIndexOf('.')
+                    val decimal = index >= value.lastIndexOf('.')
                     val digitStyle = if (decimal) style(size).copy(fontSize = (size * .66f).sp, lineHeight = (size * .76f).sp, color = Color(0xFFE1EED4)) else style(size)
                     val characterKey = if (decimal) "fraction-${value.length - index}" else "whole-${value.lastIndexOf('.') - index}"
                     key(characterKey) {
@@ -108,6 +110,7 @@ internal fun groupedBalance(cents: Long): String {
             if (direction > 0 && target < current) target += 10f
             if (direction < 0 && target > current) target -= 10f
             if (target != current) position.animateTo(target, tween(2200, easing = CubicBezierEasing(.18f, .7f, .2f, 1f)))
+            position.snapTo(digit.toFloat())
         }
     }
     Canvas(Modifier.width(with(density) { width.toDp() }).height(with(density) { height.toDp() }).clipToBounds()) {
