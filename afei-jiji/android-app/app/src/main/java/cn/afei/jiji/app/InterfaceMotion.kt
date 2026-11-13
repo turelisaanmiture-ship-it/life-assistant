@@ -14,9 +14,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -47,18 +50,32 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 }
 
 /** Does not consume the pointer, so a vertical scroll always remains available. */
-@Composable fun TiltPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+@Composable fun TiltPanel(modifier: Modifier = Modifier, decorated: Boolean = false, tiltMultiplier: Float = 1f, content: @Composable ColumnScope.() -> Unit) {
     val motion = rememberMotionEnabled()
     var dimensions by remember { mutableStateOf(IntSize(1, 1)) }
     var touch by remember { mutableStateOf<Offset?>(null) }
-    val targetX = touch?.let { -((it.y / dimensions.height.coerceAtLeast(1)).coerceIn(0f, 1f) - .5f) * 7f } ?: 0f
-    val targetY = touch?.let { ((it.x / dimensions.width.coerceAtLeast(1)).coerceIn(0f, 1f) - .5f) * 9f } ?: 0f
+    val targetX = touch?.let { -((it.y / dimensions.height.coerceAtLeast(1)).coerceIn(0f, 1f) - .5f) * 7f * tiltMultiplier } ?: 0f
+    val targetY = touch?.let { ((it.x / dimensions.width.coerceAtLeast(1)).coerceIn(0f, 1f) - .5f) * 9f * tiltMultiplier } ?: 0f
     val x by animateFloatAsState(if (motion) targetX else 0f, spring(dampingRatio = .85f, stiffness = 500f), label = "card-tilt-x")
     val y by animateFloatAsState(if (motion) targetY else 0f, spring(dampingRatio = .85f, stiffness = 500f), label = "card-tilt-y")
     val shape = RoundedCornerShape(22.dp)
     Column(modifier.fillMaxWidth().onSizeChanged { dimensions = it }.graphicsLayer {
         rotationX = x; rotationY = y; cameraDistance = 18 * density; this.shape = shape; clip = true
-    }.background(Forest, shape).pointerInput(motion) {
+    }.background(Forest, shape).drawBehind {
+        if (decorated) {
+            drawRect(Brush.linearGradient(listOf(Color(0xFF1E493B), Color(0xFF39684F))))
+            val step = 7.dp.toPx()
+            var lineX = -size.height
+            while (lineX < size.width) {
+                drawLine(Color(0xFFF4FFDB).copy(alpha = .025f), Offset(lineX, size.height), Offset(lineX + size.height * .5f, 0f), .6.dp.toPx())
+                lineX += step
+            }
+            val ribbon = Path().apply { moveTo(-size.width * .2f, size.height * .67f); cubicTo(size.width * .25f, size.height * .85f, size.width * .7f, size.height * .51f, size.width * 1.15f, size.height * .24f) }
+            drawPath(ribbon, Color(0xFFC6E2A5).copy(alpha = .12f), style = Stroke(16.dp.toPx()))
+            val edge = Path().apply { moveTo(-size.width * .2f, size.height * .74f); cubicTo(size.width * .25f, size.height * .9f, size.width * .7f, size.height * .59f, size.width * 1.15f, size.height * .3f) }
+            drawPath(edge, Color(0xFFD9EDBC).copy(alpha = .28f), style = Stroke(.6.dp.toPx()))
+        }
+    }.pointerInput(motion) {
         if (motion) try { awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             touch = down.position

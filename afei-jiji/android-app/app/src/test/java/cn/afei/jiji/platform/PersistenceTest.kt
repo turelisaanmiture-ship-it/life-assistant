@@ -34,7 +34,7 @@ class PersistenceTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-01T04:00:00Z"), ZoneId.of("Asia/Shanghai"))
     private val name = "afei-persistence-test.db"
     private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12)
+        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12, AppDatabase.MIGRATION_12_13)
         .setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO)
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).build()
     private fun bind() {
@@ -50,6 +50,31 @@ class PersistenceTest {
         val record = LedgerEntry(newMeta("disk-epoch", id = id, now = clock.millis()), LedgerType.EXPENSE, 30, "伙食", id, "2026-11-01", zoneId = clock.zone.id)
         records.execute(MutationBatch("add-$id", "disk-epoch", listOf(Mutation.Put(record, 0))))
     }
+    @Test fun upgradingRc20KeepsItsLedgerAndPersistsTheNewBalanceAfterReopen() = runBlocking {
+        db.close(); context.deleteDatabase(name)
+        val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/12.json").readText()).jsonObject["database"]!!.jsonObject
+        BundledSQLiteDriver().open(context.getDatabasePath(name).absolutePath).use { connection ->
+            for (entry in schema["entities"]!!.jsonArray) {
+                val table = entry.jsonObject; val tableName = table["tableName"]!!.jsonPrimitive.content
+                connection.execSQL(table["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                table["indices"]?.jsonArray?.forEach { connection.execSQL(it.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", tableName)) }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { connection.execSQL(it.jsonPrimitive.content) }
+            connection.execSQL("INSERT INTO app_meta (id,epoch,writeSerial,generation,contextCutoffAt,contextBoundaryReason) VALUES (1,'disk-epoch',1,0,0,'none')")
+            connection.execSQL("INSERT INTO transactions (id,epoch,version,createdAt,updatedAt,source,createdZone,updatedZone,type,cents,category,note,occurredDate,zoneId) VALUES ('rc20-entry','disk-epoch',1,1,1,'用户','Asia/Shanghai','Asia/Shanghai','EXPENSE',5000,'伙食','旧版账目','2026-11-01','Asia/Shanghai')")
+            connection.execSQL("PRAGMA user_version=12")
+        }
+        db = open(); bind()
+        assertEquals(5000L, db.dao().ledger("rc20-entry")!!.cents)
+        assertNull(db.dao().currentBalance()!!.cents)
+        val account = BalanceAccount(newMeta("disk-epoch", id = "balance", now = clock.millis()), 10000, 0)
+        records.execute(MutationBatch("calibrate", "disk-epoch", listOf(Mutation.Put(account, 0))))
+        add("after-balance")
+        db.close(); db = open(); bind()
+        assertEquals(9970L, db.dao().currentBalance()!!.cents)
+        assertEquals(5000L, db.dao().ledger("rc20-entry")!!.cents)
+    }
+
     @Test fun upgradingRc17KeepsTheOriginalQuotaAndHistoryAndPersistsNewCategoryLimits() = runBlocking {
         db.close(); context.deleteDatabase(name)
         val schema = json.parseToJsonElement(File(System.getProperty("afei.schemas"), "cn.afei.jiji.data.local.AppDatabase/11.json").readText()).jsonObject["database"]!!.jsonObject

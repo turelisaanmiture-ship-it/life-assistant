@@ -16,21 +16,37 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.domain.Money
+import cn.afei.jiji.domain.LedgerMoneyEvent
 import cn.afei.jiji.feature.account.AppSheet
 import java.time.*
 import java.time.format.DateTimeFormatter
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun LedgerScreen(vm: LedgerViewModel, onSearch: (() -> Unit)? = null) {
+    val balance by vm.balance.collectAsStateWithLifecycle()
+    var moneyEvent by remember { mutableStateOf<LedgerMoneyEvent?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(vm, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.moneyEvents.collect { moneyEvent = it } } }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) moneyEvent = null }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     val period by vm.period.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
     val summary by vm.summary.collectAsStateWithLifecycle()
@@ -47,23 +63,25 @@ import java.time.format.DateTimeFormatter
     var from by rememberSaveable { mutableStateOf("") }
     var until by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        PageHeader("记账", "把每一笔记清楚", onSearch = onSearch, actions = listOf(PageAction("记一笔", "plus", vm::newEntry), PageAction("配额", "ledger", vm::configureQuota)))
+        PageHeader("记账", "把每一笔记清楚", onSearch = onSearch, actions = listOf(PageAction("记一笔", "plus", vm::newEntry), PageAction("设置当前余额", "wallet", vm::configureBalance), PageAction("配额", "ledger", vm::configureQuota)))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                DateHeader(period.title, null, period.unit.previous, period.unit.next, { vm.shiftPeriod(-1) }, { vm.shiftPeriod(1) }, currentContent = {
-                    Box {
-                        TextButton(onClick = { periodMenu = true }, modifier = Modifier.semantics { contentDescription = "选择日期范围" }) { Text(period.expenseLabel(today).removeSuffix("支出"), fontSize = 12.sp); Spacer(Modifier.width(3.dp)); ReiconIcon("down", Modifier.size(12.dp)) }
-                        DropdownMenu(expanded = periodMenu, onDismissRequest = { periodMenu = false }, containerColor = Color.White, shape = RoundedCornerShape(16.dp)) {
-                            LedgerUnit.entries.forEach { unit -> DropdownMenuItem(text = { Text(unit.label, color = if (unit == period.unit) Forest else Ink) }, onClick = { vm.choosePeriod(unit); periodMenu = false }) }
-                        }
-                    }
-                })
+                DateHeader(period.title, null, period.unit.previous, period.unit.next, { vm.shiftPeriod(-1) }, { vm.shiftPeriod(1) })
             }
             item {
-                LedgerSummaryCard(totals, quota, filter != LedgerFilter(), Modifier.padding(horizontal = 3.dp))
+                LedgerSummaryCard(totals, quota, filter != LedgerFilter(), Modifier.padding(horizontal = 3.dp), balance, moneyEvent) { moneyEvent = null }
             }
-            item { Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("流水", fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text(totals?.let { " · ${it.count} 笔" }.orEmpty(), Modifier.weight(1f), color = Muted, fontSize = 12.sp)
+            item { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.heightIn(min = 44.dp).testTag("ledger-flow-heading"), verticalAlignment = Alignment.CenterVertically) {
+                    Text("流水", fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text(totals?.let { " · ${it.count} 笔" }.orEmpty(), color = Muted, fontSize = 12.sp)
+                }
+                Box(Modifier.testTag("ledger-period-control")) {
+                    TextButton(onClick = { periodMenu = true }, modifier = Modifier.semantics { contentDescription = "选择日期范围" }) { Text(period.unit.label, fontSize = 12.sp); Spacer(Modifier.width(3.dp)); ReiconIcon("down", Modifier.size(12.dp)) }
+                    DropdownMenu(expanded = periodMenu, onDismissRequest = { periodMenu = false }, containerColor = Color.White, shape = RoundedCornerShape(16.dp)) {
+                        LedgerUnit.entries.forEach { unit -> DropdownMenuItem(text = { Text(unit.label, color = if (unit == period.unit) Forest else Ink) }, onClick = { vm.choosePeriod(unit); periodMenu = false }) }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = { searchOpen = !searchOpen; filterError = null; query = filter.query; from = filter.from; until = filter.until }) { Text("查找", fontSize = 12.sp) }
             } }
             item { LedgerFilters(filter.type, filter.query.isNotBlank() || filter.from.isNotBlank() || filter.until.isNotBlank(), { vm.search(filter.copy(type = it)) }, { query = filter.query; from = filter.from; until = filter.until; searchOpen = true; filterError = null }) }

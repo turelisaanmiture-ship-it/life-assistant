@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.sp
 import cn.afei.jiji.domain.Money
 import cn.afei.jiji.domain.QuotaStatus
 import cn.afei.jiji.domain.QuotaRules
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun QuotaMeter(value: QuotaStatus, compact: Boolean = false) {
@@ -28,11 +30,11 @@ import cn.afei.jiji.domain.QuotaRules
     val state = when { over -> "已超额"; value.categories.any { it.over > 0 } -> "分类超额"; value.remaining == 0L -> "配额已用完"; fraction >= .8f -> "接近配额"; else -> "配额内" }
     val accent = when { value.excessSignal > 0 -> Color(0xFFFF928A); fraction >= .8f -> Color(0xFFFFD28E); else -> Color(0xFFD5E7B4) }
     val progress by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "quota-spending")
-    val percent = if (fraction >= 10f) "999%+" else "${if (value.used < limit) minOf(99, (fraction * 100).toInt()) else (fraction * 100).toInt()}%"
+    val percent = BigDecimal.valueOf(value.used).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(limit.coerceAtLeast(1)), 0, RoundingMode.DOWN).toPlainString() + "%"
     Column(Modifier.fillMaxWidth().padding(top = 3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("已花 ¥${Money.format(value.used)}", Modifier.weight(1f), color = Color.White, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-            Text(state, color = accent, fontSize = 12.sp, lineHeight = 16.sp, modifier = if (compact) Modifier else Modifier.background(accent.copy(alpha = .13f), RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
+            Text(if (compact) (if (over) "超额 ¥${Money.format(value.over)} · " else if (value.categories.any { it.over > 0 }) "分类超额 · " else "") + percent else state, color = accent, fontSize = 12.sp, lineHeight = 16.sp, modifier = if (compact) Modifier else Modifier.background(accent.copy(alpha = .13f), RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
         }
         Box(Modifier.padding(top = if (compact) 6.dp else 8.dp, bottom = if (compact) 0.dp else 7.dp).fillMaxWidth().height(3.dp)
             .background(Color.White.copy(alpha = .13f), RoundedCornerShape(5.dp)).semantics {

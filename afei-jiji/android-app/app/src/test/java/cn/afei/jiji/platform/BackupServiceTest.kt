@@ -51,6 +51,20 @@ class BackupServiceTest {
         return uri
     }
 
+    @Test fun balanceCalibrationAndLedgerRestoreTogetherWithoutReplayingFeedback() = runBlocking {
+        add("before-calibration", 5000)
+        val account = BalanceAccount(newMeta(epoch, id = "balance", now = clock.millis()), 10000, 0)
+        records.execute(MutationBatch("calibrate", epoch, listOf(Mutation.Put(account, 0))))
+        add("after-calibration", 2000)
+        assertEquals(8000L, db.dao().currentBalance()!!.cents)
+        val uri = Uri.fromFile(file("balance.zip")); backup().export(uri)
+        add("not-in-backup", 1000)
+        val service = backup(); val preview = service.preview(uri); service.restore(preview.id)
+        assertEquals(8000L, db.dao().currentBalance()!!.cents)
+        assertEquals(db.dao().state().epoch, db.dao().balanceAccount()!!.meta.epoch)
+        assertEquals(2, db.dao().allLedger().size)
+    }
+
     @Test fun invalidAndTruncatedBackupNeverChangesTheDatabase() = runBlocking {
         val source = source()
         val original = File(source.path!!).readBytes()

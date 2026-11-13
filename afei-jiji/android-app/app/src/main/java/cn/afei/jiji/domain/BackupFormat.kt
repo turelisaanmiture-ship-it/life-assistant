@@ -32,19 +32,21 @@ data class BackupSnapshot(
     val reminders: List<ReminderTask>,
     val images: List<ChatImage> = emptyList(),
     val contextNotes: List<ConversationNote> = emptyList(),
+    val balances: List<BalanceAccount> = emptyList(),
 ) {
     fun counts(): Map<String, Int> = linkedMapOf("账目" to ledger.size, "计划" to plans.size, "逐日进度" to progress.size,
         "目标状态" to planEvents.size, "字条" to notes.size, "草稿" to drafts.size, "测量" to measurements.size,
         "配额" to quotas.size, "配额规则" to quotaRevisions.size, "个人资料" to profiles.size, "印象" to memories.size,
         "依据" to evidence.size, "遗忘约束" to exclusions.size, "聊天" to messages.size, "对话轮次" to turns.size,
-        "操作批次" to batches.size, "操作历史" to history.size, "提醒任务" to reminders.size).apply { if (images.isNotEmpty()) put("聊天图片", images.size); if (contextNotes.isNotEmpty()) put("对话阶段记录", contextNotes.size) }
+        "操作批次" to batches.size, "操作历史" to history.size, "提醒任务" to reminders.size).apply { if (images.isNotEmpty()) put("聊天图片", images.size); if (contextNotes.isNotEmpty()) put("对话阶段记录", contextNotes.size); if (balances.isNotEmpty()) put("余额校准", balances.size) }
 
     fun validate(json: Json, today: LocalDate) {
         require(formatVersion == 1) { "暂不支持这个备份版本" }
         require(createdAt >= 0 && sequence >= 0) { "备份元数据无效" }
         validateSettings(settings)
         require(counts().values.sumOf { it.toLong() } <= 2_000_000) { "备份条目超过当前设备处理范围，尚未修改本地数据" }
-        val records: List<BusinessRecord> = ledger + plans + notes + measurements + quotas + profiles + memories + messages
+        require(balances.size <= 1) { "余额校准记录重复" }
+        val records: List<BusinessRecord> = balances + ledger + plans + notes + measurements + quotas + profiles + memories + messages
         records.forEach { record ->
             require(record.meta.id.isNotBlank() && record.meta.epoch.isNotBlank()) { "记录身份缺失" }
             java.time.ZoneId.of(record.meta.createdZone); java.time.ZoneId.of(record.meta.updatedZone)

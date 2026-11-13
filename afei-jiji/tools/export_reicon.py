@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1] / 'android-app'
 BLOB = 'aea1216adffee78a9ebf4781ca93813759a97fb9'
 ICONS = {
-    'ledger': 'money/bill-list', 'plan': 'time/calendar-check', 'ai': 'ui/sparkles',
+    'wallet': 'money/wallet', 'ledger': 'money/bill-list', 'plan': 'time/calendar-check', 'ai': 'ui/sparkles',
     'health': 'medicine/heart-pulse', 'weight': 'devices/scale2', 'me': 'users/user',
     'plus': 'ui/plus', 'more': 'ui/more-h', 'close': 'ui/xmark',
     'back': 'arrows/chevron-left', 'next': 'arrows/chevron-right', 'down': 'arrows/chevron-down',

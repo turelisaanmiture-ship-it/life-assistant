@@ -690,6 +690,37 @@ class NativeUiTest {
         } finally { compose.mainClock.autoAdvance = true }
     }
 
+    @Test fun nativeBalanceSettingAndLedgerWritesUpdateTheExactReadout() {
+        launch()
+        compose.onNodeWithContentDescription("打开记账").performClick()
+        compose.onNodeWithContentDescription("记账更多选项").performClick()
+        compose.onNodeWithText("设置当前余额").performClick()
+        compose.onNodeWithText("当前余额（元）").performTextInput("100.10")
+        compose.onNodeWithText("保存").performClick()
+        awaitUi { ledger.balance.value?.cents == 10010L }
+        compose.onNodeWithTag("ledger-balance").assertTextEquals("当前余额 ¥100.10")
+        val date = compose.onNodeWithTag("date-title").fetchSemanticsNode().boundsInRoot
+        val card = compose.onNodeWithTag("ledger-summary").fetchSemanticsNode().boundsInRoot
+        val range = compose.onNodeWithTag("ledger-period-control").fetchSemanticsNode().boundsInRoot
+        assertEquals(card.center.x, date.center.x, 1f); assertTrue(range.top >= card.bottom)
+        runBlocking {
+            val entry = LedgerEntry(newMeta("ui-test", id = "balance-ui-expense"), LedgerType.EXPENSE, 10, "伙食", "支出反馈", "2026-11-01", zoneId = "Asia/Shanghai")
+            records.execute(MutationBatch("balance-ui-expense", "ui-test", listOf(Mutation.Put(entry, 0))))
+        }
+        awaitUi { ledger.balance.value?.cents == 10000L }
+        compose.onNodeWithTag("ledger-balance").assertTextEquals("当前余额 ¥100.00")
+        capture("rc21-green-balance-native")
+        runBlocking {
+            val entry = LedgerEntry(newMeta("ui-test", id = "balance-ui-income"), LedgerType.INCOME, 10000, "收入", "收入反馈", "2026-11-01", zoneId = "Asia/Shanghai")
+            records.execute(MutationBatch("balance-ui-income", "ui-test", listOf(Mutation.Put(entry, 0))))
+        }
+        awaitUi { ledger.balance.value?.cents == 20000L }
+        compose.onNodeWithTag("ledger-balance").assertTextEquals("当前余额 ¥200.00")
+        compose.onNodeWithContentDescription("打开健康").performClick()
+        compose.onNodeWithContentDescription("打开记账").performClick()
+        compose.onNodeWithTag("ledger-balance").assertTextEquals("当前余额 ¥200.00")
+    }
+
     @Test fun fiveNativeTabsOpenWithAnEmptyFirstInstall() {
         launch()
         compose.onNodeWithText("今天想记点什么？").assertIsDisplayed()

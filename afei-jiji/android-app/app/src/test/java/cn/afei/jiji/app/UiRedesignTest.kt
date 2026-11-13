@@ -88,7 +88,7 @@ class UiRedesignTest {
             assertEquals("Divider ratio at $w dp, font $s", card.top + card.height * 2 / 3, divider.top, 1f)
             assertContained(card, bounds("ledger-expense")); assertContained(card, bounds("ledger-income")); assertContained(card, bounds("ledger-quota-summary"))
             compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出")
-            assertTextFits("¥ 123.45", "$w dp / font $s / quota $hasQuota"); assertTextFits("收入：¥67.89", "$w dp / font $s / quota $hasQuota")
+            assertTextFits("¥ 123.45", "$w dp / font $s / quota $hasQuota"); assertTextFits("¥ 67.89", "$w dp / font $s / quota $hasQuota")
             compose.onNodeWithText("配额截至", substring = true).assertDoesNotExist()
             compose.onNodeWithText("统计范围：", substring = true).assertDoesNotExist()
         }

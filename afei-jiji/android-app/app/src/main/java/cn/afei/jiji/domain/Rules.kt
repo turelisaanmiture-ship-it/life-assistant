@@ -78,6 +78,10 @@ fun validateRecord(record: BusinessRecord, today: LocalDate) {
     require(record.meta.id.isNotBlank() && record.meta.epoch.isNotBlank()) { "记录身份缺失" }
     ZoneId.of(record.meta.createdZone); ZoneId.of(record.meta.updatedZone)
     when (record) {
+        is BalanceAccount -> {
+            require(record.meta.id == "balance") { "余额身份不正确" }
+            require(record.calibratedCents in -BalanceRules.MAX_CALIBRATION..BalanceRules.MAX_CALIBRATION) { "余额超出可保存范围" }
+        }
         is LedgerEntry -> {
             require(record.cents in 1..999_999_999_999) { "请输入有效金额" }
             LocalDate.parse(record.occurredDate); record.occurredTime?.let(LocalTime::parse); ZoneId.of(record.zoneId)

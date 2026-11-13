@@ -34,7 +34,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     var error by remember(value.meta.id) { mutableStateOf<String?>(null) }
     val submission = remember(value.meta.id) { EditorSubmission() }
     val saving = value.meta.id in busy
-    val title = when (value) { is LedgerEntry -> "记一笔"; is Plan -> if (value.meta.version == 0L) "添加计划" else "修改计划"; is Measurement -> "测量记录"; is Quota -> "配额"; is Profile -> "健康资料"; else -> "编辑记录" }
+    val title = when (value) { is BalanceAccount -> "设置当前余额"; is LedgerEntry -> "记一笔"; is Plan -> if (value.meta.version == 0L) "添加计划" else "修改计划"; is Measurement -> "测量记录"; is Quota -> "配额"; is Profile -> "健康资料"; else -> "编辑记录" }
     SheetFrame(title, onDismiss, busy = saving, footer = {
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
         Button(onClick = save@{
@@ -44,6 +44,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     }) { key(value.meta.id) { CompositionLocalProvider(LocalEditorSubmission provides submission) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (value) {
+                is BalanceAccount -> BalanceForm(value, saving, onSave)
                 is LedgerEntry -> LedgerForm(value, saving, onSave)
                 is Plan -> PlanForm(value, saving, onSave)
                 is Measurement -> MeasurementForm(value, saving, onSave)
@@ -51,7 +52,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
                 is Profile -> ProfileForm(value, saving, onSave)
                 else -> Unit
             }
-            if (value.meta.version > 0 && value !is Profile && value !is Quota) TextButton(onClick = { confirmDelete = true }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("移到回收站", color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
+            if (value.meta.version > 0 && value !is Profile && value !is Quota && value !is BalanceAccount) TextButton(onClick = { confirmDelete = true }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("移到回收站", color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
         }
     } } }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("确认删除这条记录？") }, text = {
@@ -62,6 +63,13 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
 @Composable private fun Submit(busy: Boolean, onSave: (BusinessRecord) -> Unit, build: () -> BusinessRecord) {
     val submission = LocalEditorSubmission.current
     SideEffect { submission.build = build }
+}
+
+@Composable private fun BalanceForm(record: BalanceAccount, busy: Boolean, onSave: (BusinessRecord) -> Unit) {
+    var amount by rememberSaveable(record.meta.id) { mutableStateOf(if (record.meta.version == 0L) "" else Money.format(record.calibratedCents)) }
+    Field("当前余额（元）", amount, { amount = it }, keyboardType = KeyboardType.Decimal)
+    Text("填写你现在实际有多少钱。已有账目视为已经包含，之后记账会自动增减余额；本次设置不计作收入或支出。", color = Muted, fontSize = 12.sp)
+    Submit(busy, onSave) { record.copy(calibratedCents = BalanceRules.parse(amount)) }
 }
 
 @Composable private fun LedgerForm(record: LedgerEntry, busy: Boolean, onSave: (BusinessRecord) -> Unit) {

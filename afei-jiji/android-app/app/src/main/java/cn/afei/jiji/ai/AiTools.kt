@@ -149,8 +149,11 @@ class AiTools @Inject constructor(private val records: RecordService, private va
                 val aggregateOnly = args["aggregate"]?.jsonPrimitive?.booleanOrNull == true
                 val rows = if (aggregateOnly) emptyList() else dao.ledgerToolPage(from.toString(), until.toString(), category, type, literalLike(text), limit, offset)
                 val totals = dao.queryTotals(from.toString(), until.toString(), category, literalLike(text), type)
+                val balance = dao.currentBalance()
                 buildJsonObject { put("cutoff", until.toString()); put("from", from.toString()); put("count", totals.count)
                     put("expense", Money.format(totals.expense)); put("income", Money.format(totals.income)); put("refunds", Money.format(totals.refunds)); put("transfers", Money.format(totals.transfers))
+                    put("current_balance", balance?.cents?.let { JsonPrimitive(Money.format(it)) } ?: JsonNull)
+                    put("balance_scope", "当前余额独立于查询日期和筛选；null表示尚未设置，不可当作零。余额校准由用户手动核对，不计作收入。")
                     put("records", JsonArray(rows.map { document(it) })); put("aggregate_only", aggregateOnly); put("limited", !aggregateOnly && totals.count > rows.size) }
             }
             "plan" -> JsonArray(dao.queryPlanPage(from.toString(), until.toString(), literalLike(text), limit, (args.number("offset") ?: 0).coerceAtLeast(0).toInt(), args.string("group_id").orEmpty()).map { plan -> buildJsonObject {
@@ -599,6 +602,7 @@ class AiTools @Inject constructor(private val records: RecordService, private va
         record.meta.deletedAt?.let { put("deleted_at", it) }
         put("recorded_at", Instant.ofEpochMilli(record.meta.createdAt).atZone(ZoneId.of(record.meta.createdZone)).toOffsetDateTime().toString())
         when (record) {
+            is BalanceAccount -> { put("calibrated_amount", Money.format(record.calibratedCents)); put("calibrated_ledger_net", Money.format(record.baselineNetCents)) }
             is LedgerEntry -> { put("type", record.type.name.lowercase()); put("amount", Money.format(record.cents)); put("category", record.category); put("note", record.note); put("date", record.occurredDate); put("time", record.occurredTime?.let(::JsonPrimitive) ?: JsonNull) }
             is Plan -> { put("title", record.title); put("kind", record.kind.name.lowercase()); put("start_date", record.startDate); put("end_date", record.endDate?.let(::JsonPrimitive) ?: JsonNull); put("clock", record.clock?.let(::JsonPrimitive) ?: JsonNull); put("time_hint", record.timeHint?.let(::JsonPrimitive) ?: JsonNull)
                 val schedule = PlanSchedule(record); val today = onDate

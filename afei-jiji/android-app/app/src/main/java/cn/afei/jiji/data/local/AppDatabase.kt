@@ -7,17 +7,23 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
 @Database(
-    entities = [LedgerEntry::class, Plan::class, PlanProgress::class, PlanEvent::class, Note::class,
+    entities = [BalanceAccount::class, LedgerEntry::class, Plan::class, PlanProgress::class, PlanEvent::class, Note::class,
         NoteDraft::class, Measurement::class, Quota::class, QuotaRevision::class, Profile::class,
         Memory::class, MemoryEvidence::class, MemoryExclusion::class, Message::class, ChatImage::class, AiTurn::class,
         ChangeBatch::class, ChangeEvent::class, ReminderTask::class, AppMeta::class, GuidanceSession::class, RecallDocument::class, RecallSearch::class, ConversationNote::class],
-    version = 12,
+    version = 13,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
     companion object {
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("CREATE TABLE IF NOT EXISTS balance_accounts (id TEXT NOT NULL, epoch TEXT NOT NULL, version INTEGER NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, deletedAt INTEGER, source TEXT NOT NULL, createdZone TEXT NOT NULL, updatedZone TEXT NOT NULL, calibratedCents INTEGER NOT NULL, baselineNetCents INTEGER NOT NULL, PRIMARY KEY(id))")
+            }
+        }
+
         val MIGRATION_11_12 = object : Migration(11, 12) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE quota ADD COLUMN categoryLimitsJson TEXT NOT NULL DEFAULT '{}'")

@@ -1,0 +1,4 @@
+Microsoft Fluent Emoji: Money with wings / Color
+https://github.com/microsoft/fluentui-emoji/blob/main/assets/Money%20with%20wings/Color/money_with_wings_color.svg
+Original Git blob: 066356c12f7ef6e0122ca2995fab133a46b358e4
+Rendered as an unchanged 180px transparent PNG for the native 30dp decoration.

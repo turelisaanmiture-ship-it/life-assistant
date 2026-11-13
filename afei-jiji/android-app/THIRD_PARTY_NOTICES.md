@@ -20,3 +20,7 @@
 ## Reicon Outline icons
 
 The interface uses canonical Reicon Outline geometry exported as Android vector drawables. Source: https://github.com/dqev/reicon. The subset and pinned dataset blob are recorded in `licenses/reicon-icons.tsv`; license and upstream credits are in `licenses/reicon-MIT.txt` and the in-app notices.
+
+## Microsoft Fluent Emoji
+
+The money flight decoration uses the unmodified Microsoft Fluent Emoji Money with wings Color artwork, rendered to a transparent native PNG. Source and pinned blob: `licenses/fluent-emoji-source.txt`; full MIT license: `licenses/fluent-emoji-MIT.txt`. The attribution and full license are also bundled in the in-app notices.

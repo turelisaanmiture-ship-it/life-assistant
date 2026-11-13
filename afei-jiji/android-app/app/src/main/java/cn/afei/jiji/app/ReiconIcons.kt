@@ -12,6 +12,7 @@ import cn.afei.jiji.R
 
 /** Canonical Reicon Outline geometry exported to Android vector resources. */
 @DrawableRes internal fun reiconResource(name: String): Int = when (name) {
+    "wallet" -> R.drawable.reicon_wallet
     "ledger" -> R.drawable.reicon_ledger
     "plan" -> R.drawable.reicon_plan
     "ai" -> R.drawable.reicon_ai

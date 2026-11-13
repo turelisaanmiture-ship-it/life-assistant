@@ -28,6 +28,16 @@ fun newMeta(epoch: String, source: String = "用户", id: String = UUID.randomUU
 @Serializable
 sealed interface BusinessRecord { val meta: RecordMeta }
 
+@Serializable @SerialName("balance")
+@Entity(tableName = "balance_accounts", primaryKeys = ["id"])
+data class BalanceAccount(
+    @Embedded override val meta: RecordMeta,
+    val calibratedCents: Long,
+    val baselineNetCents: Long,
+) : BusinessRecord
+
+data class BalanceReadout(val epoch: String, val cents: Long?, val version: Long)
+
 @Serializable enum class LedgerType { EXPENSE, INCOME, REFUND, TRANSFER }
 @Serializable enum class PlanKind { DAY, DAILY, WEEK, MONTH }
 @Serializable enum class MemoryKind { FACT, OBSERVATION, UNCONFIRMED }
@@ -222,6 +232,7 @@ data class LedgerBucket(val bucket: String, val expense: Long, val income: Long,
 data class MeasurementBucket(val bucket: String, val count: Long, val total: Long, val minimum: Long, val maximum: Long)
 
 fun BusinessRecord.withMeta(value: RecordMeta): BusinessRecord = when (this) {
+    is BalanceAccount -> copy(meta = value)
     is LedgerEntry -> copy(meta = value)
     is Plan -> copy(meta = value)
     is Note -> copy(meta = value)
@@ -233,11 +244,13 @@ fun BusinessRecord.withMeta(value: RecordMeta): BusinessRecord = when (this) {
 }
 
 val BusinessRecord.kind: String get() = when (this) {
+    is BalanceAccount -> "balance"
     is LedgerEntry -> "ledger"; is Plan -> "plan"; is Note -> "note"; is Measurement -> "measurement"
     is Quota -> "quota"; is Profile -> "profile"; is Memory -> "memory"; is Message -> "message"
 }
 
 val BusinessRecord.label: String get() = when (this) {
+    is BalanceAccount -> "余额校准"
     is LedgerEntry -> note.ifBlank { category }; is Plan -> title; is Note -> title
     is Measurement -> measuredAt + " 测量"; is Quota -> "消费配额"; is Profile -> "个人资料"
     is Memory -> "一条印象"; is Message -> "一条聊天记录"

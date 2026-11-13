@@ -68,7 +68,7 @@ def main():
     lines += ['SQLite bundled native engine: SQLite is in the public domain.', 'https://www.sqlite.org/copyright.html', '', 'AndroidX DataStore shaded Protocol Buffers: BSD-3-Clause', 'Full license copied unchanged from the published 1.3.0 JAR META-INF/androidx/datastore/datastore-preferences-external-protobuf/LICENSE.txt', (licenses_dir / 'datastore-protobuf-BSD-3-Clause.txt').read_text(), '', 'Apache License 2.0 — full license text', (licenses_dir / 'architecture-templates-APACHE-2.0.txt').read_text()]
     target = ROOT / 'android-app/app/src/main/assets/open-source-notices.txt'
     target.parent.mkdir(exist_ok=True)
-    target.write_text('\n'.join(lines) + '\n' + (licenses_dir / 'speech-notices.txt').read_text())
+    target.write_text('\n'.join(lines) + '\n' + (licenses_dir / 'speech-notices.txt').read_text() + '\n' + (licenses_dir / 'ui-notices.txt').read_text())
     print(json.dumps({'components': len(components), 'asset': str(target)}))
 
 

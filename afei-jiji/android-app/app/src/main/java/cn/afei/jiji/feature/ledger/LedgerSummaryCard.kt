@@ -1,6 +1,8 @@
 package cn.afei.jiji.feature.ledger
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,38 +15,47 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.afei.jiji.app.ReiconIcon
 import cn.afei.jiji.app.TiltPanel
+import cn.afei.jiji.data.local.BalanceReadout
 import cn.afei.jiji.data.local.LedgerTotals
+import cn.afei.jiji.domain.LedgerMoneyEvent
 import cn.afei.jiji.domain.Money
 import cn.afei.jiji.domain.QuotaStatus
 import kotlin.math.ceil
 
-@Composable fun LedgerSummaryCard(totals: LedgerTotals?, quota: QuotaStatus?, filtered: Boolean = false, modifier: Modifier = Modifier) {
-    TiltPanel(modifier.testTag("ledger-summary")) {
+@Composable fun LedgerSummaryCard(totals: LedgerTotals?, quota: QuotaStatus?, filtered: Boolean = false, modifier: Modifier = Modifier,
+    balance: BalanceReadout? = null, moneyEvent: LedgerMoneyEvent? = null, onMoneyFinished: () -> Unit = {}) {
+    TiltPanel(modifier.testTag("ledger-summary"), decorated = true, tiltMultiplier = 2f) {
         SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
             val width = constraints.maxWidth
-            val padding = 18.dp.roundToPx() // TiltPanel's vertical inset is part of the card ratio.
-            val gap = 6.dp.roundToPx()
+            val padding = 18.dp.roundToPx()
+            val gap = 9.dp.roundToPx()
             val top = subcompose("totals") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("支出", Modifier.testTag("ledger-expense-label").padding(end = 10.dp), color = Color.White.copy(alpha = .78f), fontSize = 12.sp, lineHeight = 18.sp)
-                        Text(totals?.let { "¥ ${Money.format(it.expense)}" } ?: "—", Modifier.weight(1f).testTag("ledger-expense"), color = Color.White, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold)
+                        Text("当前余额", Modifier.weight(1f), color = Color(0xFFE4EFD9), fontSize = 12.sp, lineHeight = 18.sp)
+                        ReiconIcon("wallet", Modifier.size(22.dp).testTag("ledger-wallet-decoration"), Color(0xFFE5F0CF))
                     }
-                    Text(totals?.let { "收入：¥${Money.format(it.income)}" } ?: "正在读取…", Modifier.fillMaxWidth().testTag("ledger-income"), color = Color.White.copy(alpha = .82f), fontSize = 14.sp, lineHeight = 20.sp)
-                    if (totals != null && (totals.refunds > 0 || totals.transfers > 0)) Text("退款 ¥${Money.format(totals.refunds)} · 转账 ¥${Money.format(totals.transfers)} · 单独列示", color = Color.White.copy(alpha = .72f), fontSize = 11.sp)
-                    if (filtered) Text("汇总与下方筛选结果一致", color = Color.White.copy(alpha = .7f), fontSize = 11.sp)
+                    BalanceAmount(balance, moneyEvent, onMoneyFinished, Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 14.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        SummaryMetric("收入", totals?.income, Color(0xFFC1DF9E), "ledger-income", Modifier.weight(1f))
+                        Box(Modifier.padding(horizontal = 16.dp).width(.5.dp).height(35.dp).background(Color.White.copy(alpha = .16f)))
+                        SummaryMetric("支出", totals?.expense, Color(0xFFEADBB5), "ledger-expense", Modifier.weight(1f))
+                    }
                 }
             }.single().measure(Constraints(maxWidth = width))
             val bottom = subcompose("quota") {
                 Column(Modifier.testTag("ledger-quota-summary"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(quota?.quota?.let { (when (it.period) { "day" -> "每日配额"; "week" -> "每周配额"; else -> "每月配额" }) + " ¥${Money.format(it.limitCents)}" } ?: "消费配额", Modifier.fillMaxWidth(), color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
-                    if (quota?.quota == null) Text(if (quota == null) "尚未开始" else "未设置", Modifier.fillMaxWidth(), color = Color.White.copy(alpha = .74f), fontSize = 12.sp, lineHeight = 18.sp)
-                    else QuotaMeter(quota, compact = true)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("消费配额", Modifier.weight(1f), color = Color(0xFFE4EFD9), fontSize = 12.sp, lineHeight = 18.sp)
+                        Text(quota?.quota?.let { "¥${Money.format(it.limitCents)}" } ?: if (quota == null) "—" else "未设置", color = Color(0xFFF0F6E5), fontSize = 12.sp, lineHeight = 18.sp)
+                    }
+                    if (quota?.quota != null) QuotaMeter(quota, compact = true)
                 }
             }.single().measure(Constraints(maxWidth = width))
-            val cardHeight = maxOf(180.dp.roundToPx(), ceil((top.height + padding + gap) * 1.5).toInt(), (bottom.height + padding + gap) * 3)
-            val dividerY = (cardHeight * 2 / 3) - padding
+            val cardHeight = maxOf(222.dp.roundToPx(), ceil((top.height + padding + gap) * 1.5).toInt(), (bottom.height + padding + gap) * 3)
+            val dividerY = cardHeight * 2 / 3 - padding
             val divider = subcompose("divider") {
                 HorizontalDivider(Modifier.testTag("ledger-summary-divider"), thickness = .5.dp, color = Color.White.copy(alpha = .18f))
             }.single().measure(Constraints.fixedWidth(width))
@@ -54,5 +65,16 @@ import kotlin.math.ceil
                 bottom.placeRelative(0, dividerY + gap)
             }
         }
+    }
+}
+
+@Composable private fun SummaryMetric(label: String, cents: Long?, dot: Color, tag: String, modifier: Modifier) {
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(5.dp).background(dot, CircleShape))
+            Spacer(Modifier.width(6.dp))
+            Text(label, Modifier.testTag("$tag-label"), color = Color(0xFFE4EFD9), fontSize = 11.sp, lineHeight = 16.sp)
+        }
+        Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.padding(top = 3.dp).testTag(tag), color = Color.White, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     }
 }

@@ -6,11 +6,12 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-fun recordModuleLabel(kind: String): String = when (kind) { "ledger" -> "账目"; "plan" -> "计划"; "note" -> "字条"; "measurement" -> "健康测量"; "profile" -> "健康资料"; "quota" -> "支出配额"; "memory" -> "个人印象"; "message" -> "聊天原话"; else -> "记录" }
+fun recordModuleLabel(kind: String): String = when (kind) { "balance" -> "余额"; "ledger" -> "账目"; "plan" -> "计划"; "note" -> "字条"; "measurement" -> "健康测量"; "profile" -> "健康资料"; "quota" -> "支出配额"; "memory" -> "个人印象"; "message" -> "聊天原话"; else -> "记录" }
 
 fun timeText(at: Long, zone: String = ZoneId.systemDefault().id): String = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone)).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 fun measurementTime(record: Measurement): String = if (record.timeKnown) record.measuredAt.replace('T', ' ') else record.measuredAt.take(10) + "（时分未提供）"
 fun recordText(record: BusinessRecord): String = when (record) {
+    is BalanceAccount -> "余额校准：¥${Money.format(record.calibratedCents)}\n校准时已有账目已经包含，本次不计作收入或支出。\n操作：${timeText(record.meta.updatedAt, record.meta.updatedZone)}"
     is LedgerEntry -> "${when (record.type) { LedgerType.EXPENSE -> "支出"; LedgerType.INCOME -> "收入"; LedgerType.REFUND -> "退款"; LedgerType.TRANSFER -> "转账" }} · ${record.category} ¥${Money.format(record.cents)}\n${record.note}\n发生：${record.occurredDate}${record.occurredTime?.let { " $it" }.orEmpty()}\n录入：${timeText(record.meta.createdAt, record.meta.createdZone)}"
     is Plan -> "${record.title}\n${when (record.kind) { PlanKind.DAY -> "日计划"; PlanKind.DAILY -> "重复计划"; PlanKind.WEEK -> "周目标"; PlanKind.MONTH -> "月目标" }} · ${record.startDate}${record.endDate?.let { "—$it" }.orEmpty()} ${record.clock ?: record.timeHint ?: "未指定时分"}" + PlanContent.describe(record) + if (record.adjustmentsJson == "[]") "" else "\n基础时间如上，最近调整：\n" + PlanSchedule(record).rules.takeLast(3).joinToString("\n") { it.description() }
     is Note -> "${record.title}\n${record.body}"

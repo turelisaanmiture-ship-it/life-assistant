@@ -68,6 +68,8 @@ data class LedgerFilter(val type: String = "", val query: String = "", val from:
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LedgerViewModel @Inject constructor(service: RecordService, notices: NoticeBus, private val ticker: DateTicker, private val clock: Clock) : FeatureModel(service, notices) {
+    val balance = dao.observeBalance().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val moneyEvents = service.ledgerMoneyEvents
     val today = ticker.today
     val period = MutableStateFlow(LedgerPeriod(anchor = ticker.today.value))
     val month = period.map { YearMonth.from(it.anchor) }.stateIn(viewModelScope, SharingStarted.Eagerly, YearMonth.from(ticker.today.value))
@@ -122,6 +124,12 @@ class LedgerViewModel @Inject constructor(service: RecordService, notices: Notic
     }
     fun configureQuota() = action("quota") {
         editor.value = dao.quota()?.let { it.copy(meta = it.meta.copy(deletedAt = null)) } ?: Quota(newMeta(service.epoch(), id = "quota", now = clock.millis()), "day", 2500, "[\"伙食\",\"饮水\"]", false)
+    }
+    fun configureBalance() = action("balance") {
+        val current = dao.currentBalance()
+        val saved = dao.balanceAccount()
+        editor.value = (saved ?: BalanceAccount(newMeta(service.epoch(), id = "balance", now = clock.millis()), 0, 0))
+            .copy(calibratedCents = current?.cents ?: 0, meta = saved?.meta?.copy(deletedAt = null) ?: newMeta(service.epoch(), id = "balance", now = clock.millis()))
     }
 }
 

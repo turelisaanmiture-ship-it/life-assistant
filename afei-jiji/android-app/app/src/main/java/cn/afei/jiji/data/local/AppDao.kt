@@ -4,8 +4,20 @@ import androidx.paging.PagingSource
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
+private const val BALANCE_QUERY = """SELECT m.epoch,
+    CASE WHEN a.id IS NULL THEN NULL ELSE a.calibratedCents-a.baselineNetCents+
+    COALESCE((SELECT SUM(CASE type WHEN 'EXPENSE' THEN -cents WHEN 'INCOME' THEN cents WHEN 'REFUND' THEN cents ELSE 0 END) FROM transactions WHERE deletedAt IS NULL),0) END cents,
+    COALESCE(a.version,0) version FROM app_meta m LEFT JOIN balance_accounts a ON a.id='balance' AND a.deletedAt IS NULL AND a.epoch=m.epoch WHERE m.id=1"""
+
 @Dao
 interface AppDao {
+    @Upsert suspend fun put(value: BalanceAccount)
+    @Query("SELECT * FROM balance_accounts WHERE id='balance'") suspend fun balanceAccount(): BalanceAccount?
+    @Query(BALANCE_QUERY) fun observeBalance(): Flow<BalanceReadout?>
+    @Query(BALANCE_QUERY) suspend fun currentBalance(): BalanceReadout?
+    @Query("SELECT COALESCE(SUM(CASE type WHEN 'EXPENSE' THEN -cents WHEN 'INCOME' THEN cents WHEN 'REFUND' THEN cents ELSE 0 END),0) FROM transactions WHERE deletedAt IS NULL") suspend fun ledgerNet(): Long
+    @Query("SELECT * FROM balance_accounts") suspend fun allBalanceAccounts(): List<BalanceAccount>
+    @Query("DELETE FROM balance_accounts") suspend fun clearBalanceAccounts()
     @Query("""SELECT CASE :grouping WHEN 'day' THEN occurredDate WHEN 'week' THEN date(occurredDate,'-' || ((CAST(strftime('%w',occurredDate) AS INTEGER)+6)%7) || ' days') WHEN 'month' THEN substr(occurredDate,1,7) WHEN 'category' THEN category ELSE 'total' END bucket,
         SUM(CASE WHEN type='EXPENSE' THEN cents ELSE 0 END) expense,SUM(CASE WHEN type='INCOME' THEN cents ELSE 0 END) income,SUM(CASE WHEN type='REFUND' THEN cents ELSE 0 END) refunds,SUM(CASE WHEN type='TRANSFER' THEN cents ELSE 0 END) transfers,COUNT(*) count
         FROM transactions WHERE deletedAt IS NULL AND occurredDate BETWEEN :from AND :until GROUP BY bucket ORDER BY bucket""")
@@ -311,12 +323,14 @@ interface AppDao {
 }
 
 suspend fun AppDao.getRecord(kind: String, id: String): BusinessRecord? = when (kind) {
+    "balance" -> balanceAccount()?.takeIf { it.meta.id == id }
     "ledger" -> ledger(id); "plan" -> plan(id); "note" -> note(id); "measurement" -> measurement(id)
     "quota" -> quota(); "profile" -> profile(); "memory" -> memory(id); "message" -> message(id)
     else -> error("不支持的记录类型")
 }
 
 suspend fun AppDao.putRecord(record: BusinessRecord) { when (record) {
+    is BalanceAccount -> put(record)
     is LedgerEntry -> put(record); is Plan -> put(record); is Note -> put(record); is Measurement -> put(record)
     is Quota -> put(record); is Profile -> put(record); is Memory -> put(record); is Message -> put(record)
 } }

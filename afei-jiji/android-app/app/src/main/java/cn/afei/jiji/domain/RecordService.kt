@@ -3,6 +3,9 @@ package cn.afei.jiji.domain
 import cn.afei.jiji.data.local.*
 import cn.afei.jiji.data.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -22,6 +25,8 @@ class RecordService @Inject constructor(
     private val privacy: MemoryPrivacy = MemoryPrivacy(),
 ) {
     private val dao get() = db.dao()
+    private val _ledgerMoneyEvents = MutableSharedFlow<LedgerMoneyEvent>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val ledgerMoneyEvents = _ledgerMoneyEvents.asSharedFlow()
     private fun now() = clock.millis()
     private fun today() = LocalDate.now(clock)
     suspend fun epoch(): String = withContext(Dispatchers.IO) { dao.state().epoch }
@@ -42,6 +47,7 @@ class RecordService @Inject constructor(
     }
 
     suspend fun execute(batch: MutationBatch): Receipt = withContext(Dispatchers.IO) {
+        var committed = false
         val revert = batch.mutations.singleOrNull() as? Mutation.Revert
         if (revert != null) return@withContext undo(revert.batchId, revert.eventId, batch.id, batch.epoch, batch.actor, batch.turnId, batch.generation, batch.confirmationId)
         require(batch.mutations.none { it is Mutation.Revert }) { "撤销请作为单独任务处理" }
@@ -110,11 +116,20 @@ class RecordService @Inject constructor(
                             require(mutation.record !is Memory) { "印象必须提供有效依据" }
                             check(mutation.record.meta.epoch == state.epoch) { "编辑内容属于恢复前的数据，请重新核对" }
                             require(mutation.record.meta.deletedAt == null) { "删除必须使用明确的删除操作" }
-                            require(old?.meta?.deletedAt == null || old is Quota || old is Profile) { "这条记录在回收站，请先恢复" }
+                            require(old?.meta?.deletedAt == null || old is Quota || old is Profile || old is BalanceAccount) { "这条记录在回收站，请先恢复" }
                             validateRecord(mutation.record, today())
-                            if (old != null && sameFields(old, mutation.record)) null else {
+                            val normalized = when (val value = mutation.record) {
+                                is BalanceAccount -> {
+                                    require(batch.actor == "用户") { "当前余额需由你核对后设置" }
+                                    value.copy(baselineNetCents = dao.ledgerNet())
+                                }
+                                is Quota -> QuotaRules.normalized(value)
+                                else -> value
+                            }
+                            if (old != null && sameFields(old, normalized)) null else {
                                 action = if (old == null) "添加" else "修改"
-                                if (mutation.record is Quota) QuotaRules.normalized(mutation.record) else mutation.record
+                                if (normalized is BalanceAccount) action = "校准余额"
+                                normalized
                             }
                         }
                         is Mutation.Delete -> {
@@ -289,8 +304,16 @@ class RecordService @Inject constructor(
                 } }
                 propagateContinuation(batch.turnId)
                 finishLinkedConfirmation(batch.turnId, batch.mutations.map { it.taskPermission() }, batch.mutations.map { it.taskPermission() to it.target.second }, receipt.id)
+                committed = true
                 Receipt(receipt, events)
-            }.also { receipt -> if (receipt.events.any { it.action == "遗忘印象" }) privacy.erase(dao.exclusions()) }
+            }.also { receipt ->
+                if (committed) receipt.events.filter { it.targetType == "ledger" && it.action == "添加" && it.beforeJson == null }.forEach { event ->
+                    val record = event.afterJson?.let { json.decodeFromString<RecordSnapshot>(it).record } as? LedgerEntry
+                    if (record != null && record.type != LedgerType.TRANSFER)
+                        _ledgerMoneyEvents.tryEmit(LedgerMoneyEvent(event.id, receipt.batch.epoch, record.type, record.cents))
+                }
+                if (receipt.events.any { it.action == "遗忘印象" }) privacy.erase(dao.exclusions())
+            }
         }
     }
 
