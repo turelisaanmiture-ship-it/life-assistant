@@ -1,0 +1,63 @@
+{
+  "sourceCommit": "c63db290a961c5aef3256e95a800b904d861efa2",
+  "ciRun": 43290914122,
+  "type": "CI native rendering; no physical-device acceptance claim",
+  "screenshots": [
+    {
+      "file": "rc20-date-inline-393.png",
+      "sha256": "b9a11a73c5fbd8d0a1d5061ab2dfcc437cde87a88b97cd741dc0852eb93f189f",
+      "visuallyReviewed": true
+    },
+    {
+      "file": "rc20-ledger-quota-compact.png",
+      "sha256": "6fc020e26b0207eebc1f237e2f3ee2a662759b51a91c25653a712272ccf59347",
+      "visuallyReviewed": true
+    },
+    {
+      "file": "rc20-navigation-complete-288ms.png",
+      "sha256": "d25c2be87b22ef1112eac72dedfda60d01c2f0edcda8375876d4f3bd7ce520b6",
+      "visuallyReviewed": true
+    },
+    {
+      "file": "rc20-navigation-settled-608ms.png",
+      "sha256": "d25c2be87b22ef1112eac72dedfda60d01c2f0edcda8375876d4f3bd7ce520b6",
+      "visuallyReviewed": true
+    },
+    {
+      "file": "rc20-navigation-start-64ms.png",
+      "sha256": "684f1fcec3bc7dfa047ef40111859b20548643262cf655e55b2391a272e188b4",
+      "visuallyReviewed": true
+    },
+    {
+      "file": "rc20-navigation-transfer-128ms.png",
+      "sha256": "881e553cef61371e2ff104a9c7155ff2619721e057635b2d7e6bfbdb1950af63",
+      "visuallyReviewed": true
+    },
+    {
+      "file": "rc20-summary-empty-393.png",
+      "sha256": "d0c7f25b6e48b6a7334ea687e54b8377af9265fcd1107410854e38a8b9edc84f",
+      "visuallyReviewed": true
+    },
+    {
+      "file": "rc20-summary-with-quota-393.png",
+      "sha256": "9237af8cd2154ddbce55178b5526d352d2916535f6159b10b0d8a9a9ad1646f3",
+      "visuallyReviewed": true
+    }
+  ],
+  "findings": [
+    "Date and range stay on one centered row at the captured normal font setting.",
+    "Day/month/year card labels omit period prefixes and quota cutoff footer.",
+    "Divider is at two thirds of card height, quota summary uses the lower area.",
+    "Category-over-limit indication and thin progress remain visible.",
+    "At 64 and 128 milliseconds page fade and navigation transfer are both in progress.",
+    "At 288 milliseconds health page and selected holographic icon match the settled 608 millisecond view."
+  ],
+  "animationRegression": {
+    "startMs": 64,
+    "completionMs": 288,
+    "referenceMs": 608,
+    "maximumAllowedPerChannelDifference": 2,
+    "channelScale": 255,
+    "passed": true
+  }
+}

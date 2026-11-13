@@ -1,0 +1,19 @@
+{
+  "added": [
+    {
+      "className": "cn.afei.jiji.app.NativeUiTest",
+      "name": "nativePageAndNavigationStartTogetherAndFinishWithinTheSameShortTransition",
+      "seconds": 0.748,
+      "status": "passed",
+      "messages": []
+    },
+    {
+      "className": "cn.afei.jiji.app.UiRedesignTest",
+      "name": "summaryCardKeepsTheDividerAtTwoThirdsAndOnlyShowsTheQuotaOverview",
+      "seconds": 6.648,
+      "status": "passed",
+      "messages": []
+    }
+  ],
+  "removed": []
+}

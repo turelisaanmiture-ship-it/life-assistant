@@ -1,0 +1,301 @@
+[
+  {
+    "variant": "debug",
+    "errors": 0,
+    "warnings": 29,
+    "issues": [
+      {
+        "id": "EmptySuperCall",
+        "severity": "Warning",
+        "message": "No need to call `super.onCleared`; the super method is defined to be empty"
+      },
+      {
+        "id": "ApplySharedPref",
+        "severity": "Warning",
+        "message": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+      },
+      {
+        "id": "CheckResult",
+        "severity": "Warning",
+        "message": "The result of `onNodeWithText` is not used"
+      },
+      {
+        "id": "ExifInterface",
+        "severity": "Warning",
+        "message": "Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead"
+      },
+      {
+        "id": "ExifInterface",
+        "severity": "Warning",
+        "message": "Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead"
+      },
+      {
+        "id": "OldTargetApi",
+        "severity": "Warning",
+        "message": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
+      },
+      {
+        "id": "AndroidGradlePluginVersion",
+        "severity": "Warning",
+        "message": "A newer version of com.android.application than 9.4.1 is available: 9.5.1"
+      },
+      {
+        "id": "GradleDependency",
+        "severity": "Warning",
+        "message": "A newer version of androidx.navigation3:navigation3-runtime than 1.2.0 is available: 1.2.1"
+      },
+      {
+        "id": "GradleDependency",
+        "severity": "Warning",
+        "message": "A newer version of androidx.navigation3:navigation3-ui than 1.2.0 is available: 1.2.1"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of com.mikepenz:multiplatform-markdown-renderer-m3 than 0.45.0 is available: 0.46.0"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.9.0 is available: 1.13.0"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of com.squareup.okhttp3:mockwebserver than 4.12.0 is available: 5.5.1"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of org.jetbrains.kotlin.plugin.compose than 2.4.20 is available: 2.4.21"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of org.jetbrains.kotlin.plugin.serialization than 2.4.20 is available: 2.4.21"
+      },
+      {
+        "id": "ModifierParameter",
+        "severity": "Warning",
+        "message": "Modifier parameter should be the first optional parameter"
+      },
+      {
+        "id": "ModifierParameter",
+        "severity": "Warning",
+        "message": "Optional Modifier parameter should have a default value of `Modifier`"
+      },
+      {
+        "id": "ChromeOsAbiSupport",
+        "severity": "Warning",
+        "message": "Missing x86_64 ABI support for ChromeOS"
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3888 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (4911 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3013 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3329 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3383 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3014 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "UseKtx",
+        "severity": "Warning",
+        "message": "Use the KTX extension function `String.toUri` instead?"
+      },
+      {
+        "id": "UseKtx",
+        "severity": "Warning",
+        "message": "Use the KTX extension function `SharedPreferences.edit` instead?"
+      },
+      {
+        "id": "UseKtx",
+        "severity": "Warning",
+        "message": "Use the KTX extension function `String.toUri` instead?"
+      },
+      {
+        "id": "UseKtx",
+        "severity": "Warning",
+        "message": "Use the KTX extension function `String.toUri` instead?"
+      },
+      {
+        "id": "UseTomlInstead",
+        "severity": "Warning",
+        "message": "Use version catalog instead"
+      }
+    ]
+  },
+  {
+    "variant": "release",
+    "errors": 0,
+    "warnings": 28,
+    "issues": [
+      {
+        "id": "EmptySuperCall",
+        "severity": "Warning",
+        "message": "No need to call `super.onCleared`; the super method is defined to be empty"
+      },
+      {
+        "id": "ApplySharedPref",
+        "severity": "Warning",
+        "message": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+      },
+      {
+        "id": "ExifInterface",
+        "severity": "Warning",
+        "message": "Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead"
+      },
+      {
+        "id": "ExifInterface",
+        "severity": "Warning",
+        "message": "Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead"
+      },
+      {
+        "id": "OldTargetApi",
+        "severity": "Warning",
+        "message": "Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
+      },
+      {
+        "id": "AndroidGradlePluginVersion",
+        "severity": "Warning",
+        "message": "A newer version of com.android.application than 9.4.1 is available: 9.5.1"
+      },
+      {
+        "id": "GradleDependency",
+        "severity": "Warning",
+        "message": "A newer version of androidx.navigation3:navigation3-runtime than 1.2.0 is available: 1.2.1"
+      },
+      {
+        "id": "GradleDependency",
+        "severity": "Warning",
+        "message": "A newer version of androidx.navigation3:navigation3-ui than 1.2.0 is available: 1.2.1"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of com.mikepenz:multiplatform-markdown-renderer-m3 than 0.45.0 is available: 0.46.0"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.9.0 is available: 1.13.0"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of com.squareup.okhttp3:mockwebserver than 4.12.0 is available: 5.5.1"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of org.jetbrains.kotlin.plugin.compose than 2.4.20 is available: 2.4.21"
+      },
+      {
+        "id": "NewerVersionAvailable",
+        "severity": "Warning",
+        "message": "A newer version of org.jetbrains.kotlin.plugin.serialization than 2.4.20 is available: 2.4.21"
+      },
+      {
+        "id": "ModifierParameter",
+        "severity": "Warning",
+        "message": "Modifier parameter should be the first optional parameter"
+      },
+      {
+        "id": "ModifierParameter",
+        "severity": "Warning",
+        "message": "Optional Modifier parameter should have a default value of `Modifier`"
+      },
+      {
+        "id": "ChromeOsAbiSupport",
+        "severity": "Warning",
+        "message": "Missing x86_64 ABI support for ChromeOS"
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3888 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (4911 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3013 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3329 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3383 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "VectorPath",
+        "severity": "Warning",
+        "message": "Very long vector path (3014 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
+      },
+      {
+        "id": "UseKtx",
+        "severity": "Warning",
+        "message": "Use the KTX extension function `String.toUri` instead?"
+      },
+      {
+        "id": "UseKtx",
+        "severity": "Warning",
+        "message": "Use the KTX extension function `SharedPreferences.edit` instead?"
+      },
+      {
+        "id": "UseKtx",
+        "severity": "Warning",
+        "message": "Use the KTX extension function `String.toUri` instead?"
+      },
+      {
+        "id": "UseKtx",
+        "severity": "Warning",
+        "message": "Use the KTX extension function `String.toUri` instead?"
+      },
+      {
+        "id": "UseTomlInstead",
+        "severity": "Warning",
+        "message": "Use version catalog instead"
+      }
+    ]
+  }
+]
