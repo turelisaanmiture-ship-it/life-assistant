@@ -442,10 +442,11 @@ class NativeUiTest {
                 Mutation.Put(LedgerEntry(newMeta("ui-test", id = "water-over-quota"), LedgerType.EXPENSE, 3000, "饮品", "买水", "2026-11-01", zoneId = "Asia/Shanghai"), 0))))
         }
         launch(); compose.onNodeWithContentDescription("打开记账").performClick()
-        awaitUi { compose.onAllNodesWithText("已超额").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("已超额").assertIsDisplayed()
+        awaitUi { compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "已超额，已使用120%")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("超额 ¥5.00 · 120%").assertIsDisplayed()
         compose.onNodeWithText("已花 ¥30.00").assertIsDisplayed()
-        compose.onNodeWithText("每日配额 ¥25.00").assertIsDisplayed()
+        compose.onNodeWithText("每日配额").assertIsDisplayed()
+        compose.onNodeWithText("¥25.00").assertIsDisplayed()
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "已超额，已使用120%")).assertIsDisplayed()
         val tops = listOf("全部", "支出", "收入", "退款", "转账", "其他").map { compose.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().boundsInRoot.top }
         assertTrue("All six filters must share one row", tops.max() - tops.min() < .5f)
@@ -456,13 +457,12 @@ class NativeUiTest {
         awaitUi { ledger.filter.value.query == "买水" }
         compose.onNodeWithContentDescription("下个月").performClick()
         awaitUi { ledger.month.value == YearMonth.of(2026, 12) }
-        compose.onNodeWithText("本月").assertDoesNotExist()
+        compose.onNodeWithText("本月").assertIsDisplayed()
         val date = compose.onNodeWithText("2026年12月").fetchSemanticsNode().boundsInRoot
-        val range = compose.onNodeWithTag("date-range").fetchSemanticsNode().boundsInRoot
-        val heading = (date.left + range.right) / 2
+        val range = compose.onNodeWithTag("ledger-period-control").fetchSemanticsNode().boundsInRoot
         val center = compose.onRoot().fetchSemanticsNode().boundsInRoot.center.x
-        assertEquals(center, heading, .5f)
-        assertEquals(date.center.y, range.center.y, 1f)
+        assertEquals(center, date.center.x, .5f)
+        assertTrue(range.top >= compose.onNodeWithTag("ledger-summary").fetchSemanticsNode().boundsInRoot.bottom)
         capture("28-ledger-other-month")
     }
     @Test fun theSelectedDateAndTheRealTodayHaveIndependentMarkers() {
@@ -1030,8 +1030,8 @@ class NativeUiTest {
                 Mutation.Put(LedgerEntry(newMeta("ui-test", id = "water-quota-ui"), LedgerType.EXPENSE, 100, "水", "买水", "2026-11-01", zoneId = "Asia/Shanghai"), 0))))
         }
         launch(); compose.onNodeWithContentDescription("打开记账").performClick()
-        awaitUi { compose.onAllNodesWithText("分类超额").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("分类超额").assertIsDisplayed()
+        awaitUi { compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "分类超额，已使用96%")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("分类超额 · 96%").assertIsDisplayed()
         compose.onNodeWithText("已花 ¥24.00").assertIsDisplayed()
         compose.onNodeWithText("每日配额只统计", substring = true).assertDoesNotExist()
         capture("rc20-ledger-quota-compact")

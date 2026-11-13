@@ -49,6 +49,8 @@ jobs:
           --tests 'cn.afei.jiji.domain.BalanceServiceTest'
           --tests 'cn.afei.jiji.feature.ledger.BalanceMotionTest'
           --tests 'cn.afei.jiji.app.NativeUiTest.nativeBalanceSettingAndLedgerWritesUpdateTheExactReadout'
+          --tests 'cn.afei.jiji.app.NativeUiTest.ledgerFiltersShareOneRowAndAnOverQuotaMonthHasAClearStatus'
+          --tests 'cn.afei.jiji.app.NativeUiTest.splitQuotaShowsCategoryOverspendingAndBothLimitsRemainEditable'
           --tests 'cn.afei.jiji.platform.PersistenceTest.upgradingRc20KeepsItsLedgerAndPersistsTheNewBalanceAfterReopen'
           --tests 'cn.afei.jiji.platform.BackupServiceTest.balanceCalibrationAndLedgerRestoreTogetherWithoutReplayingFeedback'
           --console=plain --stacktrace

@@ -53,7 +53,7 @@ import kotlin.math.ceil
             val bottom = subcompose("quota") {
                 Column(Modifier.testTag("ledger-quota-summary"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("消费配额", Modifier.weight(1f), color = Color(0xFFE4EFD9), fontSize = 12.sp, lineHeight = 18.sp)
+                        Text(when (quota?.quota?.period) { "day" -> "每日配额"; "week" -> "每周配额"; "month" -> "每月配额"; else -> "消费配额" }, Modifier.weight(1f), color = Color(0xFFE4EFD9), fontSize = 12.sp, lineHeight = 18.sp)
                         Text(quota?.quota?.let { "¥${Money.format(it.limitCents)}" } ?: if (quota == null) "—" else "未设置", color = Color(0xFFF0F6E5), fontSize = 12.sp, lineHeight = 18.sp)
                     }
                     if (quota?.quota != null) QuotaMeter(quota, compact = true)
