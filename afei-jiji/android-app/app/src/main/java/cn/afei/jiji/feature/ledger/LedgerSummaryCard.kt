@@ -80,6 +80,6 @@ import kotlin.math.ceil
             Spacer(Modifier.width(6.dp))
             Text(label, Modifier.testTag("$tag-label"), color = Color(0xFFE4EFD9), fontSize = 11.sp, lineHeight = 16.sp)
         }
-        Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.padding(top = 3.dp).testTag(tag), color = Color.White, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+        Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.fillMaxWidth().padding(top = 3.dp).testTag(tag), color = Color.White, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     }
 }

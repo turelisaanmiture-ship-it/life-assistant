@@ -28,7 +28,7 @@ def main():
         if file.is_file():
             selected.append(file)
     for file in sorted((APP / 'build/reports/native-ui').glob('*.png')):
-        if file.name.startswith(('rc21-', 'rc20-summary')):
+        if file.name.startswith(('rc21-', 'rc20-summary', 'rc19-overflow')):
             selected.append(file)
     bundle = io.BytesIO()
     with zipfile.ZipFile(bundle, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as output:
