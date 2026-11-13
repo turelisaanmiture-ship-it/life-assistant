@@ -86,4 +86,3 @@ if __name__ == '__main__':
     for name in ['notices-sha','source','ci']:
         parser.add_argument('--' + name, required=True)
     verify(parser.parse_args())
-
