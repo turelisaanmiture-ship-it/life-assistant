@@ -287,21 +287,23 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     )
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(14.dp).height(2.dp).background(Rust)); Spacer(Modifier.width(8.dp))
-            Text("今日亮点", style = SectionTitleStyle); Text("  ·  EDITORIAL HIGHLIGHTS", style = KickerStyle)
+            Text("今日亮点", style = SectionTitleStyle.copy(fontSize = 15.sp, fontFamily = null)); Text("  ·  EDITORIAL HIGHLIGHTS", style = KickerStyle)
         }
         features.forEachIndexed { index, (title, body, example) ->
             val tape = listOf(TapeRust, TapeKraft, TapeCream)[index]
-            Row(Modifier.padding(top = if (index == 0) 18.dp else 14.dp).fillMaxWidth().paperEnter("highlight-$index", index, seen)
-                .washiTape(tape, at = if (index % 2 == 0) .14f else .86f, width = 44.dp, height = 15.dp, angle = if (index % 2 == 0) -8f else 7f)
-                .paperCard(seed = index + 41).bouncyClickable(pressedScale = .97f) { fill(example) }
-                .semantics { contentDescription = "$title：$body" }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("%02d".format(index + 1), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Rust, modifier = Modifier.width(44.dp))
+            // Torn clippings pinned at a slight, alternating angle, each with a scrap of tape, like the reference's collage.
+            val tilt = listOf(-.7f, .5f, -.35f)[index]
+            Row(Modifier.padding(top = if (index == 0) 16.dp else 12.dp).fillMaxWidth().paperEnter("highlight-$index", index, seen)
+                .graphicsLayer { rotationZ = tilt }
+                .washiTape(tape, at = if (index % 2 == 0) .9f else .1f, width = 40.dp, height = 14.dp, angle = if (index % 2 == 0) 9f else -7f)
+                .paperCard(seed = index + 41, lift = 3.dp).bouncyClickable(pressedScale = .97f) { fill(example) }
+                .semantics { contentDescription = "$title：$body" }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.Top) {
+                Box(Modifier.padding(top = 7.dp, end = 10.dp).size(7.dp).background(if (index == 0) Orange else Rust, androidx.compose.foundation.shape.CircleShape))
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = SectionTitleStyle.copy(fontSize = 17.sp))
-                    Text(body, color = Muted, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text(body, color = Muted, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 3.dp))
                 }
-                ReiconIcon("next", Modifier.size(16.dp), Kraft)
+                ReiconIcon("next", Modifier.padding(top = 4.dp).size(14.dp), Kraft)
             }
         }
         Text("首次使用请在“我的”接入你自己的 AI 服务。", style = NoteHandStyle, modifier = Modifier.padding(top = 18.dp))

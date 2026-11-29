@@ -70,12 +70,12 @@ internal fun groupedBalance(cents: Long): String {
         BoxWithConstraints(modifier) {
             val cents = balance?.cents
             val value = cents?.let(::groupedBalance)
-            fun style(size: Int) = TextStyle(color = Ink, fontFamily = Display, fontSize = size.sp, lineHeight = (size * 1.15f).sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
-            val size = if (value == null) 30 else (48 downTo 14).firstOrNull {
+            fun style(size: Int) = TextStyle(color = Ink, fontFamily = Display, fontSize = size.sp, lineHeight = (size * 1.15f).sp, fontWeight = FontWeight.Black, fontFeatureSettings = "tnum")
+            val size = if (value == null) 30 else (60 downTo 14).firstOrNull {
                 measurer.measure(AnnotatedString("¥ $value"), style(it), softWrap = false).size.width <= constraints.maxWidth
             } ?: 14
             val fits = value == null || measurer.measure(AnnotatedString("¥ $value"), style(size), softWrap = false).size.width <= constraints.maxWidth
-            if (value == null) Text(if (balance == null) "—" else "未设置", Modifier.testTag("ledger-balance"), style = style(28))
+            if (value == null) Text(if (balance == null) "—" else "未设置", Modifier.testTag("ledger-balance"), style = style(36))
             else if (!fits) Text("¥ $value", Modifier.testTag("ledger-balance").clearAndSetSemantics { text = AnnotatedString("当前余额 ¥${Money.format(cents!!)}") }, style = style(size))
             else Row(Modifier.testTag("ledger-balance").onSizeChanged { numberSize = it }.clearAndSetSemantics {
                 text = AnnotatedString("当前余额 ¥${Money.format(cents!!)}"); liveRegion = LiveRegionMode.Polite

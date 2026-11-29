@@ -32,19 +32,20 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 @Composable fun SettingRow(icon: String, title: String, value: String = "", onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null, number: Int? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 57.dp).bouncyClickable(pressedScale = .985f, onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 57.dp).bouncyClickable(pressedScale = .985f, onClick = onClick).padding(horizontal = 4.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         // Settings read like a magazine contents page: a serif number, the entry, then its value.
-        if (number != null) Text("%02d".format(number), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Rust, modifier = Modifier.width(30.dp))
+        if (number != null) Text("%02d".format(number), fontFamily = Display, fontSize = 16.sp, color = Ink.copy(alpha = .75f), modifier = Modifier.width(32.dp))
         else ReiconIcon(icon, Modifier.size(20.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 10.dp)) {
-            Text(title, fontSize = 16.sp)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             if (value.isNotBlank()) Text(value, fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
         }
         if (trailing != null) trailing() else ReiconIcon("next", Modifier.size(16.dp), Muted)
     }
 }
-@Composable private fun SettingGroup(content: @Composable ColumnScope.() -> Unit) { Column(Modifier.fillMaxWidth().paperCard(torn = false, corner = 10.dp), content = content) }
-@Composable private fun ColumnScope.Rule() { DashedRule(Modifier.padding(horizontal = 14.dp)) }
+// Like the reference, the contents list sits straight on the page between hairlines, with no card around it.
+@Composable private fun SettingGroup(content: @Composable ColumnScope.() -> Unit) { Column(Modifier.fillMaxWidth(), content = content) }
+@Composable private fun ColumnScope.Rule() { Box(Modifier.fillMaxWidth().height(1.dp).background(Line)) }
 @Composable private fun paperSwitchColors() = SwitchDefaults.colors(checkedThumbColor = CardPaper, checkedTrackColor = Rust, uncheckedThumbColor = Kraft, uncheckedTrackColor = Soft, uncheckedBorderColor = Line)
 
 @Composable fun AccountScreen(vm: AccountViewModel, onSearch: (() -> Unit)? = null, onOpen: (String) -> Unit) {

@@ -135,8 +135,8 @@ class MainActivity : ComponentActivity() {
         MainTab.HEALTH -> "记录身体数据" to { health.newMeasurement() }
         else -> null
     }
-    Box(Modifier.fillMaxSize().background(Paper)) {
-    Scaffold(containerColor = Paper, contentWindowInsets = WindowInsets.safeDrawing,
+    Box(Modifier.fillMaxSize().background(Paper).paperGrain()) {
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbar) { data -> Snackbar(data, containerColor = Ink, contentColor = CardPaper, actionColor = Peach, dismissActionContentColor = CardPaper, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) } },
         floatingActionButton = { fab?.let { (label, action) -> AddFab(visible = !imeVisible && voiceOverlay == null && !editorOpen, description = label, spin = fabSpin, onClick = action) } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
