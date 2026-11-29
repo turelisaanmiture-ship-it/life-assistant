@@ -78,6 +78,6 @@ import kotlin.math.ceil
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, Modifier.background(dot.copy(alpha = .22f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp).testTag("$tag-label"),
             color = Ink, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
-        Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.testTag(tag), color = if (tag == "ledger-expense") Rust else Ink, fontFamily = Display, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
+        Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.fillMaxWidth().testTag(tag), color = if (tag == "ledger-expense") Rust else Ink, fontFamily = Display, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
     }
 }
