@@ -1,5 +1,9 @@
 package cn.afei.jiji.feature.plans
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import cn.afei.jiji.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -171,7 +175,11 @@ import java.time.LocalDate
             item { Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.CenterStart) {
                 Column(Modifier.fillMaxWidth(.86f).graphicsLayer { rotationZ = -1.6f }.washiTape(TapeRust, at = .5f, width = 54.dp, angle = 4f)
                     .paperCard(StickyColors[0], torn = false, corner = 2.dp, lift = 3.dp, border = false).padding(16.dp)) {
-                    Text("小提醒", style = NoteHandStyle.copy(color = Ink, fontSize = 15.sp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("小提醒", style = NoteHandStyle.copy(color = Ink, fontSize = 15.sp), modifier = Modifier.weight(1f))
+                        // The paper heart sticker from the reference artwork; decoration only.
+                        Image(painterResource(R.drawable.deco_heart), contentDescription = null, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = 12f }.clearAndSetSemantics { })
+                    }
                     Text("一件一件来，慢慢也会完成。", style = NoteHandStyle, modifier = Modifier.padding(top = 4.dp))
                     TextButton(onClick = { historyOpen = true }, modifier = Modifier.padding(top = 4.dp)) { Text("过往计划", fontSize = 13.sp, color = Rust) }
                 }

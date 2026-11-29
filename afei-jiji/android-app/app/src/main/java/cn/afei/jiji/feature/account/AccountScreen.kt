@@ -169,25 +169,7 @@ import java.time.LocalDate
     } }, confirmButton = { Button(onClick = { confirm(memories) }, enabled = !busy) { Text("确认替换") } }, dismissButton = { TextButton(onClick = cancel, enabled = !busy) { Text("取消") } })
 }
 
-/** A small hand-drawn portrait for the profile card, in the page's warm inks; it stands for the user and shows no data. */
+/** The illustrated portrait from the reference artwork for the profile card; it stands for the user and shows no data. */
 @Composable private fun DrawnAvatar(modifier: Modifier = Modifier) {
-    androidx.compose.foundation.Canvas(modifier.clip(androidx.compose.foundation.shape.CircleShape).clearAndSetSemantics { }) {
-        val w = size.width; val h = size.height
-        val skin = Color(0xFFF6D3B3); val hair = Color(0xFF5A3424); val shirt = Color(0xFFE9884E); val line = Color(0xFF4B2A1C)
-        drawRect(Color(0xFFF9E3CF))
-        // Shoulders and collar.
-        drawOval(shirt, topLeft = androidx.compose.ui.geometry.Offset(w * .12f, h * .74f), size = androidx.compose.ui.geometry.Size(w * .76f, h * .5f))
-        drawRect(skin, topLeft = androidx.compose.ui.geometry.Offset(w * .43f, h * .62f), size = androidx.compose.ui.geometry.Size(w * .14f, h * .14f))
-        // Hair behind, face, then a fringe.
-        drawOval(hair, topLeft = androidx.compose.ui.geometry.Offset(w * .22f, h * .12f), size = androidx.compose.ui.geometry.Size(w * .56f, h * .56f))
-        drawOval(skin, topLeft = androidx.compose.ui.geometry.Offset(w * .27f, h * .22f), size = androidx.compose.ui.geometry.Size(w * .46f, h * .48f))
-        drawArc(hair, 180f, 180f, true, topLeft = androidx.compose.ui.geometry.Offset(w * .25f, h * .14f), size = androidx.compose.ui.geometry.Size(w * .5f, h * .3f))
-        // Eyes, cheeks and a smile.
-        drawCircle(line, w * .028f, androidx.compose.ui.geometry.Offset(w * .41f, h * .44f))
-        drawCircle(line, w * .028f, androidx.compose.ui.geometry.Offset(w * .59f, h * .44f))
-        drawCircle(Color(0xFFF0A08A).copy(alpha = .7f), w * .04f, androidx.compose.ui.geometry.Offset(w * .36f, h * .52f))
-        drawCircle(Color(0xFFF0A08A).copy(alpha = .7f), w * .04f, androidx.compose.ui.geometry.Offset(w * .64f, h * .52f))
-        drawArc(line, 20f, 140f, false, topLeft = androidx.compose.ui.geometry.Offset(w * .43f, h * .47f), size = androidx.compose.ui.geometry.Size(w * .14f, h * .1f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .025f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-    }
+    Image(androidx.compose.ui.res.painterResource(cn.afei.jiji.R.drawable.avatar_drawn), contentDescription = null, modifier = modifier.clip(androidx.compose.foundation.shape.CircleShape).clearAndSetSemantics { })
 }

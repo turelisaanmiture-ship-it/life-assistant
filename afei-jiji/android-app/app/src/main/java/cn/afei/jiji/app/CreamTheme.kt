@@ -23,7 +23,10 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import cn.afei.jiji.R
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -61,12 +64,23 @@ val StickyColors = listOf(Color(0xFFF6E3A1), Color(0xFFBCCDE3), Color(0xFFF4C8C2
 fun stickyColor(identity: String): Color = StickyColors[Math.floorMod(identity.hashCode(), StickyColors.size)]
 fun stickyTilt(identity: String): Float = listOf(-2.2f, 1.6f, -1.2f, 2.4f, -.6f)[Math.floorMod(identity.hashCode() / 7, 5)]
 
-val Display: FontFamily = FontFamily.Serif
+/**
+ * Noto Serif SC (SIL OFL 1.1), subset to the characters the app's own strings use; any other character falls back
+ * glyph by glyph to the system serif, which on Android is the same Noto/Source Han design.
+ */
+val Display: FontFamily = FontFamily(
+    Font(R.font.afei_serif_regular, FontWeight.Normal),
+    Font(R.font.afei_serif_bold, FontWeight.Bold),
+    Font(R.font.afei_serif_black, FontWeight.Black),
+)
+
+/** ZCOOL KuaiLe (SIL OFL 1.1), the rounded handwriting of the reference's sticky notes and margin notes. */
+val Hand: FontFamily = FontFamily(Font(R.font.afei_hand, FontWeight.Normal))
 
 val MagazineTitleStyle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 40.sp, lineHeight = 48.sp, color = Ink, letterSpacing = (-.5).sp)
 val SectionTitleStyle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 24.sp, color = Ink)
 val KickerStyle = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, color = Muted, letterSpacing = 1.2.sp, fontWeight = FontWeight.Medium)
-val NoteHandStyle = TextStyle(fontFamily = Display, fontStyle = FontStyle.Italic, fontSize = 13.sp, lineHeight = 18.sp, color = Muted)
+val NoteHandStyle = TextStyle(fontFamily = Hand, fontSize = 13.sp, lineHeight = 18.sp, color = Muted)
 
 @Composable fun AfeiTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = lightColorScheme(primary = Rust, onPrimary = CardPaper, primaryContainer = Soft, onPrimaryContainer = Rust,
@@ -121,23 +135,33 @@ fun Modifier.paperCard(color: Color = CardPaper, seed: Int = 0, torn: Boolean = 
     }
 }
 
-/** A translucent strip of washi tape stuck across the top edge. */
-fun Modifier.washiTape(color: Color = TapeRust, at: Float = .5f, width: Dp = 62.dp, height: Dp = 18.dp, angle: Float = -5f, rise: Dp = 8.dp): Modifier = drawWithContent {
-    drawContent()
-    val w = width.toPx(); val h = height.toPx()
-    val cx = size.width * at; val cy = -rise.toPx() + h / 2
-    rotate(angle, Offset(cx, cy)) {
-        val left = cx - w / 2; val right = cx + w / 2; val top = cy - h / 2; val bottom = cy + h / 2
-        val teeth = 4
-        val tape = Path().apply {
-            moveTo(left, top); lineTo(right, top)
-            for (i in 1..teeth) lineTo(right + if (i % 2 == 1) -h * .07f else 0f, top + h * i / teeth)
-            lineTo(left, bottom)
-            for (i in teeth - 1 downTo 0) lineTo(left + if (i % 2 == 1) h * .07f else 0f, top + h * i / teeth)
-            close()
+/**
+ * A strip of washi tape stuck across the top edge. The paper of the tape is cropped from the reference artwork
+ * (rust, kraft and orange rolls) and tiled along a strip with torn ends.
+ */
+fun Modifier.washiTape(color: Color = TapeRust, at: Float = .5f, width: Dp = 62.dp, height: Dp = 18.dp, angle: Float = -5f, rise: Dp = 8.dp): Modifier = composed {
+    val texture = ImageBitmap.imageResource(when (color) { TapeRust -> R.drawable.tape_tex_red; TapeKraft, TapeCream -> R.drawable.tape_tex_kraft; else -> R.drawable.tape_tex_orange })
+    val alpha = if (color == TapeCream) .7f else .9f
+    drawWithContent {
+        drawContent()
+        val w = width.toPx(); val h = height.toPx()
+        val cx = size.width * at; val cy = -rise.toPx() + h / 2
+        rotate(angle, Offset(cx, cy)) {
+            val left = cx - w / 2; val right = cx + w / 2; val top = cy - h / 2; val bottom = cy + h / 2
+            val teeth = 5
+            val tape = Path().apply {
+                moveTo(left, top); lineTo(right, top)
+                for (i in 1..teeth) lineTo(right + if (i % 2 == 1) -h * .08f else 0f, top + h * i / teeth)
+                lineTo(left, bottom)
+                for (i in teeth - 1 downTo 0) lineTo(left + if (i % 2 == 1) h * .08f else 0f, top + h * i / teeth)
+                close()
+            }
+            val scale = h / texture.height
+            val brush = ShaderBrush(ImageShader(texture, TileMode.Mirror, TileMode.Mirror).apply {
+                setLocalMatrix(android.graphics.Matrix().apply { setScale(scale, scale); postTranslate(left, top) })
+            })
+            drawPath(tape, brush, alpha = alpha)
         }
-        drawPath(tape, color.copy(alpha = .72f))
-        drawLine(Color.White.copy(alpha = .22f), Offset(left + 3, top + h * .3f), Offset(right - 3, top + h * .3f), 1.dp.toPx())
     }
 }
 
@@ -193,24 +217,14 @@ fun Modifier.paperEnter(key: Any, index: Int, seen: MutableSet<Any>): Modifier =
 @Composable fun rememberSeenSet(): MutableSet<Any> = remember { mutableSetOf() }
 
 /**
- * The page's paper grain: faint kraft specks and a few loose fibres, seeded so they never move between frames.
+ * The page's paper: a strip of the reference artwork's own paper, mirrored so it tiles without seams.
  * Drawn behind everything; it changes no layout and no touch handling.
  */
-fun Modifier.paperGrain(seed: Int = 7): Modifier = drawWithCache {
-    val random = java.util.Random(seed.toLong())
-    val area = size.width * size.height
-    val dp = 1.dp.toPx()
-    val specks = List((area / (dp * dp * 260f)).toInt().coerceIn(0, 2400)) {
-        Triple(Offset(random.nextFloat() * size.width, random.nextFloat() * size.height), (.35f + random.nextFloat() * .9f) * dp, .05f + random.nextFloat() * .11f)
-    }
-    val fibres = List((area / (dp * dp * 9000f)).toInt().coerceIn(0, 160)) {
-        val start = Offset(random.nextFloat() * size.width, random.nextFloat() * size.height)
-        val angle = random.nextFloat() * 6.283f
-        val length = (6f + random.nextFloat() * 14f) * dp
-        Pair(start, Offset(start.x + kotlin.math.cos(angle) * length, start.y + kotlin.math.sin(angle) * length))
-    }
-    onDrawBehind {
-        specks.forEach { (at, radius, alpha) -> drawCircle(Kraft.copy(alpha = alpha), radius, at) }
-        fibres.forEach { (from, to) -> drawLine(Kraft.copy(alpha = .07f), from, to, .6f * dp, cap = StrokeCap.Round) }
+fun Modifier.paperGrain(): Modifier = composed {
+    val texture = ImageBitmap.imageResource(R.drawable.paper_texture)
+    drawWithCache {
+        // The reference board draws its phones at about one pixel per dp, so the strip is scaled by the density.
+        val brush = ShaderBrush(ImageShader(texture, TileMode.Mirror, TileMode.Mirror).apply { setLocalMatrix(android.graphics.Matrix().apply { setScale(density, density) }) })
+        onDrawBehind { drawRect(brush) }
     }
 }
