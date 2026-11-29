@@ -23,7 +23,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cn.afei.jiji.app.Forest
+import cn.afei.jiji.app.CardPaper
+import cn.afei.jiji.app.Ink
+import cn.afei.jiji.app.Orange
+import cn.afei.jiji.app.Rust
 import cn.afei.jiji.platform.VoicePhase
 import cn.afei.jiji.platform.VoiceState
 import kotlin.math.abs
@@ -57,8 +60,8 @@ data class VoiceOverlayState(val voice: VoiceState, val cancel: Boolean, val dra
                 val shift = (dx * .35f).coerceIn(-size.width * .22f, size.width * .22f)
                 val center = Offset(size.width * .5f + shift, size.height * 1.03f - rise * .18f)
                 val radius = size.height * .38f + rise
-                val normal = Color(0xFF4F9168)
-                val warm = Color(0xFFAD6A53)
+                val normal = Rust
+                val warm = Orange
                 val tint = androidx.compose.ui.graphics.lerp(normal, warm, cancelled)
                 withTransform({
                     rotate((shift / size.width * 12f).coerceIn(-3f, 3f), center)
@@ -71,7 +74,7 @@ data class VoiceOverlayState(val voice: VoiceState, val cancel: Boolean, val dra
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = maxHeight * .12f),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
                 Text(if (current.cancel) "松手取消" else if (current.voice.phase == VoicePhase.STARTING) "正在打开麦克风…" else "松手发送，上滑取消",
-                    color = if (current.cancel) Color(0xFF783C29) else Forest, fontSize = 16.sp)
+                    color = if (current.cancel) Ink else Rust, fontSize = 16.sp)
                 Canvas(Modifier.fillMaxWidth(.72f).height(32.dp).semantics { contentDescription = "录音音量" }) {
                     val history = current.voice.levels
                     repeat(41) { index ->
@@ -79,10 +82,10 @@ data class VoiceOverlayState(val voice: VoiceState, val cancel: Boolean, val dra
                         val amplitude = history.getOrElse(history.lastIndex - abs(index - 20)) { 0f }.coerceIn(0f, 1f)
                         val height = 2.dp.toPx() + (size.height - 2.dp.toPx()) * amplitude
                         val x = size.width * index / 40f
-                        drawLine(Color.White.copy(alpha = .45f + .55f * (1f - abs(index - 20) / 20f)), Offset(x, (size.height - height) / 2), Offset(x, (size.height + height) / 2), 2.dp.toPx(), StrokeCap.Round)
+                        drawLine(CardPaper.copy(alpha = .45f + .55f * (1f - abs(index - 20) / 20f)), Offset(x, (size.height - height) / 2), Offset(x, (size.height + height) / 2), 2.dp.toPx(), StrokeCap.Round)
                     }
                 }
-                if (current.voice.seconds >= 50) Text("还可说 ${60 - current.voice.seconds} 秒", color = Forest, fontSize = 12.sp)
+                if (current.voice.seconds >= 50) Text("还可说 ${60 - current.voice.seconds} 秒", color = Rust, fontSize = 12.sp)
             }
         }
     }

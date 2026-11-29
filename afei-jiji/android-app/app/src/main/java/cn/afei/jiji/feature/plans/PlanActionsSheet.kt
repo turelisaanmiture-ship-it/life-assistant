@@ -39,7 +39,7 @@ import java.time.LocalDate
             if (op == "pause") DateField("暂停至（留空表示直到恢复）", until, { until = it }, optional = true)
             if (op == "move") DateField("推迟到", target, { target = it })
             if (op in setOf("time", "future_time", "move")) TimeField(if (op == "move") "这次提醒时间（留空沿用）" else "新提醒时间（留空不提醒）", clock, { clock = it })
-            Text(change.description(), color = Forest)
+            Text(change.description(), color = Rust)
             Text("跳过和暂停会停止相应提醒。仅一次的调整保留其他日期；修改后续时间保留过去安排。推迟到同一天的多次安排各自保留完成状态。", color = Muted)
             Spacer(Modifier.height(24.dp))
         }

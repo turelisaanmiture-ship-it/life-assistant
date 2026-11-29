@@ -65,7 +65,7 @@ import cn.afei.jiji.domain.MemorySlot
             item {
             Column(Modifier.fillMaxWidth().background(Soft, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(38.dp).background(Color.White, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { ReiconIcon("ai") }
+                    Box(Modifier.size(38.dp).background(CardPaper, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { ReiconIcon("ai") }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text("让管家慢慢了解你", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Text(if (settings.memoryActive) "记忆已开启" else "记忆已关闭", fontSize = 12.sp, color = Muted)
@@ -74,7 +74,7 @@ import cn.afei.jiji.domain.MemorySlot
                         onCheckedChange = { value -> vm.updateSettings { it.copy(memoryEnabled = value, allowedModules = if (value) it.allowedModules + "memory" else it.allowedModules) } },
                         modifier = Modifier.semantics { contentDescription = "启用记忆" })
                 }
-                Text(if (settings.memoryActive) "只记有依据的重要事情、偏好和习惯。记忆是参考，账目、计划等以 App 内的实际数据为准。" else "关闭后不读取或生成长期个人记忆；当前保留的聊天仍可检索和回读，也能查账、安排计划。已有记忆由你管理。", fontSize = 13.sp, color = Forest, lineHeight = 21.sp)
+                Text(if (settings.memoryActive) "只记有依据的重要事情、偏好和习惯。记忆是参考，账目、计划等以 App 内的实际数据为准。" else "关闭后不读取或生成长期个人记忆；当前保留的聊天仍可检索和回读，也能查账、安排计划。已有记忆由你管理。", fontSize = 13.sp, color = Rust, lineHeight = 21.sp)
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("关于你 · ${memories.count { it.valid && (it.windowEnd == null || it.windowEnd >= today.toString()) && it.kind != MemoryKind.UNCONFIRMED }} 条有效记忆", Modifier.weight(1f), color = Muted, fontSize = 12.sp)
@@ -85,14 +85,14 @@ import cn.afei.jiji.domain.MemorySlot
             }
             }
                 if (visible.isEmpty()) item {
-                    Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth().background(CardPaper, RoundedCornerShape(18.dp)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         ReiconIcon("note", Modifier.size(32.dp), Muted)
                         Text(if (memories.isEmpty()) "重要的事，慢慢记" else "这里暂时没有记忆", fontSize = 17.sp, modifier = Modifier.padding(top = 12.dp))
                         Text(if (memories.isEmpty()) "开启后，管家会在聊天中记下你明确说过的长期偏好、重要事情和回复习惯。你也可以亲自补充。" else "换个分类看看，或补充一件你希望管家记住的事。", fontSize = 13.sp, color = Muted, lineHeight = 22.sp, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
                 item { TextButton(onClick = vm::reorganize, enabled = "reorganize" !in busy && settings.memoryActive) { Text("按现有记录重整", fontSize = 12.sp) } }
-                items(visible, key = { it.meta.id }) { memory -> Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).padding(16.dp)) {
+                items(visible, key = { it.meta.id }) { memory -> Column(Modifier.fillMaxWidth().background(CardPaper, RoundedCornerShape(18.dp)).padding(16.dp)) {
                     val valid = memory.valid && (memory.windowEnd == null || memory.windowEnd >= today.toString())
                     Text(when (memory.kind) { MemoryKind.FACT -> "明确说过 · ${if (memory.slot == "reply_style") "说话与回复偏好" else if (memory.slot != null) "个人资料" else "重要事情与偏好"}"; MemoryKind.OBSERVATION -> "记录显示 · 行为观察"; MemoryKind.UNCONFIRMED -> "待确认 · 不用于自动回复" } + if (valid) "" else " · 已失效", fontSize = 12.sp, color = Muted)
                     Text(memory.content, fontSize = 16.sp, lineHeight = 25.sp, modifier = Modifier.padding(top = 7.dp))

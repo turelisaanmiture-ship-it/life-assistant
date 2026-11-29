@@ -58,22 +58,21 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     val targetY = touch?.let { ((it.x / dimensions.width.coerceAtLeast(1)).coerceIn(0f, 1f) - .5f) * 9f * tiltMultiplier } ?: 0f
     val x by animateFloatAsState(if (motion) targetX else 0f, spring(dampingRatio = .85f, stiffness = 500f), label = "card-tilt-x")
     val y by animateFloatAsState(if (motion) targetY else 0f, spring(dampingRatio = .85f, stiffness = 500f), label = "card-tilt-y")
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(14.dp)
+    // A cream paper card. The decorated one is a ledger page: faint ruled lines, a margin line and an orange stamp in the corner.
     Column(modifier.fillMaxWidth().onSizeChanged { dimensions = it }.graphicsLayer {
-        rotationX = x; rotationY = y; cameraDistance = 18 * density; this.shape = shape; clip = true
-    }.background(Forest, shape).drawBehind {
+        rotationX = x; rotationY = y; cameraDistance = 18 * density
+    }.paperCard(seed = if (decorated) 11 else 3, torn = decorated, corner = 14.dp, lift = 3.dp).drawBehind {
         if (decorated) {
-            drawRect(Brush.linearGradient(listOf(Color(0xFF1E493B), Color(0xFF39684F))))
-            val step = 7.dp.toPx()
-            var lineX = -size.height
-            while (lineX < size.width) {
-                drawLine(Color(0xFFF4FFDB).copy(alpha = .025f), Offset(lineX, size.height), Offset(lineX + size.height * .5f, 0f), .6.dp.toPx())
-                lineX += step
+            val step = 26.dp.toPx()
+            var lineY = 44.dp.toPx()
+            while (lineY < size.height - 8.dp.toPx()) {
+                drawLine(Line.copy(alpha = .55f), Offset(0f, lineY), Offset(size.width, lineY), .6.dp.toPx())
+                lineY += step
             }
-            val ribbon = Path().apply { moveTo(-size.width * .2f, size.height * .67f); cubicTo(size.width * .25f, size.height * .85f, size.width * .7f, size.height * .51f, size.width * 1.15f, size.height * .24f) }
-            drawPath(ribbon, Color(0xFFC6E2A5).copy(alpha = .12f), style = Stroke(16.dp.toPx()))
-            val edge = Path().apply { moveTo(-size.width * .2f, size.height * .74f); cubicTo(size.width * .25f, size.height * .9f, size.width * .7f, size.height * .59f, size.width * 1.15f, size.height * .3f) }
-            drawPath(edge, Color(0xFFD9EDBC).copy(alpha = .28f), style = Stroke(.6.dp.toPx()))
+            drawLine(Peach, Offset(12.dp.toPx(), 0f), Offset(12.dp.toPx(), size.height), .8.dp.toPx())
+            drawCircle(Orange.copy(alpha = .16f), radius = 34.dp.toPx(), center = Offset(size.width - 26.dp.toPx(), 30.dp.toPx()))
+            drawCircle(Orange.copy(alpha = .5f), radius = 34.dp.toPx(), center = Offset(size.width - 26.dp.toPx(), 30.dp.toPx()), style = Stroke(.8.dp.toPx()))
         }
     }.pointerInput(motion) {
         if (motion) try { awaitEachGesture {
@@ -89,7 +88,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         } } finally { touch = null }
     }.drawWithContent {
         drawContent()
-        if (motion) touch?.let { drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = .12f), Color.Transparent), center = it, radius = size.maxDimension * .8f)) }
+        if (motion) touch?.let { drawRect(Brush.radialGradient(listOf(Orange.copy(alpha = .07f), Color.Transparent), center = it, radius = size.maxDimension * .8f)) }
     }.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
 }
 
@@ -97,7 +96,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 @Composable fun RollingReadout(value: String, modifier: Modifier = Modifier) {
     val motion = rememberMotionEnabled()
     val measurer = rememberTextMeasurer()
-    val style = TextStyle(color = Forest, fontSize = 28.sp, fontFeatureSettings = "tnum")
+    val style = TextStyle(color = Ink, fontFamily = Display, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 34.sp, fontFeatureSettings = "tnum")
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val fits = measurer.measure(AnnotatedString(value), style).size.width <= constraints.maxWidth
         if (!motion || !fits) Text(value, style = style)

@@ -25,10 +25,10 @@ import cn.afei.jiji.app.*
                 val active = if (value == "more") advanced else value == type
                 Surface(Modifier.width(width).heightIn(min = 48.dp).semantics { selected = active }
                     .clickable(role = Role.Tab) { if (value == "more") other() else choose(value) },
-                    shape = RoundedCornerShape(9.dp), color = if (active) Soft else Paper,
-                    border = if (active) null else androidx.compose.foundation.BorderStroke(1.dp, Muted.copy(alpha = .16f))) {
+                    shape = RoundedCornerShape(24.dp), color = if (active) Ink else CardPaper,
+                    border = if (active) null else androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                     Box(Modifier.padding(horizontal = 2.dp, vertical = 10.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text(title, fontSize = 12.sp, textAlign = TextAlign.Center, color = if (active) Forest else Muted, maxLines = 1)
+                        Text(title, fontSize = 12.sp, textAlign = TextAlign.Center, color = if (active) CardPaper else Muted, maxLines = 1, fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.Bold else null)
                     }
                 }
             }

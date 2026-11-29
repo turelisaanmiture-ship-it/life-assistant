@@ -164,7 +164,7 @@ class UiRedesignTest {
         val selected = mutableStateOf(MainTab.AI)
         compose.setContent { CompositionLocalProvider(LocalDensity provides Density(3f, scale.value)) {
             AfeiTheme { Box(Modifier.width(width.value.dp).padding(top = 30.dp)) {
-                FloatingNavigation(selected.value) { selected.value = it }
+                MagazineTabs(selected.value) { selected.value = it }
             } }
         } }
         compose.mainClock.autoAdvance = false
@@ -185,7 +185,7 @@ class UiRedesignTest {
                 val cell = node.fetchSemanticsNode().boundsInRoot
                 assertContained(surface, cell)
                 assertTrue("Touch target under 48 dp", cell.width >= 144f - 1 && cell.height >= 144f - 1)
-                assertTextFits(tab.label, "$w dp / font $s")
+                assertTextFits(tab.shortLabel, "$w dp / font $s")
             }
         }
         capture("rc19-navigation-432-font2")

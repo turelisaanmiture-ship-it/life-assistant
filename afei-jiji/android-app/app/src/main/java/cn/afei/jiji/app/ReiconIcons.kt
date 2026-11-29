@@ -43,6 +43,6 @@ import cn.afei.jiji.R
     else -> R.drawable.reicon_more
 }
 
-@Composable fun ReiconIcon(name: String, modifier: Modifier = Modifier.size(21.dp), color: Color = Forest) {
+@Composable fun ReiconIcon(name: String, modifier: Modifier = Modifier.size(21.dp), color: Color = Ink) {
     Icon(painterResource(reiconResource(name)), contentDescription = null, modifier = modifier, tint = color)
 }

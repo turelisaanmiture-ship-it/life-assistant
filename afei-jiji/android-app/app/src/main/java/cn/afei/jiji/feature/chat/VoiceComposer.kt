@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -119,14 +120,14 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
     // Keep this node and its layout alive during capture so the original pointer retains ownership.
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 8.dp).graphicsLayer { alpha = if (capturing) 0f else 1f }
         .then(if (capturing) Modifier.clearAndSetSemantics { } else Modifier)
-        .background(Color.White, RoundedCornerShape(24.dp)).padding(4.dp)) {
+        .shadow(4.dp, RoundedCornerShape(26.dp), ambientColor = Kraft, spotColor = Kraft).background(CardPaper, RoundedCornerShape(26.dp)).border(1.dp, Line, RoundedCornerShape(26.dp)).padding(4.dp)) {
         if (voiceMode && draft.isNotBlank()) Text("已有文字：$draft", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (voiceMode) {
             VoiceHoldButton(state, enabled, { target = vm.voiceTarget(); cancel = false; drag = Offset.Zero; if (target == null) { vm.mediaNotice("数据正在准备，请稍后再试"); false } else controller.start() }, release, { cancel = it }, Modifier.fillMaxWidth().padding(8.dp), dragged = { drag = it })
         } else {
             TextField(draft, vm::changeDraft, Modifier.fillMaxWidth().focusRequester(textFocus).heightIn(min = 56.dp, max = if (compact) 88.dp else 140.dp), enabled = "chat-clear" !in busy,
-                placeholder = { Text("说点什么…", fontSize = 15.sp) }, maxLines = if (compact) 2 else 5,
-                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent), textStyle = MaterialTheme.typography.bodyMedium)
+                placeholder = { Text("说点什么…", fontSize = 15.sp, color = Muted) }, maxLines = if (compact) 2 else 5,
+                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledContainerColor = Color.Transparent, disabledIndicatorColor = Color.Transparent, cursorColor = Rust), textStyle = MaterialTheme.typography.bodyMedium)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -134,7 +135,7 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
                 ComposerMode("智能", controls?.contextMode == "balanced", controls != null && "chat-smart" !in busy && !capturing && "chat-clear" !in busy, vm::toggleSmart)
             }
             IconButton(onClick = image, enabled = enabled && !capturing, modifier = Modifier.size(48.dp).semantics { contentDescription = if (expanded) "收起更多输入方式" else "更多输入方式" }) {
-                Box(Modifier.size(24.dp).border(1.5.dp, Forest, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { ReiconIcon(if (expanded) "close" else "plus", Modifier.size(18.dp)) }
+                Box(Modifier.size(24.dp).border(1.5.dp, Rust, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { ReiconIcon(if (expanded) "close" else "plus", Modifier.size(18.dp)) }
             }
             IconButton(onClick = ::toggle, enabled = !capturing && (voiceMode || enabled), modifier = Modifier.size(48.dp).semantics { contentDescription = if (voiceMode) "切换键盘输入" else "语音转文字" }) { ReiconIcon(if (voiceMode) "keyboard" else "voice") }
             trailing()
@@ -150,8 +151,8 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
     FilterChip(selected = selected, onClick = click, enabled = enabled,
         modifier = Modifier.semantics { contentDescription = label; stateDescription = if (selected) "已开启" else "未开启" },
         label = { Text(label, fontSize = 13.sp, maxLines = 1) }, shape = RoundedCornerShape(18.dp),
-        colors = FilterChipDefaults.filterChipColors(containerColor = Color.White, labelColor = Muted, selectedContainerColor = Soft, selectedLabelColor = Forest),
-        border = BorderStroke(1.dp, Forest.copy(alpha = if (selected) .45f else .18f)))
+        colors = FilterChipDefaults.filterChipColors(containerColor = CardPaper, labelColor = Muted, selectedContainerColor = Rust, selectedLabelColor = CardPaper),
+        border = BorderStroke(1.dp, Rust.copy(alpha = if (selected) .45f else .18f)))
 }
 
 @Composable fun VoiceHoldButton(state: VoiceState, enabled: Boolean, start: () -> Boolean, release: (Boolean) -> Unit, cancellation: (Boolean) -> Unit, modifier: Modifier = Modifier, dragged: (Offset) -> Unit = {}) {
@@ -186,6 +187,6 @@ val DefaultVoiceControllerFactory: VoiceControllerFactory = { context, result ->
             } finally { if (!released) currentRelease(true); currentCancel(false); currentDrag(Offset.Zero) }
         }
     }, contentAlignment = Alignment.Center) {
-        Text(when (state.phase) { VoicePhase.PREPARING, VoicePhase.IDLE -> "正在准备语音…"; VoicePhase.STARTING -> "正在打开麦克风…"; VoicePhase.RECORDING -> "松手发送，上滑取消"; VoicePhase.FINISHING -> "正在转写…"; VoicePhase.CANCELLING -> "正在结束…"; VoicePhase.ERROR -> "点上方重试"; else -> "按住说话" }, fontSize = 16.sp, color = Forest, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(when (state.phase) { VoicePhase.PREPARING, VoicePhase.IDLE -> "正在准备语音…"; VoicePhase.STARTING -> "正在打开麦克风…"; VoicePhase.RECORDING -> "松手发送，上滑取消"; VoicePhase.FINISHING -> "正在转写…"; VoicePhase.CANCELLING -> "正在结束…"; VoicePhase.ERROR -> "点上方重试"; else -> "按住说话" }, fontSize = 16.sp, color = Rust, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -60,9 +61,17 @@ import kotlinx.coroutines.delay
     val loaded = rows.itemSnapshotList.items
     LaunchedEffect(loaded, editor != null) { if (editor == null) frozen = loaded }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = { searchOpen = !searchOpen }) { Text("查找", fontSize = 12.sp) } }
+        // A paper search pill; tapping it opens the search field in place.
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp).heightIn(min = 44.dp).background(CardPaper, RoundedCornerShape(22.dp))
+            .border(1.dp, Line, RoundedCornerShape(22.dp)).bouncyClickable(pressedScale = .98f) { searchOpen = !searchOpen }.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            ReiconIcon("search", Modifier.size(17.dp), Muted)
+            Spacer(Modifier.width(8.dp))
+            Text(if (query.isBlank()) "查找" else "查找：$query", color = Muted, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
+            Text("${frozen.size} 张", style = NoteHandStyle)
+        }
         if (searchOpen) Field("查找标题或内容", query, { vm.query.value = it })
-        LazyVerticalGrid(columns = GridCells.Adaptive(160.dp * fontScale), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyVerticalGrid(columns = GridCells.Adaptive(150.dp * fontScale), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp), contentPadding = PaddingValues(top = 14.dp, bottom = 104.dp)) {
             if (frozen.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { EmptyState(if (query.isBlank()) "想到什么，写张小字条吧。" else "没有找到相关字条。") }
             itemsIndexed(frozen, key = { _, note -> note.meta.id }) { index, note ->
                 if (editor == null && index >= frozen.size - 6 && index < rows.itemCount) rows[index]
@@ -73,17 +82,26 @@ import kotlinx.coroutines.delay
                     positions[note.meta.id]?.takeIf { it.isAttached }?.boundsInWindow()?.let { vm.sourceBounds(note.meta.id, it.left, it.top, it.width, it.height) }
                 }
                 DisposableEffect(note.meta.id) { onDispose { positions.remove(note.meta.id); vm.sourceBounds(note.meta.id, 0f, 0f, 0f, 0f) } }
-                Column(Modifier.fillMaxWidth().heightIn(min = 140.dp).graphicsLayer { alpha = appear.value.coerceIn(0f, 1f); translationY = (1f - appear.value) * 16.dp.toPx() }.onGloballyPositioned {
+                val tilt = remember(note.meta.id) { stickyTilt(note.meta.id) }
+                val paper = remember(note.meta.id) { stickyColor(note.meta.id) }
+                val tape = remember(note.meta.id) { listOf(TapeCream, TapeKraft, TapeRust)[Math.floorMod(note.meta.id.hashCode() / 3, 3)] }
+                // Notes are stuck down: they drop in with a little extra tilt that settles onto their resting angle.
+                Column(Modifier.fillMaxWidth().heightIn(min = 140.dp).graphicsLayer {
+                    alpha = appear.value.coerceIn(0f, 1f); translationY = (1f - appear.value) * 22.dp.toPx()
+                    rotationZ = tilt + (1f - appear.value) * tilt * 2.5f
+                    val pop = .92f + .08f * appear.value; scaleX = pop; scaleY = pop
+                }.onGloballyPositioned {
                     val rect = it.boundsInWindow(); positions[note.meta.id] = it
                     vm.sourceBounds(note.meta.id, rect.left, rect.top, rect.width, rect.height)
                 }
-                    .background(Color(note.color), RoundedCornerShape(15.dp)).clickable {
+                    .washiTape(tape, at = .5f, width = 48.dp, height = 16.dp, angle = -tilt * 2f, rise = 7.dp)
+                    .paperCard(paper, torn = false, corner = 3.dp, lift = 3.dp, border = false).bouncyClickable(pressedScale = .95f) {
                         val r = positions[note.meta.id]?.takeIf { it.isAttached }?.boundsInWindow() ?: Rect.Zero
                         vm.open(note, r.left, r.top, r.width, r.height)
                     }.padding(14.dp)) {
-                    Text(note.title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(note.body, color = Muted, fontSize = 14.sp, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp, bottom = 12.dp))
-                    Text(java.time.Instant.ofEpochMilli(note.meta.updatedAt).atZone(java.time.ZoneId.of(note.meta.updatedZone)).toLocalDate().toString(), color = Muted, fontSize = 12.sp)
+                    Text(note.title, fontFamily = Display, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = Ink, modifier = Modifier.padding(top = 4.dp))
+                    Text(note.body, color = Ink.copy(alpha = .72f), fontSize = 14.sp, lineHeight = 21.sp, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
+                    Text(java.time.Instant.ofEpochMilli(note.meta.updatedAt).atZone(java.time.ZoneId.of(note.meta.updatedZone)).toLocalDate().toString(), style = NoteHandStyle.copy(fontSize = 12.sp, color = Ink.copy(alpha = .55f)))
                 }
             }
         }
@@ -133,7 +151,7 @@ import kotlinx.coroutines.delay
                 translationY = if (hasSource) f.sourceTop * (1f - p) else 0f
                 alpha = if (hasSource) 1f else p
                 clip = true
-            }, color = Color(f.draft.color), shape = RoundedCornerShape((15f * (1f - p)).dp)) {
+            }, color = stickyColor(f.draft.recordId ?: java.util.UUID.nameUUIDFromBytes(("note:" + f.draft.id).toByteArray()).toString()), shape = RoundedCornerShape((3f * (1f - p)).dp)) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 20.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { close() }, enabled = !saving, modifier = Modifier.semantics { contentDescription = "收起字条" }) { ReiconIcon("back", Modifier.size(20.dp)) }
@@ -147,13 +165,13 @@ import kotlinx.coroutines.delay
                         }
                     }
                     if (conflict) {
-                        Text("原字条已变化，输入仍保留。可查看当前版本，或另存新字条。", color = Forest, fontSize = 14.sp)
+                        Text("原字条已变化，输入仍保留。可查看当前版本，或另存新字条。", color = Rust, fontSize = 14.sp)
                         Row { TextButton(onClick = vm::showCurrent) { Text("查看新版", fontSize = 12.sp) }; TextButton(onClick = { vm.close(saveAsNew = true) }) { Text("另存新字条", fontSize = 12.sp) } }
                     }
                     BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) { val titleLimit = (maxHeight * .28f).coerceIn(48.dp, 96.dp)
                     Column(Modifier.fillMaxSize()) {
-                    BasicTextField(f.draft.title, { vm.update(title = it) }, Modifier.fillMaxWidth().heightIn(max = titleLimit).semantics { contentDescription = "字条标题" }.padding(vertical = 12.dp), textStyle = TextStyle(color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold), singleLine = false, maxLines = 2, cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.title.isEmpty()) Text("标题（可留空）", color = Muted, fontSize = 20.sp); inner() })
-                    BasicTextField(f.draft.body, { vm.update(body = it) }, Modifier.fillMaxWidth().weight(1f).semantics { contentDescription = "字条正文" }.focusRequester(bodyFocus).verticalScroll(rememberScrollState()).padding(bottom = 20.dp), textStyle = TextStyle(color = Ink, fontSize = 18.sp, lineHeight = 24.sp), cursorBrush = SolidColor(Forest), decorationBox = { inner -> if (f.draft.body.isEmpty()) Text("写点什么…", color = Muted, fontSize = 18.sp); inner() })
+                    BasicTextField(f.draft.title, { vm.update(title = it) }, Modifier.fillMaxWidth().heightIn(max = titleLimit).semantics { contentDescription = "字条标题" }.padding(vertical = 12.dp), textStyle = TextStyle(color = Ink, fontFamily = Display, fontSize = 24.sp, fontWeight = FontWeight.Bold), singleLine = false, maxLines = 2, cursorBrush = SolidColor(Rust), decorationBox = { inner -> if (f.draft.title.isEmpty()) Text("标题（可留空）", color = Ink.copy(alpha = .4f), fontFamily = Display, fontSize = 24.sp); inner() })
+                    BasicTextField(f.draft.body, { vm.update(body = it) }, Modifier.fillMaxWidth().weight(1f).semantics { contentDescription = "字条正文" }.focusRequester(bodyFocus).verticalScroll(rememberScrollState()).padding(bottom = 20.dp), textStyle = TextStyle(color = Ink, fontSize = 18.sp, lineHeight = 24.sp), cursorBrush = SolidColor(Rust), decorationBox = { inner -> if (f.draft.body.isEmpty()) Text("写点什么…", color = Ink.copy(alpha = .4f), fontSize = 18.sp); inner() })
                     } }
                     Text(if (saving) "正在保存…" else "${f.draft.body.length} / 2000", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
                 }

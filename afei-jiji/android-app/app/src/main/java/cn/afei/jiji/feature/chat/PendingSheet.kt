@@ -21,7 +21,7 @@ import cn.afei.jiji.feature.account.AppSheet
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (rows.isEmpty()) item { EmptyState("没有待处理的内容。") }
             items(rows, key = { it.turn.id }) { item -> Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) { Column(Modifier.padding(14.dp)) {
-                Text(when { item.committed -> "操作已完成，仅回复未完成"; item.turn.state == "awaiting_confirmation" -> if (item.confirmationCurrent) "等待确认，尚未修改" else "记录有变化，需要重新核对"; live?.turnId == item.turn.id -> "正在处理"; else -> "原话已保留，尚未入账" }, color = Forest)
+                Text(when { item.committed -> "操作已完成，仅回复未完成"; item.turn.state == "awaiting_confirmation" -> if (item.confirmationCurrent) "等待确认，尚未修改" else "记录有变化，需要重新核对"; live?.turnId == item.turn.id -> "正在处理"; else -> "原话已保留，尚未入账" }, color = Rust)
                 Text(timeText(item.turn.createdAt, item.turn.zoneId), color = Muted, style = MaterialTheme.typography.labelMedium)
                 Text(item.text, modifier = Modifier.padding(vertical = 12.dp))
                 item.previews.forEach { Text(it, color = Muted, modifier = Modifier.padding(bottom = 8.dp)) }

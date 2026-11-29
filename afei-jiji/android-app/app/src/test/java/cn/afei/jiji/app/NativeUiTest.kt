@@ -648,10 +648,11 @@ class NativeUiTest {
         capture("18-steward-profile-memory", dialog = true)
     }
 
-    @Test fun nativePageAndNavigationStartTogetherAndFinishWithinTheSameShortTransition() {
+    @Test fun nativePageAndNavigationStartTogetherAndSettleWithoutMovingAfterwards() {
         launch()
-        compose.onNodeWithText("今天想记点什么？").assertIsDisplayed()
-        val initialIcon = compose.onNodeWithTag("nav-icon-ai", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("magazine-title").assertTextEquals("今天，\n想记点什么？")
+        compose.onNodeWithText("今日亮点").assertIsDisplayed()
+        val startPill = compose.onNodeWithTag("tab-pill", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         compose.mainClock.autoAdvance = false
         fun advanceFrames(count: Int) { repeat(count) {
             compose.mainClock.advanceTimeByFrame()
@@ -668,25 +669,29 @@ class NativeUiTest {
             compose.onNodeWithContentDescription("打开健康").performClick()
             advanceFrames(4)
             capture("rc20-navigation-start-64ms", settle = false)
+            // The new page and the sliding pill both start at once; neither waits for the other.
             compose.onNodeWithText("留意变化，也照顾好自己").assertIsDisplayed()
-            assertTrue("Navigation waited for the page to finish", compose.onNodeWithTag("nav-icon-ai", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top > initialIcon.top + .5f)
-            advanceFrames(4)
-            capture("rc20-navigation-transfer-128ms", settle = false)
-            advanceFrames(10)
-            capture("rc20-navigation-complete-288ms", settle = false)
+            val moving = compose.onNodeWithTag("tab-pill", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertTrue("The pill waited for the page", moving.left > startPill.left + .5f)
+            advanceFrames(8)
+            capture("rc20-navigation-transfer-192ms", settle = false)
+            advanceFrames(63)
+            capture("rc20-navigation-complete-1200ms", settle = false)
             compose.onNodeWithTag("nav-health").assertIsSelected()
-            val destination = compose.onNodeWithTag("nav-icon-health", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            assertEquals("Icon rise outlasted the page transition", initialIcon.top, destination.top, 1f)
+            compose.onNodeWithTag("magazine-title").assertTextEquals("健康")
+            val pill = compose.onNodeWithTag("tab-pill", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val slot = compose.onNodeWithTag("nav-health").fetchSemanticsNode().boundsInRoot
+            assertEquals("The pill did not land on the chosen tab", slot.center.x, pill.center.x, 1.5f)
             val completed = pixels()
             advanceFrames(20)
-            capture("rc20-navigation-settled-608ms", settle = false)
+            capture("rc20-navigation-settled-1520ms", settle = false)
             val settled = pixels()
             assertEquals(completed.first, settled.first); assertEquals(completed.second, settled.second)
             val channels = intArrayOf(0, 8, 16, 24)
             val changed = completed.third.indices.count { index -> channels.any { shift ->
                 kotlin.math.abs(((completed.third[index] ushr shift) and 255) - ((settled.third[index] ushr shift) and 255)) > 2
             } }
-            assertEquals("Page or navigation still visibly moving after 288 ms", 0, changed)
+            assertEquals("Page or navigation still visibly moving after 1.2 s", 0, changed)
         } finally { compose.mainClock.autoAdvance = true }
     }
 
@@ -723,7 +728,8 @@ class NativeUiTest {
 
     @Test fun fiveNativeTabsOpenWithAnEmptyFirstInstall() {
         launch()
-        compose.onNodeWithText("今天想记点什么？").assertIsDisplayed()
+        compose.onNodeWithTag("magazine-title").assertTextEquals("今天，\n想记点什么？")
+        compose.onNodeWithText("今日亮点").assertIsDisplayed()
         capture("01-ai-empty")
         compose.onNodeWithContentDescription("打开记账").performClick()
         compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出")

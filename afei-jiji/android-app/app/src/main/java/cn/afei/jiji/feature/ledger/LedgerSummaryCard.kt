@@ -18,8 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cn.afei.jiji.app.ReiconIcon
-import cn.afei.jiji.app.TiltPanel
+import cn.afei.jiji.app.*
 import cn.afei.jiji.data.local.BalanceReadout
 import cn.afei.jiji.data.local.LedgerTotals
 import cn.afei.jiji.domain.LedgerMoneyEvent
@@ -31,7 +30,7 @@ import kotlin.math.ceil
     balance: BalanceReadout? = null, moneyEvent: LedgerMoneyEvent? = null, onMoneyFinished: () -> Unit = {}) {
     val clearFeedback by rememberUpdatedState(onMoneyFinished)
     DisposableEffect(Unit) { onDispose { clearFeedback() } }
-    TiltPanel(modifier.testTag("ledger-summary"), decorated = true, tiltMultiplier = 2f) {
+    TiltPanel(modifier.padding(top = 8.dp).washiTape(TapeRust, at = .18f, angle = -6f).testTag("ledger-summary"), decorated = true, tiltMultiplier = 1.4f) {
         SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
             val width = constraints.maxWidth
             val padding = 18.dp.roundToPx()
@@ -39,22 +38,22 @@ import kotlin.math.ceil
             val top = subcompose("totals") {
                 Column {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("当前余额", Modifier.weight(1f), color = Color(0xFFE4EFD9), fontSize = 12.sp, lineHeight = 18.sp)
-                        ReiconIcon("wallet", Modifier.size(22.dp).testTag("ledger-wallet-decoration"), Color(0xFFE5F0CF))
+                        Text("当前余额 · BALANCE", Modifier.weight(1f), style = KickerStyle)
+                        ReiconIcon("wallet", Modifier.size(22.dp).testTag("ledger-wallet-decoration"), Rust)
                     }
                     BalanceAmount(balance, moneyEvent, onMoneyFinished, Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 14.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        SummaryMetric("收入", totals?.income, Color(0xFFC1DF9E), "ledger-income", Modifier.weight(1f))
-                        Box(Modifier.padding(horizontal = 16.dp).width(.5.dp).height(35.dp).background(Color.White.copy(alpha = .16f)))
-                        SummaryMetric("支出", totals?.expense, Color(0xFFEADBB5), "ledger-expense", Modifier.weight(1f))
+                        SummaryMetric("收入", totals?.income, Sage, "ledger-income", Modifier.weight(1f))
+                        Box(Modifier.padding(horizontal = 16.dp).width(1.dp).height(35.dp).background(Line))
+                        SummaryMetric("支出", totals?.expense, Rust, "ledger-expense", Modifier.weight(1f))
                     }
                 }
             }.single().measure(Constraints(maxWidth = width))
             val bottom = subcompose("quota") {
                 Column(Modifier.testTag("ledger-quota-summary"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(when (quota?.quota?.period) { "day" -> "每日配额"; "week" -> "每周配额"; "month" -> "每月配额"; else -> "消费配额" }, Modifier.weight(1f), color = Color(0xFFE4EFD9), fontSize = 12.sp, lineHeight = 18.sp)
-                        Text(quota?.quota?.let { "¥${Money.format(it.limitCents)}" } ?: if (quota == null) "—" else "未设置", color = Color(0xFFF0F6E5), fontSize = 12.sp, lineHeight = 18.sp)
+                        Text(when (quota?.quota?.period) { "day" -> "每日配额"; "week" -> "每周配额"; "month" -> "每月配额"; else -> "消费配额" }, Modifier.weight(1f), color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                        Text(quota?.quota?.let { "¥${Money.format(it.limitCents)}" } ?: if (quota == null) "—" else "未设置", color = Ink, fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
                     }
                     if (quota?.quota != null) QuotaMeter(quota, compact = true)
                 }
@@ -62,7 +61,7 @@ import kotlin.math.ceil
             val cardHeight = maxOf(222.dp.roundToPx(), ceil((top.height + padding + gap) * 1.5).toInt(), (bottom.height + padding + gap) * 3)
             val dividerY = cardHeight * 2 / 3 - padding
             val divider = subcompose("divider") {
-                HorizontalDivider(Modifier.testTag("ledger-summary-divider"), thickness = .5.dp, color = Color.White.copy(alpha = .18f))
+                HorizontalDivider(Modifier.testTag("ledger-summary-divider"), thickness = 1.dp, color = Line)
             }.single().measure(Constraints.fixedWidth(width))
             layout(width, cardHeight - padding * 2) {
                 top.placeRelative(0, 0)
@@ -76,10 +75,10 @@ import kotlin.math.ceil
 @Composable private fun SummaryMetric(label: String, cents: Long?, dot: Color, tag: String, modifier: Modifier) {
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(5.dp).background(dot, CircleShape))
+            Box(Modifier.size(7.dp).background(dot, CircleShape))
             Spacer(Modifier.width(6.dp))
-            Text(label, Modifier.testTag("$tag-label"), color = Color(0xFFE4EFD9), fontSize = 11.sp, lineHeight = 16.sp)
+            Text(label, Modifier.testTag("$tag-label"), color = Muted, fontSize = 12.sp, lineHeight = 16.sp)
         }
-        Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.fillMaxWidth().padding(top = 3.dp).testTag(tag), color = Color.White, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+        Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.fillMaxWidth().padding(top = 3.dp).testTag(tag), color = Ink, fontFamily = Display, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
     }
 }

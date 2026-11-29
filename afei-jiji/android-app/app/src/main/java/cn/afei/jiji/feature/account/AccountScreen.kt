@@ -31,9 +31,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-@Composable fun SettingRow(icon: String, title: String, value: String = "", onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 57.dp).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        ReiconIcon(icon, Modifier.size(20.dp))
+@Composable fun SettingRow(icon: String, title: String, value: String = "", onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null, number: Int? = null) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 57.dp).bouncyClickable(pressedScale = .985f, onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Settings read like a magazine contents page: a serif number, the entry, then its value.
+        if (number != null) Text("%02d".format(number), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Rust, modifier = Modifier.width(30.dp))
+        else ReiconIcon(icon, Modifier.size(20.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 10.dp)) {
             Text(title, fontSize = 16.sp)
             if (value.isNotBlank()) Text(value, fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
@@ -41,7 +43,9 @@ import java.time.LocalDate
         if (trailing != null) trailing() else ReiconIcon("next", Modifier.size(16.dp), Muted)
     }
 }
-@Composable private fun SettingGroup(content: @Composable ColumnScope.() -> Unit) { Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)), content = content) }
+@Composable private fun SettingGroup(content: @Composable ColumnScope.() -> Unit) { Column(Modifier.fillMaxWidth().paperCard(torn = false, corner = 10.dp), content = content) }
+@Composable private fun ColumnScope.Rule() { DashedRule(Modifier.padding(horizontal = 14.dp)) }
+@Composable private fun paperSwitchColors() = SwitchDefaults.colors(checkedThumbColor = CardPaper, checkedTrackColor = Rust, uncheckedThumbColor = Kraft, uncheckedTrackColor = Soft, uncheckedBorderColor = Line)
 
 @Composable fun AccountScreen(vm: AccountViewModel, onSearch: (() -> Unit)? = null, onOpen: (String) -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
@@ -51,36 +55,41 @@ import java.time.LocalDate
     fun toggleNotifications() { if (s.notifications) vm.updateSettings { it.copy(notifications = false) } else if (Build.VERSION.SDK_INT >= 33) { permissionEpoch = vm.currentEpoch(); if (permissionEpoch != null) permission.launch(Manifest.permission.POST_NOTIFICATIONS) } else vm.updateSettings { it.copy(notifications = true) } }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         PageHeader("我的", "让这里用起来，更像你自己的", onSearch = onSearch)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 22.dp)) {
-            Row(Modifier.padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(54.dp).background(Soft, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { ReiconIcon("me", Modifier.size(28.dp)) }
-                Column(Modifier.padding(start = 13.dp)) { Text("我的日常", fontSize = 17.sp, fontWeight = FontWeight.SemiBold); Text("记录在这里，习惯由你决定。", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 5.dp)) }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
+            // Profile card: a torn sheet taped down, with a round peach avatar like a stamped portrait.
+            Row(Modifier.padding(top = 16.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeRust, at = .2f, angle = -7f).paperCard(seed = 21).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(58.dp).background(Peach, androidx.compose.foundation.shape.CircleShape).border(2.dp, CardPaper, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) { ReiconIcon("me", Modifier.size(28.dp), Rust) }
+                Column(Modifier.padding(start = 14.dp).weight(1f)) {
+                    Text("我的日常", style = SectionTitleStyle.copy(fontSize = 21.sp, lineHeight = 26.sp))
+                    Text("记录在这里，习惯由你决定。", style = NoteHandStyle, modifier = Modifier.padding(top = 5.dp))
+                }
             }
             SmallSection("管家与 AI")
             SettingGroup {
-                SettingRow("key", "AI 服务接入", if (key && s.externalAiAcknowledged) s.model.ifBlank { "尚未选模型" } else "未接入", { onOpen("api") })
-                SettingRow("ai", "管家的性格", "角色与聊天用量", { onOpen("persona") })
-                SettingRow("health", "记忆", if (s.memoryActive) "已开启" else "已关闭", { onOpen("memory") })
+                SettingRow("key", "AI 服务接入", if (key && s.externalAiAcknowledged) s.model.ifBlank { "尚未选模型" } else "未接入", { onOpen("api") }, number = 1)
+                Rule(); SettingRow("ai", "管家的性格", "角色与聊天用量", { onOpen("persona") }, number = 2)
+                Rule(); SettingRow("health", "记忆", if (s.memoryActive) "已开启" else "已关闭", { onOpen("memory") }, number = 3)
             }
             SmallSection("使用习惯")
             SettingGroup {
-                SettingRow("bell", "后台通知", onClick = ::toggleNotifications, trailing = { Switch(s.notifications, onCheckedChange = { toggleNotifications() }, modifier = Modifier.height(33.dp)) })
-                SettingRow("plan", "免打扰时段", if (s.dndEnabled) "${s.dndStart} — ${s.dndEnd}" else "未启用", { onOpen("quiet") })
-                SettingRow("more", "默认打开的页面", MainTab.entries.firstOrNull { it.name.lowercase() == s.defaultPage }?.label ?: "AI 管家", { onOpen("default") })
+                SettingRow("bell", "后台通知", onClick = ::toggleNotifications, trailing = { Switch(s.notifications, onCheckedChange = { toggleNotifications() }, modifier = Modifier.height(33.dp), colors = paperSwitchColors()) }, number = 4)
+                Rule(); SettingRow("plan", "免打扰时段", if (s.dndEnabled) "${s.dndStart} — ${s.dndEnd}" else "未启用", { onOpen("quiet") }, number = 5)
+                Rule(); SettingRow("more", "默认打开的页面", MainTab.entries.firstOrNull { it.name.lowercase() == s.defaultPage }?.label ?: "AI 管家", { onOpen("default") }, number = 6)
             }
             SmallSection("记录与追溯")
             SettingGroup {
-                SettingRow("plan", "历史操控账本", "添加、修改、删除", { onOpen("history") })
-                SettingRow("backup", "回收站", "找回误删记录", { onOpen("trash") })
+                SettingRow("plan", "历史操控账本", "添加、修改、删除", { onOpen("history") }, number = 7)
+                Rule(); SettingRow("backup", "回收站", "找回误删记录", { onOpen("trash") }, number = 8)
             }
             SmallSection("数据与备份")
             SettingGroup {
-                SettingRow("backup", "导出本地备份", "记录、聊天和印象", { onOpen("export") })
-                SettingRow("backup", "恢复备份", "先查看，再恢复", { onOpen("import") })
-                SettingRow("backup", "恢复前的副本", "保存副本或撤回恢复", { onOpen("restore-point") })
-                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { ReiconIcon("plan", Modifier.size(17.dp)); Column(Modifier.padding(start = 13.dp)) { Text("日期显示到分钟", fontSize = 14.sp); Text("记录发生时间和实际操作时间分别保留", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 5.dp)) } }
+                SettingRow("backup", "导出本地备份", "记录、聊天和印象", { onOpen("export") }, number = 9)
+                Rule(); SettingRow("backup", "恢复备份", "先查看，再恢复", { onOpen("import") }, number = 10)
+                Rule(); SettingRow("backup", "恢复前的副本", "保存副本或撤回恢复", { onOpen("restore-point") }, number = 11)
+                Rule()
+                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { ReiconIcon("plan", Modifier.size(17.dp), Kraft); Column(Modifier.padding(start = 13.dp)) { Text("日期显示到分钟", fontSize = 14.sp); Text("记录发生时间和实际操作时间分别保留", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 5.dp)) } }
             }
-            Text("个人使用 · 本地记录", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp))
+            Text("— 个人使用 · 本地记录 —", style = KickerStyle, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp))
             TextButton(onClick = { onOpen("licenses") }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("版本 ${BuildConfig.VERSION_NAME} · 开源许可", color = Muted, fontSize = 12.sp) }
         }
     }

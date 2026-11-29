@@ -66,7 +66,7 @@ import cn.afei.jiji.data.settings.AppSettings
         }
         state.message?.let { message -> Surface(color = if (state.failed) MaterialTheme.colorScheme.errorContainer else Soft, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "连接状态" }) {
-            Text(message, fontSize = 14.sp, lineHeight = 24.sp, color = if (state.failed) MaterialTheme.colorScheme.onErrorContainer else Forest, modifier = Modifier.padding(12.dp))
+            Text(message, fontSize = 14.sp, lineHeight = 24.sp, color = if (state.failed) MaterialTheme.colorScheme.onErrorContainer else Rust, modifier = Modifier.padding(12.dp))
         } }
         Text("日常模型", fontSize = 14.sp, color = Muted)
         Box {

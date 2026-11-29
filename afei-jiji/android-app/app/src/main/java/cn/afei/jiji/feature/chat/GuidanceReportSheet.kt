@@ -22,11 +22,11 @@ import kotlinx.serialization.json.Json
     AppSheet("方案讨论与资料", close) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Text(when (value.stage) { "clarifying" -> "了解你的需求"; "research" -> "查阅相关资料"; "proposal" -> "方案待你确认"; "active" -> "方案已保存"; "closed" -> "讨论已结束"; else -> "建议与方案讨论" }, color = Forest)
+                Text(when (value.stage) { "clarifying" -> "了解你的需求"; "research" -> "查阅相关资料"; "proposal" -> "方案待你确认"; "active" -> "方案已保存"; "closed" -> "讨论已结束"; else -> "建议与方案讨论" }, color = Rust)
                 Text("这里保存这次讨论的概要和资料。建议可继续完善；网页后续更新以原网页为准。", color = Muted, fontSize = 12.sp)
             }
             if (value.summary.isNotBlank()) item { Surface(shape = MaterialTheme.shapes.medium) { Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Text("讨论概要", color = Forest); Text(value.summary, modifier = Modifier.padding(top = 6.dp)); Text("包含待确认的方案假设", color = Muted, fontSize = 12.sp)
+                Text("讨论概要", color = Rust); Text(value.summary, modifier = Modifier.padding(top = 6.dp)); Text("包含待确认的方案假设", color = Muted, fontSize = 12.sp)
             } } }
             items(findings) { finding ->
                 val assessed = runCatching { WebEvidence.assess(finding, sources) }.getOrNull()
@@ -38,7 +38,7 @@ import kotlinx.serialization.json.Json
             }
             if (sources.isEmpty()) item { Text("尚未读取公开资料。", color = Muted) }
             items(sources, key = { it.id }) { source -> Surface(shape = MaterialTheme.shapes.medium) { Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Text("${source.id} · ${source.title}", color = Forest)
+                Text("${source.id} · ${source.title}", color = Rust)
                 Text(WebEvidence.authorityLabel(source) + " · " + when { source.abstractOnly -> "论文摘要"; source.read -> "已读取内容"; source.retrievedAt == 0L -> "机构入口，尚未读取"; else -> "搜索摘要，尚未读正文" }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
                 source.published?.takeIf { it.isNotBlank() }?.let { Text("资料日期：$it", color = Muted, fontSize = 12.sp) }
                 if (source.retrievedAt > 0) Text("获取：${timeText(source.retrievedAt)}", color = Muted, fontSize = 12.sp)

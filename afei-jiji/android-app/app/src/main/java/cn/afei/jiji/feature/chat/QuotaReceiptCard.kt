@@ -25,7 +25,7 @@ private fun snapshot(json: Json, raw: String?): Quota? = raw?.let { runCatching 
     history: () -> Unit, edit: () -> Unit, undo: (ChangeEvent) -> Unit) {
     val last = events.maxBy { it.afterVersion }
     val recorded = snapshot(json, last.afterJson) ?: snapshot(json, last.beforeJson)
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Soft, RoundedCornerShape(14.dp)).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp).paperCard(seed = 17).padding(horizontal = 14.dp, vertical = 16.dp)) {
         Text(when { events.all { it.undone } -> "本次配额设置已撤销"; recorded?.meta?.deletedAt != null -> "本次配额已关闭"; else -> "本次配额设置" }, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Text(recorded?.let(::recordText) ?: last.summary, fontSize = 14.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 8.dp))
         if (current != null && current.meta.version != last.afterVersion && !last.undone)
@@ -45,7 +45,7 @@ private fun snapshot(json: Json, raw: String?): Quota? = raw?.let { runCatching 
     SheetFrame("配额修改经过", close) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             items(events.sortedBy { it.afterVersion }, key = { it.id }) { event ->
-                Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(14.dp)) {
+                Column(Modifier.fillMaxWidth().background(CardPaper, RoundedCornerShape(12.dp)).padding(14.dp)) {
                     Text("${event.action} · ${timeText(event.at, event.zoneId)}${if (event.undone) " · 已撤销" else ""}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     val before = snapshot(json, event.beforeJson)
                     val after = snapshot(json, event.afterJson)

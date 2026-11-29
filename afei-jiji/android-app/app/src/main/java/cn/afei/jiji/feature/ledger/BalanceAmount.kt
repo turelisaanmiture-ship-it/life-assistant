@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.afei.jiji.R
 import cn.afei.jiji.app.rememberMotionEnabled
+import cn.afei.jiji.app.Ink
+import cn.afei.jiji.app.Muted
+import cn.afei.jiji.app.Display
 import cn.afei.jiji.data.local.BalanceReadout
 import cn.afei.jiji.data.local.LedgerType
 import cn.afei.jiji.domain.BalanceRules
@@ -67,8 +70,8 @@ internal fun groupedBalance(cents: Long): String {
         BoxWithConstraints(modifier) {
             val cents = balance?.cents
             val value = cents?.let(::groupedBalance)
-            fun style(size: Int) = TextStyle(color = Color(0xFFF5FAED), fontSize = size.sp, lineHeight = (size * 1.15f).sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
-            val size = if (value == null) 30 else (34 downTo 14).firstOrNull {
+            fun style(size: Int) = TextStyle(color = Ink, fontFamily = Display, fontSize = size.sp, lineHeight = (size * 1.15f).sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+            val size = if (value == null) 30 else (48 downTo 14).firstOrNull {
                 measurer.measure(AnnotatedString("¥ $value"), style(it), softWrap = false).size.width <= constraints.maxWidth
             } ?: 14
             val fits = value == null || measurer.measure(AnnotatedString("¥ $value"), style(size), softWrap = false).size.width <= constraints.maxWidth
@@ -80,7 +83,7 @@ internal fun groupedBalance(cents: Long): String {
                 Text("¥", Modifier.padding(end = 5.dp, bottom = 2.dp), style = style(size).copy(fontSize = (size * .65f).sp))
                 value.forEachIndexed { index, character ->
                     val decimal = index >= value.lastIndexOf('.')
-                    val digitStyle = if (decimal) style(size).copy(fontSize = (size * .66f).sp, lineHeight = (size * .76f).sp, color = Color(0xFFE1EED4)) else style(size)
+                    val digitStyle = if (decimal) style(size).copy(fontSize = (size * .66f).sp, lineHeight = (size * .76f).sp, color = Muted) else style(size)
                     val characterKey = if (decimal) "fraction-${value.length - index}" else "whole-${value.lastIndexOf('.') - index}"
                     key(characterKey) {
                         if (character.isDigit()) BalanceDigit(character.digitToInt(), direction, motion, digitStyle, measurer)

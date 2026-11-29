@@ -17,7 +17,7 @@ import cn.afei.jiji.feature.account.AppSheet
         Text("最多列出20项本轮查询或提供过的背景，不代表每条都被用于回答。", color = Muted)
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp)) {
             items(sources) { source -> TextButton(onClick = { select(source) }, modifier = Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth()) {
-                Text(recordModuleLabel(source.module), color = Forest)
+                Text(recordModuleLabel(source.module), color = Rust)
                 Text(if (source.id == null) "${source.from} 至 ${source.until} · 统计明细" else records[source.module to source.id]?.label?.take(100) ?: "查看原记录")
             } } }
         }

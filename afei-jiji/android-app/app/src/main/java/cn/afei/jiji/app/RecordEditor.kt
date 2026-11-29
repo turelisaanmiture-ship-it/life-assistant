@@ -172,7 +172,7 @@ fun PlanKind.chinese(): String = when (this) { PlanKind.DAY -> "日计划"; Plan
     Text("修改从今天生效，历史查看保留当时规则；当前周期已有的匹配支出会计入。", color = Muted, fontSize = 12.sp)
     status?.takeIf { it.quota?.meta?.id == record.meta.id }?.let {
         SmallSection("当前使用情况")
-        Column(Modifier.fillMaxWidth().background(Forest, RoundedCornerShape(14.dp)).padding(14.dp)) { QuotaMeter(it) }
+        Column(Modifier.fillMaxWidth().paperCard(corner = 14.dp, torn = false).padding(14.dp)) { QuotaMeter(it) }
     }
     Submit(busy, onSave) { record.copy(period = period, limitCents = Money.parse(amount), categoriesJson = Json.encodeToString(chosen.sorted()), remind = remind,
         categoryLimitsJson = Json.encodeToString(limitFields.filterValues { it.isNotBlank() }.mapValues { Money.parse(it.value) })) }

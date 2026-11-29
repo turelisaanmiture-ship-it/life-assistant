@@ -22,7 +22,7 @@ import cn.afei.jiji.domain.*
     var expanded by rememberSaveable(row.plan.meta.id, row.sourceDay.toString()) { mutableStateOf(false) }
     val checked = if (row.progress?.done == true) steps.map { it.id }.toSet() else PlanContent.checked(row.progress)
     TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
-        Text("动作 ${checked.size}/${steps.size} · ${if (expanded) "收起" else "展开"}", modifier = Modifier.weight(1f), color = Forest, fontSize = 12.sp)
+        Text("动作 ${checked.size}/${steps.size} · ${if (expanded) "收起" else "展开"}", modifier = Modifier.weight(1f), color = Rust, fontSize = 12.sp)
     }
     if (expanded) {
         if (row.progress?.stepsSnapshotJson != null && row.progress.stepsSnapshotJson != row.plan.stepsJson) Text("这次保留开始时的动作，后续安排使用修改后的清单。", color = Muted, fontSize = 12.sp)

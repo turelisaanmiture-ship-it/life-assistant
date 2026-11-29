@@ -36,8 +36,8 @@ import cn.afei.jiji.domain.RecordSnapshot
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 25.dp)) {
             if (rows.itemCount == 0 && rows.loadState.refresh is LoadState.NotLoading) item { EmptyState("还没有符合条件的操作。查看、切页和聊天回复不会伪造业务历史。") }
-            items(rows.itemCount, key = rows.itemKey { it.id }) { i -> rows[i]?.let { event -> Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).clickable { vm.detail.value = event }.padding(13.dp)) {
-                Row { Text("${event.actor} · ${event.action}${if (event.undone) " · 已撤销" else ""}", color = Forest, fontSize = 14.sp, modifier = Modifier.weight(1f)); Text(timeText(event.at, event.zoneId), color = Muted, fontSize = 12.sp) }
+            items(rows.itemCount, key = rows.itemKey { it.id }) { i -> rows[i]?.let { event -> Column(Modifier.fillMaxWidth().background(CardPaper, RoundedCornerShape(13.dp)).clickable { vm.detail.value = event }.padding(13.dp)) {
+                Row { Text("${event.actor} · ${event.action}${if (event.undone) " · 已撤销" else ""}", color = Rust, fontSize = 14.sp, modifier = Modifier.weight(1f)); Text(timeText(event.at, event.zoneId), color = Muted, fontSize = 12.sp) }
                 Text(event.summary, fontSize = 16.sp, modifier = Modifier.padding(top = 7.dp), maxLines = 2)
             } } }
             if (rows.loadState.append is LoadState.Loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -47,7 +47,7 @@ import cn.afei.jiji.domain.RecordSnapshot
     detail?.let { event -> AlertDialog(onDismissRequest = { vm.detail.value = null }, title = { Text("${event.actor} · ${event.action}") }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
         Text("实际操作 ${timeText(event.at, event.zoneId)}\n${event.zoneId}", fontSize = 12.sp, color = Muted)
         listOf("之前" to event.beforeJson, "之后" to event.afterJson).forEach { (label, raw) ->
-            Text(label, fontSize = 16.sp, color = Forest, modifier = Modifier.padding(top = 16.dp, bottom = 7.dp))
+            Text(label, fontSize = 16.sp, color = Rust, modifier = Modifier.padding(top = 16.dp, bottom = 7.dp))
             val snapshot = raw?.let { runCatching { vm.json.decodeFromString<RecordSnapshot>(it) }.getOrNull() }
             Text(snapshot?.record?.let(::recordText) ?: if (raw == null) "无" else "快照不可读", fontSize = 14.sp, lineHeight = 25.sp)
             snapshot?.progress?.let { Text("${it.day} ${if (it.done) "已完成" else "未完成"}", fontSize = 14.sp) }
@@ -66,7 +66,7 @@ import cn.afei.jiji.domain.RecordSnapshot
         Field("查找已删除内容", query, { vm.trashQuery.value = it })
         LazyColumn(Modifier.weight(1f).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 25.dp)) {
             if (rows.itemCount == 0 && rows.loadState.refresh is LoadState.NotLoading) item { EmptyState("没有符合条件的已删除记录。") }
-            items(rows.itemCount, key = rows.itemKey { it.kind + it.id }) { i -> rows[i]?.let { item -> Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            items(rows.itemCount, key = rows.itemKey { it.kind + it.id }) { i -> rows[i]?.let { item -> Row(Modifier.fillMaxWidth().background(CardPaper, RoundedCornerShape(13.dp)).padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(item.title.ifBlank { "一条记录" }, fontSize = 16.sp, maxLines = 2); Text("${item.kind} · 删除于 ${timeText(item.deletedAt)}", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp)) }
                 TextButton(onClick = { vm.restore(item) }, enabled = item.id !in busy) { Text("恢复", fontSize = 14.sp) }
             } } }

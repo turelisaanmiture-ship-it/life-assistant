@@ -27,11 +27,11 @@ import kotlin.math.ceil
         val gap = 6.dp.roundToPx()
         val available = (width - button * 2).coerceAtLeast(0)
         val range = subcompose("range") {
-            Box(Modifier.testTag("date-range")) { if (currentContent != null) currentContent() else current?.let { Text(it, color = Forest, fontSize = 12.sp) } }
+            Box(Modifier.testTag("date-range")) { if (currentContent != null) currentContent() else current?.let { Text(it, color = Rust, fontSize = 12.sp) } }
         }.single().measure(Constraints(maxWidth = available))
         val spacing = if (range.width > 0) gap else 0
         val dateAvailable = (available - range.width - spacing).coerceAtLeast(1)
-        fun style(size: Int) = TextStyle(fontSize = size.sp, lineHeight = (size + 6).sp, fontWeight = FontWeight.SemiBold)
+        fun style(size: Int) = TextStyle(fontFamily = Display, fontSize = size.sp, lineHeight = (size + 6).sp, fontWeight = FontWeight.Bold, color = Ink)
         fun textWidth(size: Int) = ceil(measurer.measure(AnnotatedString(title), style(size), softWrap = false).multiParagraph.maxIntrinsicWidth).toInt() + 1.dp.roundToPx()
         val fontSize = (18 downTo 14).firstOrNull { textWidth(it) <= dateAvailable } ?: 14
         val dateWidth = textWidth(fontSize).coerceAtMost(dateAvailable)

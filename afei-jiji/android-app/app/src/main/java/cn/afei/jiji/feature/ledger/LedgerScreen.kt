@@ -70,34 +70,43 @@ import java.time.format.DateTimeFormatter
     var until by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         PageHeader("记账", "把每一笔记清楚", onSearch = onSearch, actions = listOf(PageAction("记一笔", "plus", vm::newEntry), PageAction("设置当前余额", "wallet", vm::configureBalance), PageAction("配额", "ledger", vm::configureQuota)))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+        val seen = rememberSeenSet()
+        // Rows sit edge to edge on one long receipt, so the list itself has no gaps; other blocks bring their own spacing.
+        LazyColumn(contentPadding = PaddingValues(bottom = 104.dp)) {
             item {
                 DateHeader(period.title, null, period.unit.previous, period.unit.next, { vm.shiftPeriod(-1) }, { vm.shiftPeriod(1) })
             }
             item {
-                LedgerSummaryCard(totals, quota, filter != LedgerFilter(), Modifier.padding(horizontal = 3.dp), balance, moneyEvent) { moneyEvent = null }
+                LedgerSummaryCard(totals, quota, filter != LedgerFilter(), Modifier.padding(horizontal = 3.dp, vertical = 6.dp).paperEnter("summary", 0, seen), balance, moneyEvent) { moneyEvent = null }
             }
-            item { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            item { FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(Modifier.heightIn(min = 44.dp).testTag("ledger-flow-heading"), verticalAlignment = Alignment.CenterVertically) {
-                    Text("流水", fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Text(totals?.let { " · ${it.count} 笔" }.orEmpty(), color = Muted, fontSize = 12.sp)
+                    Box(Modifier.width(14.dp).height(2.dp).background(Rust)); Spacer(Modifier.width(8.dp))
+                    Text("流水", style = SectionTitleStyle); Text(" · 收据流水" + totals?.let { " · ${it.count} 笔" }.orEmpty(), color = Muted, fontSize = 12.sp)
                 }
                 Box(Modifier.testTag("ledger-period-control")) {
-                    TextButton(onClick = { periodMenu = true }, modifier = Modifier.semantics { contentDescription = "选择日期范围" }) { Text(period.unit.label, fontSize = 12.sp); Spacer(Modifier.width(3.dp)); ReiconIcon("down", Modifier.size(12.dp)) }
-                    DropdownMenu(expanded = periodMenu, onDismissRequest = { periodMenu = false }, containerColor = Color.White, shape = RoundedCornerShape(16.dp)) {
-                        LedgerUnit.entries.forEach { unit -> DropdownMenuItem(text = { Text(unit.label, color = if (unit == period.unit) Forest else Ink) }, onClick = { vm.choosePeriod(unit); periodMenu = false }) }
+                    TextButton(onClick = { periodMenu = true }, modifier = Modifier.semantics { contentDescription = "选择日期范围" }) { Text(period.unit.label, fontSize = 12.sp, color = Rust); Spacer(Modifier.width(3.dp)); ReiconIcon("down", Modifier.size(12.dp), Rust) }
+                    DropdownMenu(expanded = periodMenu, onDismissRequest = { periodMenu = false }, containerColor = CardPaper, shape = RoundedCornerShape(16.dp)) {
+                        LedgerUnit.entries.forEach { unit -> DropdownMenuItem(text = { Text(unit.label, color = if (unit == period.unit) Rust else Ink) }, onClick = { vm.choosePeriod(unit); periodMenu = false }) }
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { searchOpen = !searchOpen; filterError = null; query = filter.query; from = filter.from; until = filter.until }) { Text("查找", fontSize = 12.sp) }
+                TextButton(onClick = { searchOpen = !searchOpen; filterError = null; query = filter.query; from = filter.from; until = filter.until }) { Text("查找", fontSize = 12.sp, color = Rust) }
             } }
+            item { Spacer(Modifier.height(4.dp)) }
             item { LedgerFilters(filter.type, filter.query.isNotBlank() || filter.from.isNotBlank() || filter.until.isNotBlank(), { vm.search(filter.copy(type = it)) }, { query = filter.query; from = filter.from; until = filter.until; searchOpen = true; filterError = null }) }
-            if (rows.loadState.refresh is androidx.paging.LoadState.Loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            item { Spacer(Modifier.height(12.dp)) }
+            if (rows.loadState.refresh is androidx.paging.LoadState.Loading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Rust, trackColor = Soft) }
             if (rows.itemCount == 0 && rows.loadState.refresh is androidx.paging.LoadState.NotLoading) item { EmptyState(if (filter.query.isBlank()) "还没有记录，记下第一笔吧。" else "没有找到相关记录。") }
             items(count = rows.itemCount, key = rows.itemKey { it.meta.id }) { index ->
                 rows[index]?.takeIf { row -> row.occurredDate >= period.start.toString() && row.occurredDate <= period.end.toString() &&
                     (filter.from.isBlank() || row.occurredDate >= filter.from) && (filter.until.isBlank() || row.occurredDate <= filter.until) && (filter.type.isBlank() || row.type.name == filter.type) && (filter.query.isBlank() || row.note.contains(filter.query, true) || row.category.contains(filter.query, true) || Money.format(row.cents).contains(filter.query)) }?.let { row ->
-                    if (index == 0 || rows.peek(index - 1)?.occurredDate != row.occurredDate) Text(row.occurredDate, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
-                    LedgerRow(row) { vm.edit(row) }
+                    val firstOfDay = index == 0 || rows.peek(index - 1)?.occurredDate != row.occurredDate
+                    val lastOfDay = index + 1 >= rows.itemCount || rows.peek(index + 1)?.occurredDate != row.occurredDate
+                    Column(Modifier.paperEnter(row.meta.id, index, seen)) {
+                        if (firstOfDay) ReceiptDate(row.occurredDate, top = index != 0)
+                        LedgerRow(row, last = lastOfDay) { vm.edit(row) }
+                    }
                 }
             }
         }
@@ -118,26 +127,45 @@ import java.time.format.DateTimeFormatter
 
 }
 
-@Composable fun LedgerRow(row: LedgerEntry, onClick: () -> Unit) {
+/** The date line that opens each day on the receipt: a torn top edge, the day, and dashes either side. */
+@Composable private fun ReceiptDate(date: String, top: Boolean) {
+    val label = remember(date) { runCatching { LocalDate.parse(date).let { "${it.monthValue}月${it.dayOfMonth}日 · 周${"一二三四五六日"[it.dayOfWeek.value - 1]}" } }.getOrDefault(date) }
+    Column(Modifier.fillMaxWidth().padding(top = if (top) 14.dp else 0.dp)) {
+        Box(Modifier.fillMaxWidth().height(8.dp).background(CardPaper, TornPaperShape(date.hashCode(), top = true, bottom = false)))
+        Row(Modifier.fillMaxWidth().background(CardPaper).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            DashedRule(Modifier.weight(1f), Kraft.copy(alpha = .5f))
+            Text(label, Modifier.padding(horizontal = 10.dp), style = KickerStyle.copy(color = Kraft))
+            DashedRule(Modifier.weight(1f), Kraft.copy(alpha = .5f))
+        }
+    }
+}
+
+@Composable fun LedgerRow(row: LedgerEntry, last: Boolean = true, onClick: () -> Unit) {
     val amount = (when (row.type) { LedgerType.EXPENSE -> "−"; LedgerType.TRANSFER -> ""; else -> "+" }) + Money.format(row.cents)
     val scale = LocalDensity.current.fontScale
-    BoxWithConstraints(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(14.dp)) {
+    val amountStyle = androidx.compose.ui.text.TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFeatureSettings = "tnum",
+        color = if (row.type == LedgerType.INCOME) Rust else Ink)
+    Column(Modifier.fillMaxWidth().background(CardPaper, if (last) TornPaperShape(row.meta.id.hashCode(), top = false, bottom = true) else androidx.compose.ui.graphics.RectangleShape)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().bouncyClickable(pressedScale = .985f, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp)) {
         val stacked = maxWidth.value / scale < 300 || amount.length > 11
         Row(verticalAlignment = Alignment.Top) {
-            Box(Modifier.size(36.dp).background(Soft, CircleShape), contentAlignment = Alignment.Center) { ReiconIcon(when (row.category) { "伙食" -> "food"; "饮水" -> "water"; "交通" -> "transport"; "购物" -> "shopping"; else -> "ledger" }, Modifier.size(19.dp)) }
+            Box(Modifier.size(36.dp).background(Soft, CircleShape), contentAlignment = Alignment.Center) { ReiconIcon(when (row.category) { "伙食" -> "food"; "饮水" -> "water"; "交通" -> "transport"; "购物" -> "shopping"; else -> "ledger" }, Modifier.size(19.dp), Kraft) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 if (stacked) {
                     Text(row.note.ifBlank { row.category }, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    Text(amount, color = if (row.type == LedgerType.INCOME) Forest else Ink, fontSize = 18.sp, modifier = Modifier.padding(top = 5.dp))
+                    Text(amount, style = amountStyle, modifier = Modifier.padding(top = 5.dp))
                 } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(row.note.ifBlank { row.category }, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                    Text(amount, color = if (row.type == LedgerType.INCOME) Forest else Ink, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
+                    Text(amount, style = amountStyle, modifier = Modifier.padding(start = 8.dp))
                 }
                 Text(row.category + " · " + row.type.chinese() + if (row.occurredTime != null) " · ${row.occurredTime}" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
                 val at = remember(row.meta.createdAt) { Instant.ofEpochMilli(row.meta.createdAt).atZone(ZoneId.of(row.meta.createdZone)).format(DateTimeFormatter.ofPattern("MM-dd HH:mm")) }
-                Text("添加于 $at" + if (row.meta.version > 1) " · 已更新" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+                Text("添加于 $at" + if (row.meta.version > 1) " · 已更新" else "", style = NoteHandStyle.copy(fontSize = 12.sp), modifier = Modifier.padding(top = 3.dp))
             }
         }
+    }
+    if (!last) DashedRule(Modifier.padding(horizontal = 14.dp))
+    else Spacer(Modifier.height(6.dp))
     }
 }

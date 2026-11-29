@@ -125,11 +125,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
     val compact = maxHeight < 500.dp || LocalDensity.current.fontScale >= 1.5f
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).then(if (voiceOverlay != null) Modifier.clearAndSetSemantics { } else Modifier), verticalAlignment = Alignment.CenterVertically) {
-            if (!compact) Box(Modifier.size(35.dp).background(Soft, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { ReiconIcon("ai", Modifier.size(22.dp)) }
-            Column(Modifier.weight(1f).padding(start = if (compact) 0.dp else 10.dp)) { PageHeader("AI 管家", "懂你一点，再懂你一点", onSearch = onSearch, compactMode = compact) }
+            Column(Modifier.weight(1f)) { PageHeader("AI 管家", "懂你一点，再懂你一点", onSearch = onSearch, compactMode = compact) }
             Box {
-                IconButton(onClick = { moreOpen = true }, modifier = Modifier.semantics { contentDescription = "管家更多选项" }) { ReiconIcon("more") }
-                DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }, containerColor = Color.White, shape = RoundedCornerShape(18.dp), tonalElevation = 0.dp) {
+                ToolButton("管家更多选项", "more") { moreOpen = true }
+                DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }, containerColor = CardPaper, shape = RoundedCornerShape(18.dp), tonalElevation = 0.dp) {
                     DropdownMenuItem(leadingIcon = { ReiconIcon("ai", Modifier.size(20.dp)) }, text = { Column { Text("记忆", fontSize = 16.sp); Text("偏好、习惯与重要事情", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; onMemory() })
                     DropdownMenuItem(leadingIcon = { ReiconIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("待处理${if (pendingCount > 0) " · $pendingCount" else ""}", fontSize = 16.sp); Text("查看尚未完成的原话与操作", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; pendingOpen = true })
                     DropdownMenuItem(leadingIcon = { ReiconIcon("note", Modifier.size(20.dp)) }, text = { Column { Text("存为待处理", fontSize = 16.sp); Text("先保留当前输入，稍后处理", fontSize = 12.sp, color = Muted) } }, onClick = { moreOpen = false; keyboard?.hide(); vm.queueDraft() }, enabled = live == null && (draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy)
@@ -137,6 +136,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                 }
             }
         }
+        val seen = rememberSeenSet()
         LazyColumn(Modifier.weight(1f).fillMaxWidth().onSizeChanged { viewportHeight = it.height }.semantics { contentDescription = "聊天记录" }, state = list, reverseLayout = true,
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             items(messages.itemCount, key = messages.itemKey { it.meta.id }) { index -> messages[index]?.let { message ->
@@ -144,11 +144,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                 val user = message.role == "user"
                 val turn = message.turnId?.let(cards.turns::get)
                 val active = live?.takeIf { it.messageId == message.meta.id }
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
-                    Text(if (user) "我 · ${timeText(message.meta.createdAt, message.meta.createdZone)}" else "管家 · ${timeText(message.meta.createdAt, message.meta.createdZone)}", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                Column(Modifier.fillMaxWidth().paperEnter(message.meta.id, 0, seen), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
+                    Text(if (user) "我 · ${timeText(message.meta.createdAt, message.meta.createdZone)}" else "管家 · ${timeText(message.meta.createdAt, message.meta.createdZone)}", style = if (user) KickerStyle else NoteHandStyle.copy(fontSize = 12.sp), modifier = Modifier.padding(bottom = 6.dp))
                     val rawText = active?.text?.takeIf { it.isNotBlank() } ?: currentMessage.text
                     val text = if (user) rawText else AssistantText.visible(rawText)
-                    Surface(color = if (user) Color(0xFFE0EDDB) else Color.White, shape = RoundedCornerShape(16.dp, 16.dp, if (user) 4.dp else 16.dp, if (user) 16.dp else 4.dp),
+                    // Your words sit on peach paper; the steward answers on a cream card with a hairline edge.
+                    val bubble = RoundedCornerShape(18.dp, 18.dp, if (user) 4.dp else 18.dp, if (user) 18.dp else 4.dp)
+                    Surface(color = if (user) Peach else CardPaper, shape = bubble, border = if (user) null else BorderStroke(1.dp, Line), shadowElevation = if (user) 0.dp else 1.dp,
                         modifier = Modifier.widthIn(max = 330.dp).combinedClickable(onClick = {}, onLongClick = { selected = currentMessage.copy(text = text) })) {
                         Column {
                             if (user && message.imageCount > 0) {
@@ -168,8 +170,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                         if (active != null) Text(active.phase, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
                         if (turn.state == "awaiting_confirmation") {
                             val changes = cards.frozen[turn.id].orEmpty()
-                            Surface(Modifier.fillMaxWidth().padding(top = 9.dp), color = Soft, shape = RoundedCornerShape(14.dp)) { Column(Modifier.padding(13.dp)) {
-                                Text("确认这些变化", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                            Surface(Modifier.fillMaxWidth().padding(top = 14.dp).washiTape(TapeRust, at = .86f, width = 46.dp, angle = 8f), color = StickyColors[0], shape = RoundedCornerShape(3.dp), shadowElevation = 2.dp) { Column(Modifier.padding(14.dp)) {
+                                Text("确认这些变化", style = SectionTitleStyle.copy(fontSize = 16.sp))
                                 changes.forEach { change ->
                                     Text(mutationText(change, cards.current[change.target]), fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
                                     if (change is Mutation.Revert) cards.events[change.batchId].orEmpty().filter { !it.undone && (change.eventId == null || it.id == change.eventId) }.forEach { event ->
@@ -191,18 +193,19 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                         } else batchIds.forEachIndexed { step, batchId ->
                         val events = cards.events[batchId].orEmpty()
                         if (events.isNotEmpty()) {
-                            Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Soft, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) { Text(if (batchIds.size > 1) "实际记录 · 第${step + 1}步 · ${events.size} 项" else "实际记录 · ${events.size} 项", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            // What actually changed comes back as a small receipt.
+                            Column(Modifier.fillMaxWidth().padding(top = 10.dp).paperCard(seed = step + 31).padding(horizontal = 12.dp, vertical = 14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) { Text(if (batchIds.size > 1) "实际记录 · 第${step + 1}步 · ${events.size} 项" else "实际记录 · ${events.size} 项", style = KickerStyle.copy(color = Kraft, fontSize = 12.sp), modifier = Modifier.weight(1f))
                                     if (events.size > 1) TextButton(onClick = { vm.undo(batchId, cards.epoch) }, enabled = events.any { !it.undone } && live == null) { Text("撤销整组", fontSize = 12.sp) } }
                                 events.forEachIndexed { i, event ->
                                     val record = cards.current[event.targetType to event.targetId]
-                                    if (i > 0) HorizontalDivider(Modifier.padding(vertical = 9.dp), color = Soft)
+                                    if (i > 0) DashedRule(Modifier.padding(vertical = 9.dp))
                                     Row(verticalAlignment = Alignment.Top) {
                                         Column(Modifier.weight(1f).clickable(enabled = record != null && record.meta.deletedAt == null && record !is Memory) { if (record is Note) onNote(record) else record?.let(vm::edit) }) {
                                             Text(if (event.undone) "已撤销 · ${event.action}" else event.action, fontSize = 12.sp, color = Muted)
                                             Text(record?.let(::recordText) ?: event.summary, fontSize = 14.sp, lineHeight = 23.sp,
                                                 maxLines = if (record is LedgerEntry || record is Measurement) Int.MAX_VALUE else 4, modifier = Modifier.padding(top = 5.dp))
-                                            if (record is Plan && record.meta.deletedAt == null) PlanSchedule(record).nextDay(java.time.LocalDate.parse(record.startDate))?.let { next -> Text("首次安排：${cn.afei.jiji.ai.DateFacts.label(next)}", fontSize = 12.sp, color = Forest) }
+                                            if (record is Plan && record.meta.deletedAt == null) PlanSchedule(record).nextDay(java.time.LocalDate.parse(record.startDate))?.let { next -> Text("首次安排：${cn.afei.jiji.ai.DateFacts.label(next)}", fontSize = 12.sp, color = Rust) }
                                             if (record?.meta?.deletedAt != null) Text("当前在回收站", fontSize = 12.sp, color = Muted)
                                             else if (record != null && record.meta.version != event.afterVersion && !event.undone) Text("后来有更新，显示的是当前记录", fontSize = 12.sp, color = Muted)
                                         }
@@ -220,10 +223,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                     }
                 }
             } }
-            if (messages.itemCount == 0 && messages.loadState.refresh is LoadState.NotLoading) item { Column(Modifier.fillMaxWidth().padding(vertical = 40.dp)) {
-                Text("今天想记点什么？", fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-                Text("记一笔、安排计划，或者聊聊今天。\n首次使用请在“我的”接入你自己的 AI 服务。", color = Muted, fontSize = 16.sp, lineHeight = 27.sp, modifier = Modifier.padding(top = 12.dp))
-            } }
+            if (messages.itemCount == 0 && messages.loadState.refresh is LoadState.NotLoading) item { EditorialHighlights(seen) { vm.changeDraft(it) } }
             if (messages.loadState.append is LoadState.Loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (messages.loadState.refresh is LoadState.Error || messages.loadState.append is LoadState.Error) item { TextButton(onClick = { messages.retry() }) { Text("重新读取聊天记录") } }
         }
@@ -237,19 +237,19 @@ import kotlinx.coroutines.flow.distinctUntilChanged
             image = { keyboard?.hide(); imageMenu = !imageMenu }, expanded = imageMenu,
             beforeVoice = { imageMenu = false }, onOverlay = { voiceOverlay = it; onVoiceOverlay?.invoke(it) }, controllerFactory = voiceControllerFactory) {
             IconButton(onClick = { if (live != null) vm.engine.stop() else { keyboard?.hide(); vm.send() } }, enabled = live != null || ((draft.isNotBlank() || draftImages.isNotEmpty()) && "chat-send" !in busy && "chat-clear" !in busy && "chat-images" !in busy), modifier = Modifier.size(48.dp).semantics { contentDescription = if (live != null) "停止回复" else "发送消息" }) {
-                if (live != null) Text("停止", fontSize = 14.sp, color = Forest) else Box(Modifier.size(34.dp).background(Forest, RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { ReiconIcon("send", Modifier.size(19.dp), Color.White) }
+                if (live != null) Text("停止", fontSize = 14.sp, color = Rust) else Box(Modifier.size(38.dp).background(Orange, RoundedCornerShape(19.dp)), contentAlignment = Alignment.Center) { ReiconIcon("send", Modifier.size(19.dp), CardPaper) }
             }
         }
         if (imageMenu && compact) Box(Modifier.fillMaxWidth().wrapContentSize(Alignment.BottomEnd)) {
-            DropdownMenu(expanded = true, onDismissRequest = { imageMenu = false }, containerColor = Color.White, shape = RoundedCornerShape(18.dp)) {
+            DropdownMenu(expanded = true, onDismissRequest = { imageMenu = false }, containerColor = CardPaper, shape = RoundedCornerShape(18.dp)) {
                 DropdownMenuItem(text = { Text("拍照") }, leadingIcon = { ReiconIcon("camera") }, onClick = ::takePhoto)
                 DropdownMenuItem(text = { Text("相册") }, leadingIcon = { ReiconIcon("image") }, onClick = ::chooseImage)
             }
         }
         if (imageMenu && !compact) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(Triple("拍照", "camera", ::takePhoto), Triple("相册", "image", ::chooseImage)).forEach { (label, icon, action) ->
-                Row(Modifier.weight(1f).heightIn(min = if (compact) 48.dp else 72.dp).background(Soft, RoundedCornerShape(18.dp)).clickable(onClick = action).padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) { ReiconIcon(icon, Modifier.size(22.dp)); Text(label, fontSize = 14.sp, color = Forest) }
+                Row(Modifier.weight(1f).heightIn(min = if (compact) 48.dp else 72.dp).paperCard(torn = false, corner = 14.dp).bouncyClickable(onClick = action).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) { ReiconIcon(icon, Modifier.size(22.dp)); Text(label, fontSize = 14.sp, color = Rust) }
             }
         }
     }
@@ -273,4 +273,37 @@ import kotlinx.coroutines.flow.distinctUntilChanged
         dismissButton = { TextButton(onClick = { deleting = message; selected = null }) { Text("删除") } }) }
     deleting?.let { message -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text("删除这条聊天？") }, text = { Text("原来的业务记录保留。聊天可以从回收站恢复。") },
         confirmButton = { TextButton(onClick = { vm.deleteMessage(message); deleting = null }) { Text("移到回收站") } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消") } }) }
+}
+
+/**
+ * The empty steward page reads like a magazine's first spread: three short features, each a way to start.
+ * Tapping one only fills the input with an example; nothing is sent until you send it.
+ */
+@Composable private fun EditorialHighlights(seen: MutableSet<Any>, fill: (String) -> Unit) {
+    val features = listOf(
+        Triple("记一笔", "说一句“午饭 25 元”，就记进账本。", "午饭 25 元"),
+        Triple("排个计划", "“周一三五晚上跑步”，帮你排进日程。", "周一三五晚上跑步"),
+        Triple("写张小字条", "想到什么先记下，稍后再整理。", "帮我记一张小字条：")
+    )
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(14.dp).height(2.dp).background(Rust)); Spacer(Modifier.width(8.dp))
+            Text("今日亮点", style = SectionTitleStyle); Text("  ·  EDITORIAL HIGHLIGHTS", style = KickerStyle)
+        }
+        features.forEachIndexed { index, (title, body, example) ->
+            val tape = listOf(TapeRust, TapeKraft, TapeCream)[index]
+            Row(Modifier.padding(top = if (index == 0) 18.dp else 14.dp).fillMaxWidth().paperEnter("highlight-$index", index, seen)
+                .washiTape(tape, at = if (index % 2 == 0) .14f else .86f, width = 44.dp, height = 15.dp, angle = if (index % 2 == 0) -8f else 7f)
+                .paperCard(seed = index + 41).bouncyClickable(pressedScale = .97f) { fill(example) }
+                .semantics { contentDescription = "$title：$body" }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("%02d".format(index + 1), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Rust, modifier = Modifier.width(44.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = SectionTitleStyle.copy(fontSize = 17.sp))
+                    Text(body, color = Muted, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+                ReiconIcon("next", Modifier.size(16.dp), Kraft)
+            }
+        }
+        Text("首次使用请在“我的”接入你自己的 AI 服务。", style = NoteHandStyle, modifier = Modifier.padding(top = 18.dp))
+    }
 }

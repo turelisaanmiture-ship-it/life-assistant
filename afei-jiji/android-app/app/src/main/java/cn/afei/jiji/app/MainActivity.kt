@@ -5,10 +5,15 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,22 +82,6 @@ class MainActivity : ComponentActivity() {
     private fun readOpenIntent(intent: Intent) { val kind = intent.getStringExtra("openKind"); val id = intent.getStringExtra("openId"); if (kind in setOf("plan", "quota") && id != null) openRecord.value = kind!! to id }
 }
 
-val Forest = Color(0xFF365F49)
-val Paper = Color(0xFFF8F9F5)
-val Ink = Color(0xFF26372E)
-val Muted = Color(0xFF63725F)
-val Soft = Color(0xFFEAF0E3)
-
-@Composable fun AfeiTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = lightColorScheme(primary = Forest, onPrimary = Color.White, primaryContainer = Soft, onPrimaryContainer = Forest,
-        background = Paper, surface = Color.White, onSurface = Ink, onSurfaceVariant = Muted,
-        onBackground = Ink, secondary = Forest, secondaryContainer = Soft, onSecondaryContainer = Forest,
-        outline = Color(0xFFDCE4D3), outlineVariant = Color(0xFFEDF0E9), surfaceContainerHighest = Color(0xFFE8EDDF)),
-        typography = Typography(bodyMedium = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-            titleLarge = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            labelSmall = androidx.compose.ui.text.TextStyle(fontSize = 12.sp)), content = content)
-}
-
 @Composable fun MainNavigation(shell: ShellViewModel = hiltViewModel(), opening: Pair<String, String>? = null, consumed: () -> Unit = {},
     ledger: LedgerViewModel = hiltViewModel(), plans: PlansViewModel = hiltViewModel(), notes: NotesViewModel = hiltViewModel(),
     health: HealthViewModel = hiltViewModel(), chat: ChatViewModel = hiltViewModel(), account: AccountViewModel = hiltViewModel(),
@@ -100,8 +89,13 @@ val Soft = Color(0xFFEAF0E3)
     val backStack = rememberNavBackStack(MainTab.AI)
     val selectedTab = backStack.last() as MainTab
     val motionEnabled = rememberMotionEnabled()
-    val navigationMotion = rememberNavigationMotion(selectedTab, motionEnabled)
     val tabMotionMillis = if (motionEnabled) MainTabTransitionMillis else 0
+    // Remember which way the reader moved so pages slide like turning a magazine leaf.
+    val turn = remember { TabTurn(selectedTab) }
+    val direction = turn.update(selectedTab)
+    val fabSpin = turn.spin
+    val notesMode by plans.notesMode.collectAsStateWithLifecycle()
+    val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     var accountPage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var searchOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var voiceOverlay by remember { mutableStateOf<VoiceOverlayState?>(null) }
@@ -135,28 +129,54 @@ val Soft = Color(0xFFEAF0E3)
         val result = snackbar.showSnackbar(notice.text, actionLabel = notice.undo?.let { "撤销" }, withDismissAction = true)
         if (result == SnackbarResult.ActionPerformed) notice.undo?.let(shell::undo)
     } }
-    Box(Modifier.fillMaxSize()) {
-    Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
-        FloatingNavigation(selectedTab = selectedTab, enabled = voiceOverlay == null, motionState = navigationMotion) { tab ->
-            if (backStack.last() != tab) { backStack.clear(); backStack.add(tab) }
+    val fab: Pair<String, () -> Unit>? = when (selectedTab) {
+        MainTab.LEDGER -> "记一笔" to { ledger.newEntry() }
+        MainTab.PLAN -> if (notesMode) "写一张小字条" to { notes.open(null) } else "添加计划" to { plans.newPlan() }
+        MainTab.HEALTH -> "记录身体数据" to { health.newMeasurement() }
+        else -> null
+    }
+    Box(Modifier.fillMaxSize().background(Paper)) {
+    Scaffold(containerColor = Paper, contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbar) { data -> Snackbar(data, containerColor = Ink, contentColor = CardPaper, actionColor = Peach, dismissActionContentColor = CardPaper, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) } },
+        floatingActionButton = { fab?.let { (label, action) -> AddFab(visible = !imeVisible && voiceOverlay == null && !editorOpen, description = label, spin = fabSpin, onClick = action) } }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            val overlay = voiceOverlay != null
+            Column(if (overlay) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { } else Modifier) {
+                MagazineHeader(selectedTab, notesMode, collapsed = imeVisible, direction = direction)
+                MagazineTabs(selectedTab, enabled = !overlay) { tab -> if (backStack.last() != tab) { backStack.clear(); backStack.add(tab) } }
+            }
+            NavDisplay(backStack = backStack, modifier = Modifier.weight(1f).fillMaxWidth(), onBack = { if (backStack.last() != MainTab.AI) { backStack.clear(); backStack.add(MainTab.AI) } },
+                transitionSpec = { pageTurn(direction, tabMotionMillis) },
+                popTransitionSpec = { pageTurn(-1, tabMotionMillis) },
+                entryProvider = { key -> NavEntry(key) { holder.SaveableStateProvider((key as MainTab).name) { when (key) {
+                    MainTab.LEDGER -> LedgerScreen(ledger, { searchOpen = true })
+                    MainTab.PLAN -> PlansScreen(plans, notes, { searchOpen = true })
+                    MainTab.HEALTH -> HealthScreen(health, { searchOpen = true })
+                    MainTab.AI -> ChatScreen(chat, { accountPage = "memory" }, { notes.open(it) }, { searchOpen = true },
+                        onVoiceOverlay = { voiceOverlay = it }, voiceControllerFactory = voiceControllerFactory,
+                        inputActive = accountPage == null && !searchOpen && !editorOpen && backStack.last() == MainTab.AI)
+                    MainTab.ME -> AccountScreen(account, { searchOpen = true }) { accountPage = it }
+                } } } })
         }
-    }) { padding ->
-        NavDisplay(backStack = backStack, modifier = Modifier.padding(padding), onBack = { if (backStack.last() != MainTab.AI) { backStack.clear(); backStack.add(MainTab.AI) } },
-            transitionSpec = { fadeIn(tween(tabMotionMillis)) togetherWith fadeOut(tween(tabMotionMillis)) },
-            popTransitionSpec = { fadeIn(tween(tabMotionMillis)) togetherWith fadeOut(tween(tabMotionMillis)) },
-            entryProvider = { key -> NavEntry(key) { holder.SaveableStateProvider((key as MainTab).name) { when (key) {
-                MainTab.LEDGER -> LedgerScreen(ledger, { searchOpen = true })
-                MainTab.PLAN -> PlansScreen(plans, notes, { searchOpen = true })
-                MainTab.HEALTH -> HealthScreen(health, { searchOpen = true })
-                MainTab.AI -> ChatScreen(chat, { accountPage = "memory" }, { notes.open(it) }, { searchOpen = true },
-                    onVoiceOverlay = { voiceOverlay = it }, voiceControllerFactory = voiceControllerFactory,
-                    inputActive = accountPage == null && !searchOpen && !editorOpen && backStack.last() == MainTab.AI)
-                MainTab.ME -> AccountScreen(account, { searchOpen = true }) { accountPage = it }
-            } } } })
     }
     AccountOverlays(account, accountPage) { accountPage = null }
     if (searchOpen) SearchSheet(account, { searchOpen = false; notes.open(it) }, { searchOpen = false; accountPage = "memory" }) { searchOpen = false; account.closeEditor() }
     NoteEditorHost(notes)
     VoiceRecordingOverlay(voiceOverlay)
+    }
+}
+
+/** New page slides in a short way from the side we are heading to, the old one drifts back and fades, like a turned leaf. */
+internal fun pageTurn(direction: Int, millis: Int): ContentTransform =
+    if (millis == 0) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+    else (slideInHorizontally(spring(dampingRatio = .86f, stiffness = 420f, visibilityThreshold = IntOffset(1, 1))) { it / 5 * direction } + fadeIn(tween(millis, 40))) togetherWith
+        (slideOutHorizontally(tween(millis)) { -it / 9 * direction } + fadeOut(tween(millis * 2 / 3)))
+
+/** Plain holder, read during composition: which way the last tab change went and how far the add button has turned. */
+private class TabTurn(var tab: MainTab) {
+    var direction = 1; var spin = 0
+    fun update(next: MainTab): Int {
+        if (next != tab) { direction = if (next.ordinal > tab.ordinal) 1 else -1; spin += direction; tab = next }
+        return direction
     }
 }

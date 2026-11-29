@@ -9,6 +9,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -56,6 +65,8 @@ import java.time.LocalDate
         ChoiceRow(listOf(false to "计划", true to "小字条"), notesMode) { vm.notesMode.value = it }
         if (notesMode) NotesGrid(notes)
         else Column(Modifier.weight(1f)) {
+            // The week sits on a torn sheet held by a strip of kraft tape; the chosen day gets a hand-drawn rust circle.
+            Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeKraft, at = .5f, angle = 3f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
             run {
                 val heading = week.selected ?: week.monday.plusDays(3)
                 DateHeader(if (compact) "%04d-%02d".format(heading.year, heading.monthValue) else "${heading.year}年${heading.monthValue}月", if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
@@ -64,34 +75,51 @@ import java.time.LocalDate
                 (0..6).forEach { offset ->
                     val day = week.monday.plusDays(offset.toLong())
                     val selected = week.selected == day
-                    Column((if (compact) Modifier.width(72.dp) else Modifier.weight(1f)).heightIn(min = 52.dp).background(if (selected) Forest else Color.Transparent, RoundedCornerShape(13.dp)).semantics { this.selected = selected; contentDescription = "$day" + if (day == today) "，今天" else "" }.clickable { vm.select(day) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (compact) Text("${"一二三四五六日"[offset]} ${day.dayOfMonth}", fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, color = if (selected) Color.White else Ink)
-                        else {
-                        Text("一二三四五六日"[offset].toString(), fontSize = 12.sp, color = if (selected) Color.White else Muted)
-                        Text(day.dayOfMonth.toString(), fontSize = 18.sp, color = if (selected) Color.White else Ink, modifier = Modifier.padding(top = 4.dp))
+                    val weekend = offset >= 5
+                    Column((if (compact) Modifier.width(72.dp) else Modifier.weight(1f)).heightIn(min = 56.dp).semantics { this.selected = selected; contentDescription = "$day" + if (day == today) "，今天" else "" }
+                        .bouncyClickable(pressedScale = .9f) { vm.select(day) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (compact) Box(contentAlignment = Alignment.Center) {
+                            HandCircle(selected, Modifier.matchParentSize())
+                            Text("${"一二三四五六日"[offset]} ${day.dayOfMonth}", fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, color = if (selected) Rust else Ink, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                         }
-                        Spacer(Modifier.height(4.dp))
-                        Box(Modifier.size(5.dp).background(if (day != today) Color.Transparent else if (selected) Color.White else Forest, CircleShape))
+                        else {
+                        Text("一二三四五六日"[offset].toString(), fontSize = 12.sp, color = if (weekend) Rust.copy(alpha = .8f) else Muted)
+                        Box(Modifier.padding(top = 2.dp).size(40.dp), contentAlignment = Alignment.Center) {
+                            HandCircle(selected, Modifier.matchParentSize())
+                            Text(day.dayOfMonth.toString(), fontFamily = Display, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 18.sp, color = if (selected) Rust else Ink)
+                        }
+                        }
+                        Box(Modifier.size(5.dp).background(if (day != today) Color.Transparent else Orange, CircleShape))
                     }
                 }
             }
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item { Row(verticalAlignment = Alignment.CenterVertically) { Text(week.selected?.let { "$it 的安排" } ?: "选择一天，看看安排", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp); TextButton(onClick = { historyOpen = true }) { Text("过往计划", fontSize = 12.sp) } } }
-            item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("当天安排 · ${rows.size} 项", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { allOpen = true }) { Text("全部计划 · ${allPlans.size} 项", fontSize = 13.sp) }
+            }
+            val seen = rememberSeenSet()
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 104.dp)) {
+            item { Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(14.dp).height(2.dp).background(Rust)); Spacer(Modifier.width(8.dp))
+                Text(if (week.selected == today) "今日日程" else "当日日程", style = SectionTitleStyle)
+                Text("  ·  SCHEDULE", style = KickerStyle, modifier = Modifier.weight(1f))
+                TextButton(onClick = { allOpen = true }) { Text("全部计划 · ${allPlans.size} 项", fontSize = 13.sp, color = Rust) }
+            } }
+            item { Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(week.selected?.let { "$it 的安排" } ?: "选择一天，看看安排", style = NoteHandStyle, modifier = Modifier.weight(1f))
+                Text("当天安排 · ${rows.size} 项", color = Muted, fontSize = 12.sp)
             } }
             if (week.selected != null && rows.isEmpty()) item { EmptyState("这天没有安排。") }
-            items(rows, key = { it.plan.meta.id + it.sourceDay }) { row ->
+            itemsIndexed(rows, key = { _, it -> it.plan.meta.id + it.sourceDay }) { index, row ->
                 val plan = row.plan
-                Column(Modifier.animateItem().fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Row(Modifier.animateItem().paperEnter(plan.meta.id + row.sourceDay, index, seen).fillMaxWidth().paperCard(torn = false, corner = 10.dp, seed = index)) {
+                Text("%02d.".format(index + 1), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = if (row.done) Muted else Rust,
+                    modifier = Modifier.padding(start = 14.dp, top = 18.dp).width(40.dp))
+                Column(Modifier.weight(1f).padding(end = 6.dp, top = 8.dp, bottom = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(plan.title, fontSize = 16.sp, color = if (row.done) Muted else Ink, textDecoration = if (row.done) TextDecoration.LineThrough else null,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = PlanContent.steps(plan, row.progress).isEmpty() && plan.meta.id !in busy && !row.ended && row.scheduleState == null) { vm.complete(row) }.padding(vertical = 13.dp))
                         IconButton(onClick = { adjusting = row }, modifier = Modifier.semantics { contentDescription = "调整计划${plan.title}" }) { ReiconIcon("more", Modifier.size(18.dp)) }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (PlanContent.weekdays(plan).isNotEmpty()) "每周安排" else plan.kind.chinese(), fontSize = 12.sp, color = Forest, modifier = Modifier.background(Soft, RoundedCornerShape(5.dp)).padding(5.dp))
+                        Text(if (PlanContent.weekdays(plan).isNotEmpty()) "每周安排" else plan.kind.chinese(), fontSize = 12.sp, color = Rust, modifier = Modifier.background(Soft, RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 4.dp))
                         Text(if (plan.kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) " 截止 ${plan.endDate}" else " ${row.displayClock ?: row.displayHint.orEmpty()}", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         if (row.ended) Text(if (row.goalDone) "已达成" else "已结束", color = Muted, fontSize = 12.sp)
                         else if (row.day >= today && plan.kind in listOf(PlanKind.WEEK, PlanKind.MONTH)) TextButton(onClick = { vm.goal(plan, "achieved") }, enabled = plan.meta.id !in busy) { Text("达成目标", fontSize = 12.sp) }
@@ -100,8 +128,18 @@ import java.time.LocalDate
                     PlanContent.scheduleText(plan).takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Muted) }
                     PlanChecklist(row, plan.meta.id !in busy && !row.ended && row.scheduleState == null && (row.day <= today || plan.kind == PlanKind.DAY), { step, done -> vm.step(row, step, done) }, { vm.complete(row) })
                 }
-                Spacer(Modifier.height(9.dp))
+                }
+                Spacer(Modifier.height(10.dp))
             }
+            // A sticky note at the end of the day, with the way to plans already past.
+            item { Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.CenterStart) {
+                Column(Modifier.fillMaxWidth(.86f).graphicsLayer { rotationZ = -1.6f }.washiTape(TapeRust, at = .5f, width = 54.dp, angle = 4f)
+                    .paperCard(StickyColors[0], torn = false, corner = 2.dp, lift = 3.dp, border = false).padding(16.dp)) {
+                    Text("小提醒", style = NoteHandStyle.copy(color = Ink, fontSize = 15.sp))
+                    Text("一件一件来，慢慢也会完成。", style = NoteHandStyle, modifier = Modifier.padding(top = 4.dp))
+                    TextButton(onClick = { historyOpen = true }, modifier = Modifier.padding(top = 4.dp)) { Text("过往计划", fontSize = 13.sp, color = Rust) }
+                }
+            } }
             }
         }
     }
@@ -115,12 +153,12 @@ import java.time.LocalDate
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                         Text(plan.title, fontSize = 16.sp)
                         Text(PlanContent.scheduleText(plan).ifBlank { "${plan.startDate} — ${plan.endDate.orEmpty()}" }, color = Muted, fontSize = 12.sp)
-                        Text(next?.let { "日程中的下次安排：${cn.afei.jiji.ai.DateFacts.label(it)}" } ?: "目前没有后续日程", color = Forest, fontSize = 12.sp)
+                        Text(next?.let { "日程中的下次安排：${cn.afei.jiji.ai.DateFacts.label(it)}" } ?: "目前没有后续日程", color = Rust, fontSize = 12.sp)
                         FlowRow { TextButton(onClick = { allOpen = false; vm.edit(plan) }) { Text("查看计划") }
                             if (next != null) TextButton(onClick = { allOpen = false; vm.select(next) }) { Text("查看安排日期") }
                         }
                     }
-                    HorizontalDivider(color = Soft)
+                    DashedRule()
                 }
             }
         }
@@ -135,7 +173,7 @@ import java.time.LocalDate
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 16.dp)) {
                 if (history.isEmpty()) item { EmptyState("没有找到过往计划。") }
                 items(history, key = { it.first.meta.id }) { (plan, state) ->
-                    Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().paperCard(torn = false, corner = 10.dp).padding(14.dp)) {
                         Row { Text(plan.title, modifier = Modifier.weight(1f), fontSize = 16.sp); Text(state, color = Muted, fontSize = 12.sp) }
                         Text("${plan.kind.chinese()} · ${plan.startDate} — ${plan.endDate.orEmpty()}", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                         FlowRow {
@@ -151,5 +189,23 @@ import java.time.LocalDate
             }
         }
     }
+    }
+}
+
+/** A loose rust ring, drawn on like a pen stroke when the day is chosen and erased quickly when it is not. */
+@Composable private fun HandCircle(visible: Boolean, modifier: Modifier) {
+    val motion = rememberMotionEnabled()
+    val sweep = remember { Animatable(if (visible) 1f else 0f) }
+    LaunchedEffect(visible, motion) {
+        if (!motion) sweep.snapTo(if (visible) 1f else 0f)
+        else sweep.animateTo(if (visible) 1f else 0f, tween(if (visible) 380 else 120))
+    }
+    if (sweep.value > 0f) Canvas(modifier) {
+        val stroke = 1.8.dp.toPx()
+        val inset = stroke
+        // Slightly wider than tall and tilted, overshooting its start like a quick hand circle.
+        drawArc(Rust, startAngle = -110f, sweepAngle = 380f * sweep.value, useCenter = false,
+            topLeft = Offset(inset - 2.dp.toPx(), inset), size = Size(size.width - inset * 2 + 3.dp.toPx(), size.height - inset * 2),
+            style = Stroke(stroke, cap = StrokeCap.Round))
     }
 }
