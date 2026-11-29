@@ -25,7 +25,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.Color
@@ -52,6 +54,7 @@ import java.time.LocalDate
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var allOpen by rememberSaveable { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf<PlanDay?>(null) }
+    var monthOpen by rememberSaveable { mutableStateOf(false) }
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp().value / fontScale < 480 }
     val weekScroll = rememberScrollState()
     val density = LocalDensity.current
@@ -91,14 +94,24 @@ import java.time.LocalDate
                 val target = month.plusMonths(delta).atDay(15)
                 vm.shiftWeek(java.time.temporal.ChronoUnit.WEEKS.between(week.monday, target.minusDays(target.dayOfWeek.value - 1L)))
             }
-            DateHeader("${month.year}年${month.monthValue}月", if (week.selected == today) "今天" else null, "上一月", "下一月", { shiftMonth(-1) }, { shiftMonth(1) })
+            // Folded, the sheet shows the chosen day's week so the day's list keeps its room; unfolded, the whole month.
+            DateHeader("${month.year}年${month.monthValue}月", null, if (monthOpen) "上一月" else "上一周", if (monthOpen) "下一月" else "下一周",
+                { if (monthOpen) shiftMonth(-1) else vm.shiftWeek(-1) }, { if (monthOpen) shiftMonth(1) else vm.shiftWeek(1) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (week.selected == today) Text("今天", color = Rust, fontSize = 12.sp)
+                    Text(if (monthOpen) "收起" else "整月", Modifier.semantics { role = Role.Button; contentDescription = if (monthOpen) "收起月历" else "展开整月" }
+                        .clickable { monthOpen = !monthOpen }.padding(start = 8.dp, top = 12.dp, bottom = 12.dp, end = 2.dp), color = Kraft, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+            }
             Row(Modifier.fillMaxWidth()) {
                 (0..6).forEach { offset -> Text("一二三四五六日"[offset].toString(), Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (offset >= 5) Rust.copy(alpha = .8f) else Ink.copy(alpha = .7f), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
             }
             val first = month.atDay(1)
             val gridStart = first.minusDays(first.dayOfWeek.value - 1L)
             val rowsInMonth = (first.dayOfWeek.value - 1 + month.lengthOfMonth() + 6) / 7
-            (0 until rowsInMonth).forEach { w ->
+            val shownRows = if (monthOpen) (0 until rowsInMonth).toList()
+                else listOf((java.time.temporal.ChronoUnit.DAYS.between(gridStart, heading).toInt() / 7).coerceIn(0, rowsInMonth - 1))
+            shownRows.forEach { w ->
                 Row(Modifier.fillMaxWidth()) {
                     (0..6).forEach { d ->
                         val day = gridStart.plusDays((w * 7 + d).toLong())
@@ -116,7 +129,7 @@ import java.time.LocalDate
                     }
                 }
             }
-            Text("今天 ${today.monthValue}月${today.dayOfMonth}日 星期${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = NoteHandStyle.copy(color = Ink, fontSize = 14.sp), modifier = Modifier.padding(start = 8.dp, top = 6.dp))
+            if (monthOpen) Text("今天 ${today.monthValue}月${today.dayOfMonth}日 星期${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = NoteHandStyle.copy(color = Ink, fontSize = 14.sp), modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             }
             }
             val seen = rememberSeenSet()
