@@ -504,12 +504,12 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("打开记账").performClick()
         awaitUi { compose.onAllNodesWithText("超市采购").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("支出分布 · BY CATEGORY").fetchSemanticsNodes().isNotEmpty() }
         capture("g5-ledger")
-        compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("支出分布 · BY CATEGORY"))).performScrollToNode(hasTestTag("ledger-flow-heading"))
+        compose.waitForIdle(); compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("支出分布 · BY CATEGORY"))).performTouchInput { swipeUp() }; compose.waitForIdle()
         capture("g6-ledger-receipts")
         compose.onNodeWithContentDescription("打开健康").performClick()
         awaitUi { compose.onAllNodesWithText("近7天").fetchSemanticsNodes().isNotEmpty() && health.recent.value.size == 2 }
         capture("g7-health")
-        compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("近7天"))).performScrollToNode(hasText("最近记录"))
+        compose.waitForIdle(); compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("近7天"))).performTouchInput { swipeUp() }; compose.waitForIdle()
         capture("g8-health-recent")
         compose.onNodeWithContentDescription("打开我的").performClick()
         awaitUi { compose.onAllNodesWithText("连续记录", substring = true).fetchSemanticsNodes().isNotEmpty() }
