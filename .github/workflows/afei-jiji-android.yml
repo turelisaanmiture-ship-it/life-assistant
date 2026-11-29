@@ -2,7 +2,7 @@ name: 啊飞记记原生 Android
 
 on:
   push:
-    branches: [afei-jiji]
+    branches: [afei-jiji, fork-ci-cream-ui]
     paths:
       - 'afei-jiji/android-app/**'
       - 'afei-jiji/tools/**'
