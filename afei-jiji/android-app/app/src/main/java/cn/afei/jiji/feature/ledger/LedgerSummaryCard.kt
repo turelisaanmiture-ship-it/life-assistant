@@ -73,12 +73,11 @@ import kotlin.math.ceil
     }
 }
 
-// The label sits as a highlighter chip beside the amount, as in the reference; on a narrow card the amount drops below it.
-@OptIn(ExperimentalLayoutApi::class)
+// The label sits as a highlighter chip above the amount, so the amount always gets the column's full width.
 @Composable private fun SummaryMetric(label: String, cents: Long?, dot: Color, tag: String, modifier: Modifier) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, Modifier.align(Alignment.CenterVertically).background(dot.copy(alpha = .22f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp).testTag("$tag-label"),
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, Modifier.background(dot.copy(alpha = .22f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp).testTag("$tag-label"),
             color = Ink, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
-        Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.align(Alignment.CenterVertically).testTag(tag), color = if (tag == "ledger-expense") Rust else Ink, fontFamily = Display, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
+        Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.testTag(tag), color = if (tag == "ledger-expense") Rust else Ink, fontFamily = Display, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
     }
 }
