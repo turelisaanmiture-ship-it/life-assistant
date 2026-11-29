@@ -197,6 +197,8 @@ import java.time.format.DateTimeFormatter
                     Text("¥" + Money.format(bar.total), fontSize = 11.sp, color = Muted, maxLines = 1)
                 }
             }
+            // Four slots always, so one category reads as one bar rather than a block across the card.
+            repeat((4 - bars.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
