@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
             Column(if (overlay) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { } else Modifier) {
                 val headerDay by health.today.collectAsStateWithLifecycle()
                 MagazineHeader(selectedTab, notesMode, collapsed = imeVisible, direction = direction, today = headerDay)
-                MagazineTabs(selectedTab, enabled = !overlay) { tab -> if (backStack.last() != tab) { backStack.clear(); backStack.add(tab) } }
+                MagazineTabs(selectedTab, enabled = !overlay, notesMode = notesMode) { tab -> if (backStack.last() != tab) { backStack.clear(); backStack.add(tab) } }
             }
             NavDisplay(backStack = backStack, modifier = Modifier.weight(1f).fillMaxWidth(), onBack = { if (backStack.last() != MainTab.AI) { backStack.clear(); backStack.add(MainTab.AI) } },
                 transitionSpec = { pageTurn(direction, tabMotionMillis) },
@@ -155,7 +155,8 @@ class MainActivity : ComponentActivity() {
                     MainTab.HEALTH -> HealthScreen(health, { searchOpen = true })
                     MainTab.AI -> ChatScreen(chat, { accountPage = "memory" }, { notes.open(it) }, { searchOpen = true },
                         onVoiceOverlay = { voiceOverlay = it }, voiceControllerFactory = voiceControllerFactory,
-                        inputActive = accountPage == null && !searchOpen && !editorOpen && backStack.last() == MainTab.AI)
+                        inputActive = accountPage == null && !searchOpen && !editorOpen && backStack.last() == MainTab.AI,
+                        onOpenTab = { tab -> if (backStack.last() != tab) { backStack.clear(); backStack.add(tab) } })
                     MainTab.ME -> AccountScreen(account, { searchOpen = true }) { accountPage = it }
                 } } } })
         }

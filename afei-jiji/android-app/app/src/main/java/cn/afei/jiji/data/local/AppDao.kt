@@ -226,6 +226,8 @@ interface AppDao {
     @Query("SELECT * FROM quota_revisions ORDER BY effectiveDate,`order`") fun observeQuotaRevisions(): Flow<List<QuotaRevision>>
 
     @Query("SELECT * FROM plans WHERE deletedAt IS NULL ORDER BY createdAt,id") fun observePlans(): Flow<List<Plan>>
+    @Query("SELECT * FROM transactions WHERE deletedAt IS NULL ORDER BY occurredDate DESC,COALESCE(occurredTime,'') DESC,createdAt DESC,id DESC LIMIT 1") fun observeLatestLedger(): Flow<LedgerEntry?>
+    @Query("SELECT * FROM notes WHERE deletedAt IS NULL ORDER BY updatedAt DESC,id DESC LIMIT 1") fun observeLatestNote(): Flow<Note?>
     @Query("SELECT COUNT(*) FROM plans WHERE deletedAt IS NULL") suspend fun storedPlanCount(): Long
     @Query("SELECT * FROM plan_progress WHERE day=:day") fun observeProgress(day: String): Flow<List<PlanProgress>>
     @Query("SELECT * FROM plan_progress WHERE planId=:id ORDER BY day") suspend fun progress(id: String): List<PlanProgress>
@@ -249,7 +251,7 @@ interface AppDao {
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND weightGrams IS NOT NULL ORDER BY measuredAt DESC,id DESC LIMIT 1") fun observeLatestWeight(): Flow<Measurement?>
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND fatBasisPoints IS NOT NULL ORDER BY measuredAt,id LIMIT 1") fun observeFirstFat(): Flow<Measurement?>
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL AND fatBasisPoints IS NOT NULL ORDER BY measuredAt DESC,id DESC LIMIT 1") fun observeLatestFat(): Flow<Measurement?>
-    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id DESC LIMIT 2") fun observeRecentMeasurements(): Flow<List<Measurement>>
+    @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id DESC LIMIT 6") fun observeRecentMeasurements(): Flow<List<Measurement>>
     @Query("SELECT * FROM measurements WHERE deletedAt IS NULL ORDER BY measuredAt DESC,id") fun measurementPages(): PagingSource<Int, Measurement>
 
     @Query("SELECT * FROM messages WHERE archived=0 AND deletedAt IS NULL ORDER BY createdAt DESC,id DESC") fun messagePages(): PagingSource<Int, Message>

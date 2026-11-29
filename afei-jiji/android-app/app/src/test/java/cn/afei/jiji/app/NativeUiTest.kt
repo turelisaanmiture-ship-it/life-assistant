@@ -102,7 +102,7 @@ class NativeUiTest {
         engine = StewardEngine(conversations, service, settings, secret, client, AiTools(service, json, clock), gate, json, clock)
         ledger = LedgerViewModel(service, notices, ticker, clock); plans = PlansViewModel(service, notices, settings, clock, ticker)
         notes = NotesViewModel(service, notices, clock); health = HealthViewModel(service, notices, ticker, clock)
-        chat = ChatViewModel(service, notices, engine, settings, json)
+        chat = ChatViewModel(service, notices, engine, settings, json, clock)
         account = AccountViewModel(service, notices, settings, backup, secret, client, MemoryService(service, json, clock), json, clock, ticker)
         shell = ShellViewModel(settings, notices, service)
         listOf<ViewModel>(ledger, plans, notes, health, chat, account, shell).forEachIndexed { i, model -> store.put(i.toString(), model) }
@@ -491,15 +491,21 @@ class NativeUiTest {
         // The page view models only collect while their page is on screen, so wait on the steward page itself.
         awaitUi { compose.onAllNodesWithTag("magazine-title").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
+        // The highlights are the seeded records themselves: at noon the next open plan is the 14:00 one.
+        awaitUi { compose.onAllNodesWithText("下一项：下午 14:00 健身计划").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("最近一笔：", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("最新小字条：", substring = true).assertIsDisplayed()
         capture("g1-steward")
         compose.onNodeWithContentDescription("打开计划").performClick()
         awaitUi { compose.onAllNodesWithText("牙医预约").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("2026-11-30").assertIsDisplayed()
         capture("g2-plans")
-        compose.onNodeWithContentDescription("展开整月").performClick()
-        capture("g3-plans-month")
         compose.onNodeWithContentDescription("收起月历").performClick()
+        capture("g3-plans-week")
         compose.onNodeWithText("小字条").performClick()
         awaitUi { compose.onAllNodesWithText("周末计划").fetchSemanticsNodes().isNotEmpty() }
+        // In 小字条 mode the highlighted tab says so instead of 计划.
+        compose.onNodeWithTag("nav-icon-plan").assertTextEquals("小字条")
         capture("g4-notes")
         compose.onNodeWithContentDescription("打开记账").performClick()
         awaitUi { compose.onAllNodesWithText("超市采购").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("支出分布 · BY CATEGORY").fetchSemanticsNodes().isNotEmpty() }
@@ -507,25 +513,28 @@ class NativeUiTest {
         compose.waitForIdle(); compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("支出分布 · BY CATEGORY"))).performTouchInput { swipeUp() }; compose.waitForIdle()
         capture("g6-ledger-receipts")
         compose.onNodeWithContentDescription("打开健康").performClick()
-        awaitUi { compose.onAllNodesWithText("近7天").fetchSemanticsNodes().isNotEmpty() && health.recent.value.size == 2 }
+        awaitUi { compose.onAllNodesWithText("近7天").fetchSemanticsNodes().isNotEmpty() && health.recent.value.size == 6 }
         capture("g7-health")
         compose.waitForIdle(); compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("近7天"))).performTouchInput { swipeUp() }; compose.waitForIdle()
+        // Five readings show, each with its time and where it came from.
+        assertTrue(compose.onAllNodesWithText("早 07:30  ·  手动记录").fetchSemanticsNodes().size >= 3)
         capture("g8-health-recent")
         compose.onNodeWithContentDescription("打开我的").performClick()
         awaitUi { compose.onAllNodesWithText("连续记录", substring = true).fetchSemanticsNodes().isNotEmpty() }
         capture("g9-account")
     }
-    @Test fun theCalendarFoldsToTheChosenWeekAndOpensToTheWholeMonth() {
+    @Test fun theCalendarOpensOnTheWholeMonthAndFoldsToTheChosenWeek() {
         launch(); compose.onNodeWithContentDescription("打开计划").performClick()
         awaitUi { plans.week.value.selected == LocalDate.parse("2026-11-01") }
+        compose.onNodeWithContentDescription("2026-11-30").assertIsDisplayed()
+        compose.onNodeWithText("2026年11月").assertIsDisplayed()
+        compose.onNodeWithContentDescription("2026-11-01，今天").assertIsSelected()
+        capture("57-plan-month-open")
+        compose.onNodeWithContentDescription("收起月历").performClick()
         compose.onNodeWithContentDescription("2026-10-31").assertIsDisplayed()
         compose.onNodeWithContentDescription("2026-11-30").assertDoesNotExist()
         compose.onNodeWithContentDescription("展开整月").performClick()
         compose.onNodeWithContentDescription("2026-11-30").assertIsDisplayed()
-        compose.onNodeWithText("2026年11月").assertIsDisplayed()
-        capture("57-plan-month-open")
-        compose.onNodeWithContentDescription("收起月历").performClick()
-        compose.onNodeWithContentDescription("2026-11-30").assertDoesNotExist()
     }
     @Test fun theSelectedDateAndTheRealTodayHaveIndependentMarkers() {
         launch(); compose.onNodeWithContentDescription("打开计划").performClick()

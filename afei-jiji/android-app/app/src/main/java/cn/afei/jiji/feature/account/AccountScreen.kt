@@ -64,7 +64,7 @@ import java.time.LocalDate
         PageHeader("我的", "让这里用起来，更像你自己的", onSearch = onSearch)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
             // Profile card: a torn sheet taped down, a round peach avatar, and the real run of days with records.
-            Row(Modifier.padding(top = 16.dp, bottom = 10.dp).fillMaxWidth().washiTape(TapeRust, at = .2f, angle = -7f).paperCard(StickyColors[3].copy(alpha = .45f).compositeOver(CardPaper), seed = 21).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(top = 16.dp, bottom = 10.dp).fillMaxWidth().pinned(-1.2f).washiTape(TapeRust, at = .2f, angle = -7f).paperCard(StickyColors[3].copy(alpha = .45f).compositeOver(CardPaper), seed = 21).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(64.dp).background(Peach, androidx.compose.foundation.shape.CircleShape).border(2.dp, CardPaper, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) { DrawnAvatar(Modifier.size(60.dp)) }
                 Column(Modifier.padding(start = 14.dp).weight(1f)) {
                     Text("我的日常", style = SectionTitleStyle.copy(fontSize = 21.sp, lineHeight = 26.sp))

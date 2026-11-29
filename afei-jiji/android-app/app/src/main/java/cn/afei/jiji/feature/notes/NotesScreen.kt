@@ -76,7 +76,7 @@ import kotlinx.coroutines.delay
             Text("${frozen.size} 张", style = NoteHandStyle)
         }
         if (searchOpen) Field("查找标题或内容", query, { vm.query.value = it })
-        LazyVerticalGrid(columns = GridCells.Adaptive(150.dp * fontScale), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp), contentPadding = PaddingValues(top = 14.dp, bottom = 104.dp)) {
+        LazyVerticalGrid(columns = GridCells.Adaptive(150.dp * fontScale), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp)) {
             if (frozen.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { EmptyState(if (query.isBlank()) "想到什么，写张小字条吧。" else "没有找到相关字条。") }
             itemsIndexed(frozen, key = { _, note -> note.meta.id }) { index, note ->
                 if (editor == null && index >= frozen.size - 6 && index < rows.itemCount) rows[index]
@@ -87,12 +87,16 @@ import kotlinx.coroutines.delay
                     positions[note.meta.id]?.takeIf { it.isAttached }?.boundsInWindow()?.let { vm.sourceBounds(note.meta.id, it.left, it.top, it.width, it.height) }
                 }
                 DisposableEffect(note.meta.id) { onDispose { positions.remove(note.meta.id); vm.sourceBounds(note.meta.id, 0f, 0f, 0f, 0f) } }
-                val tilt = remember(note.meta.id) { stickyTilt(note.meta.id) }
+                // Neighbours lean opposite ways; how far each leans comes from the note itself.
+                val tilt = remember(note.meta.id, index) { kotlin.math.abs(stickyTilt(note.meta.id)) * if (index % 2 == 0) -1f else 1f }
                 val paper = remember(note.meta.id) { stickyColor(note.meta.id) }
                 val tape = remember(note.meta.id) { listOf(TapeCream, TapeKraft, TapeRust)[Math.floorMod(note.meta.id.hashCode() / 3, 3)] }
                 // Notes are stuck down: they drop in with a little extra tilt that settles onto their resting angle.
+                // Like a board pasted by hand, every other note sits a little lower and nudged sideways, so the tapes and corners overlap their neighbours.
                 Column(Modifier.fillMaxWidth().heightIn(min = 140.dp).graphicsLayer {
-                    alpha = appear.value.coerceIn(0f, 1f); translationY = (1f - appear.value) * 22.dp.toPx()
+                    alpha = appear.value.coerceIn(0f, 1f)
+                    translationY = (1f - appear.value) * 22.dp.toPx() + (if (index % 2 == 1) 18.dp.toPx() else 0f)
+                    translationX = (if (index % 2 == 0) 5.dp else (-5).dp).toPx()
                     rotationZ = tilt + (1f - appear.value) * tilt * 2.5f
                     val pop = .92f + .08f * appear.value; scaleX = pop; scaleY = pop
                 }.onGloballyPositioned {
