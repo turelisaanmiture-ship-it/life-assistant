@@ -64,8 +64,9 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
     Column(modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = if (tight) 4.dp else 10.dp).testTag("magazine-header")) {
         if (!tight) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("${today.monthValue}月${today.dayOfMonth}日 · 周${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = KickerStyle, modifier = Modifier.weight(1f))
-            // The reference keeps a handwritten "page" mark in the top corner, like a magazine folio.
-            Text("page", style = NoteHandStyle.copy(fontSize = 16.sp, color = Muted.copy(alpha = .85f)), modifier = Modifier.clearAndSetSemantics { })
+            // As in the reference, only the plan page carries the handwritten "page" folio; elsewhere the corner stays empty at the same height.
+            Text("page", style = NoteHandStyle.copy(fontSize = 16.sp, color = Muted.copy(alpha = .85f)),
+                modifier = Modifier.clearAndSetSemantics { }.graphicsLayer { alpha = if (tab == MainTab.PLAN && !notesMode) 1f else 0f })
         }
         AnimatedContent(targetState = Triple(tab, notesMode, tight), label = "magazine-title", transitionSpec = {
             if (!motion) EnterTransition.None togetherWith ExitTransition.None
@@ -81,7 +82,7 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
                 val size = minOf(base * density.fontScale, cap) / density.fontScale
                 Text(title, Modifier.testTag("magazine-title").then(if (current == MainTab.PLAN && !notes && !small) Modifier.titleTape() else Modifier),
                     style = MagazineTitleStyle.copy(fontSize = size.sp, lineHeight = (size * 1.16f).sp,
-                    color = if (current == MainTab.HEALTH) Rust else Ink))
+                    color = if (current == MainTab.HEALTH) HealthTitleRed else Ink))
                 if (current == MainTab.AI && !small) HandUnderline(Modifier.width(220.dp).padding(top = 2.dp))
             }
         }
@@ -176,3 +177,6 @@ private fun Modifier.titleTape(): Modifier = drawWithContent {
         drawLine(Color.White.copy(alpha = .2f), Offset(cx - w / 2 + 3, cy - h * .2f), Offset(cx + w / 2 - 3, cy - h * .2f), 1.dp.toPx())
     }
 }
+
+/** The reference sets the health title in a deep red-brown, darker than the rust accents. */
+private val HealthTitleRed = Color(0xFF8E2A1B)

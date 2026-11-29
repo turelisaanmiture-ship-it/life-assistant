@@ -465,6 +465,54 @@ class NativeUiTest {
         assertTrue(range.top >= compose.onNodeWithTag("ledger-summary").fetchSemanticsNode().boundsInRoot.bottom)
         capture("28-ledger-other-month")
     }
+    /** Layout review only: a realistic week of records seeded straight into the store, so the main pages can be compared with the design references. */
+    @Test fun mainPagesWithAWeekOfRecordsForLayoutReview() {
+        runBlocking {
+            val put = mutableListOf<Mutation>()
+            put += Mutation.Put(BalanceAccount(newMeta("ui-test", id = "balance"), 492200, 0), 0)
+            put += Mutation.Put(LedgerEntry(newMeta("ui-test", id = "g-income"), LedgerType.INCOME, 500000, "收入", "工资", "2026-11-01", zoneId = "Asia/Shanghai"), 0)
+            listOf(Triple("便利店", "伙食", 4550L), Triple("咖啡厅", "伙食", 3200L), Triple("聚餐", "伙食", 70250L), Triple("打车", "交通", 22000L),
+                Triple("超市采购", "购物", 20280L), Triple("日用品", "购物", 7720L)).forEachIndexed { i, (note, category, cents) ->
+                put += Mutation.Put(LedgerEntry(newMeta("ui-test", id = "g-expense-$i"), LedgerType.EXPENSE, cents, category, note, "2026-11-01", zoneId = "Asia/Shanghai"), 0)
+            }
+            listOf("09:30" to "团队周会", "14:00" to "健身计划", "15:00" to "牙医预约").forEachIndexed { i, (clock, title) ->
+                put += Mutation.Put(Plan(newMeta("ui-test", id = "g-plan-$i"), title, PlanKind.DAY, "2026-11-01", "2026-11-01", clock), 0)
+            }
+            listOf("今天灵感" to "去超市买牛奶、鸡蛋、面包", "晚上 19:00" to "回复小王消息", "给绿植浇水" to "已完成", "周末计划" to "看《繁花》").forEachIndexed { i, (title, body) ->
+                put += Mutation.Put(Note(newMeta("ui-test", id = "g-note-$i"), title, body, false), 0)
+            }
+            listOf(62900L, 62800L, 62600L, 62700L, 62600L, 62800L, 62500L).forEachIndexed { i, grams ->
+                put += Mutation.Put(Measurement(newMeta("ui-test", id = "g-weight-$i"), "2026-10-%02dT07:30".format(26 + i).replace("2026-10-32", "2026-11-01"), "Asia/Shanghai", grams, 1830 - i * 2), 0)
+            }
+            put += Mutation.Put(Profile(newMeta("ui-test", id = "profile"), 1750, null, birthYear = 1998), 0)
+            records.execute(MutationBatch("layout-review", "ui-test", put))
+        }
+        launch()
+        awaitUi { ledger.balance.value != null && plans.rows.value.size == 3 }
+        capture("g1-steward")
+        compose.onNodeWithContentDescription("打开计划").performClick()
+        awaitUi { compose.onAllNodesWithText("牙医预约").fetchSemanticsNodes().isNotEmpty() }
+        capture("g2-plans")
+        compose.onNodeWithContentDescription("展开整月").performClick()
+        capture("g3-plans-month")
+        compose.onNodeWithContentDescription("收起月历").performClick()
+        compose.onNodeWithText("小字条").performClick()
+        awaitUi { compose.onAllNodesWithText("周末计划").fetchSemanticsNodes().isNotEmpty() }
+        capture("g4-notes")
+        compose.onNodeWithContentDescription("打开记账").performClick()
+        awaitUi { compose.onAllNodesWithText("超市采购").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("支出分布 · BY CATEGORY").fetchSemanticsNodes().isNotEmpty() }
+        capture("g5-ledger")
+        compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("支出分布 · BY CATEGORY"))).performScrollToNode(hasTestTag("ledger-flow-heading"))
+        capture("g6-ledger-receipts")
+        compose.onNodeWithContentDescription("打开健康").performClick()
+        awaitUi { compose.onAllNodesWithText("近7天").fetchSemanticsNodes().isNotEmpty() && health.recent.value.size >= 7 }
+        capture("g7-health")
+        compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("近7天"))).performScrollToNode(hasText("最近记录"))
+        capture("g8-health-recent")
+        compose.onNodeWithContentDescription("打开我的").performClick()
+        awaitUi { compose.onAllNodesWithText("连续记录", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        capture("g9-account")
+    }
     @Test fun theCalendarFoldsToTheChosenWeekAndOpensToTheWholeMonth() {
         launch(); compose.onNodeWithContentDescription("打开计划").performClick()
         awaitUi { plans.week.value.selected == LocalDate.parse("2026-11-01") }
