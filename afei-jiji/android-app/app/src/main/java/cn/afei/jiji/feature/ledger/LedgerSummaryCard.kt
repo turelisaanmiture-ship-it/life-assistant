@@ -31,7 +31,7 @@ import kotlin.math.ceil
     balance: BalanceReadout? = null, moneyEvent: LedgerMoneyEvent? = null, onMoneyFinished: () -> Unit = {}) {
     val clearFeedback by rememberUpdatedState(onMoneyFinished)
     DisposableEffect(Unit) { onDispose { clearFeedback() } }
-    TiltPanel(modifier.padding(top = 8.dp).pinned(-.8f).washiTape(TapeRust, at = .18f, angle = -6f).testTag("ledger-summary"), decorated = true, tiltMultiplier = 1.4f) {
+    TiltPanel(modifier.padding(top = 8.dp).washiTape(TapeRust, at = .18f, angle = -6f).testTag("ledger-summary"), decorated = true, tiltMultiplier = 1.4f) {
         SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
             val width = constraints.maxWidth
             val padding = 18.dp.roundToPx()
