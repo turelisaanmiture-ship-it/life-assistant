@@ -70,7 +70,7 @@ jobs:
         continue-on-error: true
         run: |
           set -e
-          src=afei-jiji/android-app/app/build/reports/native-ui
+          src=android-app/app/build/reports/native-ui
           [ -d "$src" ] || exit 0
           tmp=$(mktemp -d); cp -r "$src"/. "$tmp"/
           cd "$tmp"
