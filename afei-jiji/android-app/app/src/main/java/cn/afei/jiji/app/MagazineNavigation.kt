@@ -125,8 +125,9 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
                     Box(Modifier.fillMaxWidth().height(40.dp).graphicsLayer { scaleX = scale; scaleY = scale }
                         .then(if (active) Modifier else Modifier.background(CardPaper, RoundedCornerShape(20.dp)).border(1.dp, Line, RoundedCornerShape(20.dp))),
                         contentAlignment = Alignment.Center) {
-                    Text(tab.shortLabel, Modifier.fillMaxWidth().testTag("nav-icon-$name"), color = textColor, fontSize = labelSize,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, textAlign = TextAlign.Center)
+                    Text(tab.shortLabel, Modifier.fillMaxWidth().wrapContentHeight(unbounded = true).testTag("nav-icon-$name"), color = textColor, fontSize = labelSize,
+                        lineHeight = labelSize * 1.2f, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, textAlign = TextAlign.Center,
+                        style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
                     }
                 }
             }
