@@ -505,7 +505,7 @@ class NativeUiTest {
         compose.onNodeWithText("小字条").performClick()
         awaitUi { compose.onAllNodesWithText("周末计划").fetchSemanticsNodes().isNotEmpty() }
         // In 小字条 mode the highlighted tab says so instead of 计划.
-        compose.onNodeWithTag("nav-icon-plan").assertTextEquals("小字条")
+        compose.onNodeWithTag("nav-icon-plan", useUnmergedTree = true).assertTextEquals("小字条")
         capture("g4-notes")
         compose.onNodeWithContentDescription("打开记账").performClick()
         awaitUi { compose.onAllNodesWithText("超市采购").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("支出分布 · BY CATEGORY").fetchSemanticsNodes().isNotEmpty() }
