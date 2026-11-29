@@ -71,8 +71,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
                 lineY += step
             }
             drawLine(Peach, Offset(12.dp.toPx(), 0f), Offset(12.dp.toPx(), size.height), .8.dp.toPx())
-            drawCircle(Orange.copy(alpha = .16f), radius = 34.dp.toPx(), center = Offset(size.width - 26.dp.toPx(), 30.dp.toPx()))
-            drawCircle(Orange.copy(alpha = .5f), radius = 34.dp.toPx(), center = Offset(size.width - 26.dp.toPx(), 30.dp.toPx()), style = Stroke(.8.dp.toPx()))
+            drawCircle(Orange.copy(alpha = .16f), radius = 27.dp.toPx(), center = Offset(size.width - 36.dp.toPx(), 33.dp.toPx()))
+            drawCircle(Orange.copy(alpha = .5f), radius = 27.dp.toPx(), center = Offset(size.width - 36.dp.toPx(), 33.dp.toPx()), style = Stroke(.8.dp.toPx()))
         }
     }.pointerInput(motion) {
         if (motion) try { awaitEachGesture {

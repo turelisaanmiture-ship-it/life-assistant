@@ -50,16 +50,15 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
  * The page masthead: a small dated kicker, the big serif title, and on the steward page two hand strokes under it.
  * The title drops in from the direction of travel and collapses to one line while typing.
  */
-@Composable internal fun MagazineHeader(tab: MainTab, notesMode: Boolean, collapsed: Boolean, direction: Int, modifier: Modifier = Modifier) {
+@Composable internal fun MagazineHeader(tab: MainTab, notesMode: Boolean, collapsed: Boolean, direction: Int, today: LocalDate, modifier: Modifier = Modifier) {
     val motion = rememberMotionEnabled()
     val density = LocalDensity.current
     val shortWindow = with(density) { LocalWindowInfo.current.containerSize.height.toDp() } < 640.dp || density.fontScale >= 1.5f
     val tight = collapsed || shortWindow
-    val today = LocalDate.now()
     Column(modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = if (tight) 4.dp else 10.dp).testTag("magazine-header")) {
         if (!tight) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("${today.monthValue}月${today.dayOfMonth}日 · 周${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = KickerStyle, modifier = Modifier.weight(1f))
-            Text("page", style = NoteHandStyle.copy(fontSize = 14.sp))
+            Text("No.%02d".format(tab.ordinal + 1), style = NoteHandStyle.copy(fontSize = 14.sp), modifier = Modifier.clearAndSetSemantics { })
         }
         AnimatedContent(targetState = Triple(tab, notesMode, tight), label = "magazine-title", transitionSpec = {
             if (!motion) EnterTransition.None togetherWith ExitTransition.None
