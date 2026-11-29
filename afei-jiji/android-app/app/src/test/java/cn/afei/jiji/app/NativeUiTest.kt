@@ -776,6 +776,7 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("打开记账").performClick()
         compose.onNodeWithContentDescription("记账更多选项").performClick()
         compose.onNodeWithText("设置当前余额").performClick()
+        awaitUi { compose.onAllNodesWithText("当前余额（元）").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("当前余额（元）").performTextInput("100.10")
         compose.onNodeWithText("保存").performClick()
         awaitUi { ledger.balance.value?.cents == 10010L }
