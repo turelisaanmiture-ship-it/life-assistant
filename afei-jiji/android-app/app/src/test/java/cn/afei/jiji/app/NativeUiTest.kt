@@ -465,6 +465,18 @@ class NativeUiTest {
         assertTrue(range.top >= compose.onNodeWithTag("ledger-summary").fetchSemanticsNode().boundsInRoot.bottom)
         capture("28-ledger-other-month")
     }
+    @Test fun theCalendarFoldsToTheChosenWeekAndOpensToTheWholeMonth() {
+        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        awaitUi { plans.week.value.selected == LocalDate.parse("2026-11-01") }
+        compose.onNodeWithContentDescription("2026-10-31").assertIsDisplayed()
+        compose.onNodeWithContentDescription("2026-11-30").assertDoesNotExist()
+        compose.onNodeWithContentDescription("展开整月").performClick()
+        compose.onNodeWithContentDescription("2026-11-30").assertIsDisplayed()
+        compose.onNodeWithText("2026年11月").assertIsDisplayed()
+        capture("57-plan-month-open")
+        compose.onNodeWithContentDescription("收起月历").performClick()
+        compose.onNodeWithContentDescription("2026-11-30").assertDoesNotExist()
+    }
     @Test fun theSelectedDateAndTheRealTodayHaveIndependentMarkers() {
         launch(); compose.onNodeWithContentDescription("打开计划").performClick()
         awaitUi { plans.week.value.selected == LocalDate.parse("2026-11-01") }

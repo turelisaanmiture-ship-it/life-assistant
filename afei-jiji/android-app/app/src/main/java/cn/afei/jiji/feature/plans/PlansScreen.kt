@@ -25,7 +25,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.Color
@@ -52,6 +54,7 @@ import java.time.LocalDate
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var allOpen by rememberSaveable { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf<PlanDay?>(null) }
+    var monthOpen by rememberSaveable { mutableStateOf(false) }
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp().value / fontScale < 480 }
     val weekScroll = rememberScrollState()
     val density = LocalDensity.current
@@ -65,9 +68,6 @@ import java.time.LocalDate
         ChoiceRow(listOf(false to "计划", true to "小字条"), notesMode) { vm.notesMode.value = it }
         if (notesMode) NotesGrid(notes)
         else Column(Modifier.weight(1f)) {
-            val seen = rememberSeenSet()
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 104.dp)) {
-            item(key = "calendar") {
             // The week sits on a torn sheet held by a strip of kraft tape; the chosen day gets a hand-drawn rust circle.
             Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeRust, at = .1f, width = 46.dp, angle = -12f).washiTape(TapeKraft, at = .88f, width = 46.dp, angle = 9f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
             val heading = week.selected ?: week.monday.plusDays(3)
@@ -87,7 +87,6 @@ import java.time.LocalDate
                     }
                 }
             }
-            TextButton(onClick = { historyOpen = true }, modifier = Modifier.align(Alignment.End)) { Text("过往计划", fontSize = 13.sp, color = Rust) }
             } else {
             // A whole month on the torn sheet, as in the reference; arrows turn the month and a tap picks the day.
             val month = java.time.YearMonth.from(heading)
@@ -95,14 +94,24 @@ import java.time.LocalDate
                 val target = month.plusMonths(delta).atDay(15)
                 vm.shiftWeek(java.time.temporal.ChronoUnit.WEEKS.between(week.monday, target.minusDays(target.dayOfWeek.value - 1L)))
             }
-            DateHeader("${month.year}年${month.monthValue}月", if (week.selected == today) "今天" else null, "上一月", "下一月", { shiftMonth(-1) }, { shiftMonth(1) })
+            // Folded, the sheet shows the chosen day's week so the day's list keeps its room; unfolded, the whole month.
+            DateHeader("${month.year}年${month.monthValue}月", null, if (monthOpen) "上一月" else "上一周", if (monthOpen) "下一月" else "下一周",
+                { if (monthOpen) shiftMonth(-1) else vm.shiftWeek(-1) }, { if (monthOpen) shiftMonth(1) else vm.shiftWeek(1) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (week.selected == today) Text("今天", color = Rust, fontSize = 12.sp)
+                    Text(if (monthOpen) "收起" else "整月", Modifier.semantics { role = Role.Button; contentDescription = if (monthOpen) "收起月历" else "展开整月" }
+                        .clickable { monthOpen = !monthOpen }.padding(start = 8.dp, top = 12.dp, bottom = 12.dp, end = 2.dp), color = Kraft, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+            }
             Row(Modifier.fillMaxWidth()) {
                 (0..6).forEach { offset -> Text("一二三四五六日"[offset].toString(), Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (offset >= 5) Rust.copy(alpha = .8f) else Ink.copy(alpha = .7f), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
             }
             val first = month.atDay(1)
             val gridStart = first.minusDays(first.dayOfWeek.value - 1L)
             val rowsInMonth = (first.dayOfWeek.value - 1 + month.lengthOfMonth() + 6) / 7
-            (0 until rowsInMonth).forEach { w ->
+            val shownRows = if (monthOpen) (0 until rowsInMonth).toList()
+                else listOf((java.time.temporal.ChronoUnit.DAYS.between(gridStart, heading).toInt() / 7).coerceIn(0, rowsInMonth - 1))
+            shownRows.forEach { w ->
                 Row(Modifier.fillMaxWidth()) {
                     (0..6).forEach { d ->
                         val day = gridStart.plusDays((w * 7 + d).toLong())
@@ -120,13 +129,11 @@ import java.time.LocalDate
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("今天 ${today.monthValue}月${today.dayOfMonth}日 星期${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = NoteHandStyle.copy(color = Ink, fontSize = 14.sp), modifier = Modifier.weight(1f))
-                TextButton(onClick = { historyOpen = true }) { Text("过往计划", fontSize = 13.sp, color = Rust) }
+            if (monthOpen) Text("今天 ${today.monthValue}月${today.dayOfMonth}日 星期${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = NoteHandStyle.copy(color = Ink, fontSize = 14.sp), modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             }
             }
-            }
-            }
+            val seen = rememberSeenSet()
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 104.dp)) {
             item { Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (week.selected == today) "今日日程" else "当日日程", style = SectionTitleStyle.copy(fontSize = 16.sp, fontFamily = null))
                 Text(if (week.selected == today) "  ·  TODAY'S SCHEDULE" else "  ·  SCHEDULE", style = KickerStyle, maxLines = 1, modifier = Modifier.weight(1f))
@@ -164,12 +171,13 @@ import java.time.LocalDate
                 DashedRule(Modifier.padding(vertical = 4.dp), Kraft.copy(alpha = .35f))
                 }
             }
-            // A sticky note at the end of the day.
+            // A sticky note at the end of the day, with the way to plans already past.
             item { Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.CenterStart) {
                 Column(Modifier.fillMaxWidth(.86f).graphicsLayer { rotationZ = -1.6f }.washiTape(TapeRust, at = .5f, width = 54.dp, angle = 4f)
                     .paperCard(StickyColors[0], torn = false, corner = 2.dp, lift = 3.dp, border = false).padding(16.dp)) {
                     Text("小提醒", style = NoteHandStyle.copy(color = Ink, fontSize = 15.sp))
                     Text("一件一件来，慢慢也会完成。", style = NoteHandStyle, modifier = Modifier.padding(top = 4.dp))
+                    TextButton(onClick = { historyOpen = true }, modifier = Modifier.padding(top = 4.dp)) { Text("过往计划", fontSize = 13.sp, color = Rust) }
                 }
             } }
             }
