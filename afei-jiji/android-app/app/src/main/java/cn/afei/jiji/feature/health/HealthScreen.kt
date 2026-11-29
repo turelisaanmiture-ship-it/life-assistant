@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -78,7 +79,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
                 if (points.isEmpty()) EmptyState("还没有${if (metric == "weight") "体重" else "体脂"}测量点，记录后就能看到变化。")
                 else {
                     RollingReadout(selected!!.metricLabel(metric), Modifier.padding(top = 12.dp))
-                    Text(measurementTime(selected), color = Muted, fontSize = 12.sp)
+                    Text(measurementTime(selected), Modifier.testTag("chart-time"), color = Muted, fontSize = 12.sp)
                     MeasurementChart(points, metric, index) { vm.select(it, metric) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { vm.select(index - 1, metric) }, enabled = index > 0) { ReiconIcon("back", Modifier.size(16.dp)) }

@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -126,8 +125,8 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
                     Box(Modifier.fillMaxWidth().height(40.dp).graphicsLayer { scaleX = scale; scaleY = scale }
                         .then(if (active) Modifier else Modifier.background(CardPaper, RoundedCornerShape(20.dp)).border(1.dp, Line, RoundedCornerShape(20.dp))),
                         contentAlignment = Alignment.Center) {
-                    Text(tab.shortLabel, Modifier.testTag("nav-icon-$name"), color = textColor, fontSize = labelSize,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, textAlign = TextAlign.Center)
+                    Text(tab.shortLabel, Modifier.fillMaxWidth().testTag("nav-icon-$name"), color = textColor, fontSize = labelSize,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, textAlign = TextAlign.Center)
                     }
                 }
             }
