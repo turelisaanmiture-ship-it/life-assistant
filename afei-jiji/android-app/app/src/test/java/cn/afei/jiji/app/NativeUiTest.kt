@@ -488,7 +488,9 @@ class NativeUiTest {
             put.chunked(20).forEachIndexed { i, part -> records.execute(MutationBatch("layout-review-$i", "ui-test", part)) }
         }
         launch()
-        awaitUi { ledger.balance.value != null && plans.rows.value.size == 3 }
+        // The page view models only collect while their page is on screen, so wait on the steward page itself.
+        awaitUi { compose.onAllNodesWithTag("magazine-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
         capture("g1-steward")
         compose.onNodeWithContentDescription("打开计划").performClick()
         awaitUi { compose.onAllNodesWithText("牙医预约").fetchSemanticsNodes().isNotEmpty() }
