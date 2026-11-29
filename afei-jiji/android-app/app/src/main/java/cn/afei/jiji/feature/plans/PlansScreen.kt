@@ -65,9 +65,6 @@ import java.time.LocalDate
         ChoiceRow(listOf(false to "计划", true to "小字条"), notesMode) { vm.notesMode.value = it }
         if (notesMode) NotesGrid(notes)
         else Column(Modifier.weight(1f)) {
-            val seen = rememberSeenSet()
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 104.dp)) {
-            item(key = "calendar") {
             // The week sits on a torn sheet held by a strip of kraft tape; the chosen day gets a hand-drawn rust circle.
             Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeRust, at = .1f, width = 46.dp, angle = -12f).washiTape(TapeKraft, at = .88f, width = 46.dp, angle = 9f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
             val heading = week.selected ?: week.monday.plusDays(3)
@@ -87,7 +84,6 @@ import java.time.LocalDate
                     }
                 }
             }
-            TextButton(onClick = { historyOpen = true }, modifier = Modifier.align(Alignment.End)) { Text("过往计划", fontSize = 13.sp, color = Rust) }
             } else {
             // A whole month on the torn sheet, as in the reference; arrows turn the month and a tap picks the day.
             val month = java.time.YearMonth.from(heading)
@@ -120,13 +116,11 @@ import java.time.LocalDate
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("今天 ${today.monthValue}月${today.dayOfMonth}日 星期${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = NoteHandStyle.copy(color = Ink, fontSize = 14.sp), modifier = Modifier.weight(1f))
-                TextButton(onClick = { historyOpen = true }) { Text("过往计划", fontSize = 13.sp, color = Rust) }
+            Text("今天 ${today.monthValue}月${today.dayOfMonth}日 星期${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = NoteHandStyle.copy(color = Ink, fontSize = 14.sp), modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             }
             }
-            }
-            }
+            val seen = rememberSeenSet()
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 104.dp)) {
             item { Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (week.selected == today) "今日日程" else "当日日程", style = SectionTitleStyle.copy(fontSize = 16.sp, fontFamily = null))
                 Text(if (week.selected == today) "  ·  TODAY'S SCHEDULE" else "  ·  SCHEDULE", style = KickerStyle, maxLines = 1, modifier = Modifier.weight(1f))
@@ -164,12 +158,13 @@ import java.time.LocalDate
                 DashedRule(Modifier.padding(vertical = 4.dp), Kraft.copy(alpha = .35f))
                 }
             }
-            // A sticky note at the end of the day.
+            // A sticky note at the end of the day, with the way to plans already past.
             item { Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.CenterStart) {
                 Column(Modifier.fillMaxWidth(.86f).graphicsLayer { rotationZ = -1.6f }.washiTape(TapeRust, at = .5f, width = 54.dp, angle = 4f)
                     .paperCard(StickyColors[0], torn = false, corner = 2.dp, lift = 3.dp, border = false).padding(16.dp)) {
                     Text("小提醒", style = NoteHandStyle.copy(color = Ink, fontSize = 15.sp))
                     Text("一件一件来，慢慢也会完成。", style = NoteHandStyle, modifier = Modifier.padding(top = 4.dp))
+                    TextButton(onClick = { historyOpen = true }, modifier = Modifier.padding(top = 4.dp)) { Text("过往计划", fontSize = 13.sp, color = Rust) }
                 }
             } }
             }
