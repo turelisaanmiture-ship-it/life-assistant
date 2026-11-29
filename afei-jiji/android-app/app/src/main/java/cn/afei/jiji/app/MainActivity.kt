@@ -142,7 +142,8 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             val overlay = voiceOverlay != null
             Column(if (overlay) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { } else Modifier) {
-                MagazineHeader(selectedTab, notesMode, collapsed = imeVisible, direction = direction)
+                val headerDay by health.today.collectAsStateWithLifecycle()
+                MagazineHeader(selectedTab, notesMode, collapsed = imeVisible, direction = direction, today = headerDay)
                 MagazineTabs(selectedTab, enabled = !overlay) { tab -> if (backStack.last() != tab) { backStack.clear(); backStack.add(tab) } }
             }
             NavDisplay(backStack = backStack, modifier = Modifier.weight(1f).fillMaxWidth(), onBack = { if (backStack.last() != MainTab.AI) { backStack.clear(); backStack.add(MainTab.AI) } },
