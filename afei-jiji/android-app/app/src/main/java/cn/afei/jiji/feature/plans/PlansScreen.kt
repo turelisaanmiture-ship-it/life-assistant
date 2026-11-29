@@ -67,31 +67,56 @@ import java.time.LocalDate
         else Column(Modifier.weight(1f)) {
             // The week sits on a torn sheet held by a strip of kraft tape; the chosen day gets a hand-drawn rust circle.
             Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeRust, at = .1f, width = 46.dp, angle = -12f).washiTape(TapeKraft, at = .88f, width = 46.dp, angle = 9f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
-            run {
-                val heading = week.selected ?: week.monday.plusDays(3)
-                DateHeader(if (compact) "%04d-%02d".format(heading.year, heading.monthValue) else "${heading.year}年${heading.monthValue}月", if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
-            }
-            Row(if (compact) Modifier.fillMaxWidth().horizontalScroll(weekScroll) else Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            val heading = week.selected ?: week.monday.plusDays(3)
+            if (compact) {
+            DateHeader("%04d-%02d".format(heading.year, heading.monthValue), if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
+            Row(Modifier.fillMaxWidth().horizontalScroll(weekScroll), horizontalArrangement = Arrangement.SpaceBetween) {
                 (0..6).forEach { offset ->
                     val day = week.monday.plusDays(offset.toLong())
                     val selected = week.selected == day
-                    val weekend = offset >= 5
-                    Column((if (compact) Modifier.width(72.dp) else Modifier.weight(1f)).heightIn(min = 56.dp).semantics { this.selected = selected; contentDescription = "$day" + if (day == today) "，今天" else "" }
+                    Column(Modifier.width(72.dp).heightIn(min = 56.dp).semantics { this.selected = selected; contentDescription = "$day" + if (day == today) "，今天" else "" }
                         .bouncyClickable(pressedScale = .9f) { vm.select(day) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (compact) Box(contentAlignment = Alignment.Center) {
+                        Box(contentAlignment = Alignment.Center) {
                             HandCircle(selected, Modifier.matchParentSize())
                             Text("${"一二三四五六日"[offset]} ${day.dayOfMonth}", fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, color = if (selected) Rust else Ink, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
-                        }
-                        else {
-                        Text("一二三四五六日"[offset].toString(), fontSize = 12.sp, color = if (weekend) Rust.copy(alpha = .8f) else Muted)
-                        Box(Modifier.padding(top = 2.dp).size(40.dp), contentAlignment = Alignment.Center) {
-                            HandCircle(selected, Modifier.matchParentSize())
-                            Text(day.dayOfMonth.toString(), fontFamily = Display, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 18.sp, color = if (selected) Rust else Ink)
-                        }
                         }
                         Box(Modifier.size(5.dp).background(if (day != today) Color.Transparent else Orange, CircleShape))
                     }
                 }
+            }
+            } else {
+            // A whole month on the torn sheet, as in the reference; arrows turn the month and a tap picks the day.
+            val month = java.time.YearMonth.from(heading)
+            fun shiftMonth(delta: Long) {
+                val target = month.plusMonths(delta).atDay(15)
+                vm.shiftWeek(java.time.temporal.ChronoUnit.WEEKS.between(week.monday, target.minusDays(target.dayOfWeek.value - 1L)))
+            }
+            DateHeader("${month.year}年${month.monthValue}月", if (week.selected == today) "今天" else null, "上一月", "下一月", { shiftMonth(-1) }, { shiftMonth(1) })
+            Row(Modifier.fillMaxWidth()) {
+                (0..6).forEach { offset -> Text("一二三四五六日"[offset].toString(), Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (offset >= 5) Rust.copy(alpha = .8f) else Ink.copy(alpha = .7f), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            }
+            val first = month.atDay(1)
+            val gridStart = first.minusDays(first.dayOfWeek.value - 1L)
+            val rowsInMonth = (first.dayOfWeek.value - 1 + month.lengthOfMonth() + 6) / 7
+            (0 until rowsInMonth).forEach { w ->
+                Row(Modifier.fillMaxWidth()) {
+                    (0..6).forEach { d ->
+                        val day = gridStart.plusDays((w * 7 + d).toLong())
+                        val selected = week.selected == day
+                        val inMonth = day.monthValue == month.monthValue
+                        Box(Modifier.weight(1f).height(36.dp).semantics { this.selected = selected; contentDescription = "$day" + if (day == today) "，今天" else "" }
+                            .bouncyClickable(pressedScale = .9f) { vm.select(day) }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                                HandCircle(selected, Modifier.matchParentSize())
+                                Text(day.dayOfMonth.toString(), fontFamily = Display, fontWeight = if (selected || day == today) FontWeight.Bold else FontWeight.Normal, fontSize = 15.sp, lineHeight = 18.sp,
+                                    color = when { selected -> Rust; !inMonth -> Ink.copy(alpha = .3f); else -> Ink })
+                            }
+                            if (day == today) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 1.dp).size(4.dp).background(Orange, CircleShape))
+                        }
+                    }
+                }
+            }
+            Text("今天 ${today.monthValue}月${today.dayOfMonth}日 星期${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = NoteHandStyle.copy(color = Ink, fontSize = 14.sp), modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             }
             }
             val seen = rememberSeenSet()

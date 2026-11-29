@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,16 +32,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-@Composable fun SettingRow(icon: String, title: String, value: String = "", onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null, number: Int? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 57.dp).bouncyClickable(pressedScale = .985f, onClick = onClick).padding(horizontal = 4.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Settings read like a magazine contents page: a serif number, the entry, then its value.
-        if (number != null) Text("%02d".format(number), fontFamily = Display, fontSize = 16.sp, color = Ink.copy(alpha = .75f), modifier = Modifier.width(32.dp))
+@Composable fun SettingRow(icon: String, title: String, value: String = "", onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null, number: Int? = null, hint: String = "") {
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).bouncyClickable(pressedScale = .985f, onClick = onClick).padding(horizontal = 4.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Settings read like the reference's contents page: a number, the entry, and its current value on the right.
+        if (number != null) Text("%02d".format(number), fontFamily = Display, fontSize = 16.sp, color = Ink.copy(alpha = .75f), modifier = Modifier.width(34.dp))
         else ReiconIcon(icon, Modifier.size(20.dp))
-        Column(Modifier.weight(1f).padding(start = 12.dp, end = 10.dp)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-            if (value.isNotBlank()) Text(value, fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+        Column(Modifier.weight(1f).padding(start = if (number != null) 2.dp else 12.dp, end = 10.dp)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            if (hint.isNotBlank()) Text(hint, fontSize = 12.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
         }
-        if (trailing != null) trailing() else ReiconIcon("next", Modifier.size(16.dp), Muted)
+        if (value.isNotBlank()) Text(value, fontSize = 14.sp, color = Ink.copy(alpha = .78f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f, fill = false).widthIn(max = 180.dp).padding(end = 8.dp))
+        if (trailing != null) trailing() else Text("→", fontSize = 16.sp, color = Ink.copy(alpha = .7f))
     }
 }
 // Like the reference, the contents list sits straight on the page between hairlines, with no card around it.
@@ -51,42 +54,45 @@ import java.time.LocalDate
 @Composable fun AccountScreen(vm: AccountViewModel, onSearch: (() -> Unit)? = null, onOpen: (String) -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val key by vm.hasKey.collectAsStateWithLifecycle()
+    val streak by vm.streak.collectAsStateWithLifecycle()
     var permissionEpoch by rememberSaveable { mutableStateOf<String?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> permissionEpoch?.let { epoch -> vm.updateSettings(epoch) { it.copy(notifications = granted) } }; permissionEpoch = null }
     fun toggleNotifications() { if (s.notifications) vm.updateSettings { it.copy(notifications = false) } else if (Build.VERSION.SDK_INT >= 33) { permissionEpoch = vm.currentEpoch(); if (permissionEpoch != null) permission.launch(Manifest.permission.POST_NOTIFICATIONS) } else vm.updateSettings { it.copy(notifications = true) } }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         PageHeader("我的", "让这里用起来，更像你自己的", onSearch = onSearch)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
-            // Profile card: a torn sheet taped down, with a round peach avatar like a stamped portrait.
-            Row(Modifier.padding(top = 16.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeRust, at = .2f, angle = -7f).paperCard(seed = 21).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(58.dp).background(Peach, androidx.compose.foundation.shape.CircleShape).border(2.dp, CardPaper, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) { ReiconIcon("me", Modifier.size(28.dp), Rust) }
+            // Profile card: a torn sheet taped down, a round peach avatar, and the real run of days with records.
+            Row(Modifier.padding(top = 16.dp, bottom = 10.dp).fillMaxWidth().washiTape(TapeRust, at = .2f, angle = -7f).paperCard(StickyColors[3].copy(alpha = .45f).compositeOver(CardPaper), seed = 21).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(64.dp).background(Peach, androidx.compose.foundation.shape.CircleShape).border(2.dp, CardPaper, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) { ReiconIcon("me", Modifier.size(30.dp), Rust) }
                 Column(Modifier.padding(start = 14.dp).weight(1f)) {
                     Text("我的日常", style = SectionTitleStyle.copy(fontSize = 21.sp, lineHeight = 26.sp))
-                    Text("记录在这里，习惯由你决定。", style = NoteHandStyle, modifier = Modifier.padding(top = 5.dp))
+                    Text("记录在这里，习惯由你决定。", style = NoteHandStyle, modifier = Modifier.padding(top = 4.dp))
+                    if (streak > 0) Row(Modifier.padding(top = 8.dp).border(1.dp, Rust.copy(alpha = .35f), ChipShape).background(Peach.copy(alpha = .35f), ChipShape).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("连续记录", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ink)
+                        Box(Modifier.padding(horizontal = 8.dp).width(1.dp).height(12.dp).background(Rust.copy(alpha = .35f)))
+                        Text("$streak 天", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Rust)
+                    }
                 }
             }
-            SmallSection("管家与 AI")
             SettingGroup {
                 SettingRow("key", "AI 服务接入", if (key && s.externalAiAcknowledged) s.model.ifBlank { "尚未选模型" } else "未接入", { onOpen("api") }, number = 1)
-                Rule(); SettingRow("ai", "管家的性格", "角色与聊天用量", { onOpen("persona") }, number = 2)
+                Rule(); SettingRow("ai", "管家的性格", onClick = { onOpen("persona") }, number = 2)
                 Rule(); SettingRow("health", "记忆", if (s.memoryActive) "已开启" else "已关闭", { onOpen("memory") }, number = 3)
-            }
-            SmallSection("使用习惯")
-            SettingGroup {
-                SettingRow("bell", "后台通知", onClick = ::toggleNotifications, trailing = { Switch(s.notifications, onCheckedChange = { toggleNotifications() }, modifier = Modifier.height(33.dp), colors = paperSwitchColors()) }, number = 4)
-                Rule(); SettingRow("plan", "免打扰时段", if (s.dndEnabled) "${s.dndStart} — ${s.dndEnd}" else "未启用", { onOpen("quiet") }, number = 5)
+                Rule(); SettingRow("bell", "后台通知", onClick = ::toggleNotifications, trailing = { Switch(s.notifications, onCheckedChange = { toggleNotifications() }, modifier = Modifier.height(33.dp), colors = paperSwitchColors()) }, number = 4)
+                Rule(); SettingRow("plan", "免打扰时段", if (s.dndEnabled) "${s.dndStart}-${s.dndEnd}" else "未启用", { onOpen("quiet") }, number = 5)
                 Rule(); SettingRow("more", "默认打开的页面", MainTab.entries.firstOrNull { it.name.lowercase() == s.defaultPage }?.label ?: "AI 管家", { onOpen("default") }, number = 6)
+                Rule()
             }
             SmallSection("记录与追溯")
             SettingGroup {
-                SettingRow("plan", "历史操控账本", "添加、修改、删除", { onOpen("history") }, number = 7)
-                Rule(); SettingRow("backup", "回收站", "找回误删记录", { onOpen("trash") }, number = 8)
+                SettingRow("plan", "历史操控账本", hint = "添加、修改、删除", onClick = { onOpen("history") }, number = 7)
+                Rule(); SettingRow("backup", "回收站", hint = "找回误删记录", onClick = { onOpen("trash") }, number = 8)
             }
             SmallSection("数据与备份")
             SettingGroup {
-                SettingRow("backup", "导出本地备份", "记录、聊天和印象", { onOpen("export") }, number = 9)
-                Rule(); SettingRow("backup", "恢复备份", "先查看，再恢复", { onOpen("import") }, number = 10)
-                Rule(); SettingRow("backup", "恢复前的副本", "保存副本或撤回恢复", { onOpen("restore-point") }, number = 11)
+                SettingRow("backup", "导出本地备份", hint = "记录、聊天和印象", onClick = { onOpen("export") }, number = 9)
+                Rule(); SettingRow("backup", "恢复备份", hint = "先查看，再恢复", onClick = { onOpen("import") }, number = 10)
+                Rule(); SettingRow("backup", "恢复前的副本", hint = "保存副本或撤回恢复", onClick = { onOpen("restore-point") }, number = 11)
                 Rule()
                 Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) { ReiconIcon("plan", Modifier.size(17.dp), Kraft); Column(Modifier.padding(start = 13.dp)) { Text("日期显示到分钟", fontSize = 14.sp); Text("记录发生时间和实际操作时间分别保留", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 5.dp)) } }
             }

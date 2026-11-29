@@ -32,6 +32,11 @@ class AccountViewModel @Inject constructor(service: RecordService, notices: Noti
     private val memoriesService: MemoryService, val json: Json, private val clock: Clock, ticker: DateTicker) : FeatureModel(service, notices) {
     val settings = settingsStore.flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
     val today = ticker.today
+    /** Real days in a row with saved records, shown on the profile card; nothing is shown when it is zero. */
+    val streak = today.flatMapLatest { day ->
+        dao.observeChangeMoments(day.minusDays(400).atStartOfDay(clock.zone).toInstant().toEpochMilli())
+            .map { moments -> RecordStreak.days(moments.mapTo(HashSet()) { Instant.ofEpochMilli(it.at).atZone(clock.zone).toLocalDate() }, day) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
     val searchQuery = MutableStateFlow("")
     val search = combine(searchQuery.debounce(200), today) { query, day -> query.trim() to day }.flatMapLatest { (query, day) ->
         val escaped = query.replace("!", "!!").replace("%", "!%").replace("_", "!_")
