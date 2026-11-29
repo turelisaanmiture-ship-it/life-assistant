@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: afei-jiji-native-${{ github.ref }}
@@ -65,6 +65,19 @@ jobs:
       - name: Keep bounded verification evidence in the build log
         if: always()
         run: python3 tools/verification_capsule.py
+      - name: Publish screenshots to a fork-only branch
+        if: always()
+        continue-on-error: true
+        run: |
+          set -e
+          src=afei-jiji/android-app/app/build/reports/native-ui
+          [ -d "$src" ] || exit 0
+          tmp=$(mktemp -d); cp -r "$src"/. "$tmp"/
+          cd "$tmp"
+          git init -q; git checkout -q -b fork-ci-screenshots
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "screenshots ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" fork-ci-screenshots
       - name: Save verification evidence
         if: always()
         continue-on-error: true
