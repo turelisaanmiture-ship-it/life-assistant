@@ -63,7 +63,7 @@ fun stickyTilt(identity: String): Float = listOf(-2.2f, 1.6f, -1.2f, 2.4f, -.6f)
 
 val Display: FontFamily = FontFamily.Serif
 
-val MagazineTitleStyle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 48.sp, color = Ink, letterSpacing = (-.5).sp)
+val MagazineTitleStyle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 40.sp, lineHeight = 48.sp, color = Ink, letterSpacing = (-.5).sp)
 val SectionTitleStyle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 24.sp, color = Ink)
 val KickerStyle = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, color = Muted, letterSpacing = 1.2.sp, fontWeight = FontWeight.Medium)
 val NoteHandStyle = TextStyle(fontFamily = Display, fontStyle = FontStyle.Italic, fontSize = 13.sp, lineHeight = 18.sp, color = Muted)
@@ -79,9 +79,12 @@ val NoteHandStyle = TextStyle(fontFamily = Display, fontStyle = FontStyle.Italic
             labelSmall = TextStyle(fontSize = 12.sp)), content = content)
 }
 
-/** A paper rectangle whose top and bottom edges are torn in small, stable teeth. */
+/** Chips, tabs and small buttons: a gently rounded paper rectangle, as in the reference, not a full capsule. */
+val ChipShape = androidx.compose.foundation.shape.RoundedCornerShape(9.dp)
+
+/** A paper rectangle whose edges are torn in small, stable teeth; with [sides] the left and right edges are ripped too. */
 class TornPaperShape(private val seed: Int = 0, private val top: Boolean = true, private val bottom: Boolean = true,
-    private val tooth: Dp = 1.8.dp, private val step: Dp = 9.dp) : Shape {
+    private val tooth: Dp = 2.4.dp, private val step: Dp = 7.dp, private val sides: Boolean = false) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val t = with(density) { tooth.toPx() }
         val s = with(density) { step.toPx() }.coerceAtLeast(2f)
@@ -91,10 +94,14 @@ class TornPaperShape(private val seed: Int = 0, private val top: Boolean = true,
             h = h xor (h ushr 13); h *= 0x5bd1e995; h = h xor (h ushr 15)
             return (h and 0xFFFF) / 65535f
         }
+        val m = (size.height / s).toInt().coerceAtLeast(1)
+        val side = t * .8f
         val path = Path()
         path.moveTo(0f, if (top) t * jitter(0, 0) else 0f)
         for (i in 1..n) path.lineTo(size.width * i / n, if (top) t * jitter(i, 0) else 0f)
+        if (sides) for (j in 1 until m) path.lineTo(size.width - side * jitter(j, 2), size.height * j / m)
         for (i in n downTo 0) path.lineTo(size.width * i / n, size.height - if (bottom) t * jitter(i, 1) else 0f)
+        if (sides) for (j in m - 1 downTo 1) path.lineTo(side * jitter(j, 3), size.height * j / m)
         path.close()
         return Outline.Generic(path)
     }
@@ -102,7 +109,7 @@ class TornPaperShape(private val seed: Int = 0, private val top: Boolean = true,
 
 /** Torn paper card with a soft warm lift. Draws behind the content, so it never changes layout or touch handling. */
 fun Modifier.paperCard(color: Color = CardPaper, seed: Int = 0, torn: Boolean = true, corner: Dp = 6.dp, lift: Dp = 2.dp, border: Boolean = true): Modifier = drawWithCache {
-    val shape = if (torn) TornPaperShape(seed) else androidx.compose.foundation.shape.RoundedCornerShape(corner)
+    val shape = if (torn) TornPaperShape(seed, sides = true) else androidx.compose.foundation.shape.RoundedCornerShape(corner)
     val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
     val liftPx = lift.toPx()
     val hair = .7.dp.toPx()
@@ -184,3 +191,26 @@ fun Modifier.paperEnter(key: Any, index: Int, seen: MutableSet<Any>): Modifier =
 }
 
 @Composable fun rememberSeenSet(): MutableSet<Any> = remember { mutableSetOf() }
+
+/**
+ * The page's paper grain: faint kraft specks and a few loose fibres, seeded so they never move between frames.
+ * Drawn behind everything; it changes no layout and no touch handling.
+ */
+fun Modifier.paperGrain(seed: Int = 7): Modifier = drawWithCache {
+    val random = java.util.Random(seed.toLong())
+    val area = size.width * size.height
+    val dp = 1.dp.toPx()
+    val specks = List((area / (dp * dp * 260f)).toInt().coerceIn(0, 2400)) {
+        Triple(Offset(random.nextFloat() * size.width, random.nextFloat() * size.height), (.35f + random.nextFloat() * .9f) * dp, .05f + random.nextFloat() * .11f)
+    }
+    val fibres = List((area / (dp * dp * 9000f)).toInt().coerceIn(0, 160)) {
+        val start = Offset(random.nextFloat() * size.width, random.nextFloat() * size.height)
+        val angle = random.nextFloat() * 6.283f
+        val length = (6f + random.nextFloat() * 14f) * dp
+        Pair(start, Offset(start.x + kotlin.math.cos(angle) * length, start.y + kotlin.math.sin(angle) * length))
+    }
+    onDrawBehind {
+        specks.forEach { (at, radius, alpha) -> drawCircle(Kraft.copy(alpha = alpha), radius, at) }
+        fibres.forEach { (from, to) -> drawLine(Kraft.copy(alpha = .07f), from, to, .6f * dp, cap = StrokeCap.Round) }
+    }
+}

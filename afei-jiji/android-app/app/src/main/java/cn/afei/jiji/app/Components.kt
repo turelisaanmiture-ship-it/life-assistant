@@ -148,7 +148,7 @@ data class PageAction(val label: String, val icon: String, val onClick: () -> Un
     val motion = rememberMotionEnabled()
     val fill by androidx.compose.animation.animateColorAsState(if (selected) Rust else CardPaper, androidx.compose.animation.core.tween(if (motion) 220 else 0), label = "pill-fill")
     val ink by androidx.compose.animation.animateColorAsState(if (selected) CardPaper else Ink, androidx.compose.animation.core.tween(if (motion) 220 else 0), label = "pill-ink")
-    val shape = RoundedCornerShape(24.dp)
+    val shape = ChipShape
     Box(modifier.background(fill, shape).border(1.dp, if (selected) Rust else Line, shape)
         .semantics { this.selected = selected; role = androidx.compose.ui.semantics.Role.Checkbox }
         .bouncyClickable(pressedScale = .94f, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {

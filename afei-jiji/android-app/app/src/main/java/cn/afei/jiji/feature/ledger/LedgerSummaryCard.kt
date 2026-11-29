@@ -3,6 +3,7 @@ package cn.afei.jiji.feature.ledger
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,9 +76,8 @@ import kotlin.math.ceil
 @Composable private fun SummaryMetric(label: String, cents: Long?, dot: Color, tag: String, modifier: Modifier) {
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(7.dp).background(dot, CircleShape))
-            Spacer(Modifier.width(6.dp))
-            Text(label, Modifier.testTag("$tag-label"), color = Muted, fontSize = 12.sp, lineHeight = 16.sp)
+            Text(label, Modifier.background(dot.copy(alpha = .2f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp).testTag("$tag-label"),
+                color = Ink, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
         }
         Text(cents?.let { "¥ ${Money.format(it)}" } ?: "—", Modifier.fillMaxWidth().padding(top = 3.dp).testTag(tag), color = Ink, fontFamily = Display, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
     }

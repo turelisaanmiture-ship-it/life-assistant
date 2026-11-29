@@ -100,7 +100,7 @@ import kotlinx.coroutines.delay
                         vm.open(note, r.left, r.top, r.width, r.height)
                     }.padding(14.dp)) {
                     Text(note.title, fontFamily = Display, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = Ink, modifier = Modifier.padding(top = 4.dp))
-                    Text(note.body, color = Ink.copy(alpha = .72f), fontSize = 14.sp, lineHeight = 21.sp, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
+                    Text(note.body, style = NoteHandStyle.copy(color = Ink.copy(alpha = .8f), fontSize = 15.sp, lineHeight = 22.sp), maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
                     Text(java.time.Instant.ofEpochMilli(note.meta.updatedAt).atZone(java.time.ZoneId.of(note.meta.updatedZone)).toLocalDate().toString(), style = NoteHandStyle.copy(fontSize = 12.sp, color = Ink.copy(alpha = .55f)))
                 }
             }

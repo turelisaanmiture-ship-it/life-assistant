@@ -66,7 +66,7 @@ import java.time.LocalDate
         if (notesMode) NotesGrid(notes)
         else Column(Modifier.weight(1f)) {
             // The week sits on a torn sheet held by a strip of kraft tape; the chosen day gets a hand-drawn rust circle.
-            Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeKraft, at = .5f, angle = 3f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
+            Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeRust, at = .1f, width = 46.dp, angle = -12f).washiTape(TapeKraft, at = .88f, width = 46.dp, angle = 9f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
             run {
                 val heading = week.selected ?: week.monday.plusDays(3)
                 DateHeader(if (compact) "%04d-%02d".format(heading.year, heading.monthValue) else "${heading.year}年${heading.monthValue}月", if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
@@ -97,9 +97,8 @@ import java.time.LocalDate
             val seen = rememberSeenSet()
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 104.dp)) {
             item { Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(14.dp).height(2.dp).background(Rust)); Spacer(Modifier.width(8.dp))
-                Text(if (week.selected == today) "今日日程" else "当日日程", style = SectionTitleStyle)
-                Text("  ·  SCHEDULE", style = KickerStyle, modifier = Modifier.weight(1f))
+                Text(if (week.selected == today) "今日日程" else "当日日程", style = SectionTitleStyle.copy(fontSize = 16.sp, fontFamily = null))
+                Text(if (week.selected == today) "  ·  TODAY'S SCHEDULE" else "  ·  SCHEDULE", style = KickerStyle, maxLines = 1, modifier = Modifier.weight(1f))
                 TextButton(onClick = { allOpen = true }) { Text("全部计划 · ${allPlans.size} 项", fontSize = 13.sp, color = Rust) }
             } }
             item { Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -109,9 +108,11 @@ import java.time.LocalDate
             if (week.selected != null && rows.isEmpty()) item { EmptyState("这天没有安排。") }
             itemsIndexed(rows, key = { _, it -> it.plan.meta.id + it.sourceDay }) { index, row ->
                 val plan = row.plan
-                Row(Modifier.animateItem().paperEnter(plan.meta.id + row.sourceDay, index, seen).fillMaxWidth().paperCard(torn = false, corner = 10.dp, seed = index)) {
-                Text("%02d.".format(index + 1), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = if (row.done) Muted else Rust,
-                    modifier = Modifier.padding(start = 14.dp, top = 18.dp).width(40.dp))
+                // Schedule lines sit straight on the page like a printed agenda: a numeral, the plan, a dashed rule.
+                Column(Modifier.animateItem().paperEnter(plan.meta.id + row.sourceDay, index, seen).fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth()) {
+                Text("%02d.".format(index + 1), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (row.done) Muted else Ink,
+                    modifier = Modifier.padding(start = 2.dp, top = 19.dp).width(38.dp))
                 Column(Modifier.weight(1f).padding(end = 6.dp, top = 8.dp, bottom = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(plan.title, fontSize = 16.sp, color = if (row.done) Muted else Ink, textDecoration = if (row.done) TextDecoration.LineThrough else null,
@@ -129,7 +130,8 @@ import java.time.LocalDate
                     PlanChecklist(row, plan.meta.id !in busy && !row.ended && row.scheduleState == null && (row.day <= today || plan.kind == PlanKind.DAY), { step, done -> vm.step(row, step, done) }, { vm.complete(row) })
                 }
                 }
-                Spacer(Modifier.height(10.dp))
+                DashedRule(Modifier.padding(vertical = 4.dp), Kraft.copy(alpha = .35f))
+                }
             }
             // A sticky note at the end of the day, with the way to plans already past.
             item { Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.CenterStart) {

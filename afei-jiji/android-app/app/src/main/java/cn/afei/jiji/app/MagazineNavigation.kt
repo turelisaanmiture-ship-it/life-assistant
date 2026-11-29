@@ -16,6 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -55,10 +60,12 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
     val density = LocalDensity.current
     val shortWindow = with(density) { LocalWindowInfo.current.containerSize.height.toDp() } < 640.dp || density.fontScale >= 1.5f
     val tight = collapsed || shortWindow
+    val available = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }.value - 40f
     Column(modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = if (tight) 4.dp else 10.dp).testTag("magazine-header")) {
         if (!tight) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("${today.monthValue}月${today.dayOfMonth}日 · 周${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = KickerStyle, modifier = Modifier.weight(1f))
-            Text("No.%02d".format(tab.ordinal + 1), style = NoteHandStyle.copy(fontSize = 14.sp), modifier = Modifier.clearAndSetSemantics { })
+            // The reference keeps a handwritten "page" mark in the top corner, like a magazine folio.
+            Text("page", style = NoteHandStyle.copy(fontSize = 16.sp, color = Muted.copy(alpha = .85f)), modifier = Modifier.clearAndSetSemantics { })
         }
         AnimatedContent(targetState = Triple(tab, notesMode, tight), label = "magazine-title", transitionSpec = {
             if (!motion) EnterTransition.None togetherWith ExitTransition.None
@@ -67,9 +74,13 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
         }) { (current, notes, small) ->
             val title = magazineTitle(current, notes, small)
             Column {
-                Text(title, Modifier.testTag("magazine-title"), style = MagazineTitleStyle.copy(
-                    fontSize = if (small) 26.sp else if (current == MainTab.AI) 34.sp else 44.sp,
-                    lineHeight = if (small) 32.sp else if (current == MainTab.AI) 42.sp else 52.sp,
+                // Big heavy serif like the reference; the size follows the system font only up to a cap so titles never clip.
+                // The steward's two-line question is sized so "想记点什么？" fills one line of the page width, as in the reference.
+                val base = if (small) 26f else if (current == MainTab.AI) minOf(48f, available / 6.4f).coerceAtLeast(26f) else 62f
+                val cap = if (small) 34f else if (current == MainTab.AI) base else 76f
+                val size = minOf(base * density.fontScale, cap) / density.fontScale
+                Text(title, Modifier.testTag("magazine-title").then(if (current == MainTab.PLAN && !notes && !small) Modifier.titleTape() else Modifier),
+                    style = MagazineTitleStyle.copy(fontSize = size.sp, lineHeight = (size * 1.16f).sp,
                     color = if (current == MainTab.HEALTH) Rust else Ink))
                 if (current == MainTab.AI && !small) HandUnderline(Modifier.width(220.dp).padding(top = 2.dp))
             }
@@ -102,10 +113,10 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
         .then(if (!enabled) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { } else Modifier)) {
         // Labels grow with the system font up to a cap, so five tabs still fit side by side on a narrow phone.
         val labelSize = (minOf(14f * density.fontScale, 23f) / density.fontScale).sp
-        if (target != null) Box(Modifier.offset { IntOffset(x, 4.dp.roundToPx()) }.width(with(density) { w.toDp() }).height(40.dp)
+        if (target != null) Box(Modifier.offset { IntOffset(x, 5.dp.roundToPx()) }.width(with(density) { w.toDp() }).height(38.dp)
             .graphicsLayer { scaleX = stretch.value; scaleY = 2f - stretch.value }
-            .shadow(3.dp, RoundedCornerShape(20.dp), ambientColor = Rust, spotColor = Rust)
-            .background(Rust, RoundedCornerShape(20.dp)).testTag("tab-pill"))
+            .shadow(3.dp, ChipShape, ambientColor = Rust, spotColor = Rust)
+            .background(Rust, ChipShape).testTag("tab-pill"))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             MainTab.entries.forEachIndexed { i, tab ->
                 val active = i == index
@@ -114,15 +125,16 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
                 val pressed by source.collectIsPressedAsState()
                 val scale by animateFloatAsState(if (pressed && motion) .92f else 1f, spring(dampingRatio = .5f, stiffness = 800f), label = "tab-press")
                 val name = tab.name.lowercase()
-                // The touch target is 48 dp tall; the visible pill is 40 dp inside it.
+                // The touch target is 48 dp tall; the visible paper chip is 38 dp inside it.
                 Box(Modifier.weight(1f).height(48.dp)
                     .onGloballyPositioned { slots[i] = it.positionInParent().x.toInt() to it.size.width }
                     .testTag("nav-$name")
                     .semantics { contentDescription = "打开${tab.label}"; this.selected = active; role = Role.Tab }
                     .clickable(enabled = enabled, interactionSource = source, indication = null) { onSelect(tab) },
                     contentAlignment = Alignment.Center) {
-                    Box(Modifier.fillMaxWidth().height(40.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-                        .then(if (active) Modifier else Modifier.background(CardPaper, RoundedCornerShape(20.dp)).border(1.dp, Line, RoundedCornerShape(20.dp))),
+                    Box(Modifier.fillMaxWidth().height(38.dp).graphicsLayer { scaleX = scale; scaleY = scale }
+                        .then(if (active) Modifier else Modifier.shadow(1.dp, ChipShape, ambientColor = Kraft, spotColor = Kraft)
+                            .background(CardPaper, ChipShape).border(1.dp, TapeCream, ChipShape)),
                         contentAlignment = Alignment.Center) {
                     Text(tab.shortLabel, Modifier.fillMaxWidth().wrapContentHeight(unbounded = true).testTag("nav-icon-$name"), color = textColor, fontSize = labelSize,
                         lineHeight = labelSize * 1.2f, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, textAlign = TextAlign.Center,
@@ -143,11 +155,24 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
         val source = remember { MutableInteractionSource() }
         val pressed by source.collectIsPressedAsState()
         val scale by animateFloatAsState(if (pressed && motion) .88f else 1f, spring(dampingRatio = .45f, stiffness = 700f), label = "fab-press")
-        Box(Modifier.padding(end = 4.dp, bottom = 8.dp).size(62.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(10.dp, CircleShape, ambientColor = Rust, spotColor = Rust).background(Orange, CircleShape)
+        // A wide orange pill, as in the reference, rather than a round button.
+        val pill = RoundedCornerShape(29.dp)
+        Box(Modifier.padding(end = 2.dp, bottom = 8.dp).size(width = 104.dp, height = 58.dp).graphicsLayer { scaleX = scale; scaleY = scale }
+            .shadow(12.dp, pill, ambientColor = Rust, spotColor = Rust).background(Orange, pill)
             .testTag("add-fab").semantics { contentDescription = description }
             .clickable(interactionSource = source, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
             ReiconIcon("plus", Modifier.size(28.dp).graphicsLayer { rotationZ = rotation }, CardPaper)
         }
+    }
+}
+
+/** A strip of rust washi tape stuck across the lower end of a headline, as on the reference's plan page. */
+private fun Modifier.titleTape(): Modifier = drawWithContent {
+    drawContent()
+    val w = 64.dp.toPx(); val h = 20.dp.toPx()
+    val cx = size.width - w * .35f; val cy = size.height * .72f
+    rotate(-8f, Offset(cx, cy)) {
+        drawRect(TapeRust.copy(alpha = .55f), Offset(cx - w / 2, cy - h / 2), Size(w, h))
+        drawLine(Color.White.copy(alpha = .2f), Offset(cx - w / 2 + 3, cy - h * .2f), Offset(cx + w / 2 - 3, cy - h * .2f), 1.dp.toPx())
     }
 }

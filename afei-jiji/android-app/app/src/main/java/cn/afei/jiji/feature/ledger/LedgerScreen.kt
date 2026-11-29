@@ -149,7 +149,7 @@ import java.time.format.DateTimeFormatter
     BoxWithConstraints(Modifier.fillMaxWidth().bouncyClickable(pressedScale = .985f, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp)) {
         val stacked = maxWidth.value / scale < 300 || amount.length > 11
         Row(verticalAlignment = Alignment.Top) {
-            Box(Modifier.size(36.dp).background(Soft, CircleShape), contentAlignment = Alignment.Center) { ReiconIcon(when (row.category) { "伙食" -> "food"; "饮水" -> "water"; "交通" -> "transport"; "购物" -> "shopping"; else -> "ledger" }, Modifier.size(19.dp), Kraft) }
+            Box(Modifier.padding(top = 2.dp).size(26.dp).border(1.dp, Line, CircleShape), contentAlignment = Alignment.Center) { ReiconIcon(when (row.category) { "伙食" -> "food"; "饮水" -> "water"; "交通" -> "transport"; "购物" -> "shopping"; else -> "ledger" }, Modifier.size(15.dp), Kraft) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 if (stacked) {
