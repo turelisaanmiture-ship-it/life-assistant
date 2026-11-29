@@ -1024,7 +1024,7 @@ class NativeUiTest {
         compose.onNodeWithText("42 岁（2026-11-01 提供）").assertIsDisplayed()
         capture("57-health-reported-age")
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
-        compose.onAllNodesWithText("2026-10-31（时分未提供）", substring = true).onFirst().assertIsDisplayed()
+        compose.onNodeWithTag("chart-time").assertTextEquals("2026-10-31（时分未提供）").assertIsDisplayed()
         capture("58-health-date-only")
     }
 
