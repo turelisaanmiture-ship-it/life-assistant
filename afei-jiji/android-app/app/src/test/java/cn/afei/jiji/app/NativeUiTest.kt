@@ -228,7 +228,7 @@ class NativeUiTest {
             val plan = Plan(newMeta(db.dao().state().epoch, id = "off-day-plan"), "非执行日也能找到的计划", PlanKind.DAILY, "2026-11-01", weekdaysJson = "[1,3,5]")
             records.execute(MutationBatch("off-day-seed", plan.meta.epoch, listOf(Mutation.Put(plan, 0))))
         }
-        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        launch(); openPlans()
         awaitUi { plans.plans.value.size == 1 && compose.onAllNodesWithText("全部计划 · 1 项").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("全部计划 · 1 项").performScrollTo().performClick()
         compose.onNodeWithText("非执行日也能找到的计划").assertExists()
@@ -400,7 +400,7 @@ class NativeUiTest {
                 stepsJson = Json.encodeToString(listOf(PlanStep("warmup", "热身", "舒适活动5分钟"), PlanStep("press", "推举", "按确认的方案完成"))))
             records.execute(MutationBatch("training-ui", "ui-test", listOf(Mutation.Put(plan, 0))))
         }
-        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        launch(); openPlans()
         awaitUi { compose.onAllNodesWithText("动作 0/2 · 展开").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("动作 0/2 · 展开").performClick()
         compose.onNodeWithContentDescription("动作：热身").performClick()
@@ -496,8 +496,8 @@ class NativeUiTest {
         compose.onNodeWithText("最近一笔：", substring = true).assertIsDisplayed()
         compose.onNodeWithText("最新小字条：", substring = true).assertIsDisplayed()
         capture("g1-steward")
-        compose.onNodeWithContentDescription("打开计划").performClick()
-        awaitUi { compose.onAllNodesWithText("牙医预约").fetchSemanticsNodes().isNotEmpty() }
+        openPlans(fold = false)
+        awaitUi { plans.rows.value.size == 3 && compose.onAllNodesWithText("今日日程").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("2026-11-30").assertIsDisplayed()
         capture("g2-plans")
         compose.onNodeWithContentDescription("收起月历").performClick()
@@ -524,7 +524,7 @@ class NativeUiTest {
         capture("g9-account")
     }
     @Test fun theCalendarOpensOnTheWholeMonthAndFoldsToTheChosenWeek() {
-        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        launch(); openPlans(fold = false)
         awaitUi { plans.week.value.selected == LocalDate.parse("2026-11-01") }
         compose.onNodeWithContentDescription("2026-11-30").assertIsDisplayed()
         compose.onNodeWithText("2026年11月").assertIsDisplayed()
@@ -537,7 +537,7 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("2026-11-30").assertIsDisplayed()
     }
     @Test fun theSelectedDateAndTheRealTodayHaveIndependentMarkers() {
-        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        launch(); openPlans()
         awaitUi { plans.week.value.selected == LocalDate.parse("2026-11-01") }
         compose.onNodeWithText("今天").assertIsDisplayed()
         compose.onNodeWithContentDescription("2026-10-31").performClick()
@@ -603,7 +603,7 @@ class NativeUiTest {
     }
     @Test fun skippingOnePlanOccurrenceKeepsTheNextDaysArrangement() {
         runBlocking { records.execute(MutationBatch("skip-seed", "ui-test", listOf(Mutation.Put(Plan(newMeta("ui-test", id = "skip-water"), "喝水", PlanKind.DAILY, "2026-11-01", clock = "16:00"), 0)))) }
-        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        launch(); openPlans()
         awaitUi { compose.onAllNodesWithContentDescription("调整计划喝水").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("调整计划喝水").performClick()
         compose.onNodeWithText("确认调整").performClick()
@@ -647,6 +647,11 @@ class NativeUiTest {
         override fun stop() { stopped = true }
         override fun close() { stopped = true; closed = true }
     }
+    /** 计划 opens on the whole month; tests about the day's list fold it to the week first, as a user would. */
+    private fun openPlans(fold: Boolean = true) {
+        compose.onNodeWithContentDescription("打开计划").performClick(); compose.waitForIdle()
+        if (fold && compose.onAllNodesWithContentDescription("收起月历").fetchSemanticsNodes().isNotEmpty()) { compose.onNodeWithContentDescription("收起月历").performClick(); compose.waitForIdle() }
+    }
     private fun awaitUi(timeout: Long = 10_000, condition: () -> Boolean) {
         compose.waitUntil(timeout) { shadowOf(Looper.getMainLooper()).idle(); condition() }
     }
@@ -685,7 +690,7 @@ class NativeUiTest {
         compose.onNodeWithText("确认修改").assertDoesNotExist()
         compose.onNodeWithText("<result>", substring = true).assertDoesNotExist()
         capture("20-plan-cancel-receipt")
-        compose.onNodeWithContentDescription("打开计划").performClick()
+        openPlans()
         awaitUi { compose.onAllNodesWithText("过往计划").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("每天早上十点喝水").assertDoesNotExist()
         assertTrue(runBlocking { db.dao().pendingReminders().none { it.objectId == "daily-water" } })
@@ -805,7 +810,7 @@ class NativeUiTest {
         compose.onNodeWithContentDescription("打开记账").performClick()
         compose.onNodeWithTag("ledger-expense-label").assertTextEquals("支出")
         capture("02-ledger-empty")
-        compose.onNodeWithContentDescription("打开计划").performClick()
+        openPlans()
         compose.onNodeWithText("过往计划").assertIsDisplayed()
         capture("03-plans-empty")
         compose.onNodeWithContentDescription("打开健康").performClick()
@@ -835,7 +840,7 @@ class NativeUiTest {
         runBlocking {
             records.execute(MutationBatch("plan-seed", "ui-test", listOf(Mutation.Put(Plan(newMeta("ui-test", id = "week"), "跑七公里", PlanKind.WEEK, "2026-11-01", "2026-11-07"), 0))))
         }
-        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        launch(); openPlans()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("跑七公里").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("跑七公里").performClick()
         compose.waitUntil(10_000) { runBlocking { db.dao().progress("week", "2026-11-01")?.done == true } }
@@ -844,7 +849,7 @@ class NativeUiTest {
     }
 
     @Test fun aNativeNoteSavesWhenCollapsedAndUnchangedReopenAddsNoHistory() {
-        launch(); compose.onNodeWithContentDescription("打开计划").performClick()
+        launch(); openPlans()
         compose.onNodeWithText("小字条").performClick()
         compose.onNodeWithContentDescription("小字条更多选项").performClick(); compose.onNodeWithText("添加小字条").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("字条正文").fetchSemanticsNodes().size == 1 }
@@ -955,7 +960,7 @@ class NativeUiTest {
                 AfeiTheme { MainNavigation(shell = shell, ledger = ledger, plans = plans, notes = notes, health = health, chat = chat, account = account) }
             }
         }
-        compose.onNodeWithContentDescription("打开计划").performClick()
+        openPlans()
         awaitUi { plans.rows.value.size == 8 && compose.onAllNodesWithText("全部计划 · 9 项").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("当天安排 · 8 项").assertExists()
         val before = compose.onNodeWithText("2026年11月").fetchSemanticsNode().boundsInRoot

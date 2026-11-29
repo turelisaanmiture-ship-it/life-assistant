@@ -74,8 +74,11 @@ import java.time.LocalDate
         ChoiceRow(listOf(false to "计划", true to "小字条"), notesMode) { vm.notesMode.value = it }
         if (notesMode) NotesGrid(notes)
         else Column(Modifier.weight(1f)) {
+            // Folded to a week the sheet stays put above the day's list; opened to the whole month it scrolls away with the list, so the day still has its room.
+            val inList = monthOpen && !compact
+            val calendarSheet: @Composable () -> Unit = {
             // The week sits on a torn sheet held by a strip of kraft tape; the chosen day gets a hand-drawn rust circle.
-            Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().pinned(-.6f).washiTape(TapeRust, at = .1f, width = 46.dp, angle = -12f).washiTape(TapeKraft, at = .88f, width = 46.dp, angle = 9f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
+            Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeRust, at = .1f, width = 46.dp, angle = -12f).washiTape(TapeKraft, at = .88f, width = 46.dp, angle = 9f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
             val heading = week.selected ?: week.monday.plusDays(3)
             if (compact) {
             DateHeader("%04d-%02d".format(heading.year, heading.monthValue), if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
@@ -134,14 +137,11 @@ import java.time.LocalDate
                 .clickable { monthOpen = !monthOpen }.padding(horizontal = 16.dp, vertical = 4.dp), color = Kraft, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
             }
-            val seen = rememberSeenSet()
-            val dayList = androidx.compose.foundation.lazy.rememberLazyListState()
-            // Scrolling the day's list folds the month back to its week, so the list gets the room as soon as you reach for it.
-            LaunchedEffect(dayList) {
-                androidx.compose.runtime.snapshotFlow { dayList.firstVisibleItemIndex > 0 || dayList.firstVisibleItemScrollOffset > 24 }
-                    .collect { scrolled -> if (scrolled) monthOpen = false }
             }
-            LazyColumn(Modifier.weight(1f), state = dayList, contentPadding = PaddingValues(bottom = 104.dp)) {
+            if (!inList) calendarSheet()
+            val seen = rememberSeenSet()
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 104.dp)) {
+            if (inList) item(key = "month-sheet") { calendarSheet() }
             item { Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (week.selected == today) "今日日程" else "当日日程", style = SectionTitleStyle.copy(fontSize = 16.sp, fontFamily = null))
                 Text(if (week.selected == today) "  ·  TODAY'S SCHEDULE" else "  ·  SCHEDULE", style = KickerStyle, maxLines = 1, modifier = Modifier.weight(1f))
