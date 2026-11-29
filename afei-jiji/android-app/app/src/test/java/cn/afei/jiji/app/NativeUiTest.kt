@@ -648,7 +648,7 @@ class NativeUiTest {
         capture("18-steward-profile-memory", dialog = true)
     }
 
-    @Test fun nativePageAndNavigationStartTogetherAndSettleWithoutMovingAfterwards() {
+    @Test fun nativePageAndNavigationStartTogetherAndFinishWithinTheSameShortTransition() {
         launch()
         compose.onNodeWithTag("magazine-title").assertTextEquals("今天，\n想记点什么？")
         compose.onNodeWithText("今日亮点").assertIsDisplayed()
