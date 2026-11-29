@@ -485,7 +485,7 @@ class NativeUiTest {
                 put += Mutation.Put(Measurement(newMeta("ui-test", id = "g-weight-$i"), "2026-10-%02dT07:30".format(26 + i).replace("2026-10-32", "2026-11-01"), "Asia/Shanghai", grams, 1830 - i * 2), 0)
             }
             put += Mutation.Put(Profile(newMeta("ui-test", id = "profile"), 1750, null, birthYear = 1998), 0)
-            records.execute(MutationBatch("layout-review", "ui-test", put))
+            put.chunked(20).forEachIndexed { i, part -> records.execute(MutationBatch("layout-review-$i", "ui-test", part)) }
         }
         launch()
         awaitUi { ledger.balance.value != null && plans.rows.value.size == 3 }
