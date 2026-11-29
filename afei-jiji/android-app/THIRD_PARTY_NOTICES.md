@@ -24,3 +24,11 @@ The interface uses canonical Reicon Outline geometry exported as Android vector 
 ## Microsoft Fluent Emoji
 
 The money flight decoration uses the unmodified Microsoft Fluent Emoji Money with wings Color artwork, rendered to a transparent native PNG. Source and pinned blob: `licenses/fluent-emoji-source.txt`; full MIT license: `licenses/fluent-emoji-MIT.txt`. The attribution and full license are also bundled in the in-app notices.
+
+## Fonts: Noto Serif SC and ZCOOL KuaiLe
+
+Titles, section headings and amounts use Noto Serif SC (Regular, Bold, Black); handwritten notes use ZCOOL KuaiLe. Both are Google Fonts under the SIL Open Font License 1.1, taken from the npm packages `@expo-google-fonts/noto-serif-sc` 0.4.4 and `@expo-google-fonts/zcool-kuaile` 0.4.2. Noto Serif SC is subset with fontTools to the characters in the app's own strings (other characters fall back to the system serif); hinting is removed from both. Full licenses: `licenses/noto-serif-sc-OFL-1.1.txt` and `licenses/zcool-kuaile-OFL-1.1.txt`; they are also bundled in the in-app notices.
+
+## Decorative artwork
+
+The washi tape textures, paper texture, paper clip, pressed flowers, paper heart and portrait in `app/src/main/res/drawable-nodpi` (`tape_tex_*`, `paper_texture`, `deco_*`, `avatar_drawn`) are cropped from the project owner's own 奶油杂志 reference boards, at the owner's request. They are not third-party material.

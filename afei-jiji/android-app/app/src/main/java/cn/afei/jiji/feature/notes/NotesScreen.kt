@@ -1,6 +1,9 @@
 package cn.afei.jiji.feature.notes
 
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.composed
+import androidx.compose.ui.res.imageResource
+import cn.afei.jiji.R
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -186,11 +189,12 @@ import kotlinx.coroutines.delay
     currentVersion?.let { latest -> AlertDialog(onDismissRequest = { vm.currentVersion.value = null }, title = { Text(latest.title) }, text = { Text(latest.body, modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) }, confirmButton = { TextButton(onClick = { vm.currentVersion.value = null }) { Text("返回草稿") } }) }
 }
 
-/** A small kraft paper clip over the top edge of a note. Drawing only; layout and touch are unchanged. */
-private fun Modifier.paperClip(): Modifier = drawWithContent {
-    drawContent()
-    val w = 12.dp.toPx(); val h = 30.dp.toPx(); val x = size.width * .76f; val y = -8.dp.toPx()
-    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-    drawRoundRect(Kraft.copy(alpha = .85f), androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(w / 2), style = stroke)
-    drawRoundRect(Kraft.copy(alpha = .85f), androidx.compose.ui.geometry.Offset(x + w * .25f, y + 4.dp.toPx()), androidx.compose.ui.geometry.Size(w * .5f, h * .62f), androidx.compose.ui.geometry.CornerRadius(w / 4), style = stroke)
+/** The copper paper clip from the reference artwork, clipped over the top edge of a note. Drawing only; layout and touch are unchanged. */
+private fun Modifier.paperClip(): Modifier = composed {
+    val clip = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.deco_clip_a)
+    drawWithContent {
+        drawContent()
+        val h = 34.dp.toPx(); val w = h * clip.width / clip.height
+        drawImage(clip, dstOffset = androidx.compose.ui.unit.IntOffset((size.width * .72f).toInt(), (-12).dp.roundToPx()), dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()), srcSize = androidx.compose.ui.unit.IntSize(clip.width, clip.height))
+    }
 }

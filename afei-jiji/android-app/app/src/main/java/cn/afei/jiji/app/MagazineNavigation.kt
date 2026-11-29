@@ -1,5 +1,8 @@
 package cn.afei.jiji.app
 
+import cn.afei.jiji.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -80,9 +83,15 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
                 val base = if (small) 26f else if (current == MainTab.AI) minOf(48f, available / 6.4f).coerceAtLeast(26f) else 62f
                 val cap = if (small) 34f else if (current == MainTab.AI) base else 76f
                 val size = minOf(base * density.fontScale, cap) / density.fontScale
-                Text(title, Modifier.testTag("magazine-title").then(if (current == MainTab.PLAN && !notes && !small) Modifier.titleTape() else Modifier),
-                    style = MagazineTitleStyle.copy(fontSize = size.sp, lineHeight = (size * 1.16f).sp,
-                    color = if (current == MainTab.HEALTH) HealthTitleRed else Ink))
+                // The pressed flowers from the reference artwork sit beside the notes and profile titles; they are decoration only.
+                val sticker = when { small -> null; current == MainTab.PLAN && notes -> R.drawable.deco_flower_sprig; current == MainTab.ME -> R.drawable.deco_flower_small; else -> null }
+                Box(Modifier.fillMaxWidth()) {
+                    Text(title, Modifier.testTag("magazine-title").then(if (current == MainTab.PLAN && !notes && !small) Modifier.titleTape() else Modifier),
+                        style = MagazineTitleStyle.copy(fontSize = size.sp, lineHeight = (size * 1.16f).sp,
+                        color = if (current == MainTab.HEALTH) HealthTitleRed else Ink))
+                    if (sticker != null) Image(painterResource(sticker), contentDescription = null,
+                        modifier = Modifier.align(Alignment.CenterEnd).height(if (notes) 70.dp else 58.dp).graphicsLayer { rotationZ = if (notes) 8f else -6f }.clearAndSetSemantics { })
+                }
                 if (current == MainTab.AI && !small) HandUnderline(Modifier.width(220.dp).padding(top = 2.dp))
             }
         }
