@@ -58,8 +58,10 @@ import java.time.LocalDate
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var allOpen by rememberSaveable { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf<PlanDay?>(null) }
-    var monthOpen by rememberSaveable { mutableStateOf(false) }
-    val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp().value / fontScale < 480 }
+    val usableHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp().value / fontScale }
+    val compact = usableHeight < 480
+    // Like the reference, the page opens on the whole month with today circled. On a short window or with large text it opens on the week, so the day's list keeps its room.
+    var monthOpen by rememberSaveable { mutableStateOf(usableHeight >= 700) }
     val weekScroll = rememberScrollState()
     val density = LocalDensity.current
     LaunchedEffect(week.selected, compact) {
@@ -73,7 +75,7 @@ import java.time.LocalDate
         if (notesMode) NotesGrid(notes)
         else Column(Modifier.weight(1f)) {
             // The week sits on a torn sheet held by a strip of kraft tape; the chosen day gets a hand-drawn rust circle.
-            Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().washiTape(TapeRust, at = .1f, width = 46.dp, angle = -12f).washiTape(TapeKraft, at = .88f, width = 46.dp, angle = 9f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
+            Column(Modifier.padding(top = 14.dp, bottom = 6.dp).fillMaxWidth().pinned(-.6f).washiTape(TapeRust, at = .1f, width = 46.dp, angle = -12f).washiTape(TapeKraft, at = .88f, width = 46.dp, angle = 9f).paperCard(seed = 5).padding(horizontal = 8.dp, vertical = 10.dp)) {
             val heading = week.selected ?: week.monday.plusDays(3)
             if (compact) {
             DateHeader("%04d-%02d".format(heading.year, heading.monthValue), if (week.selected == today) "今天" else null, "上一周", "下一周", { vm.shiftWeek(-1) }, { vm.shiftWeek(1) })
@@ -133,7 +135,13 @@ import java.time.LocalDate
             }
             }
             val seen = rememberSeenSet()
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 104.dp)) {
+            val dayList = androidx.compose.foundation.lazy.rememberLazyListState()
+            // Scrolling the day's list folds the month back to its week, so the list gets the room as soon as you reach for it.
+            LaunchedEffect(dayList) {
+                androidx.compose.runtime.snapshotFlow { dayList.firstVisibleItemIndex > 0 || dayList.firstVisibleItemScrollOffset > 24 }
+                    .collect { scrolled -> if (scrolled) monthOpen = false }
+            }
+            LazyColumn(Modifier.weight(1f), state = dayList, contentPadding = PaddingValues(bottom = 104.dp)) {
             item { Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (week.selected == today) "今日日程" else "当日日程", style = SectionTitleStyle.copy(fontSize = 16.sp, fontFamily = null))
                 Text(if (week.selected == today) "  ·  TODAY'S SCHEDULE" else "  ·  SCHEDULE", style = KickerStyle, maxLines = 1, modifier = Modifier.weight(1f))

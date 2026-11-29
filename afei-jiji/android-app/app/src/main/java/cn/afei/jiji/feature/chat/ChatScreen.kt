@@ -44,7 +44,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable fun ChatScreen(vm: ChatViewModel, onMemory: () -> Unit, onNote: (Note) -> Unit, onSearch: (() -> Unit)? = null,
-    onVoiceOverlay: ((VoiceOverlayState?) -> Unit)? = null, voiceControllerFactory: VoiceControllerFactory = DefaultVoiceControllerFactory, inputActive: Boolean = true) {
+    onVoiceOverlay: ((VoiceOverlayState?) -> Unit)? = null, voiceControllerFactory: VoiceControllerFactory = DefaultVoiceControllerFactory, inputActive: Boolean = true,
+    onOpenTab: ((cn.afei.jiji.app.MainTab) -> Unit)? = null) {
+    val highlights by vm.highlights.collectAsStateWithLifecycle()
     val messages = vm.messages.collectAsLazyPagingItems()
     val cards by vm.cards.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
@@ -223,7 +225,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
                     }
                 }
             } }
-            if (messages.itemCount == 0 && messages.loadState.refresh is LoadState.NotLoading) item { EditorialHighlights(seen) { vm.changeDraft(it) } }
+            if (messages.itemCount == 0 && messages.loadState.refresh is LoadState.NotLoading) item { EditorialHighlights(seen, highlights, onNote, onOpenTab) { vm.changeDraft(it) } }
             if (messages.loadState.append is LoadState.Loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (messages.loadState.refresh is LoadState.Error || messages.loadState.append is LoadState.Error) item { TextButton(onClick = { messages.retry() }) { Text("重新读取聊天记录") } }
         }
@@ -276,36 +278,79 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 }
 
 /**
- * The empty steward page reads like a magazine's first spread: three short features, each a way to start.
+ * The empty steward page reads like a magazine's first spread: your own latest bill, next plan and newest sticky note as torn strips,
+ * or, before you have any records, three short guides to get started.
+ */
+@Composable private fun EditorialHighlights(seen: MutableSet<Any>, records: TodayHighlights?, onNote: (Note) -> Unit,
+    onOpenTab: ((cn.afei.jiji.app.MainTab) -> Unit)?, fill: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("今日亮点", style = SectionTitleStyle.copy(fontSize = 15.sp, fontFamily = null)); Text("  ·  EDITORIAL HIGHLIGHTS", style = KickerStyle)
+        }
+        when {
+            records == null -> Unit
+            !records.empty -> RecordStrips(seen, records, onNote, onOpenTab)
+            else -> GuideStrips(seen, fill)
+        }
+    }
+}
+
+/** A torn clipping pinned at its own slight angle with a scrap of tape, like the strips on the reference's first page. */
+@Composable private fun HighlightStrip(key: String, index: Int, seen: MutableSet<Any>, title: String, body: String, description: String, onClick: () -> Unit) {
+    val tape = listOf(TapeRust, TapeKraft, TapeCream)[index % 3]
+    val tilt = listOf(-1.6f, 1.1f, -.7f)[index % 3]
+    Row(Modifier.padding(top = if (index == 0) 16.dp else 12.dp, start = if (index % 2 == 1) 10.dp else 0.dp, end = if (index % 2 == 0) 8.dp else 0.dp).fillMaxWidth()
+        .paperEnter(key, index, seen)
+        .graphicsLayer { rotationZ = tilt }
+        .washiTape(tape, at = if (index % 2 == 0) .9f else .1f, width = 40.dp, height = 14.dp, angle = if (index % 2 == 0) 9f else -7f)
+        .paperCard(seed = index + 41, lift = 3.dp).bouncyClickable(pressedScale = .97f, onClick = onClick)
+        .semantics { contentDescription = description }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.padding(top = 7.dp, end = 10.dp).size(7.dp).background(if (index == 0) Orange else Rust, androidx.compose.foundation.shape.CircleShape))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = Ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (body.isNotBlank()) Text(body, color = Muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        }
+        ReiconIcon("next", Modifier.padding(top = 4.dp).size(14.dp), Kraft)
+    }
+}
+
+/** Your own latest records, each opening where it lives. */
+@Composable private fun RecordStrips(seen: MutableSet<Any>, records: TodayHighlights, onNote: (Note) -> Unit, onOpenTab: ((cn.afei.jiji.app.MainTab) -> Unit)?) {
+    var index = 0
+    records.bill?.let { bill ->
+        val sign = when (bill.type) { LedgerType.EXPENSE -> "-"; LedgerType.INCOME, LedgerType.REFUND -> "+"; LedgerType.TRANSFER -> "" }
+        val kind = when (bill.type) { LedgerType.EXPENSE -> "支出"; LedgerType.INCOME -> "收入"; LedgerType.REFUND -> "退款"; LedgerType.TRANSFER -> "转账" }
+        val day = runCatching { java.time.LocalDate.parse(bill.occurredDate).let { "${it.monthValue}月${it.dayOfMonth}日" } }.getOrDefault(bill.occurredDate)
+        val what = bill.note.ifBlank { bill.category }
+        val title = "最近一笔：$what $sign¥${Money.format(bill.cents)}"
+        val body = listOfNotNull(bill.category.takeIf { it != what }, kind, day + (bill.occurredTime?.let { " $it" } ?: "")).joinToString(" · ")
+        HighlightStrip("highlight-bill", index++, seen, title, body, "$title，$body，打开记账") { onOpenTab?.invoke(cn.afei.jiji.app.MainTab.LEDGER) }
+    }
+    records.next?.let { next ->
+        val clock = next.displayClock?.let { c -> val h = c.take(2).toIntOrNull() ?: 0; (if (h < 12) "上午 " else "下午 ") + c + " " } ?: ""
+        val title = "下一项：$clock${next.plan.title}"
+        val body = "今天还有 ${records.openToday} 项待完成"
+        HighlightStrip("highlight-plan", index++, seen, title, body, "$title，$body，打开计划") { onOpenTab?.invoke(cn.afei.jiji.app.MainTab.PLAN) }
+    }
+    records.note?.let { note ->
+        val title = "最新小字条：" + note.title.ifBlank { note.body.lineSequence().firstOrNull().orEmpty() }
+        val body = note.body.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" · ")
+        HighlightStrip("highlight-note", index++, seen, title, body, "$title，打开字条") { onNote(note) }
+    }
+}
+
+/**
+ * With no records yet, three guide clippings show what you can say.
  * Tapping one only fills the input with an example; nothing is sent until you send it.
  */
-@Composable private fun EditorialHighlights(seen: MutableSet<Any>, fill: (String) -> Unit) {
+@Composable private fun GuideStrips(seen: MutableSet<Any>, fill: (String) -> Unit) {
     val features = listOf(
         Triple("记一笔", "说一句“午饭 25 元”，就记进账本。", "午饭 25 元"),
         Triple("排个计划", "“周一三五晚上跑步”，帮你排进日程。", "周一三五晚上跑步"),
         Triple("写张小字条", "想到什么先记下，稍后再整理。", "帮我记一张小字条：")
     )
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("今日亮点", style = SectionTitleStyle.copy(fontSize = 15.sp, fontFamily = null)); Text("  ·  EDITORIAL HIGHLIGHTS", style = KickerStyle)
-        }
-        features.forEachIndexed { index, (title, body, example) ->
-            val tape = listOf(TapeRust, TapeKraft, TapeCream)[index]
-            // Torn clippings pinned at a slight, alternating angle, each with a scrap of tape, like the reference's collage.
-            val tilt = listOf(-.7f, .5f, -.35f)[index]
-            Row(Modifier.padding(top = if (index == 0) 16.dp else 12.dp).fillMaxWidth().paperEnter("highlight-$index", index, seen)
-                .graphicsLayer { rotationZ = tilt }
-                .washiTape(tape, at = if (index % 2 == 0) .9f else .1f, width = 40.dp, height = 14.dp, angle = if (index % 2 == 0) 9f else -7f)
-                .paperCard(seed = index + 41, lift = 3.dp).bouncyClickable(pressedScale = .97f) { fill(example) }
-                .semantics { contentDescription = "$title：$body" }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.Top) {
-                Box(Modifier.padding(top = 7.dp, end = 10.dp).size(7.dp).background(if (index == 0) Orange else Rust, androidx.compose.foundation.shape.CircleShape))
-                Column(Modifier.weight(1f)) {
-                    Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
-                    Text(body, color = Muted, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 3.dp))
-                }
-                ReiconIcon("next", Modifier.padding(top = 4.dp).size(14.dp), Kraft)
-            }
-        }
-        Text("首次使用请在“我的”接入你自己的 AI 服务。", style = NoteHandStyle, modifier = Modifier.padding(top = 18.dp))
+    features.forEachIndexed { index, (title, body, example) ->
+        HighlightStrip("highlight-$index", index, seen, title, body, "$title：$body") { fill(example) }
     }
+    Text("首次使用请在“我的”接入你自己的 AI 服务。", style = NoteHandStyle, modifier = Modifier.padding(top = 18.dp))
 }

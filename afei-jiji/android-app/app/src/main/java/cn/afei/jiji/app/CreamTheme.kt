@@ -62,7 +62,10 @@ val StickyColors = listOf(Color(0xFFF6E3A1), Color(0xFFBCCDE3), Color(0xFFF4C8C2
 
 /** Stored note colors are kept as saved data; the display color is chosen stably from the note identity. */
 fun stickyColor(identity: String): Color = StickyColors[Math.floorMod(identity.hashCode(), StickyColors.size)]
-fun stickyTilt(identity: String): Float = listOf(-2.2f, 1.6f, -1.2f, 2.4f, -.6f)[Math.floorMod(identity.hashCode() / 7, 5)]
+fun stickyTilt(identity: String): Float = listOf(-2.8f, 2.2f, -1.4f, 3f, -2.2f, 1.2f)[Math.floorMod(identity.hashCode() / 7, 6)]
+
+/** Pinned to the page at a slight angle, as if pasted by hand. Only the drawing turns; layout and the tap area stay where they were. */
+fun Modifier.pinned(degrees: Float): Modifier = this.graphicsLayer { rotationZ = degrees }
 
 /**
  * Noto Serif SC (SIL OFL 1.1), subset to the characters the app's own strings use; any other character falls back

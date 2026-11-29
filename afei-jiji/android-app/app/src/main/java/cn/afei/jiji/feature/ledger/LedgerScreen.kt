@@ -185,7 +185,7 @@ import java.time.format.DateTimeFormatter
     val motion = rememberMotionEnabled()
     val grow = remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
     LaunchedEffect(bars, motion) { if (motion) { grow.snapTo(0f); grow.animateTo(1f, androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing)) } else grow.snapTo(1f) }
-    Column(modifier.padding(horizontal = 3.dp).padding(top = 10.dp).fillMaxWidth().paperCard(seed = 33).padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(modifier.padding(horizontal = 3.dp).padding(top = 12.dp).fillMaxWidth().pinned(.9f).washiTape(TapeKraft, at = .86f, width = 44.dp, angle = 8f).paperCard(seed = 33).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text("支出分布 · BY CATEGORY", style = KickerStyle)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             bars.forEachIndexed { index, bar ->

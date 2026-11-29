@@ -25,12 +25,26 @@ data class ChatCards(val epoch: String = "", val turns: Map<String, AiTurn> = em
     val current: Map<Pair<String, String>, BusinessRecord> = emptyMap(), val frozen: Map<String, List<Mutation>> = emptyMap(), val sources: Map<String, List<ReadSource>> = emptyMap(), val guidance: Map<String, GuidanceSession> = emptyMap(),
     val taskBatches: Map<String, List<String>> = emptyMap())
 data class PendingItem(val turn: AiTurn, val text: String, val committed: Boolean, val previews: List<String>, val confirmationCurrent: Boolean)
+data class TodayHighlights(val bill: LedgerEntry?, val next: PlanDay?, val openToday: Int, val note: Note?) {
+    val empty: Boolean get() = bill == null && next == null && note == null
+}
 data class SourceInspection(val title: String, val explanation: String, val records: List<BusinessRecord>)
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class ChatViewModel @Inject constructor(service: RecordService, notices: NoticeBus, val engine: StewardEngine,
-    private val settings: SettingsStore, val json: Json) : FeatureModel(service, notices) {
+    private val settings: SettingsStore, val json: Json, private val clock: java.time.Clock) : FeatureModel(service, notices) {
+    /** The steward page's highlights: your own latest bill, the next thing on today's schedule and your newest sticky note. Nothing here is made up. */
+    val highlights = combine(dao.observeLatestLedger(), dao.observePlans(), dao.observeLatestNote(),
+        service.db.invalidationTracker.createFlow("plan_progress", "plan_events")) { bill, plans, note, _ -> Triple(bill, plans, note) }
+        .mapLatest { (bill, plans, note) -> withContext(Dispatchers.IO) {
+            val today = java.time.LocalDate.now(clock)
+            val days = (listOf(today) + plans.flatMap { PlanSchedule(it).sources(today) }).map { it.toString() }.distinct()
+            val open = sortedPlans(plans, dao.progressForDays(days), dao.allPlanEvents(), today).filter { !it.done }
+            val now = java.time.LocalTime.now(clock).toString().take(5)
+            val next = open.firstOrNull { it.displayClock != null && it.displayClock >= now } ?: open.firstOrNull { it.displayClock == null }
+            TodayHighlights(bill, next, open.size, note)
+        } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val controls: StateFlow<AppSettings?> = settings.flow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun toggleFullAccess() = action("chat-full-access") {
         settings.update { it.copy(fullAccess = !it.fullAccess) }

@@ -75,7 +75,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
                 second = { MetricCard("体脂率", "fat", overview.firstFat, overview.latestFat, metric == "fat", it) { vm.metric.value = "fat" } }) }
             // As in the reference, the range chips sit on the page between the cards and the chart strip.
             item { ChoiceRow(listOf(7 to "近7天", 30 to "近30天", 0 to "全部"), range, Modifier.paperEnter("range", 1, seen)) { vm.range.value = it } }
-            item { Column(Modifier.paperEnter("chart", 2, seen).fillMaxWidth().paperCard(seed = 9).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            item { Column(Modifier.paperEnter("chart", 2, seen).fillMaxWidth().pinned(-.5f).washiTape(TapeCream, at = .5f, width = 52.dp, angle = -3f).paperCard(seed = 9).padding(horizontal = 14.dp, vertical = 12.dp)) {
                 if (points.isEmpty()) EmptyState("还没有${if (metric == "weight") "体重" else "体脂"}测量点，记录后就能看到变化。")
                 else {
                     Row(verticalAlignment = Alignment.Bottom) {
@@ -110,14 +110,15 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
             } }
             if (recent.isEmpty()) item { EmptyState("还没有测量记录。") }
             // Recent records read like a notebook list: a bullet, the date and reading with its change, then the time below.
-            items(recent.size, key = { "recent:${recent[it].meta.id}" }) { i ->
+            // Up to five readings; the sixth is fetched only so the fifth can still show how it moved.
+            items(minOf(recent.size, 5), key = { "recent:${recent[it].meta.id}" }) { i ->
                 val row = recent[i]
                 val older = recent.getOrNull(i + 1)
                 Row(Modifier.paperEnter("recent:${row.meta.id}", i, seen).fillMaxWidth().bouncyClickable(pressedScale = .98f) { vm.edit(row) }.padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
                     Box(Modifier.padding(top = 8.dp, start = 4.dp, end = 12.dp).size(6.dp).background(Ink, androidx.compose.foundation.shape.CircleShape))
                     Column(Modifier.weight(1f)) {
                         Text(recentLine(row, older), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
-                        Text(recentTime(row), color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                        Text(recentTime(row) + "  ·  " + sourceLabel(row), color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
                     }
                 }
             }
@@ -144,7 +145,7 @@ fun Measurement.metricLabel(metric: String): String = if (metric == "weight") we
     val motion = rememberMotionEnabled()
     val lift by androidx.compose.animation.core.animateDpAsState(if (selected) 5.dp else 1.dp, androidx.compose.animation.core.spring(dampingRatio = .6f, stiffness = 500f), label = "metric-lift")
     val fill by androidx.compose.animation.animateColorAsState(if (selected) Peach.copy(alpha = .55f).compositeOver(CardPaper) else CardPaper, androidx.compose.animation.core.tween(if (motion) 220 else 0), label = "metric-fill")
-    Box(modifier.semantics { contentDescription = if (metric == "weight") "查看体重曲线" else "查看体脂曲线"; this.selected = selected }
+    Box(modifier.pinned(if (metric == "weight") -1.8f else 1.4f).semantics { contentDescription = if (metric == "weight") "查看体重曲线" else "查看体脂曲线"; this.selected = selected }
         .graphicsLayer { translationY = -(lift - 1.dp).toPx() }
         .then(if (metric == "weight") Modifier.washiTape(TapeKraft, at = .2f, width = 42.dp, height = 16.dp, angle = -9f) else Modifier)
         .paperCard(fill, seed = metric.hashCode(), lift = lift).bouncyClickable(onClick = onClick)) {
@@ -176,6 +177,9 @@ private fun recentLine(row: Measurement, older: Measurement?): String {
     val fat = row.fatBasisPoints?.let { "体脂 ${BigDecimal.valueOf(it.toLong(), 2).stripTrailingZeros().toPlainString()}%" }
     return listOfNotNull(day, weight, fat).joinToString("  ")
 }
+
+/** Where the reading came from: typed in by hand, or recorded from a chat with the steward. */
+private fun sourceLabel(row: Measurement) = if (row.meta.source == "AI") "对话记录" else "手动记录"
 
 private fun recentTime(row: Measurement): String {
     if (!row.timeKnown) return "时分未提供"

@@ -102,7 +102,11 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
  * Pill tabs under the masthead. A terracotta pill slides between slots with a little stretch, like a sticker being moved.
  * Tags keep the old navigation names so the tabs stay addressable.
  */
-@Composable internal fun MagazineTabs(selected: MainTab, enabled: Boolean = true, onSelect: (MainTab) -> Unit) {
+/**
+ * The pill tabs. 小字条 lives inside 计划 rather than on a sixth tab, so five still fit side by side on a narrow phone;
+ * while that mode is on, the 计划 pill reads 小字条 so the bar never names a page you are not on.
+ */
+@Composable internal fun MagazineTabs(selected: MainTab, enabled: Boolean = true, notesMode: Boolean = false, onSelect: (MainTab) -> Unit) {
     val motion = rememberMotionEnabled()
     val density = LocalDensity.current
     val slots = remember { mutableStateMapOf<Int, Pair<Int, Int>>() }
@@ -146,9 +150,17 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
                         .then(if (active) Modifier else Modifier.shadow(1.dp, ChipShape, ambientColor = Kraft, spotColor = Kraft)
                             .background(CardPaper, ChipShape).border(1.dp, TapeCream, ChipShape)),
                         contentAlignment = Alignment.Center) {
-                    Text(tab.shortLabel, Modifier.fillMaxWidth().wrapContentHeight(unbounded = true).testTag("nav-icon-$name"), color = textColor, fontSize = labelSize,
-                        lineHeight = labelSize * 1.2f, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, textAlign = TextAlign.Center,
-                        style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
+                    val label = if (tab == MainTab.PLAN && notesMode) "小字条" else tab.shortLabel
+                    // The label flips like a page when 计划 turns into 小字条 and back.
+                    AnimatedContent(label, label = "tab-label-$name", transitionSpec = {
+                        if (motion) (slideInVertically(tween(220)) { it / 2 } + fadeIn(tween(220))) togetherWith (slideOutVertically(tween(180)) { -it / 2 } + fadeOut(tween(160)))
+                        else EnterTransition.None togetherWith ExitTransition.None
+                    }) { text ->
+                        val size = if (text.length > 2) labelSize * .88f else labelSize
+                        Text(text, Modifier.fillMaxWidth().wrapContentHeight(unbounded = true).testTag("nav-icon-$name"), color = textColor, fontSize = size,
+                            lineHeight = size * 1.2f, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, textAlign = TextAlign.Center,
+                            style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
+                    }
                     }
                 }
             }
