@@ -217,14 +217,14 @@ fun Modifier.paperEnter(key: Any, index: Int, seen: MutableSet<Any>): Modifier =
 @Composable fun rememberSeenSet(): MutableSet<Any> = remember { mutableSetOf() }
 
 /**
- * The page's paper: a strip of the reference artwork's own paper, mirrored so it tiles without seams.
+ * The page's paper: grain lifted from the reference artwork's own paper (shading removed), repeated as a seamless tile.
  * Drawn behind everything; it changes no layout and no touch handling.
  */
 fun Modifier.paperGrain(): Modifier = composed {
     val texture = ImageBitmap.imageResource(R.drawable.paper_texture)
     drawWithCache {
         // The reference board draws its phones at about one pixel per dp, so the strip is scaled by the density.
-        val brush = ShaderBrush(ImageShader(texture, TileMode.Mirror, TileMode.Mirror).apply { setLocalMatrix(android.graphics.Matrix().apply { setScale(density, density) }) })
+        val brush = ShaderBrush(ImageShader(texture, TileMode.Repeated, TileMode.Repeated).apply { setLocalMatrix(android.graphics.Matrix().apply { setScale(density, density) }) })
         onDrawBehind { drawRect(brush) }
     }
 }
