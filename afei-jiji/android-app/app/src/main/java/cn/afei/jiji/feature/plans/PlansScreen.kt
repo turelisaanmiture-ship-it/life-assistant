@@ -95,14 +95,8 @@ import java.time.LocalDate
                 vm.shiftWeek(java.time.temporal.ChronoUnit.WEEKS.between(week.monday, target.minusDays(target.dayOfWeek.value - 1L)))
             }
             // Folded, the sheet shows the chosen day's week so the day's list keeps its room; unfolded, the whole month.
-            DateHeader("${month.year}年${month.monthValue}月", null, if (monthOpen) "上一月" else "上一周", if (monthOpen) "下一月" else "下一周",
-                { if (monthOpen) shiftMonth(-1) else vm.shiftWeek(-1) }, { if (monthOpen) shiftMonth(1) else vm.shiftWeek(1) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (week.selected == today) Text("今天", color = Rust, fontSize = 12.sp)
-                    Text(if (monthOpen) "收起" else "整月", Modifier.semantics { role = Role.Button; contentDescription = if (monthOpen) "收起月历" else "展开整月" }
-                        .clickable { monthOpen = !monthOpen }.padding(start = 8.dp, top = 12.dp, bottom = 12.dp, end = 2.dp), color = Kraft, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
-            }
+            DateHeader("${month.year}年${month.monthValue}月", if (week.selected == today) "今天" else null, if (monthOpen) "上一月" else "上一周", if (monthOpen) "下一月" else "下一周",
+                { if (monthOpen) shiftMonth(-1) else vm.shiftWeek(-1) }, { if (monthOpen) shiftMonth(1) else vm.shiftWeek(1) })
             Row(Modifier.fillMaxWidth()) {
                 (0..6).forEach { offset -> Text("一二三四五六日"[offset].toString(), Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (offset >= 5) Rust.copy(alpha = .8f) else Ink.copy(alpha = .7f), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
             }
@@ -130,6 +124,8 @@ import java.time.LocalDate
                 }
             }
             if (monthOpen) Text("今天 ${today.monthValue}月${today.dayOfMonth}日 星期${"一二三四五六日"[today.dayOfWeek.value - 1]}", style = NoteHandStyle.copy(color = Ink, fontSize = 14.sp), modifier = Modifier.padding(start = 8.dp, top = 6.dp))
+            Text(if (monthOpen) "收起 ▴" else "整月 ▾", Modifier.align(Alignment.CenterHorizontally).semantics { role = Role.Button; contentDescription = if (monthOpen) "收起月历" else "展开整月" }
+                .clickable { monthOpen = !monthOpen }.padding(horizontal = 16.dp, vertical = 4.dp), color = Kraft, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
             }
             val seen = rememberSeenSet()
