@@ -104,7 +104,7 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
  */
 /**
  * The pill tabs. 小字条 lives inside 计划 rather than on a sixth tab, so five still fit side by side on a narrow phone;
- * while that mode is on, the 计划 pill reads 小字条 so the bar never names a page you are not on.
+ * while you are on it, the highlighted 计划 pill reads 小字条 so the bar never names a page you are not on.
  */
 @Composable internal fun MagazineTabs(selected: MainTab, enabled: Boolean = true, notesMode: Boolean = false, onSelect: (MainTab) -> Unit) {
     val motion = rememberMotionEnabled()
@@ -150,7 +150,7 @@ internal fun magazineTitle(tab: MainTab, notesMode: Boolean, collapsed: Boolean)
                         .then(if (active) Modifier else Modifier.shadow(1.dp, ChipShape, ambientColor = Kraft, spotColor = Kraft)
                             .background(CardPaper, ChipShape).border(1.dp, TapeCream, ChipShape)),
                         contentAlignment = Alignment.Center) {
-                    val label = if (tab == MainTab.PLAN && notesMode) "小字条" else tab.shortLabel
+                    val label = if (tab == MainTab.PLAN && active && notesMode) "小字条" else tab.shortLabel
                     // The label flips like a page when 计划 turns into 小字条 and back.
                     AnimatedContent(label, label = "tab-label-$name", transitionSpec = {
                         if (motion) (slideInVertically(tween(220)) { it / 2 } + fadeIn(tween(220))) togetherWith (slideOutVertically(tween(180)) { -it / 2 } + fadeOut(tween(160)))

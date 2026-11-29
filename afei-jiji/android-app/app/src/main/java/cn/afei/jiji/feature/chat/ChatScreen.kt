@@ -323,7 +323,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
         val day = runCatching { java.time.LocalDate.parse(bill.occurredDate).let { "${it.monthValue}月${it.dayOfMonth}日" } }.getOrDefault(bill.occurredDate)
         val what = bill.note.ifBlank { bill.category }
         val title = "最近一笔：$what $sign¥${Money.format(bill.cents)}"
-        val body = listOfNotNull(bill.category.takeIf { it != what }, kind, day + (bill.occurredTime?.let { " $it" } ?: "")).joinToString(" · ")
+        val body = listOfNotNull(bill.category.takeIf { it != what && it != kind }, kind, day + (bill.occurredTime?.let { " $it" } ?: "")).joinToString(" · ")
         HighlightStrip("highlight-bill", index++, seen, title, body, "$title，$body，打开记账") { onOpenTab?.invoke(cn.afei.jiji.app.MainTab.LEDGER) }
     }
     records.next?.let { next ->
