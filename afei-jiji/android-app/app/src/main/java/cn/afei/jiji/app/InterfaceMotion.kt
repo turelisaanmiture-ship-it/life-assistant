@@ -93,10 +93,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 }
 
 /** Each digit rolls independently; semantics always expose the exact current record. */
-@Composable fun RollingReadout(value: String, modifier: Modifier = Modifier) {
+@Composable fun RollingReadout(value: String, modifier: Modifier = Modifier, size: Int = 34) {
     val motion = rememberMotionEnabled()
     val measurer = rememberTextMeasurer()
-    val style = TextStyle(color = Ink, fontFamily = Display, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 34.sp, fontFeatureSettings = "tnum")
+    val style = TextStyle(color = Ink, fontFamily = Display, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = size.sp, fontFeatureSettings = "tnum")
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val fits = measurer.measure(AnnotatedString(value), style).size.width <= constraints.maxWidth
         if (!motion || !fits) Text(value, style = style)

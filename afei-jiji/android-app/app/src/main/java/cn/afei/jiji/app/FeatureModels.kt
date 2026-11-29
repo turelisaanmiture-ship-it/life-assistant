@@ -90,6 +90,9 @@ class LedgerViewModel @Inject constructor(service: RecordService, notices: Notic
         val (start, end) = bounds(p, f)
         dao.observeFilteredTotals(start, end, f.type, query(f)).map { LedgerSummary(p, f, it) }.onStart { emit(LedgerSummary(p, f)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LedgerSummary(period.value))
+    /** Spending by category for the period on screen, largest first, for the little bar chart under the summary. */
+    val categories = period.flatMapLatest { p -> dao.observeExpenseByCategory(p.start.toString(), p.end.toString()).map { p to it } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), period.value to emptyList())
     val rows = selection.flatMapLatest { (p, f) ->
         val (start, end) = bounds(p, f)
         Pager(PagingConfig(pageSize = 50, initialLoadSize = 50, prefetchDistance = 10, maxSize = 250, enablePlaceholders = false)) { dao.ledgerPages(start, end, f.type, query(f)) }.flow

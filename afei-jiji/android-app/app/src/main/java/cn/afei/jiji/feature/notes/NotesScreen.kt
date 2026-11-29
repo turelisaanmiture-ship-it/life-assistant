@@ -1,5 +1,7 @@
 package cn.afei.jiji.feature.notes
 
+import androidx.compose.ui.draw.drawWithContent
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -94,12 +96,13 @@ import kotlinx.coroutines.delay
                     val rect = it.boundsInWindow(); positions[note.meta.id] = it
                     vm.sourceBounds(note.meta.id, rect.left, rect.top, rect.width, rect.height)
                 }
-                    .washiTape(tape, at = .5f, width = 48.dp, height = 16.dp, angle = -tilt * 2f, rise = 7.dp)
+                    // Most notes are taped down; every third one is held by a paper clip instead, as on the reference board.
+                    .then(if (Math.floorMod(note.meta.id.hashCode(), 3) == 2) Modifier.paperClip() else Modifier.washiTape(tape, at = if (index % 2 == 0) .3f else .7f, width = 48.dp, height = 16.dp, angle = -tilt * 2f, rise = 7.dp))
                     .paperCard(paper, torn = false, corner = 3.dp, lift = 3.dp, border = false).bouncyClickable(pressedScale = .95f) {
                         val r = positions[note.meta.id]?.takeIf { it.isAttached }?.boundsInWindow() ?: Rect.Zero
                         vm.open(note, r.left, r.top, r.width, r.height)
                     }.padding(14.dp)) {
-                    Text(note.title, fontFamily = Display, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = Ink, modifier = Modifier.padding(top = 4.dp))
+                    Text(note.title, style = NoteHandStyle.copy(color = Ink, fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     Text(note.body, style = NoteHandStyle.copy(color = Ink.copy(alpha = .8f), fontSize = 15.sp, lineHeight = 22.sp), maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
                     Text(java.time.Instant.ofEpochMilli(note.meta.updatedAt).atZone(java.time.ZoneId.of(note.meta.updatedZone)).toLocalDate().toString(), style = NoteHandStyle.copy(fontSize = 12.sp, color = Ink.copy(alpha = .55f)))
                 }
@@ -181,4 +184,13 @@ import kotlinx.coroutines.delay
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text(if (f.initial == null) "放弃这张字条？" else "删除这张字条？") }, text = { Text(if (f.initial == null) "这张草稿不会保存。" else "删除后可从回收站恢复。") }, confirmButton = { TextButton(onClick = { confirmDelete = false; if (f.initial == null) vm.discard() else vm.deleteNote() }) { Text("确认") } }, dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("取消") } })
     if (confirmDiscard) AlertDialog(onDismissRequest = { confirmDiscard = false }, title = { Text("放弃本次编辑？") }, text = { Text("清理当前草稿，保留数据库中的原字条。") }, confirmButton = { TextButton(onClick = { confirmDiscard = false; vm.discard() }) { Text("确认放弃") } }, dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("继续编辑") } })
     currentVersion?.let { latest -> AlertDialog(onDismissRequest = { vm.currentVersion.value = null }, title = { Text(latest.title) }, text = { Text(latest.body, modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) }, confirmButton = { TextButton(onClick = { vm.currentVersion.value = null }) { Text("返回草稿") } }) }
+}
+
+/** A small kraft paper clip over the top edge of a note. Drawing only; layout and touch are unchanged. */
+private fun Modifier.paperClip(): Modifier = drawWithContent {
+    drawContent()
+    val w = 12.dp.toPx(); val h = 30.dp.toPx(); val x = size.width * .76f; val y = -8.dp.toPx()
+    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    drawRoundRect(Kraft.copy(alpha = .85f), androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(w / 2), style = stroke)
+    drawRoundRect(Kraft.copy(alpha = .85f), androidx.compose.ui.geometry.Offset(x + w * .25f, y + 4.dp.toPx()), androidx.compose.ui.geometry.Size(w * .5f, h * .62f), androidx.compose.ui.geometry.CornerRadius(w / 4), style = stroke)
 }

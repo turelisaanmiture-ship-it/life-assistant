@@ -57,6 +57,7 @@ import java.time.format.DateTimeFormatter
     }
     val period by vm.period.collectAsStateWithLifecycle()
     val summary by vm.summary.collectAsStateWithLifecycle()
+    val categories by vm.categories.collectAsStateWithLifecycle()
     var periodMenu by remember { mutableStateOf(false) }
     val quota by vm.quota.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
@@ -80,11 +81,17 @@ import java.time.format.DateTimeFormatter
             item {
                 LedgerSummaryCard(totals, quota, filter != LedgerFilter(), Modifier.padding(horizontal = 3.dp, vertical = 6.dp).paperEnter("summary", 0, seen), balance, moneyEvent) { moneyEvent = null }
             }
-            item { FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(Modifier.heightIn(min = 44.dp).testTag("ledger-flow-heading"), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(14.dp).height(2.dp).background(Rust)); Spacer(Modifier.width(8.dp))
-                    Text("流水", style = SectionTitleStyle); Text(" · 收据流水" + totals?.let { " · ${it.count} 笔" }.orEmpty(), color = Muted, fontSize = 12.sp)
-                }
+            categories.takeIf { it.first == period && it.second.isNotEmpty() }?.second?.let { bars ->
+                item { CategoryBars(bars, Modifier.paperEnter("categories", 1, seen)) }
+            }
+            // The flow opens like a printed receipt: a centred heading between rules, then the range and search below it.
+            item { Row(Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 36.dp).testTag("ledger-flow-heading"), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).height(1.dp).background(Ink.copy(alpha = .55f)))
+                Text("流水 · 收据流水", Modifier.padding(horizontal = 10.dp), style = SectionTitleStyle.copy(fontSize = 16.sp), maxLines = 1)
+                Box(Modifier.weight(1f).height(1.dp).background(Ink.copy(alpha = .55f)))
+            } }
+            item { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(totals?.let { "共 ${it.count} 笔" } ?: "", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically))
                 Box(Modifier.testTag("ledger-period-control")) {
                     TextButton(onClick = { periodMenu = true }, modifier = Modifier.semantics { contentDescription = "选择日期范围" }) { Text(period.unit.label, fontSize = 12.sp, color = Rust); Spacer(Modifier.width(3.dp)); ReiconIcon("down", Modifier.size(12.dp), Rust) }
                     DropdownMenu(expanded = periodMenu, onDismissRequest = { periodMenu = false }, containerColor = CardPaper, shape = RoundedCornerShape(16.dp)) {
@@ -169,5 +176,27 @@ import java.time.format.DateTimeFormatter
     }
     if (!last) DashedRule(Modifier.padding(horizontal = 14.dp))
     else Spacer(Modifier.height(6.dp))
+    }
+}
+
+/** Spending by category as short kraft-and-rust bars on a torn strip, like the bar charts on the reference's ledger card. */
+@Composable private fun CategoryBars(bars: List<CategoryTotal>, modifier: Modifier = Modifier) {
+    val top = bars.maxOf { it.total }.coerceAtLeast(1)
+    val motion = rememberMotionEnabled()
+    val grow = remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
+    LaunchedEffect(bars, motion) { if (motion) { grow.snapTo(0f); grow.animateTo(1f, androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing)) } else grow.snapTo(1f) }
+    Column(modifier.padding(horizontal = 3.dp).padding(top = 10.dp).fillMaxWidth().paperCard(seed = 33).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text("支出分布 · BY CATEGORY", style = KickerStyle)
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+            bars.forEachIndexed { index, bar ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.fillMaxWidth(.62f).height((14 + 50 * bar.total.toFloat() / top * grow.value).dp)
+                        .background(listOf(Rust, Orange, Kraft, Peach)[index % 4].copy(alpha = .82f), RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = .4f)))
+                    Text(bar.category, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                    Text("¥" + Money.format(bar.total), fontSize = 11.sp, color = Muted, maxLines = 1)
+                }
+            }
+        }
     }
 }

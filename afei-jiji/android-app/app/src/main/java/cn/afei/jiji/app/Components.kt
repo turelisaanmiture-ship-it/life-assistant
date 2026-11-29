@@ -83,10 +83,8 @@ data class PageAction(val label: String, val icon: String, val onClick: () -> Un
     FilledTonalButton(onClick, modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = ButtonDefaults.filledTonalButtonColors(containerColor = Soft, contentColor = Rust)) { ReiconIcon("plus", Modifier.size(16.dp), Rust); Spacer(Modifier.width(7.dp)); Text(label, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
 }
 @Composable fun SmallSection(title: String, actionLabel: String? = null, action: (() -> Unit)? = null) {
-    // Magazine section label: serif title, a short rust rule, and an optional quiet link.
-    Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(14.dp).height(2.dp).background(Rust))
-        Spacer(Modifier.width(8.dp))
+    // Magazine section label: a bold serif title and an optional quiet link, as in the reference.
+    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = SectionTitleStyle, modifier = Modifier.weight(1f))
         if (action != null && actionLabel != null) TextButton(onClick = action) { Text(actionLabel, fontSize = 12.sp, color = Rust) }
     }
@@ -109,12 +107,12 @@ data class PageAction(val label: String, val icon: String, val onClick: () -> Un
             TextButton(onClick = { val time = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.now()); TimePickerDialog(context, { _, h, m -> onValueChange("%02d:%02d".format(h, m)) }, time.hour, time.minute, true).show() }) { Text("选择", fontSize = 12.sp) }
         })
 }
-@Composable fun <T> ChoiceRow(choices: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+@Composable fun <T> ChoiceRow(choices: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     if (choices.isEmpty()) return
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val limit = if (choices.size == 4) 2 else minOf(3, choices.size)
         val textWidth = choices.maxOf { measurer.measure(AnnotatedString(it.second), style).size.width }
         val minimum = maxOf(80.dp, with(density) { textWidth.toDp() } + 32.dp)

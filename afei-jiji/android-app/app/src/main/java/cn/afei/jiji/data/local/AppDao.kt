@@ -56,6 +56,9 @@ interface AppDao {
     @Upsert suspend fun put(value: AppMeta)
     @Query("SELECT * FROM app_meta WHERE id=1") suspend fun state(): AppMeta
     @Query("SELECT * FROM app_meta WHERE id=1") fun observeState(): Flow<AppMeta?>
+    @Query("SELECT at FROM change_log WHERE at>=:since AND undone=0") fun observeChangeMoments(since: Long): Flow<List<ChangeMoment>>
+    @Query("SELECT category, SUM(cents) total FROM transactions WHERE deletedAt IS NULL AND type='EXPENSE' AND occurredDate BETWEEN :from AND :until GROUP BY category ORDER BY total DESC, category LIMIT 4")
+    fun observeExpenseByCategory(from: String, until: String): Flow<List<CategoryTotal>>
 
     @Upsert suspend fun put(value: LedgerEntry)
     @Upsert suspend fun put(value: Plan)

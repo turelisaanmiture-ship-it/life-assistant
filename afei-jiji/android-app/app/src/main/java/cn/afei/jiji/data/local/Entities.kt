@@ -225,6 +225,8 @@ data class ReminderTask(@PrimaryKey val id: String, val objectId: String, val da
 data class AppMeta(@PrimaryKey val id: Int = 1, val epoch: String, val writeSerial: Long = 0, val generation: Long = 0, val lastRestoreId: String? = null, val contextCutoffAt: Long = 0,
     @ColumnInfo(defaultValue = "'none'") val contextBoundaryReason: String = "none")
 
+data class ChangeMoment(val at: Long)
+data class CategoryTotal(val category: String, val total: Long)
 data class LedgerTotals(val expense: Long, val income: Long, val refunds: Long, val transfers: Long, val count: Long)
 data class TrashItem(val kind: String, val id: String, val title: String, val deletedAt: Long, val version: Long, val epoch: String)
 data class SearchHit(val kind: String, val id: String, val title: String, val preview: String, val updatedAt: Long)
