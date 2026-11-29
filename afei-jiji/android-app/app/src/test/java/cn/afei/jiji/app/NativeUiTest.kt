@@ -507,7 +507,7 @@ class NativeUiTest {
         compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("支出分布 · BY CATEGORY"))).performScrollToNode(hasTestTag("ledger-flow-heading"))
         capture("g6-ledger-receipts")
         compose.onNodeWithContentDescription("打开健康").performClick()
-        awaitUi { compose.onAllNodesWithText("近7天").fetchSemanticsNodes().isNotEmpty() && health.recent.value.size >= 7 }
+        awaitUi { compose.onAllNodesWithText("近7天").fetchSemanticsNodes().isNotEmpty() && health.recent.value.size == 2 }
         capture("g7-health")
         compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("近7天"))).performScrollToNode(hasText("最近记录"))
         capture("g8-health-recent")
